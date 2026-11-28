@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { expectedSourcePins } from "../../../scripts/historical-source-pins.mjs";
 import { HISTORICAL_EVIDENCE_MANIFEST } from "../../../scripts/historical-evidence-routing.mjs";
 // @ts-expect-error JavaScript helper without declarations
-import { compatibleHistoricalManifest, compatibleSourceRouter, executeSourceValidators } from "../../../scripts/historical-source-execution.mjs";
+import { compatibleA1Manifest, compatibleHistoricalManifest, compatibleSourceRouter, executeSourceValidators } from "../../../scripts/historical-source-execution.mjs";
 
 const sourceSha = "a".repeat(40), sourceTreeSha = "b".repeat(40);
 const families = HISTORICAL_EVIDENCE_MANIFEST.families.filter(({ alwaysInOrdinaryCi }) => !alwaysInOrdinaryCi);
@@ -21,6 +21,22 @@ describe("exact-source historical validation evidence", () => {
     expect(compatibleSourceRouter("f1e895f1db08b29a427c7500b24e4737b9800066", current)).toBe(true);
     expect(compatibleSourceRouter("0".repeat(40), current)).toBe(false);
     expect(compatibleSourceRouter("f1e895f1db08b29a427c7500b24e4737b9800066", "0".repeat(40))).toBe(false);
+  });
+  it("accepts only the exact reviewed A1 ordinary-CI additions", () => {
+    const previousBlob = "f34f261ff0dd04fa821316df1151e40174dfae90";
+    const currentBlob = "c93d370d3a35af868f38976dc50347f8d8b2cf3d";
+    const current = JSON.parse(readFileSync("scripts/historical-evidence-manifest.json", "utf8"));
+    const previous = structuredClone(current);
+    previous.ordinaryCiPaths = previous.ordinaryCiPaths.slice(76);
+    expect(compatibleA1Manifest(previousBlob, currentBlob, previous, current)).toBe(true);
+    expect(compatibleA1Manifest("93eefe0eb920838ee74cf9ee655c514b3761750d", currentBlob, previous, current)).toBe(true);
+    expect(compatibleA1Manifest("0".repeat(40), currentBlob, previous, current)).toBe(false);
+    const altered = structuredClone(current);
+    altered.families[0].commands[0].name = "different validator";
+    expect(compatibleA1Manifest(previousBlob, currentBlob, previous, altered)).toBe(false);
+    const alteredOwner = structuredClone(current);
+    alteredOwner.ordinaryCiPaths[0].owner = "unreviewed";
+    expect(compatibleA1Manifest(previousBlob, currentBlob, previous, alteredOwner)).toBe(false);
   });
   it("allows only the reviewed source-registration additions across manifest versions", () => {
     const trusted = JSON.parse(readFileSync("scripts/historical-evidence-manifest.json", "utf8")) as { sharedQualificationPaths: string[]; families: { commands: { name: string }[] }[] };

@@ -30,6 +30,21 @@ export function compatibleHistoricalManifest(source, trusted) {
     [...currentPaths].filter((path) => !oldPaths.has(path)).every((path) => ALLOWED_ADDED_PATHS.has(path));
 }
 
+// The later A1 evidence registration adds only ordinary-CI path ownership.
+// Exact blob identities prevent this exception from authorizing arbitrary policy
+// revisions. Older pre-consolidation manifest 93e is already reviewed against f34.
+export function compatibleA1Manifest(sourceBlob, trustedBlob, reviewed, trusted) {
+  if (!["f34f261ff0dd04fa821316df1151e40174dfae90", "93eefe0eb920838ee74cf9ee655c514b3761750d"].includes(sourceBlob) || trustedBlob !== "c93d370d3a35af868f38976dc50347f8d8b2cf3d") return false;
+  const { ordinaryCiPaths: oldPaths, ...oldPolicy } = reviewed ?? {};
+  const { ordinaryCiPaths: newPaths, ...newPolicy } = trusted ?? {};
+  if (!Array.isArray(oldPaths) || !Array.isArray(newPaths) || JSON.stringify(oldPolicy) !== JSON.stringify(newPolicy)) return false;
+  const oldEntries = oldPaths.map((entry) => JSON.stringify(entry));
+  const newEntries = newPaths.map((entry) => JSON.stringify(entry));
+  if (new Set(oldEntries).size !== oldEntries.length || new Set(newEntries).size !== newEntries.length || oldEntries.some((entry) => !newEntries.includes(entry))) return false;
+  const extra = newPaths.filter((entry) => !oldEntries.includes(JSON.stringify(entry)));
+  return extra.length === 76 && extra.every((entry) => Object.keys(entry).sort().join(',') === 'owner,path' && entry.owner === 'ordinary-ci:unit-tests' && typeof entry.path === 'string');
+}
+
 /** Executes the existing historical runner on a detached source. This is evidence, not release authorization. */
 export function executeSourceValidators({ sourceSha, sourceTreeSha }, { repositoryRoot = process.cwd(), run = spawnSync, tempRoot = tmpdir(), pinInventory = expectedSourcePins } = {}) {
   if (!pattern.test(sourceSha ?? "") || !pattern.test(sourceTreeSha ?? "")) throw new Error("source-execution-identity-invalid");
@@ -53,6 +68,9 @@ export function executeSourceValidators({ sourceSha, sourceTreeSha }, { reposito
         "scripts/historical-evidence-manifest.json": ["93eefe0eb920838ee74cf9ee655c514b3761750d", "f34f261ff0dd04fa821316df1151e40174dfae90"],
       };
       if (consolidatedPairs[path]?.[0] === sourceBlob && consolidatedPairs[path]?.[1] === trustedBlob) { contract[path] = sourceBlob; continue; }
+      if (path === "scripts/historical-evidence-manifest.json" && trustedBlob === "c93d370d3a35af868f38976dc50347f8d8b2cf3d" && ["f34f261ff0dd04fa821316df1151e40174dfae90", "93eefe0eb920838ee74cf9ee655c514b3761750d"].includes(sourceBlob) && compatibleA1Manifest(sourceBlob, trustedBlob,
+        JSON.parse(call("git", ["cat-file", "blob", "f34f261ff0dd04fa821316df1151e40174dfae90"], root)),
+        JSON.parse(call("git", ["show", `HEAD:${path}`], root)))) { contract[path] = sourceBlob; continue; }
       // The current baseline verifier differs only in resolving its data relative
       // to its module; the selected source executes its original verifier.
       if (path === "scripts/historical-qualification-baseline.mjs" && sourceBlob === "2e5943399833f0d54c2457a0f3d17004364bd7e5" && trustedBlob === "987a01234db171f9795d27bd894d27200dda1c70") { contract[path] = sourceBlob; continue; }

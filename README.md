@@ -378,8 +378,14 @@ git fetch origin
 node scripts/release-candidate.mjs list
 node scripts/release-candidate.mjs qualify --latest
 node scripts/release-candidate.mjs qualify --source <full-source-sha>
+node scripts/release-candidate.mjs qualify --latest --json --report /tmp/release-qualification.json
 node scripts/release-artifact-qualify.mjs <source-sha> <ci-run> <ci-attempt> <producer-run> <producer-attempt> <artifact-id>
 ```
+
+Interactive terminals receive a concise summary; redirected output remains JSON.
+Use `--summary` or `--json` to choose explicitly. `--report` writes the complete
+JSON result to a new file and refuses to overwrite an existing path. These output
+options do not authorize deployment.
 
 Selection and trusted preflight share one metadata eligibility contract. A
 demonstrably ineligible revision can be skipped; missing, incomplete or
@@ -408,4 +414,10 @@ After merge, dispatch no pilot for acceptance: inspect the actual main push CI,
 its run and attempt, typecheck, candidate build, original pin, browser validation,
 upload ID and fresh-download verification; run the selector and historical
 qualification against that retained artifact, and verify production is unchanged.
-Actual retained-artifact deployment and rollback remain future work.
+Actual retained-artifact deployment and rollback remain future work. A local
+non-publishing content check is available with `node scripts/release-pages-rehearsal.mjs
+<candidate-directory> <independent-pin.json>`; it packages and rechecks a tar
+from an already verified retained candidate. This check does not independently
+verify provenance, test the GitHub Pages upload action, provide durable retention,
+or authorize deployment. The original producer identity must be established
+independently by trusted preflight.
