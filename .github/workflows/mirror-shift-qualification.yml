@@ -33,6 +33,7 @@ jobs:
         run: node scripts/local-ci/mirror-shift-browser.mjs
 
       - name: Install dependencies and Chromium
+        id: browser_setup
         if: steps.route.outputs.reflection == 'true'
         run: |
           npm ci
@@ -47,11 +48,11 @@ jobs:
           --e2e-spec src/tests/mirror-shift-reflection/mirror-shift-planar-reflection.spec.ts
 
       - name: Run ordinary Ground Glass gather qualification
-        if: steps.route.outputs.shared_gather == 'true'
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' && steps.route.outputs.shared_gather == 'true' }}
         run: npm run ci:local:focused -- --e2e-spec src/tests/e2e/ground-glass-dof-stability.spec.ts
 
       - name: Run ordinary Mirror Shift regressions
-        if: steps.route.outputs.reflection == 'true'
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' && steps.route.outputs.reflection == 'true' }}
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: .agents/output/ci-local/mirror-shift-ordinary.json
         run: >-

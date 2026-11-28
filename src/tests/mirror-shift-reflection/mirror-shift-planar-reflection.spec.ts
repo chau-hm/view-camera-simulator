@@ -169,8 +169,7 @@ const expectReflectedObserverPosition = (reflection: Awaited<ReturnType<typeof r
   expect(reflection.capturePosition[2]).toBeCloseTo(8.4 - reflection.sourcePosition[2], 6);
 };
 
-const readMirrorApertureColorSample = async (canvas: Locator) => {
-  const screenshot = await canvas.screenshot();
+const readMirrorApertureColorSample = async (canvas: Locator, screenshot: Buffer) => {
   return canvas.evaluate(async (_element, screenshotBase64) => {
     const image = new Image();
     image.src = `data:image/png;base64,${screenshotBase64}`;
@@ -258,10 +257,10 @@ const readReflectionDisposals = async (page: Page) =>
 
 test("Mirror Shift Observer captures the active public viewpoint into its own reflected target", async ({ page }, testInfo) => {
   test.setTimeout(120_000);
-  await page.setViewportSize({ width: 1600, height: 1000 });
-  await page.goto("/simulator/free/mirror-shift?rttDiagnostics=1");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/simulator/free/mirror-shift");
   await page.getByRole("combobox", { name: "Render quality", exact: true })
-    .selectOption({ label: "Standard" });
+    .selectOption({ label: "Low" });
 
   const scene = page.getByTestId("scene-canvas");
   const canvas = scene.locator("canvas");
@@ -290,7 +289,7 @@ test("Mirror Shift Observer captures the active public viewpoint into its own re
   expect(initial.capturePosition).not.toEqual(initial.sourcePosition);
   expectReflectedObserverPosition(initial);
   const cleanFrame = await screenshotCanvas(canvas, testInfo, "observer-clean-frame");
-  const mirrorSample = await readMirrorApertureColorSample(canvas);
+  const mirrorSample = await readMirrorApertureColorSample(canvas, cleanFrame);
   await saveJsonEvidence(testInfo, "observer-mirror-aperture-color-sample", mirrorSample);
   expect(mirrorSample.orangePixelsLeft).toBeGreaterThan(25);
   expect(mirrorSample.orangePixelsLeft).toBeGreaterThan(mirrorSample.orangePixelsRight * 4);
@@ -332,7 +331,7 @@ test("Mirror Shift lesson renders the public A/B/C composition and disposes over
   test.setTimeout(360_000);
   await installReflectionDisposalObserver(page);
   await installMirrorShiftPublicProbe(page);
-  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/simulator/guided/mirror-shift/mirror-shift-01?rttDiagnostics=1&mirrorShiftReflectionProbe=1");
 
   const observerScene = page.getByTestId("scene-canvas");
@@ -349,10 +348,10 @@ test("Mirror Shift lesson renders the public A/B/C composition and disposes over
   await expect(observerCanvas).toHaveAttribute("data-mirror-shift-reflection-active", "true", {
     timeout: 30_000,
   });
-  const beforeStandardQualityFrame = await readGroundGlassFrame(rtt);
-  await renderQuality.selectOption({ label: "Standard" });
-  await expect(renderQuality).toHaveValue("standard");
-  await waitForAcceptedGroundGlassFrame(rtt, beforeStandardQualityFrame.requestId);
+  const beforeLowQualityFrame = await readGroundGlassFrame(rtt);
+  await renderQuality.selectOption({ label: "Low" });
+  await expect(renderQuality).toHaveValue("low");
+  await waitForAcceptedGroundGlassFrame(rtt, beforeLowQualityFrame.requestId);
   await expect(rtt).toHaveAttribute("data-rtt-final-contentful", "true", { timeout: 60_000 });
   await expect(rttResourceChannel).toHaveAttribute("data-mirror-shift-rtt-capture-target", /.+/);
   await expect(rttResourceChannel).toHaveAttribute("data-mirror-shift-rtt-capture-size", /\d+x\d+/);
@@ -465,6 +464,10 @@ test("Mirror Shift lesson renders the public A/B/C composition and disposes over
   const stateCCamera = publicStateC.reflectedCapture;
   expect(stateCCamera).not.toBeNull();
   expect(stateCCamera!.targetId).toBe(publicStateA.reflectedCapture?.targetId);
+  expect(stateCCamera!.candidatePixelCount, "State C must still account for the mounted physical camera")
+    .toBeGreaterThan(0);
+  expect(stateCCamera!.aperturePixelCount, "the projected camera must miss the mirror in State C")
+    .toBe(0);
   expect(stateCCamera!.cameraSourceSamples,
     "State C must not show the physical camera in the final photographic mirror composition")
     .toHaveLength(0);
@@ -567,7 +570,7 @@ test("Mirror Shift lesson renders the public A/B/C composition and disposes over
   );
 
   const sizeBeforeResize = [originalObserver.width, originalObserver.height];
-  await page.setViewportSize({ width: 1370, height: 860 });
+  await page.setViewportSize({ width: 1170, height: 740 });
   await expectRenderer.poll(async () => {
     const reflection = await readObserverReflection(observerCanvas, observerScene);
     return [reflection.width, reflection.height];
