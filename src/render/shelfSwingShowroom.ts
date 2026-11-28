@@ -1,51 +1,13 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type {
   ShelfSwingDisplayObject,
-  ShelfSwingSubjectDefinition,
 } from "../scenes/shelfSwingGeometry";
 import type { ShelfSwingPropVariation } from "../scenes/shelfSwingPropVariation";
-import { createProceduralSurfaceMaterial } from "./ProceduralSurfaceMaterials";
-import { createFocusFriendlyMaterial } from "./TeachingMaterials";
 import { toWorld } from "./rttUtils";
 
 export const showroomFinish = (color: THREE.ColorRepresentation, roughness: number, flatShading = false) =>
   new THREE.MeshStandardMaterial({ color, roughness, flatShading });
-
-export function createShelfSwingShowroomMaterials() {
-  const oak = createProceduralSurfaceMaterial({
-    pattern: "wood",
-    color: "#e2c59e",
-    repeat: [1, 2],
-    roughness: 0.73,
-    normalStrength: 0.18,
-  });
-  const bookStock = createProceduralSurfaceMaterial({
-    pattern: "paper",
-    color: "#f5f2eb",
-    repeat: [1, 1],
-    roughness: 0.88,
-    normalStrength: 0.07,
-  });
-  bookStock.vertexColors = true;
-
-  return {
-    oak,
-    rearPanel: showroomFinish("#b5a086", 0.86),
-    edgeGrain: showroomFinish("#9c7954", 0.8),
-    chartMount: createFocusFriendlyMaterial({
-      pattern: "fine-grid",
-      primaryColor: "#ae9d82",
-      secondaryColor: "#9e8d75",
-      repeat: [4, 4],
-      roughness: 0.89,
-    }),
-    bookStock,
-  };
-}
-
-export type ShelfSwingShowroomMaterials = ReturnType<typeof createShelfSwingShowroomMaterials>;
 
 export function easedBoard(
   width: number,
@@ -68,117 +30,6 @@ export function easedBoard(
     }
   }
   return geometry;
-}
-
-const bookCovers = {
-  front: ["#56666f", "#aa7965", "#ebddbc", "#889786"],
-  middle: ["#926c58", "#808b78", "#f0e6cf", "#596165"],
-  back: ["#66736d", "#a17968", "#e9dfc9", "#9da28e"],
-} as const;
-
-function addBookPart(
-  parts: THREE.BufferGeometry[],
-  source: THREE.BufferGeometry,
-  color: THREE.ColorRepresentation,
-  x: number,
-  y: number,
-  z: number,
-): void {
-  const geometry = source.index ? source.toNonIndexed() : source;
-  if (geometry !== source) source.dispose();
-  geometry.translate(toWorld(x), toWorld(y), toWorld(z));
-
-  const tone = new THREE.Color(color);
-  const count = geometry.getAttribute("position").count;
-  const colors = new Float32Array(count * 3);
-  for (let vertex = 0; vertex < count; vertex += 1) {
-    tone.toArray(colors, vertex * 3);
-  }
-  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-  parts.push(geometry);
-}
-
-function makeBook(
-  thickness: number,
-  height: number,
-  depth: number,
-  cover: string,
-  hardcover: boolean,
-): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [];
-  const board = hardcover ? 3.2 : 1.7;
-  const spine = hardcover ? 6 : 3.2;
-  const margin = hardcover ? 2.4 : 1.1;
-  const pageDepth = depth - spine - margin;
-  const pageColor = hardcover ? "#e4d8bc" : "#ede4d2";
-  const spineColor = new THREE.Color(cover).multiplyScalar(0.98);
-
-  // The boards and paper block butt up to the spine. The boards overhang
-  // the paper at the fore-edge, head and tail.
-  for (const side of [-1, 1]) {
-    const coverBoard = new THREE.BoxGeometry(
-      toWorld(board), toWorld(height), toWorld(depth - spine),
-    );
-    addBookPart(parts, coverBoard, cover, side * (thickness - board) / 2, 0, spine / 2);
-  }
-  addBookPart(parts, easedBoard(thickness, height, spine - 0.3, hardcover ? 1.8 : 0.8),
-    spineColor, 0, 0, (spine + 0.3 - depth) / 2);
-  addBookPart(parts, new THREE.BoxGeometry(
-    toWorld(thickness - 2 * board), toWorld(height - 2 * margin), toWorld(pageDepth),
-  ), pageColor, 0, 0, (spine - margin) / 2);
-
-  for (const [size, offset] of [[0.56, 0.25], [0.34, 0.21], [0.64, -0.35]]) {
-    const mark = new THREE.PlaneGeometry(toWorld(thickness * size), toWorld(height * 0.014));
-    mark.rotateY(Math.PI);
-    addBookPart(parts, mark, "#bcaa8b", 0, height * offset, -depth / 2 + 0.12);
-  }
-
-  const geometry = mergeGeometries(parts)!;
-  parts.forEach((part) => part.dispose());
-  return geometry;
-}
-
-function makeFolioStack(width: number, depth: number, covers: readonly string[]): THREE.BufferGeometry {
-  const bottom = makeBook(24, width, depth, covers[3], true)
-    .rotateZ(Math.PI / 2).translate(0, toWorld(12), 0);
-  const top = makeBook(17, width - 8, depth - 10, covers[1], false)
-    .rotateZ(Math.PI / 2).translate(toWorld(2), toWorld(32.5), toWorld(2));
-  const geometry = mergeGeometries([bottom, top])!;
-  bottom.dispose();
-  top.dispose();
-  return geometry;
-}
-
-// The authored slots fit inside the conservative book footprints in
-// shelfSwingPropVariation. The lower ones sit above its z <= 220 mm display zone.
-const bookSlots = [
-  [[51, 155, 95], [63, 172, 101], [41, 191, 89], [54, 148, 93]],
-  [[59, 170, 99], [43, 219, 86], [53, 195, 103], [62, 0, 94]],
-] as const;
-
-export function addShowroomBooks(
-  context: THREE.Group,
-  subject: ShelfSwingSubjectDefinition,
-  supportHeights: readonly [number, number],
-  material: THREE.Material,
-): void {
-  const books = new THREE.Group();
-  books.name = `${subject.semanticName}-context-books`;
-  const covers = bookCovers[subject.role];
-  bookSlots.forEach((row, rowIndex) => row.forEach(([width, height, depth], index) => {
-    const geometry = height === 0
-      ? makeFolioStack(width, depth, covers)
-      : makeBook(width, height, depth, covers[(index + rowIndex) % covers.length], index % 2 === 0);
-    const book = new THREE.Mesh(geometry, material);
-    book.name = `${subject.semanticName}-context-book-${rowIndex + 1}-${index + 1}`;
-    book.position.set(
-      toWorld(-165 + index * 72),
-      toWorld(supportHeights[rowIndex] + height / 2),
-      toWorld(subject.dimensions.depth * 0.68),
-    );
-    books.add(book);
-  }));
-  context.add(books);
 }
 
 type PropFamily = ShelfSwingPropVariation["family"];
@@ -245,7 +96,7 @@ const propRoughness: Record<PropFamily, number> = {
   "necked-vessel": 0.38,
 };
 
-function makeShowroomProp(
+export function makeShowroomProp(
   family: PropFamily,
   dimensions: PropDimensions,
   color: THREE.ColorRepresentation,

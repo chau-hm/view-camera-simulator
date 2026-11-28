@@ -7,16 +7,10 @@ import {
 } from "../scenes/shelfSwingPropVariation";
 import type { SceneVariationDescriptor } from "../types/sceneVariation";
 import { toWorld } from "./rttUtils";
-import { disposeTeachingSubjectResources } from "./TeachingMaterials";
-import {
-  addShowroomBooks,
-  createShelfSwingShowroomMaterials,
-  easedBoard,
-  makeDefaultShowroomProp,
-  makeSeededShowroomProp,
-  showroomFinish,
-  type ShelfSwingShowroomMaterials,
-} from "./shelfSwingShowroom";
+import { createFocusFriendlyMaterial, disposeTeachingSubjectResources } from "./TeachingMaterials";
+import { createBookstoreLibrary } from "./shelf-swing/BookstoreLibrary";
+import { createBookstoreRoom } from "./shelf-swing/BookstoreRoom";
+import { easedBoard, makeDefaultShowroomProp, makeSeededShowroomProp } from "./shelfSwingShowroom";
 
 const degreesToRadians = (degrees: number): number => (degrees * Math.PI) / 180;
 
@@ -129,57 +123,6 @@ const addComparisonMotif = (
   chartGroup.add(motifGroup);
 };
 
-const addStationContext = (
-  station: THREE.Group,
-  subject: ShelfSwingSubjectDefinition,
-  presentation: ShelfSwingPresentation,
-  materials: ShelfSwingShowroomMaterials,
-): void => {
-  const context = new THREE.Group();
-  context.name = `${subject.semanticName}-context-structure`;
-  const { frameThickness, shelfThickness } = presentation.geometry.detailGeometry;
-  const { width, height, depth } = subject.dimensions;
-  const clearWidth = width - frameThickness * 2;
-  const backPanelDepth = 28;
-  const backPanelFront = depth - backPanelDepth;
-
-  const backdrop = new THREE.Mesh(
-    easedBoard(clearWidth, height - shelfThickness * 2, backPanelDepth, 1.5),
-    materials.rearPanel,
-  );
-  backdrop.name = `${subject.semanticName}-backdrop-panel`;
-  backdrop.position.set(0, toWorld(height / 2), toWorld(depth - backPanelDepth / 2));
-  context.add(backdrop);
-
-  const chart = subject.focusChart;
-  const upperSupportY = chart.centerLocal.y + chart.height / 2 + frameThickness + 20;
-  const addLedge = (
-    name: string,
-    front: number,
-    top: number,
-    thickness: number,
-    material: THREE.Material,
-  ) => {
-    const ledge = new THREE.Mesh(
-      easedBoard(clearWidth, thickness, backPanelFront - front, 2),
-      material,
-    );
-    ledge.name = `${subject.semanticName}-${name}`;
-    ledge.position.set(0, toWorld(top - thickness / 2), toWorld((front + backPanelFront) / 2));
-    context.add(ledge);
-  };
-
-  // The side panels carry these cross members. Set the leading edges behind
-  // the chart face. The low rear riser stays behind the seeded display zone.
-  addLedge("upper-book-shelf", 12, upperSupportY, 18, materials.oak);
-  addLedge("chart-cross-rail", 12, chart.centerLocal.y - chart.height / 2 - 13, 16, materials.oak);
-  const riserThickness = 21;
-  const lowerSupportY = shelfThickness + riserThickness;
-  addLedge("lower-book-riser", 224, lowerSupportY, riserThickness, materials.edgeGrain);
-  addShowroomBooks(context, subject, [lowerSupportY, upperSupportY], materials.bookStock);
-  station.add(context);
-};
-
 const addVariationProps = (
   station: THREE.Group,
   subject: ShelfSwingSubjectDefinition,
@@ -207,7 +150,7 @@ const createStation = (
   subject: ShelfSwingSubjectDefinition,
   presentation: ShelfSwingPresentation,
   variation: ShelfSwingStationVariation | undefined,
-  materials: ShelfSwingShowroomMaterials,
+  chartMount: THREE.Material,
 ): THREE.Group => {
   const station = new THREE.Group();
   station.name = subject.semanticName;
@@ -222,12 +165,12 @@ const createStation = (
     focusProbeWorldMm: { ...subject.focusDetailProbeWorld },
   };
 
-  const { frameThickness, backingThickness, chartBackingGap, shelfThickness } =
+  const { backingThickness, chartBackingGap, shelfThickness } =
     presentation.geometry.detailGeometry;
   const chart = subject.focusChart;
   const backing = new THREE.Mesh(
     easedBoard(chart.width, chart.height + 24, backingThickness, 1.5),
-    materials.chartMount,
+    chartMount,
   );
   backing.name = `${subject.semanticName}-chart-backing`;
   // The chart and semantic samples stay on the canonical subject plane. Only
@@ -238,32 +181,6 @@ const createStation = (
     toWorld(chart.centerLocal.z + chartBackingGap + backingThickness / 2),
   );
   station.add(backing);
-
-  const uprightGeometry = easedBoard(
-    frameThickness, subject.dimensions.height, subject.dimensions.depth, 3, true,
-  );
-  for (const xSign of [-1, 1]) {
-    const upright = new THREE.Mesh(uprightGeometry, materials.oak);
-    upright.name = `${subject.semanticName}-${xSign < 0 ? "left" : "right"}-frame`;
-    upright.position.set(
-      toWorld((xSign * (subject.dimensions.width - frameThickness)) / 2),
-      toWorld(subject.dimensions.height / 2),
-      toWorld(subject.dimensions.depth / 2),
-    );
-    station.add(upright);
-  }
-
-  const shelfGeometry = easedBoard(
-    subject.dimensions.width - frameThickness * 2, shelfThickness, subject.dimensions.depth, 3,
-  );
-  for (const y of [shelfThickness / 2, subject.dimensions.height - shelfThickness / 2]) {
-    const shelf = new THREE.Mesh(shelfGeometry, materials.oak);
-    shelf.name = `${subject.semanticName}-shelf-${y < subject.dimensions.height / 2 ? "lower" : "upper"}`;
-    shelf.position.set(0, toWorld(y), toWorld(subject.dimensions.depth / 2));
-    station.add(shelf);
-  }
-
-  addStationContext(station, subject, presentation, materials);
 
   if (variation) {
     addVariationProps(station, subject, variation);
@@ -346,27 +263,27 @@ export function createShelfSwingGroup(
   const root = new THREE.Group();
   root.name = "shelf-swing-subject";
 
-  const floorMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(toWorld(geometry.floor.width), toWorld(geometry.floor.depth)),
-    showroomFinish(geometry.floor.color, 1),
+  root.add(
+    createBookstoreRoom(presentation),
+    createBookstoreLibrary(presentation),
   );
-  floorMesh.name = "shelf-swing-floor";
-  floorMesh.rotation.x = -Math.PI / 2;
-  floorMesh.position.set(
-    toWorld(geometry.floor.center.x),
-    toWorld(geometry.floor.center.y),
-    toWorld(geometry.floor.center.z),
-  );
-  root.add(floorMesh);
-
-  const materials = createShelfSwingShowroomMaterials();
+  const chartMount = createFocusFriendlyMaterial({
+    pattern: "fine-grid",
+    primaryColor: "#e6decf",
+    secondaryColor: "#d6cbbb",
+    repeat: [4, 4],
+    roughness: 0.9,
+  });
   geometry.subjects.forEach((subject) => {
     const variation = variationPlan?.stations.find((station) => station.stationId === subject.id);
-    root.add(createStation(subject, presentation, variation, materials));
+    root.add(createStation(subject, presentation, variation, chartMount));
   });
   return root;
 }
 
 export function disposeShelfSwingGroup(group: THREE.Group): void {
+  group.traverse((object) => {
+    if (object instanceof THREE.InstancedMesh) object.dispose();
+  });
   disposeTeachingSubjectResources(group);
 }
