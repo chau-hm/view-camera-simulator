@@ -21,7 +21,7 @@ def path_key(name):
                 or stem in {'CON', 'PRN', 'AUX', 'NUL'}
                 or (len(stem) == 4 and stem[:3] in {'COM', 'LPT'} and stem[3] in '123456789¹²³')):
             raise ValueError('non-portable archive path')
-    return '/'.join(unicodedata.normalize('NFD', p).casefold() for p in parts)
+    return '/'.join(unicodedata.normalize('NFD', unicodedata.normalize('NFD', p).casefold()) for p in parts)
 
 
 def inspect(archive, manifest_path, destination):
