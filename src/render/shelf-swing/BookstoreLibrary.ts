@@ -1,8 +1,10 @@
 import * as THREE from "three";
 import type { ShelfSwingPresentation } from "../../scenes/presentation/shelfSwing";
+import type { SceneVariationDescriptor } from "../../types/sceneVariation";
 import { createProceduralSurfaceMaterial } from "../ProceduralSurfaceMaterials";
 import { toWorld } from "../rttUtils";
 import { easedBoard, showroomFinish } from "../shelfSwingShowroom";
+import { addBookstoreContents } from "./BookstoreBooks";
 import {
   createBookstoreFrame,
   getBookstoreLibrary,
@@ -33,6 +35,7 @@ function addRepeatedPart(
 
 export function createBookstoreLibrary(
   presentation: ShelfSwingPresentation,
+  variationDescriptor?: SceneVariationDescriptor,
 ): THREE.Group {
   const library = createBookstoreFrame(presentation);
   library.name = "shelf-swing-bookstore-library";
@@ -77,11 +80,8 @@ export function createBookstoreLibrary(
       library.add(board);
       // The horizontal steel runners are seated under the board and meet the
       // uprights one bay at a time. The bottom runners clear the floor feet.
-      if (row > 0) {
-        for (const depth of depths) railLocations.push([x, top - libraryBoardMm - 8, depth]);
-      }
+      for (const depth of depths) railLocations.push([x, top - libraryBoardMm - 8, depth]);
     });
-    for (const depth of depths) railLocations.push([x, shelfTops[0] - libraryBoardMm - 8, depth]);
   }
 
   addRepeatedPart(library, "bookstore-powder-coated-posts",
@@ -94,5 +94,6 @@ export function createBookstoreLibrary(
   bolt.rotateX(Math.PI / 2);
   addRepeatedPart(library, "bookstore-recessed-fasteners", bolt, bronze, boltLocations);
 
+  addBookstoreContents(library, presentation, variationDescriptor);
   return library;
 }

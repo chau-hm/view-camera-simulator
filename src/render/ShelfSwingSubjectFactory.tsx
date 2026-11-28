@@ -265,7 +265,7 @@ export function createShelfSwingGroup(
 
   root.add(
     createBookstoreRoom(presentation),
-    createBookstoreLibrary(presentation),
+    createBookstoreLibrary(presentation, request.variationDescriptor),
   );
   const chartMount = createFocusFriendlyMaterial({
     pattern: "fine-grid",

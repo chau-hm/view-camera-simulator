@@ -7,6 +7,12 @@ import {
   createShelfSwingGroup,
   disposeShelfSwingGroup,
 } from "../../render/ShelfSwingSubjectFactory";
+import {
+  getBookstoreLibrary,
+  libraryBayCount,
+  libraryBoardMm,
+  libraryDepthMm,
+} from "../../render/shelf-swing/BookstoreLayout";
 import { toWorld } from "../../render/rttUtils";
 import geometry from "../../scenes/shelfSwingGeometry";
 import { SHELF_SWING_PRESENTATION } from "../../scenes/presentation/shelfSwing";
@@ -107,46 +113,92 @@ describe("Shelf Swing subject factory", () => {
     }
   });
 
-  it("seats canonical objects and the assembled books on their respective supports", () => {
+  it("seats canonical display objects on the continuous library's lower boards", () => {
     const group = createShelfSwingGroup({ presentation: SHELF_SWING_PRESENTATION });
-    const bounds = (name: string) => {
-      const mesh = group.getObjectByName(name) as THREE.Mesh;
-      expect(mesh).toBeInstanceOf(THREE.Mesh);
-      return new THREE.Box3().setFromObject(mesh, true);
-    };
     try {
       group.updateMatrixWorld(true);
+      const library = group.getObjectByName("shelf-swing-bookstore-library")!;
+      const feet = library.getObjectByName("bookstore-leveling-feet")!;
+      expect(feet).toBeInstanceOf(THREE.InstancedMesh);
+      expect(new THREE.Box3().setFromObject(feet).min.y).toBeCloseTo(toWorld(geometry.floor.center.y), 7);
+      const { shelfTops } = getBookstoreLibrary(SHELF_SWING_PRESENTATION);
       for (const subject of geometry.subjects) {
-        const prefix = subject.semanticName;
-        const shelf = bounds(`${prefix}-shelf-lower`);
-        const floor = toWorld(subject.worldPosition.y);
-        for (const side of ["left", "right"]) {
-          expect(bounds(`${prefix}-${side}-frame`).min.y).toBeCloseTo(floor, 7);
-        }
+        const shelf = library.getObjectByName(`${subject.semanticName}-shelf-lower`)!;
+        const shelfTop = new THREE.Box3().setFromObject(shelf, true).max.y;
+        expect(shelfTop).toBeCloseTo(toWorld(subject.worldPosition.y + shelfTops[0]), 7);
         for (const definition of subject.displayObjects) {
-          const mesh = group.getObjectByName(`${prefix}-object-${definition.id}`) as THREE.Mesh;
+          const mesh = group.getObjectByName(`${subject.semanticName}-object-${definition.id}`) as THREE.Mesh;
           expect(mesh.position.toArray()).toEqual([
             toWorld(definition.localPosition.x),
             toWorld(definition.localPosition.y),
             toWorld(definition.localPosition.z),
           ]);
-          expect(bounds(mesh.name).min.y).toBeCloseTo(shelf.max.y, 7);
+          expect(new THREE.Box3().setFromObject(mesh, true).min.y).toBeCloseTo(shelfTop, 7);
         }
-        const bookSupports = [
-          bounds(`${prefix}-lower-book-riser`),
-          bounds(`${prefix}-upper-book-shelf`),
+      }
+    } finally {
+      disposeShelfSwingGroup(group);
+    }
+  });
+
+  it("preserves sightlines to the chart centers, samples and corners from both default cameras", () => {
+    const group = createShelfSwingGroup({ presentation: SHELF_SWING_PRESENTATION });
+    try {
+      group.updateMatrixWorld(true);
+      const { x, y, z } = geometry.observerCamera.position;
+      const origins = [new THREE.Vector3(), new THREE.Vector3(toWorld(x), toWorld(y), toWorld(z))];
+      const furniture = group.children.filter((child) => !geometry.subjects.some(({ semanticName }) => semanticName === child.name));
+      for (const subject of geometry.subjects) {
+        const { width, height, semanticName } = subject.focusChart;
+        const chart = group.getObjectByName(semanticName)!;
+        const points = [
+          ...subject.focusSamples.map(({ worldPosition }) => new THREE.Vector3(
+            toWorld(worldPosition.x), toWorld(worldPosition.y), toWorld(worldPosition.z),
+          )),
+          ...[-1, 1].flatMap((side) => [-1, 1].map((level) =>
+            chart.localToWorld(new THREE.Vector3(toWorld(side * width / 2), toWorld(level * height / 2), 0)),
+          )),
         ];
-        expect(bookSupports[0].min.y).toBeCloseTo(shelf.max.y, 7);
-        bookSupports.forEach((support, row) => {
-          for (let index = 1; index <= 4; index += 1) {
-            const book = bounds(`${prefix}-context-book-${row + 1}-${index}`);
-            expect(book.min.y).toBeCloseTo(support.max.y, 7);
-            expect(book.min.x).toBeGreaterThan(support.min.x);
-            expect(book.max.x).toBeLessThan(support.max.x);
-            expect(book.min.z).toBeGreaterThan(support.min.z);
-            expect(book.max.z).toBeLessThan(support.max.z);
+        for (const origin of origins) {
+          for (const point of points) {
+            const direction = point.clone().sub(origin);
+            const far = direction.length() - toWorld(0.5);
+            const ray = new THREE.Raycaster(origin, direction.normalize(), 0, far);
+            expect(ray.intersectObjects(furniture, true).map(({ object }) => object.name), semanticName).toEqual([]);
           }
-        });
+        }
+      }
+    } finally {
+      disposeShelfSwingGroup(group);
+    }
+  });
+
+  it("fits each assembled bookstore compartment on its shelf with clearance around teaching zones", () => {
+    const group = createShelfSwingGroup({ presentation: SHELF_SWING_PRESENTATION });
+    try {
+      const library = group.getObjectByName("shelf-swing-bookstore-library")!;
+      const { bayWidth, halfWidth, shelfTops, zones } = getBookstoreLibrary(SHELF_SWING_PRESENTATION);
+      const contents = library.children.filter((node) => /^bookstore-contents-/.test(node.name));
+      expect(contents.length).toBeGreaterThan(libraryBayCount * 3);
+      for (const item of contents) {
+        const mesh = item as THREE.Mesh;
+        const [, , bayText, rowText] = item.name.split("-");
+        const bay = Number(bayText);
+        const row = Number(rowText);
+        mesh.geometry.computeBoundingBox();
+        mesh.updateMatrix();
+        const box = mesh.geometry.boundingBox!.clone().applyMatrix4(mesh.matrix);
+        const bayLeft = bay * bayWidth - halfWidth;
+        expect(box.min.y).toBeCloseTo(toWorld(shelfTops[row]), 6);
+        expect(box.max.y).toBeLessThanOrEqual(toWorld(shelfTops[row + 1] - libraryBoardMm));
+        expect(box.min.x).toBeGreaterThan(toWorld(bayLeft));
+        expect(box.max.x).toBeLessThan(toWorld(bayLeft + bayWidth));
+        expect(box.min.z).toBeGreaterThan(0);
+        expect(box.max.z).toBeLessThan(toWorld(libraryDepthMm));
+        if (zones.has(bay) && row <= 1) {
+          const bayCenter = bayLeft + bayWidth / 2;
+          expect(box.max.x <= toWorld(bayCenter - 220) || box.min.x >= toWorld(bayCenter + 220)).toBe(true);
+        }
       }
     } finally {
       disposeShelfSwingGroup(group);
@@ -203,8 +255,14 @@ describe("Shelf Swing subject factory", () => {
     });
     expect(textures.size).toBeGreaterThan(0);
     const textureSpies = [...textures].map((resource) => vi.spyOn(resource, "dispose"));
+    const instanceSpies: ReturnType<typeof vi.spyOn>[] = [];
+    group.traverse((object) => {
+      if (object instanceof THREE.InstancedMesh) instanceSpies.push(vi.spyOn(object, "dispose"));
+    });
+    expect(instanceSpies.length).toBeGreaterThan(0);
 
     disposeShelfSwingGroup(group);
+    instanceSpies.forEach((spy) => expect(spy).toHaveBeenCalledTimes(1));
 
     geometrySpies.forEach((spy) => expect(spy).toHaveBeenCalledTimes(1));
     materialSpies.forEach((spy) => expect(spy).toHaveBeenCalledTimes(1));
