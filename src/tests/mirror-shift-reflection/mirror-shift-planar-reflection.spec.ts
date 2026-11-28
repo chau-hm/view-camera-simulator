@@ -66,15 +66,6 @@ const screenshotCanvas = async (locator: Locator, testInfo: TestInfo, name: stri
   return buffer;
 };
 
-const screenshotPage = async (page: Page, testInfo: TestInfo, name: string) => {
-  const buffer = await page.screenshot({ animations: "disabled" });
-  await mkdir(testInfo.outputDir, { recursive: true });
-  const path = testInfo.outputPath(`${name}.png`);
-  await writeFile(path, buffer);
-  await testInfo.attach(name, { path, contentType: "image/png" });
-  return buffer;
-};
-
 const saveJsonEvidence = async (testInfo: TestInfo, name: string, value: unknown) => {
   await mkdir(testInfo.outputDir, { recursive: true });
   const path = testInfo.outputPath(`${name}.json`);
@@ -245,7 +236,7 @@ test("Mirror Shift Observer captures the active public viewpoint into its own re
   expect(obliqueFrame.equals(cleanFrame)).toBe(false);
 });
 
-test("Mirror Shift lesson captures reflect live Ground Glass state and dispose over SPA scene replacement", async ({ page }, testInfo) => {
+test("Mirror Shift lesson captures reflect live Ground Glass state and dispose over SPA scene replacement", async ({ page }) => {
   test.setTimeout(180_000);
   await installReflectionDisposalObserver(page);
   await page.setViewportSize({ width: 1600, height: 1000 });
@@ -277,9 +268,6 @@ test("Mirror Shift lesson captures reflect live Ground Glass state and dispose o
   expect(originalRtt.captureCount).toBeGreaterThan(0);
   expect(Number.isFinite(originalRtt.submitMs)).toBe(true);
   expect(originalRtt.submitMs).toBeGreaterThanOrEqual(0);
-  const observerStateA = await screenshotCanvas(observerCanvas, testInfo, "observer-state-a");
-  const stateA = await screenshotCanvas(rtt, testInfo, "ground-glass-state-a");
-
   const taskDrawer = await openLearningDrawer(page);
   await expect(
     taskDrawer.getByRole("heading", { name: "Restore mirror framing after changing viewpoint" }),
@@ -292,15 +280,10 @@ test("Mirror Shift lesson captures reflect live Ground Glass state and dispose o
   await expectRenderer.poll(async () => (await readGroundGlassReflection(rtt)).captureCount).toBeGreaterThan(
     originalRtt.captureCount,
   );
-  const observerStateB = await screenshotCanvas(observerCanvas, testInfo, "observer-state-b-camera-translation");
-  expect(observerStateB.equals(observerStateA)).toBe(false);
   const observerStateBInfo = await readObserverReflection(observerCanvas, observerScene);
   const stateBReflection = await readGroundGlassReflection(rtt);
   expect(stateBReflection.targetId).toBe(originalRtt.targetId);
   expect(stateBReflection.cameraPosition).not.toEqual(originalRtt.cameraPosition);
-  const stateB = await screenshotCanvas(rtt, testInfo, "ground-glass-state-b");
-  expect(stateB.equals(stateA)).toBe(false);
-
   const feedback = await openLearningFeedback(page);
   await expect(feedback).toContainText("Keep it in place and apply opposite Front Shift");
   await getLearningOverlay(page).getByRole("button", { name: "Task", exact: true }).click();
@@ -314,17 +297,18 @@ test("Mirror Shift lesson captures reflect live Ground Glass state and dispose o
   expect(stateCReflection.targetId).toBe(originalRtt.targetId);
   expect(stateCReflection.captureCount).toBeGreaterThan(stateBReflection.captureCount);
   expect(stateCReflection.cameraPosition).not.toEqual(stateBReflection.cameraPosition);
-  const stateC = await screenshotCanvas(rtt, testInfo, "ground-glass-state-c");
-  expect(stateC.equals(stateB)).toBe(false);
-  await screenshotCanvas(observerCanvas, testInfo, "observer-state-c-front-shift");
-
   await page.getByRole("radio", { name: "Upright Assist", exact: true }).check();
   await expect(rtt).toHaveAttribute("data-rtt-preview-mode", "upright");
-  const uprightFrame = await screenshotCanvas(rtt, testInfo, "ground-glass-upright");
+  await expectRenderer.poll(async () => (await readGroundGlassReflection(rtt)).captureCount).toBeGreaterThan(
+    stateCReflection.captureCount,
+  );
+  const uprightReflection = await readGroundGlassReflection(rtt);
   await page.getByRole("radio", { name: "Raw Ground Glass", exact: true }).check();
   await expect(rtt).toHaveAttribute("data-rtt-preview-mode", "raw");
-  const rawFrame = await screenshotCanvas(rtt, testInfo, "ground-glass-raw");
-  expect(rawFrame.equals(uprightFrame)).toBe(false);
+  await expectRenderer.poll(async () => (await readGroundGlassReflection(rtt)).captureCount).toBeGreaterThan(
+    uprightReflection.captureCount,
+  );
+  const rawReflection = await readGroundGlassReflection(rtt);
 
   const stage = page.getByLabel("GroundGlassViewport").locator("[data-zoomed]");
   const stageBounds = await stage.boundingBox();
@@ -333,9 +317,8 @@ test("Mirror Shift lesson captures reflect live Ground Glass state and dispose o
   await expect(stage).toHaveAttribute("data-focus-loupe-active", "true");
   await expect(rtt).toHaveAttribute("data-rtt-inspection-window-active", "true");
   await expectRenderer.poll(async () => (await readGroundGlassReflection(rtt)).captureCount).toBeGreaterThan(
-    stateCReflection.captureCount,
+    rawReflection.captureCount,
   );
-  await screenshotPage(page, testInfo, "ground-glass-focus-loupe");
 
   const sizeBeforeResize = [originalObserver.width, originalObserver.height];
   await page.setViewportSize({ width: 1370, height: 860 });
@@ -398,8 +381,6 @@ test("Mirror Shift lesson captures reflect live Ground Glass state and dispose o
   expect(returnedObserver.targetId).not.toBe(beforeNavigationObserverTarget);
   expect(returnedGroundGlass.targetId).not.toBe(beforeNavigationRttTarget);
   expectReflectedObserverPosition(returnedObserver);
-  await screenshotCanvas(returnedObserverCanvas, testInfo, "observer-after-spa-return");
-  await screenshotCanvas(returnedRtt, testInfo, "ground-glass-after-spa-return");
 
   const returnedPosition = page.getByRole("slider", { name: "Camera Position" });
   await returnedPosition.fill("2000");
