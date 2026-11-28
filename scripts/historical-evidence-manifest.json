@@ -41,6 +41,8 @@
   ],
   "broadFallback": "all-supported-families",
   "ordinaryCiPaths": [
+    {"path": "docs/architecture/environment-readiness/a1-evidence/current/capture-source/GroundGlassRTT.tsx.gz", "owner": "ordinary-ci:unit-tests"},
+    {"path": "docs/architecture/environment-readiness/a1-evidence/current/capture-source/groundGlassDofShaderSources.ts.gz", "owner": "ordinary-ci:unit-tests"},
     {"path": "playwright.mirror-shift-reflection.config.ts", "owner": "ordinary-ci:mirror-shift-reflection"},
     {"path": "src/render/ConceptualViewCamera.tsx", "owner": "ordinary-ci:mirror-shift-reflection"},
     {"path": "src/render/GroundGlassRTT.tsx", "owner": "ordinary-ci:mirror-shift-reflection"},

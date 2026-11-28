@@ -476,6 +476,23 @@
       "reason": "Direct tests cover trace identity, ordering, bounded retention, immutable snapshots, and state gating. They establish the trace-buffer Unit contract only, not browser lifecycle qualification."
     },
     {
+      "id": "ground-glass-a1-retained-evidence",
+      "label": "A1 retained Ground Glass source and evidence integrity",
+      "paths": [
+        "docs/architecture/environment-readiness/a1-evidence/current/capture-source/GroundGlassRTT.tsx.gz",
+        "docs/architecture/environment-readiness/a1-evidence/current/capture-source/groundGlassDofShaderSources.ts.gz",
+        "scripts/validate-a1-retained-evidence.mjs",
+        "scripts/validate-a1-retained-evidence.d.mts"
+      ],
+      "tests": [
+        "src/tests/unit/a1RetainedEvidence.test.ts",
+        "src/tests/unit/a1IntegratedEvidence.test.ts",
+        "src/tests/unit/a1IntegratedFullEvidence.test.ts",
+        "src/tests/unit/groundGlassA1SourceInjection.test.ts"
+      ],
+      "reason": "Offline validation verifies unchanged producer pins, the retained renderer source bytes, and rejection of source or observation tampering."
+    },
+    {
       "id": "historical-evidence-routing",
       "label": "Historical qualification change-routing contract",
       "paths": ["scripts/historical-evidence-routing.mjs", "scripts/historical-evidence-manifest.json"],
