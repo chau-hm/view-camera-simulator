@@ -307,26 +307,33 @@ describe("Three.js reflected perspective adapter", () => {
 });
 
 describe("Mirror Shift off-axis projection preservation", () => {
+  const inspectionWindow = resolveGroundGlassInspectionWindow({
+    active: true,
+    normalizedPan: { x: 0.2, y: -0.15 },
+    magnification: 2,
+  });
   const cases = [
-    { rigLateralMm: 0, frontShiftMm: 0, label: "neutral" },
-    { rigLateralMm: 2000, frontShiftMm: 0, label: "whole-camera translation" },
-    { rigLateralMm: 0, frontShiftMm: -55, label: "Front Shift" },
-    { rigLateralMm: 2000, frontShiftMm: -55, label: "combined camera translation and Front Shift" },
+    { rigLateralMm: 0, frontShiftMm: 0, label: "centered full-film camera" },
+    { rigLateralMm: 0, frontShiftMm: 0, label: "neutral inspection crop", inspectionWindow },
+    { rigLateralMm: 2000, frontShiftMm: 0, label: "whole-camera translation", inspectionWindow },
+    { rigLateralMm: 0, frontShiftMm: -55, label: "Front Shift", inspectionWindow },
+    { rigLateralMm: 2000, frontShiftMm: -55, label: "combined camera translation and Front Shift", inspectionWindow },
   ];
 
   for (const scenario of cases) {
-    it(`preserves physical ray correspondence for ${scenario.label}, including an inspection crop`, () => {
+    it(`preserves physical ray correspondence for ${scenario.label}`, () => {
       const optics = deriveOpticsState(
         cameraStateForMirrorShift(scenario.rigLateralMm, scenario.frontShiftMm),
         mirrorShiftScene,
       );
+      expect(optics.filmCenterWorld.x).toBeCloseTo(scenario.rigLateralMm, 9);
+      expect(optics.lensCenterWorld.x).toBeCloseTo(
+        scenario.rigLateralMm + scenario.frontShiftMm,
+        9,
+      );
+
       const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 100);
-      const inspection = resolveGroundGlassInspectionWindow({
-        active: true,
-        normalizedPan: { x: 0.2, y: -0.15 },
-        magnification: 2,
-      });
-      const configured = configureGroundGlassCamera(camera, optics, 0.01, 100, inspection);
+      const configured = configureGroundGlassCamera(camera, optics, 0.01, 100, scenario.inspectionWindow);
       expect(configured.ok).toBe(true);
       if (!configured.ok) return;
 
@@ -335,18 +342,27 @@ describe("Mirror Shift off-axis projection preservation", () => {
         normal: { x: 0, y: 0, z: -1 },
       });
       const { camera: reflectedCamera, view } = derivePlanarReflectionCamera(camera, reflection);
-      const sourcePoints = mirrorShiftGeometry.props.map((prop) => prop.position);
-      for (const sourcePoint of sourcePoints) {
-        const direct = projectWorld(camera, reflection.reflectPoint(sourcePoint));
-        const reflected = projectWorld(reflectedCamera, sourcePoint);
+      expect(reflectedCamera.near).toBeCloseTo(configured.near, 10);
+      expect(reflectedCamera.far).toBeCloseTo(configured.far, 8);
+
+      for (const prop of mirrorShiftGeometry.props) {
+        // The fixture's mirror plane has a constant Z and preserves X and Y.
+        // Known depths independently anchor the two explicit virtual reference points.
+        const virtualPoint = { ...prop.position, z: prop.id === "tall-marker" ? 6000 : 5300 };
+        const direct = projectWorld(camera, virtualPoint);
+        const reflected = projectWorld(reflectedCamera, prop.position);
         expect(view.rasterNdcXSign * reflected.x).toBeCloseTo(direct.x, 6);
         expect(reflected.y).toBeCloseTo(direct.y, 6);
         expect(reflected.z).toBeCloseTo(direct.z, 6);
       }
 
-      const asymmetricMatrix = camera.projectionMatrix.toArray();
-      expect(asymmetricMatrix[8]).not.toBe(0);
-      expect(asymmetricMatrix[9]).not.toBe(0);
+      if (scenario.inspectionWindow) {
+        expect(configured.left + configured.right).not.toBeCloseTo(0, 9);
+        expect(configured.bottom + configured.top).not.toBeCloseTo(0, 9);
+      } else {
+        expect(configured.left).toBeCloseTo(-configured.right, 9);
+        expect(configured.bottom).toBeCloseTo(-configured.top, 9);
+      }
     });
   }
 });
