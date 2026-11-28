@@ -53,14 +53,15 @@ The public regression reads production output from completed requests at the rea
 
 ```bash
 npm run test:e2e -- --config=playwright.mirror-shift-reflection.config.ts --project=chromium --workers=1 --retries=0
-npm run ci:local:focused -- --e2e-spec src/tests/e2e/ground-glass-dof-stability.spec.ts
+PLAYWRIGHT_SOFTWARE_RENDERER_STANDARD=1 npm run ci:local:focused -- \
+  --e2e-spec src/tests/e2e/ground-glass-dof-stability.spec.ts
 npm run test:e2e -- --project=chromium --workers=1 --retries=0 \
   src/tests/e2e/mirror-shift-guided-lesson.spec.ts \
   src/tests/e2e/mirror-shift-rig-lateral.spec.ts \
   src/tests/e2e/mirror-shift-teaching-geometry.spec.ts
 ```
 
-The [current-head workflow](../../.github/workflows/mirror-shift-qualification.yml) runs the dedicated specs through the owner-based focused runner. It executes the three ordinary Mirror Shift specs in one serial Chromium invocation so the Vite server stays up across those tests. Changes to the shared gather also select ordinary Ground Glass stability. Once Chromium setup succeeds, each selected suite runs even if an earlier suite fails.
+The [current-head workflow](../../.github/workflows/mirror-shift-qualification.yml) runs the dedicated specs through the owner-based focused runner. Shared gather changes also select ordinary Ground Glass stability at Standard quality and a 1100 × 740 desktop viewport. This profile retains full-size gather and the existing image-variance assertion while bounding hosted software rendering. The ordinary Mirror Shift cases remain part of Affected validation and can also run together in a single Chromium invocation.
 
 Each invalidated surface adds one camera capture into one RGBA8 color target with a standard depth attachment in the default WebGL configuration. That target is reused and sized to the surface's raster. The scene-specific gather variant binds the existing reflection depth to the existing material and adds no target, material, or pass. Renderers may also regenerate their existing physical shadow maps. The PR handoff records timing for the tested environment.
 

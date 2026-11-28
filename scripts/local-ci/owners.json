@@ -134,7 +134,8 @@
         "src/render/groundGlassDofShaders.ts",
         "src/render/groundGlassDofShaderSources.ts",
         "src/render/groundGlassRadianceContribution.ts",
-        "src/render/groundGlassShaderBindings.ts"
+        "src/render/groundGlassShaderBindings.ts",
+        "src/tests/e2e/ground-glass-dof-stability.spec.ts"
       ],
       "tests": [
         "src/tests/unit/GroundGlassRTT.test.ts",

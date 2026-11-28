@@ -765,10 +765,12 @@ describe("Local CI argument and ownership contracts", () => {
       JSON.parse(await readFile("scripts/local-ci/owners.json", "utf8"));
     const reflection = ["src/render/MirrorShiftObserverPlanarCapture.tsx"];
     const gather = ["src/render/groundGlassDofShaderSources.ts"];
+    const ordinaryGather = ["src/tests/e2e/ground-glass-dof-stability.spec.ts"];
     const docs = ["docs/architecture/mirror-shift-planar-reflection.md"];
     const scene = ["src/scenes/definitions/mirror-shift.ts"];
     expect(selectMirrorShiftBrowserQualification(reflection, manifest.owners)).toEqual({ reflection: true, sharedGather: false });
     expect(selectMirrorShiftBrowserQualification(gather, manifest.owners)).toEqual({ reflection: true, sharedGather: true });
+    expect(selectMirrorShiftBrowserQualification(ordinaryGather, manifest.owners)).toEqual({ reflection: true, sharedGather: true });
     expect(selectMirrorShiftBrowserQualification(docs, manifest.owners)).toEqual({ reflection: false, sharedGather: false });
 
     const discovered = (await readdir(mirrorShiftReflectionTestDir, { recursive: true }))
@@ -781,6 +783,9 @@ describe("Local CI argument and ownership contracts", () => {
       expect(selection.e2eSpecs.filter(isMirrorShiftReflectionSpec)).toEqual(discovered);
     }
     expect((await resolveCheckedInOwnerSelection(gather)).e2eSpecs).toContain("src/tests/e2e/ground-glass-dof-stability.spec.ts");
+    const ordinarySelection = await resolveCheckedInOwnerSelection(ordinaryGather);
+    expect(ordinarySelection.incomplete).toBe(false);
+    expect(ordinarySelection.e2eSpecs).toContain(ordinaryGather[0]);
     expect((await resolveCheckedInOwnerSelection(docs)).e2eSpecs).toEqual([]);
   });
 

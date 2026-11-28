@@ -49,18 +49,9 @@ jobs:
 
       - name: Run ordinary Ground Glass gather qualification
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' && steps.route.outputs.shared_gather == 'true' }}
-        run: npm run ci:local:focused -- --e2e-spec src/tests/e2e/ground-glass-dof-stability.spec.ts
-
-      - name: Run ordinary Mirror Shift regressions
-        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' && steps.route.outputs.reflection == 'true' }}
         env:
-          PLAYWRIGHT_JSON_OUTPUT_FILE: .agents/output/ci-local/mirror-shift-ordinary.json
-        run: >-
-          npm run test:e2e -- --project=chromium --workers=1 --retries=0
-          --reporter=list,json --output=.agents/output/ci-local/mirror-shift-ordinary-artifacts
-          src/tests/e2e/mirror-shift-guided-lesson.spec.ts
-          src/tests/e2e/mirror-shift-rig-lateral.spec.ts
-          src/tests/e2e/mirror-shift-teaching-geometry.spec.ts
+          PLAYWRIGHT_SOFTWARE_RENDERER_STANDARD: "1"
+        run: npm run ci:local:focused -- --e2e-spec src/tests/e2e/ground-glass-dof-stability.spec.ts
 
       - name: Preserve selected qualification reports
         if: always() && steps.route.outputs.reflection == 'true'
