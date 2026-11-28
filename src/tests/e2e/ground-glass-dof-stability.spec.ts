@@ -39,7 +39,7 @@ const expectFiniteFocusDiagnostics = async (
 };
 
 test("Architecture + Foreground DOF regression stays finite across Raw RTT toggles", async ({ page }) => {
-  test.setTimeout(softwareRenderer ? 180_000 : 120_000);
+  test.setTimeout(softwareRenderer ? 360_000 : 120_000);
   const pageErrors: string[] = [];
   const consoleProblems: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -55,8 +55,9 @@ test("Architecture + Foreground DOF regression stays finite across Raw RTT toggl
 
   await page.goto("/simulator/free/architecture-foreground?rttDiagnostics=1");
   await selectSoftwareRendererQuality(page);
-  await setStepRangeInput(page, "Rise", 20);
-  await setStepRangeInput(page, "Tilt", 6.6);
+  const setMovement = softwareRenderer ? setRangeDirectOnGrid : setStepRangeInput;
+  await setMovement(page, "Rise", 20);
+  await setMovement(page, "Tilt", 6.6);
   await setRangeDirect(page, "Focus distance", 7750);
   await expect(page.getByLabel("Focus distance")).toHaveValue("7750");
   await page.getByRole("radiogroup", { name: "Aperture" }).getByRole("radio", { name: "f/11" }).check();
@@ -100,7 +101,7 @@ test("Architecture + Foreground DOF regression stays finite across Raw RTT toggl
 });
 
 test("Architecture + Foreground DOF remains finite through a transition sequence", async ({ page }) => {
-  test.setTimeout(softwareRenderer ? 180_000 : 120_000);
+  test.setTimeout(softwareRenderer ? 360_000 : 120_000);
   const timed = async (label: string, action: () => Promise<unknown>) => {
     const start = Date.now();
     try {

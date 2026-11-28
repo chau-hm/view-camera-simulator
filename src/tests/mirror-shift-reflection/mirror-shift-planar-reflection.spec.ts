@@ -116,25 +116,31 @@ const parseWorldPosition = (value: string | null): number[] => {
   return parsed;
 };
 
-const readObserverReflection = async (canvas: Locator, sceneRoot: Locator = canvas) => ({
-  active: await canvas.getAttribute("data-mirror-shift-reflection-active"),
-  status: await canvas.getAttribute("data-mirror-shift-reflection-status"),
-  targetId: await canvas.getAttribute("data-mirror-shift-reflection-target-id"),
-  width: Number(await canvas.getAttribute("data-mirror-shift-reflection-width")),
-  height: Number(await canvas.getAttribute("data-mirror-shift-reflection-height")),
-  captureCount: Number(await canvas.getAttribute("data-mirror-shift-reflection-capture-count")),
-  source: await canvas.getAttribute("data-mirror-shift-reflection-source"),
-  destination: await canvas.getAttribute("data-mirror-shift-reflection-destination"),
-  sourceCameraId: await canvas.getAttribute("data-mirror-shift-reflection-source-camera-id"),
-  sourcePosition: parseWorldPosition(
-    await canvas.getAttribute("data-mirror-shift-reflection-source-camera-position"),
-  ),
-  orbitTarget: parseWorldPosition(await sceneRoot.getAttribute("data-orbit-target")),
-  captureCameraId: await canvas.getAttribute("data-mirror-shift-reflection-capture-camera-id"),
-  capturePosition: parseWorldPosition(
-    await canvas.getAttribute("data-mirror-shift-reflection-capture-camera-position"),
-  ),
-});
+const readObserverReflection = async (canvas: Locator, sceneRoot: Locator = canvas) => {
+  const [reflection, orbitTarget] = await Promise.all([
+    canvas.evaluate((element) => ({
+      active: element.getAttribute("data-mirror-shift-reflection-active"),
+      status: element.getAttribute("data-mirror-shift-reflection-status"),
+      targetId: element.getAttribute("data-mirror-shift-reflection-target-id"),
+      width: Number(element.getAttribute("data-mirror-shift-reflection-width")),
+      height: Number(element.getAttribute("data-mirror-shift-reflection-height")),
+      captureCount: Number(element.getAttribute("data-mirror-shift-reflection-capture-count")),
+      source: element.getAttribute("data-mirror-shift-reflection-source"),
+      destination: element.getAttribute("data-mirror-shift-reflection-destination"),
+      sourceCameraId: element.getAttribute("data-mirror-shift-reflection-source-camera-id"),
+      sourcePosition: element.getAttribute("data-mirror-shift-reflection-source-camera-position"),
+      captureCameraId: element.getAttribute("data-mirror-shift-reflection-capture-camera-id"),
+      capturePosition: element.getAttribute("data-mirror-shift-reflection-capture-camera-position"),
+    })),
+    sceneRoot.getAttribute("data-orbit-target"),
+  ]);
+  return {
+    ...reflection,
+    sourcePosition: parseWorldPosition(reflection.sourcePosition),
+    orbitTarget: parseWorldPosition(orbitTarget),
+    capturePosition: parseWorldPosition(reflection.capturePosition),
+  };
+};
 
 const readGroundGlassReflection = async (rtt: Locator) => {
   const resourceChannel = rtt.locator("[data-rtt-resource-channel]").first();
@@ -588,6 +594,7 @@ test("Mirror Shift lesson renders the public A/B/C composition and disposes over
     .filter({ has: page.getByRole("heading", { name: "Architecture Rise" }) });
   await architectureCard.getByRole("link", { name: "Open Scene" }).click();
   await expect(page).toHaveURL(/\/simulator\/free\/architecture-rise$/);
+  await renderQuality.selectOption("low");
   const architectureCanvas = page.getByTestId("scene-canvas").locator("canvas");
   await expect(architectureCanvas).toBeVisible();
   await expect(architectureCanvas).not.toHaveAttribute("data-mirror-shift-reflection-active");
@@ -609,6 +616,7 @@ test("Mirror Shift lesson renders the public A/B/C composition and disposes over
     .filter({ has: page.getByRole("heading", { name: "Mirror Shift" }) });
   await mirrorShiftCard.getByRole("link", { name: "Open Scene" }).click();
   await expect(page).toHaveURL(/\/simulator\/free\/mirror-shift$/);
+  await renderQuality.selectOption("low");
   const returnedObserverScene = page.getByTestId("scene-canvas");
   const returnedObserverCanvas = returnedObserverScene.locator("canvas");
   const returnedRtt = page.getByTestId("ground-glass-rtt").first();
