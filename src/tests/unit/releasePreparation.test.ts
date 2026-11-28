@@ -38,7 +38,7 @@ describe('non-publishing release preparation', () => {
     try {
       const result = await prepare(f.args, { preflight, download, qualify, tempRoot: f.root });
       const action = archivePackage(f, result.stage);
-      const output = finalize(result.stage, result.pinHash, result.reportHash, '55', { readApi: () => action.metadata, download: () => action.bytes });
+      const output = await finalize(result.stage, result.pinHash, result.reportHash, '55', { readApi: () => action.metadata, download: () => action.bytes });
       expect(output.record).toMatchObject({ status: 'RELEASE_PREPARATION_VERIFIED', originalIdentity: f.pin, pagesPackage: { id: '55', payload: { contentDigest: f.pin.contentDigest, fileCount: 4 } }, applicationBuilds: 0, deployment: 'NOT_DEPLOYED' });
       expect(existsSync(join(result.stage, 'candidate'))).toBe(false);
       expect(readdirSync(join(result.stage, 'reports')).sort()).toEqual(['manifest.json', 'preparation.json', 'qualification.json', 'summary.md', 'validation.json']);
@@ -65,7 +65,7 @@ describe('non-publishing release preparation', () => {
       if (mode === 'package-id') action.metadata.workflow_run.id = 35;
       if (mode === 'package-transport') action.metadata.digest = `sha256:${'0'.repeat(64)}`;
       if (mode === 'report-generation') writeFileSync(join(result.stage, 'reports'), 'not a directory');
-      expect(() => finalize(result.stage, result.pinHash, result.reportHash, '55', { readApi: () => action.metadata, download: () => { if (mode === 'package-missing') throw Error('artifact unavailable'); return action.bytes; } })).toThrow();
+      await expect(finalize(result.stage, result.pinHash, result.reportHash, '55', { readApi: () => action.metadata, download: () => { if (mode === 'package-missing') throw Error('artifact unavailable'); return action.bytes; } })).rejects.toThrow();
       expect(existsSync(join(result.stage, 'reports/preparation.json'))).toBe(false);
     } finally { f.cleanup(); }
   });
@@ -80,7 +80,7 @@ describe('non-publishing release preparation', () => {
       if (mode === 'altered') writeFileSync(join(alternate, '.well-known/test'), 'change');
       if (mode === 'fallback') writeFileSync(join(alternate, '404.html'), 'other');
       const action = archivePackage(f, result.stage, alternate);
-      expect(() => finalize(result.stage, result.pinHash, result.reportHash, '55', { readApi: () => action.metadata, download: () => action.bytes })).toThrow();
+      await expect(finalize(result.stage, result.pinHash, result.reportHash, '55', { readApi: () => action.metadata, download: () => action.bytes })).rejects.toThrow();
       expect(existsSync(join(result.stage, 'reports/preparation.json'))).toBe(false);
     } finally { f.cleanup(); }
   });
@@ -141,6 +141,15 @@ describe('non-publishing release preparation', () => {
         expect(existsSync(destination)).toBe(false);
       }
     } finally { f.cleanup(); }
+  });
+  it('loads the pinned artifact helper only after the canonical CLI gate', () => {
+    const script = readFileSync('scripts/release-preparation.mjs', 'utf8');
+    expect(script).not.toMatch(/^import .*from ['"]\.\/pages-artifact/m);
+    expect(script).not.toMatch(/^import .*from ['"]\.\/release-artifact-preflight/m);
+    const entry = script.slice(script.indexOf('if (process.argv[1]'));
+    expect(entry.indexOf('await verifyReleaseBContract()')).toBeLessThan(entry.indexOf('await prepare('));
+    expect(entry.indexOf('await verifyReleaseBContract()')).toBeLessThan(entry.indexOf('await finalize('));
+    expect(entry.indexOf('await verifyReleaseBContract()')).toBeLessThan(entry.indexOf("await import('./release-artifact-preflight.mjs')"));
   });
   it('keeps the workflow manually triggered, read-only and non-publishing', () => {
     const workflow = load(readFileSync('.github/workflows/release-preparation.yml', 'utf8')) as { on: Record<string, unknown>; permissions: Record<string, string>; jobs: { prepare: { environment?: unknown; steps: Array<{ name?: string; uses?: string; env?: Record<string, string> }> } } };

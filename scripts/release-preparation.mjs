@@ -4,7 +4,6 @@ import { appendFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdi
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { qualifyCandidate, verifyReleaseBContract } from './release-artifact-qualify.mjs';
-import { verify, verifyPinned } from './pages-artifact.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = 'chau-hm/view-camera-simulator';
@@ -35,7 +34,7 @@ function checkInvocation() {
 function checkTransport(metadata, bytes) {
   if (!Number.isSafeInteger(metadata.size_in_bytes) || metadata.size_in_bytes < 1 || metadata.size_in_bytes > max || !/^sha256:[a-f0-9]{64}$/.test(metadata.digest ?? '') || bytes.length !== metadata.size_in_bytes || `sha256:${hash(bytes)}` !== metadata.digest) fail('artifact-transport-mismatch');
 }
-function verifyStage(stage, expectedPinHash, expectedReportHash) {
+function verifyStage(stage, expectedPinHash, expectedReportHash, { verifyPinned }) {
   const pinBytes = readFileSync(join(stage, 'pin.json'));
   const reportBytes = readFileSync(join(stage, 'qualification.json'));
   if (!/^[a-f0-9]{64}$/.test(expectedPinHash ?? '') || hash(pinBytes) !== expectedPinHash || !/^[a-f0-9]{64}$/.test(expectedReportHash ?? '') || hash(reportBytes) !== expectedReportHash) fail('preparation-evidence-changed');
@@ -51,6 +50,7 @@ function verifyStage(stage, expectedPinHash, expectedReportHash) {
 // verified by fresh preflight. The staging directory is owned by this process.
 export async function prepare(ids, { preflight, qualify = qualifyCandidate, download = gh, tempRoot = process.env.RUNNER_TEMP } = {}) {
   if (!Array.isArray(ids) || ids.length !== 6 || !/^[a-f0-9]{40}$/.test(ids[0] ?? '') || !ids.slice(1).every(strictId) || typeof preflight !== 'function') fail('invalid-preparation-identifiers');
+  const { verifyPinned } = await import('./pages-artifact.mjs');
   const started = Date.now();
   const candidate = await preflight(ids);
   const preflightMs = Date.now() - started;
@@ -76,10 +76,11 @@ export async function prepare(ids, { preflight, qualify = qualifyCandidate, down
   } catch (error) { rmSync(stage, { recursive: true, force: true }); throw error; }
 }
 
-export function finalize(stage, pinHash, reportHash, packageId, { readApi = api, download = gh } = {}) {
+export async function finalize(stage, pinHash, reportHash, packageId, { readApi = api, download = gh } = {}) {
   if (!strictId(packageId)) fail('invalid-pages-package-id');
+  const helpers = await import('./pages-artifact.mjs');
   const start = Date.now();
-  const { pin, qualification, candidate } = verifyStage(stage, pinHash, reportHash);
+  const { pin, qualification, candidate } = verifyStage(stage, pinHash, reportHash, helpers);
   const artifact = readApi(`actions/artifacts/${packageId}`);
   const expectedName = `pages-d1-${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`;
   if (String(artifact.id) !== packageId || artifact.name !== expectedName || artifact.expired !== false || String(artifact.workflow_run?.id) !== process.env.GITHUB_RUN_ID || artifact.workflow_run?.head_sha !== process.env.GITHUB_SHA || artifact.workflow_run?.head_branch !== 'main' || artifact.workflow_run?.repository_id !== 1283640696 || artifact.workflow_run?.head_repository_id !== 1283640696 || !Number.isFinite(Date.parse(artifact.created_at)) || !Number.isFinite(Date.parse(artifact.expires_at)) || Date.parse(artifact.expires_at) <= Date.now()) fail('pages-package-association-mismatch');
@@ -91,8 +92,8 @@ export function finalize(stage, pinHash, reportHash, packageId, { readApi = api,
   if (JSON.stringify(readdirSync(outer)) !== JSON.stringify(['artifact.tar'])) fail('unexpected-pages-archive');
   execFileSync('python3', [join(root, 'scripts/release-pages-inspect.py'), join(outer, 'artifact.tar'), join(stage, 'candidate/manifest.json'), unpacked], { stdio: ['ignore', 'ignore', 'pipe'] });
   const manifest = JSON.parse(readFileSync(join(stage, 'candidate/manifest.json'), 'utf8'));
-  const packaged = verify(unpacked, manifest, { sourceCommit: candidate.source, sourceTree: candidate.tree });
-  verifyStage(stage, pinHash, reportHash);
+  const packaged = helpers.verify(unpacked, manifest, { sourceCommit: candidate.source, sourceTree: candidate.tree });
+  verifyStage(stage, pinHash, reportHash, helpers);
   if (packaged.contentDigest !== pin.contentDigest || packaged.fileCount !== pin.fileCount || packaged.size !== pin.size) fail('pages-payload-mismatch');
   const timings = JSON.parse(readFileSync(join(stage, 'timings.json'), 'utf8'));
   const manifestBytes = readFileSync(join(stage, 'candidate/manifest.json'));
@@ -123,9 +124,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       try { writeOutput('stage', result.stage); writeOutput('pin_hash', result.pinHash); writeOutput('report_hash', result.reportHash); } catch (error) { rmSync(result.stage, { recursive: true, force: true }); throw error; }
       console.log('Trusted qualification complete; deployment not authorized.');
     } else if (mode === 'verify-stage') {
-      verifyStage(stagePath(process.env.PREPARATION_STAGE), process.env.PIN_HASH, process.env.REPORT_HASH);
+      verifyStage(stagePath(process.env.PREPARATION_STAGE), process.env.PIN_HASH, process.env.REPORT_HASH, await import('./pages-artifact.mjs'));
     } else if (mode === 'finalize') {
-      const result = finalize(stagePath(process.env.PREPARATION_STAGE), process.env.PIN_HASH, process.env.REPORT_HASH, process.env.PAGES_ARTIFACT_ID);
+      const result = await finalize(stagePath(process.env.PREPARATION_STAGE), process.env.PIN_HASH, process.env.REPORT_HASH, process.env.PAGES_ARTIFACT_ID);
       console.log(`Pages package verified: ${result.record.pagesPackage.id}; evidence upload pending.`);
     } else if (mode === 'summarize') {
       appendFileSync(process.env.GITHUB_STEP_SUMMARY, readFileSync(join(stagePath(process.env.PREPARATION_STAGE), 'reports/summary.md')));
