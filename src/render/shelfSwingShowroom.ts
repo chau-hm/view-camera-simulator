@@ -10,13 +10,13 @@ import { createProceduralSurfaceMaterial } from "./ProceduralSurfaceMaterials";
 import { createFocusFriendlyMaterial } from "./TeachingMaterials";
 import { toWorld } from "./rttUtils";
 
-export const showroomFinish = (color: string, roughness: number, flatShading = false) =>
+export const showroomFinish = (color: THREE.ColorRepresentation, roughness: number, flatShading = false) =>
   new THREE.MeshStandardMaterial({ color, roughness, flatShading });
 
 export function createShelfSwingShowroomMaterials() {
   const oak = createProceduralSurfaceMaterial({
     pattern: "wood",
-    color: "#d4b486",
+    color: "#e2c59e",
     repeat: [1, 2],
     roughness: 0.73,
     normalStrength: 0.18,
@@ -32,7 +32,7 @@ export function createShelfSwingShowroomMaterials() {
 
   return {
     oak,
-    rearPanel: showroomFinish("#a58b6b", 0.86),
+    rearPanel: showroomFinish("#b5a086", 0.86),
     edgeGrain: showroomFinish("#9c7954", 0.8),
     chartMount: createFocusFriendlyMaterial({
       pattern: "fine-grid",
@@ -71,9 +71,9 @@ export function easedBoard(
 }
 
 const bookCovers = {
-  front: ["#52636c", "#e2cfad", "#a46c56", "#798b77"],
-  middle: ["#9a674f", "#768579", "#d9ceb5", "#545c62"],
-  back: ["#6b7772", "#c1a98a", "#7f6259", "#b0b1a2"],
+  front: ["#56666f", "#aa7965", "#ebddbc", "#889786"],
+  middle: ["#926c58", "#808b78", "#f0e6cf", "#596165"],
+  back: ["#66736d", "#a17968", "#e9dfc9", "#9da28e"],
 } as const;
 
 function addBookPart(
@@ -111,13 +111,15 @@ function makeBook(
   const margin = hardcover ? 2.4 : 1.1;
   const pageDepth = depth - spine - margin;
   const pageColor = hardcover ? "#e4d8bc" : "#ede4d2";
-  const spineColor = new THREE.Color(cover).multiplyScalar(0.91);
+  const spineColor = new THREE.Color(cover).multiplyScalar(0.98);
 
   // The boards and paper block butt up to the spine. The boards overhang
   // the paper at the fore-edge, head and tail.
   for (const side of [-1, 1]) {
-    addBookPart(parts, easedBoard(board, height, depth - spine, 0.45), cover,
-      side * (thickness - board) / 2, 0, spine / 2);
+    const coverBoard = new THREE.BoxGeometry(
+      toWorld(board), toWorld(height), toWorld(depth - spine),
+    );
+    addBookPart(parts, coverBoard, cover, side * (thickness - board) / 2, 0, spine / 2);
   }
   addBookPart(parts, easedBoard(thickness, height, spine - 0.3, hardcover ? 1.8 : 0.8),
     spineColor, 0, 0, (spine + 0.3 - depth) / 2);
@@ -150,7 +152,7 @@ function makeFolioStack(width: number, depth: number, covers: readonly string[])
 // The authored slots fit inside the conservative book footprints in
 // shelfSwingPropVariation. The lower ones sit above its z <= 220 mm display zone.
 const bookSlots = [
-  [[51, 202, 95], [63, 183, 101], [41, 216, 89], [54, 193, 93]],
+  [[51, 155, 95], [63, 172, 101], [41, 191, 89], [54, 148, 93]],
   [[59, 170, 99], [43, 219, 86], [53, 195, 103], [62, 0, 94]],
 ] as const;
 
@@ -243,10 +245,10 @@ const propRoughness: Record<PropFamily, number> = {
   "necked-vessel": 0.38,
 };
 
-export function makeShowroomProp(
+function makeShowroomProp(
   family: PropFamily,
   dimensions: PropDimensions,
-  color: string,
+  color: THREE.ColorRepresentation,
 ): THREE.Mesh {
   let geometry: THREE.BufferGeometry;
   if (family === "box") {
@@ -267,13 +269,23 @@ export function makeShowroomProp(
   return new THREE.Mesh(geometry, showroomFinish(color, propRoughness[family], family === "faceted"));
 }
 
+export function makeSeededShowroomProp(prop: ShelfSwingPropVariation): THREE.Mesh {
+  // Keep the seed's body color as the pigment. A light ceramic or mineral
+  // base tempers its saturation while leaving authored seed hues distinct.
+  const body = new THREE.Color(prop.palette.body);
+  const mineralBody = new THREE.Color("#e5d5b9");
+  const isStone = prop.family === "box" || prop.family === "faceted";
+  body.lerp(mineralBody, isStone ? 0.12 : 0.30);
+  return makeShowroomProp(prop.family, prop.dimensionsMm, body);
+}
+
 const defaultFinishes: Record<string, { family: PropFamily; color: string; heightRatio?: number }> = {
   "blue-block": { family: "faceted", color: "#879796", heightRatio: 0.78 },
-  "white-cylinder": { family: "necked-vessel", color: "#e7d5b9" },
+  "white-cylinder": { family: "necked-vessel", color: "#f3e8d4" },
   "amber-cylinder": { family: "bowl", color: "#b46d50", heightRatio: 0.43 },
-  "dark-block": { family: "faceted", color: "#bcb09b", heightRatio: 0.82 },
+  "dark-block": { family: "faceted", color: "#dfd3b9", heightRatio: 0.82 },
   "violet-block": { family: "vessel", color: "#a9816e", heightRatio: 0.73 },
-  "pale-cylinder": { family: "cylinder", color: "#b8c0b1", heightRatio: 0.84 },
+  "pale-cylinder": { family: "cylinder", color: "#dbd9c0", heightRatio: 0.84 },
 };
 
 export function makeDefaultShowroomProp(

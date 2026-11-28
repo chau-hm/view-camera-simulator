@@ -13,7 +13,7 @@ import {
   createShelfSwingShowroomMaterials,
   easedBoard,
   makeDefaultShowroomProp,
-  makeShowroomProp,
+  makeSeededShowroomProp,
   showroomFinish,
   type ShelfSwingShowroomMaterials,
 } from "./shelfSwingShowroom";
@@ -186,7 +186,7 @@ const addVariationProps = (
   variation: ShelfSwingStationVariation,
 ): void => {
   variation.props.forEach((prop) => {
-    const displayObject = makeShowroomProp(prop.family, prop.dimensionsMm, prop.palette.body);
+    const displayObject = makeSeededShowroomProp(prop);
     displayObject.name = `${subject.semanticName}-variation-object-${prop.id}`;
     displayObject.position.set(
       toWorld(prop.positionMm.x),
