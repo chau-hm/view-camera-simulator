@@ -74,7 +74,7 @@ def inspect(archive, manifest_path, destination):
                 if member.isdir():
                     if name not in allowed_dirs or member.size != 0:
                         raise ValueError('unexpected archive directory')
-                elif member.isfile():
+                elif member.type in (tarfile.REGTYPE, tarfile.AREGTYPE):
                     if name not in expected or member.size != expected[name]:
                         raise ValueError('unexpected or altered archive file')
                     total += member.size
@@ -88,7 +88,7 @@ def inspect(archive, manifest_path, destination):
             target.mkdir(mode=0o700, parents=False, exist_ok=False)
             created = True
             for member in members:
-                if not member.isfile():
+                if member.type not in (tarfile.REGTYPE, tarfile.AREGTYPE):
                     continue
                 name = member.name[2:]
                 path = target.joinpath(*name.split('/'))
