@@ -2,6 +2,7 @@ import { render } from "@testing-library/react";
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
 import { ShelfSwingSubject } from "../../render/SceneAssetSubjects";
+import * as shelfSwingAsset from "../../render/ShelfSwingSubjectFactory";
 import {
   createShelfSwingGroup,
   disposeShelfSwingGroup,
@@ -106,7 +107,82 @@ describe("Shelf Swing subject factory", () => {
     }
   });
 
-  it("disposes each unique geometry and material exactly once", () => {
+  it("seats canonical objects and the assembled books on their respective supports", () => {
+    const group = createShelfSwingGroup({ presentation: SHELF_SWING_PRESENTATION });
+    const bounds = (name: string) => {
+      const mesh = group.getObjectByName(name) as THREE.Mesh;
+      expect(mesh).toBeInstanceOf(THREE.Mesh);
+      return new THREE.Box3().setFromObject(mesh, true);
+    };
+    try {
+      group.updateMatrixWorld(true);
+      for (const subject of geometry.subjects) {
+        const prefix = subject.semanticName;
+        const shelf = bounds(`${prefix}-shelf-lower`);
+        const floor = toWorld(subject.worldPosition.y);
+        for (const side of ["left", "right"]) {
+          expect(bounds(`${prefix}-${side}-frame`).min.y).toBeCloseTo(floor, 7);
+        }
+        for (const definition of subject.displayObjects) {
+          const mesh = group.getObjectByName(`${prefix}-object-${definition.id}`) as THREE.Mesh;
+          expect(mesh.position.toArray()).toEqual([
+            toWorld(definition.localPosition.x),
+            toWorld(definition.localPosition.y),
+            toWorld(definition.localPosition.z),
+          ]);
+          expect(bounds(mesh.name).min.y).toBeCloseTo(shelf.max.y, 7);
+        }
+        const bookSupports = [
+          bounds(`${prefix}-lower-book-riser`),
+          bounds(`${prefix}-upper-book-shelf`),
+        ];
+        expect(bookSupports[0].min.y).toBeCloseTo(shelf.max.y, 7);
+        bookSupports.forEach((support, row) => {
+          for (let index = 1; index <= 4; index += 1) {
+            const book = bounds(`${prefix}-context-book-${row + 1}-${index}`);
+            expect(book.min.y).toBeCloseTo(support.max.y, 7);
+            expect(book.min.x).toBeGreaterThan(support.min.x);
+            expect(book.max.x).toBeLessThan(support.max.x);
+            expect(book.min.z).toBeGreaterThan(support.min.z);
+            expect(book.max.z).toBeLessThan(support.max.z);
+          }
+        });
+      }
+    } finally {
+      disposeShelfSwingGroup(group);
+    }
+  });
+
+  it("renders open, front-facing ceramic cavities above the foot", () => {
+    const group = createShelfSwingGroup({ presentation: SHELF_SWING_PRESENTATION });
+    const down = new THREE.Vector3(0, -1, 0);
+    try {
+      group.updateMatrixWorld(true);
+      for (const name of [
+        "shelf-swing-front-station-object-white-cylinder",
+        "shelf-swing-middle-station-object-amber-cylinder",
+        "shelf-swing-back-station-object-violet-block",
+        "shelf-swing-back-station-object-pale-cylinder",
+      ]) {
+        const vessel = group.getObjectByName(name) as THREE.Mesh;
+        expect(vessel).toBeInstanceOf(THREE.Mesh);
+        const box = new THREE.Box3().setFromObject(vessel, true);
+        const rayOrigin = vessel.getWorldPosition(new THREE.Vector3());
+        rayOrigin.x += toWorld(2);
+        rayOrigin.y = box.max.y + toWorld(20);
+        const cavity = new THREE.Raycaster(rayOrigin, down).intersectObject(vessel)[0];
+        expect(cavity).toBeDefined();
+        const height = box.max.y - box.min.y;
+        expect(cavity.point.y).toBeGreaterThan(box.min.y + height * 0.05);
+        expect(cavity.point.y).toBeLessThan(box.min.y + height * 0.4);
+        expect(cavity.face?.normal.y).toBeGreaterThan(0.9);
+      }
+    } finally {
+      disposeShelfSwingGroup(group);
+    }
+  });
+
+  it("disposes each unique geometry, material, and texture exactly once", () => {
     const group = createShelfSwingGroup({ presentation: SHELF_SWING_PRESENTATION });
     const geometries = new Set<THREE.BufferGeometry>();
     const materials = new Set<THREE.Material>();
@@ -118,28 +194,39 @@ describe("Shelf Swing subject factory", () => {
     });
     const geometrySpies = [...geometries].map((resource) => vi.spyOn(resource, "dispose"));
     const materialSpies = [...materials].map((resource) => vi.spyOn(resource, "dispose"));
+    const textures = new Set<THREE.Texture>();
+    materials.forEach((material) => {
+      if (!(material instanceof THREE.MeshStandardMaterial)) return;
+      for (const texture of [material.map, material.normalMap, material.roughnessMap]) {
+        if (texture) textures.add(texture);
+      }
+    });
+    expect(textures.size).toBeGreaterThan(0);
+    const textureSpies = [...textures].map((resource) => vi.spyOn(resource, "dispose"));
 
     disposeShelfSwingGroup(group);
 
     geometrySpies.forEach((spy) => expect(spy).toHaveBeenCalledTimes(1));
     materialSpies.forEach((spy) => expect(spy).toHaveBeenCalledTimes(1));
+    textureSpies.forEach((spy) => expect(spy).toHaveBeenCalledTimes(1));
   });
 
   it("mounts the React wrapper as one primitive and disposes its factory output on unmount", () => {
-    const geometryDispose = vi.spyOn(THREE.BufferGeometry.prototype, "dispose");
-    const materialDispose = vi.spyOn(THREE.Material.prototype, "dispose");
+    const factory = vi.spyOn(shelfSwingAsset, "createShelfSwingGroup");
+    const disposer = vi.spyOn(shelfSwingAsset, "disposeShelfSwingGroup");
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const view = render(<ShelfSwingSubject />);
-    consoleError.mockRestore();
+    try {
+      const view = render(<ShelfSwingSubject />);
+      expect(view.container.querySelectorAll("primitive")).toHaveLength(1);
+      expect(factory).toHaveBeenCalledTimes(1);
+      expect(disposer).not.toHaveBeenCalled();
 
-    expect(view.container.querySelectorAll("primitive")).toHaveLength(1);
-    expect(geometryDispose).not.toHaveBeenCalled();
-    expect(materialDispose).not.toHaveBeenCalled();
-
-    view.unmount();
-    expect(geometryDispose).toHaveBeenCalled();
-    expect(materialDispose).toHaveBeenCalled();
-    geometryDispose.mockRestore();
-    materialDispose.mockRestore();
+      view.unmount();
+      expect(disposer).toHaveBeenCalledExactlyOnceWith(factory.mock.results[0].value);
+    } finally {
+      consoleError.mockRestore();
+      factory.mockRestore();
+      disposer.mockRestore();
+    }
   });
 });

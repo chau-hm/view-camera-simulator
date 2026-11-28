@@ -16,11 +16,25 @@ import {
 import { toWorld } from "../../render/rttUtils";
 import { getYawRotatedBoxBoundsMm } from "../../scenes/variation/placementGeometry";
 
-const renderNodeSignature = (root: THREE.Group, excludeDisplayObjects = false): string => {
+// Captured from the original registered asset before the showroom refinement.
+const TEACHING_SIGNATURE = "f317cf77cb39c95b7f70916e2d89620161484882a7c0f1e14f742c97f1d8386c";
+
+const teachingRenderSignature = (root: THREE.Group): string => {
+  const teachingNames = new Set([root.name, "shelf-swing-floor"]);
+  for (const subject of geometry.subjects) {
+    teachingNames.add(subject.semanticName);
+    teachingNames.add(subject.focusProbeSemanticName);
+    for (const sample of subject.focusSamples) {
+      teachingNames.add(`${subject.semanticName}-focus-sample-${sample.id}`);
+    }
+    root.getObjectByName(subject.focusChart.semanticName)?.traverse((node) => {
+      teachingNames.add(node.name);
+    });
+  }
   const nodes: unknown[] = [];
   root.traverse((object) => {
+    if (!teachingNames.has(object.name)) return;
     const mesh = object instanceof THREE.Mesh ? object : null;
-    if (excludeDisplayObjects && mesh && object.name.includes("-object-")) return;
     const materials = mesh
       ? (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map((material) => {
           const candidate = material as THREE.Material & {
@@ -63,12 +77,10 @@ const renderNodeSignature = (root: THREE.Group, excludeDisplayObjects = false): 
 };
 
 describe("Shelf Swing canonical registered subject signature", () => {
-  it("preserves the accepted complete no-variation subject signature", () => {
+  it("preserves the accepted no-variation teaching signature", () => {
     const group = createShelfSwingGroup({ presentation: SHELF_SWING_PRESENTATION });
     try {
-      expect(renderNodeSignature(group)).toBe(
-        "c0e91bfcf2721d99ff12c06f748bda06fac6def672bda30b442c462a79ced43f",
-      );
+      expect(teachingRenderSignature(group)).toBe(TEACHING_SIGNATURE);
     } finally {
       disposeShelfSwingGroup(group);
     }
@@ -107,9 +119,7 @@ describe("Shelf Swing canonical registered subject signature", () => {
         variationDescriptor: descriptor ?? undefined,
       });
       try {
-        expect(renderNodeSignature(group, true)).toBe(
-          "40a0d583b6935b0325d1acb934d1e81a3aad32ce3d1a3b1e96a96986e936486e",
-        );
+        expect(teachingRenderSignature(group)).toBe(TEACHING_SIGNATURE);
         group.updateMatrixWorld(true);
         geometry.subjects.forEach((subject) => {
           const plannedStation = plan!.stations.find((station) => station.stationId === subject.id)!;
@@ -157,9 +167,7 @@ describe("Shelf Swing canonical registered subject signature", () => {
         variationDescriptor: descriptor,
       });
       try {
-        expect(renderNodeSignature(group, true)).toBe(
-          "40a0d583b6935b0325d1acb934d1e81a3aad32ce3d1a3b1e96a96986e936486e",
-        );
+        expect(teachingRenderSignature(group)).toBe(TEACHING_SIGNATURE);
         group.updateMatrixWorld(true);
         // 1e-7 world units is 0.0001 mm, far below the reported 3.55 mm gap.
         const supportToleranceWorld = 1e-7;
