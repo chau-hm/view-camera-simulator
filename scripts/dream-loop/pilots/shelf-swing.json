@@ -5,7 +5,7 @@
   "implementationPath": "src/render/ShelfSwingSubjectFactory.tsx",
   "optimizationSurface": {
     "id": "observer-scene-viewport",
-    "route": "/simulator/free/shelf-swing",
+    "route": "/simulator/guided/shelf-swing/swing-01",
     "sceneSelector": "[data-testid=\"scene-canvas\"]",
     "canvasSelector": "canvas"
   },
