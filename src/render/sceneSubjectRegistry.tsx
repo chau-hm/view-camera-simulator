@@ -205,6 +205,13 @@ const shelfSwingLightingTargetMm = {
   ...shelfSwingGeometry.middleSubject.focusDetailProbeWorld,
 };
 
+// Place the existing shared key on the aisle side near the glazed end.
+// X and Z here start in the same local basis as the bookstore assembly.
+const shelfSwingWindowKeyOffsetWorld = new THREE.Vector3(3.25, 3.5, -2.8).applyAxisAngle(
+  new THREE.Vector3(0, 1, 0),
+  THREE.MathUtils.degToRad(shelfSwingGeometry.middleSubject.yawDeg),
+);
+
 const obliqueArchitectureLightingTargetMm = {
   ...(obliqueArchitectureGeometry.focusTargets[1]?.worldPosition ??
     obliqueArchitectureGeometry.focusTargets[0].worldPosition),
@@ -449,7 +456,7 @@ export const sceneSubjectRegistry = {
       disposeRegisteredSceneAsset(SHELF_SWING_ASSET_KEY, group),
     presentationLighting: {
       targetMm: shelfSwingLightingTargetMm,
-      keyOffsetWorld: { x: -2.5, y: 3.5, z: -2.5 },
+      keyOffsetWorld: shelfSwingWindowKeyOffsetWorld,
     },
   },
   "oblique-tabletop": {
