@@ -34,14 +34,22 @@ def inspect(archive, manifest_path, destination):
     allowed_dirs = set()
     for record in records:
         name, size = record['path'], record['size']
-        key = path_key(name)
-        if key in portable or not isinstance(size, int) or isinstance(size, bool) or size < 0 or size > MAX_BYTES:
+        if not isinstance(size, int) or isinstance(size, bool) or size < 0 or size > MAX_BYTES or name in expected:
             raise ValueError('invalid manifest inventory')
-        portable[key] = name
-        expected[name] = size
         parts = name.split('/')
-        for i in range(1, len(parts)):
-            allowed_dirs.add('/'.join(parts[:i]))
+        for i in range(1, len(parts) + 1):
+            prefix = '/'.join(parts[:i])
+            key = path_key(prefix)
+            if key in portable and portable[key] != prefix:
+                raise ValueError('portable manifest collision')
+            portable[key] = prefix
+            if i < len(parts):
+                allowed_dirs.add(prefix)
+        expected[name] = size
+    for name in expected:
+        parts = name.split('/')
+        if any('/'.join(parts[:i]) in expected for i in range(1, len(parts))):
+            raise ValueError('manifest file-directory collision')
     if sum(expected.values()) > MAX_BYTES:
         raise ValueError('manifest expansion out of bounds')
     target = pathlib.Path(destination)

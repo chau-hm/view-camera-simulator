@@ -132,7 +132,7 @@ describe('non-publishing release preparation', () => {
     try {
       const tar = join(f.root, 'empty.tar');
       execFileSync('python3', ['-c', 'import sys,tarfile; tarfile.open(sys.argv[1],"w").close()', tar]);
-      for (const files of [[{ path: 'a', size: 0 }, { path: 'A', size: 0 }], [{ path: 'large', size: 512 * 1024 * 1024 + 1 }]]) {
+      for (const files of [[{ path: 'a', size: 0 }, { path: 'A', size: 0 }], [{ path: 'Foo/a', size: 0 }, { path: 'foo/b', size: 0 }], [{ path: 'large', size: 512 * 1024 * 1024 + 1 }]]) {
         const manifest = join(f.root, `manifest-${files.length}.json`);
         writeFileSync(manifest, JSON.stringify({ files }));
         const destination = join(f.root, `output-${files.length}`);
