@@ -9,8 +9,8 @@ import { decodeGroundGlassSignedCoC } from "../../render/groundGlassCocTarget";
 import { GroundGlassRTT, type GroundGlassDevelopmentProbeFrame } from "../../render/GroundGlassRTT";
 import { vecToWorld } from "../../render/rttUtils";
 
-const WIDTH = 768;
-const HEIGHT = 614;
+const WIDTH = 512;
+const HEIGHT = 410;
 const FOCAL_LENGTH_MM = 300 as const;
 const APERTURE = 1.4 as const;
 const FOCUS_DISTANCE_MM = 5500 as const;
@@ -206,11 +206,11 @@ const prepareScene = (scene: THREE.Scene, renderer: THREE.WebGLRenderer): (() =>
   subject.add(
     createPanel("far-background", 0.9, -0.30, -0.20, 12, 500, "#2864ff"),
     createPanel("far-foreground", 1.3, -0.274, -0.20, 12, 500, "#ff4b35"),
-    // At High quality the first near proposal lands about (+3,+7) internal
-    // pixels from the center. These tiny disjoint tiles put the farther
-    // negative-CoC source at that actual proposal while keeping it visible.
-    createPanel("near-foreground", 3.5, 0.271484375, 0.210912, 3, 3, "#ffe52f"),
-    createPanel("near-background", 3.7, 0.2748, 0.20, 3, 3, "#2864ff"),
+    // At the 1024 × 820 High raster the first near proposal lands (+3, +7)
+    // texels from the center. The farther tile sits at that proposal and its
+    // independently focused footprint covers the center.
+    createPanel("near-foreground", 3.72, 0.26894, 0.21707, 4, 4, "#ffe52f"),
+    createPanel("near-background", 3.94, 0.2748, 0.20, 4, 4, "#2864ff"),
   );
   directForegroundMesh = new THREE.Mesh(
     new THREE.PlaneGeometry(0.02, 0.02),

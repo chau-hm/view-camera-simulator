@@ -260,6 +260,8 @@ test("Mirror Shift Observer captures the active public viewpoint into its own re
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.goto("/simulator/free/mirror-shift?rttDiagnostics=1");
+  await page.getByRole("combobox", { name: "Render quality", exact: true })
+    .selectOption({ label: "Standard" });
 
   const scene = page.getByTestId("scene-canvas");
   const canvas = scene.locator("canvas");

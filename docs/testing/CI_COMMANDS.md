@@ -20,7 +20,7 @@ Start the server with `dev`. During implementation choose a real test file or an
 
 ```bash
 npm run ci:local:focused -- --e2e-spec src/tests/e2e/smoke.spec.ts
-npm run ci:local:focused -- --owner mirror-shift-reflection --with-e2e
+npm run test:e2e -- --config=playwright.mirror-shift-reflection.config.ts --project=chromium --workers=1 --retries=0
 npm run ci:local:focused -- --e2e-spec src/tests/e2e/architecture-rise-webgpu-production.spec.ts --production-preview
 npm run ci:local:focused -- --e2e-spec src/tests/e2e/architecture-rise-webgpu-validation.spec.ts --native-webgpu
 ```
