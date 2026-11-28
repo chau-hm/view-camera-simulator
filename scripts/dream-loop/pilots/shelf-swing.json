@@ -13,6 +13,10 @@
     "allowedPaths": [
       "src/render/ShelfSwingSubjectFactory.tsx",
       "src/render/shelfSwingShowroom.ts",
+      "src/render/shelf-swing/BookstoreRoom.ts",
+      "src/render/shelf-swing/BookstoreLayout.ts",
+      "src/render/shelf-swing/BookstoreLibrary.ts",
+      "src/render/shelf-swing/BookstoreBooks.ts",
       "src/tests/unit/shelfSwingSubjectFactory.test.tsx",
       "src/tests/unit/shelfSwingSubjectSignature.test.ts",
       ".dream-loop/**"
@@ -64,7 +68,7 @@
   ],
   "capture": {
     "viewport": {
-      "width": 1440,
+      "width": 900,
       "height": 1000
     },
     "deviceScaleFactor": 1,

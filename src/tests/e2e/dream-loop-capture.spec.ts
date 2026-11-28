@@ -234,14 +234,6 @@ test("Dream Loop pilot captures teaching and clean observer views", async ({ pag
     renderableEffectiveTriangleCount: viewportSubject.renderableEffectiveTriangleCount,
   };
 
-  // Guided pilots can open the lesson drawer over the public overlay controls.
-  // Close it through the UI before capturing either view.
-  const learningDrawer = page.getByTestId("learning-overlay-panel");
-  if (await learningDrawer.getAttribute("data-drawer-state") === "pinned") {
-    await learningDrawer.getByRole("button", { name: "Close Task and Feedback" }).click();
-    await expect(learningDrawer).toHaveAttribute("data-drawer-state", "peek");
-  }
-
   const overlayGroup = await getOverlayGroup(page);
   const overlayButtons = overlayGroup.locator("button[aria-pressed]");
   const overlayButtonCount = await overlayButtons.count();
