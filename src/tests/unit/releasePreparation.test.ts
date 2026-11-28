@@ -1,0 +1,144 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { cpSync, existsSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+// @ts-expect-error JavaScript dependency without declarations
+import { load } from 'js-yaml';
+// @ts-expect-error JavaScript test fixture
+import { fixture } from './helpers/releasePreflightFixture.mjs';
+// @ts-expect-error JavaScript helper
+import { runPreflight } from '../../../scripts/release-artifact-preflight.mjs';
+// @ts-expect-error JavaScript helper
+import { prepare, finalize } from '../../../scripts/release-preparation.mjs';
+// @ts-expect-error JavaScript helper
+import { dispatchRequest } from '../../../scripts/release-preparation-request.mjs';
+
+const originalEnv = { ...process.env };
+afterEach(() => { process.env = { ...originalEnv }; });
+const digest = (v: Buffer) => createHash('sha256').update(v).digest('hex');
+function setup() {
+  const f = fixture();
+  process.env.GITHUB_RUN_ID = '34'; process.env.GITHUB_RUN_ATTEMPT = '1'; process.env.GITHUB_SHA = f.main;
+  const preflight = (ids: string[]) => runPreflight(ids, { runCommand: f.command, tempRoot: f.root });
+  const download = () => f.archive;
+  const qualify = async (_ids: string[], options: { preflight: () => unknown }) => ({ status: 'RELEASE_HISTORICALLY_QUALIFIED', historicalDecision: 'QUALIFIED_WITH_LEGACY_ARCHIVAL', deploymentAuthorization: 'NOT_GRANTED', deployment: 'NOT_DEPLOYED', candidate: await options.preflight(), qualification: { validators: [{ exitCode: 0 }], sourceFetches: [{ exitCode: 0 }], coverage: { unresolvedPaths: [] } }, ordinaryCiReruns: 0, pagesArtifactBuilds: 0 });
+  return { f, preflight, download, qualify };
+}
+function archivePackage(f: ReturnType<typeof fixture>, stage: string, payload = join(stage, "candidate/payload")) {
+  const tar = join(f.root, 'action.tar'), zip = join(f.root, 'action.zip');
+  execFileSync('tar', ['-cf', tar, '-C', payload, '.'], { env: { ...process.env, COPYFILE_DISABLE: '1' } });
+  execFileSync('python3', ['-c', 'import sys,zipfile\nwith zipfile.ZipFile(sys.argv[1],"w") as z: z.write(sys.argv[2],"artifact.tar")', zip, tar]);
+  const bytes = readFileSync(zip);
+  return { bytes, metadata: { id: 55, name: 'pages-d1-34-1', expired: false, size_in_bytes: bytes.length, digest: `sha256:${digest(bytes)}`, created_at: '2026-01-01T00:00:00Z', expires_at: '2099-01-01T00:00:00Z', workflow_run: { id: 34, head_sha: f.main, head_branch: 'main', repository_id: 1283640696, head_repository_id: 1283640696 } } };
+}
+describe('non-publishing release preparation', () => {
+  it('uses real trusted preflight, actual nested archives, and preserves hidden content', async () => {
+    const { f, preflight, download, qualify } = setup();
+    try {
+      const result = await prepare(f.args, { preflight, download, qualify, tempRoot: f.root });
+      const action = archivePackage(f, result.stage);
+      const output = finalize(result.stage, result.pinHash, result.reportHash, '55', { readApi: () => action.metadata, download: () => action.bytes });
+      expect(output.record).toMatchObject({ status: 'RELEASE_PREPARATION_VERIFIED', originalIdentity: f.pin, pagesPackage: { id: '55', payload: { contentDigest: f.pin.contentDigest, fileCount: 4 } }, applicationBuilds: 0, deployment: 'NOT_DEPLOYED' });
+      expect(existsSync(join(result.stage, 'candidate'))).toBe(false);
+      expect(readdirSync(join(result.stage, 'reports')).sort()).toEqual(['preparation.json', 'qualification.json', 'summary.md']);
+      expect(f.calls.some((call: string[]) => call.includes('build') || call.includes('push'))).toBe(false);
+    } finally { f.cleanup(); }
+  });
+  it.each(['transport', 'qualification', 'payload', 'pin', 'package-id', 'package-transport'])('fails closed on %s', async (mode) => {
+    const { f, preflight, download, qualify } = setup();
+    try {
+      if (mode === 'transport') {
+        await expect(prepare(f.args, { preflight, download: () => Buffer.from('bad'), qualify, tempRoot: f.root })).rejects.toThrow('transport');
+        expect(readdirSync(f.root).filter((name: string) => name.startsWith('vcs-release-d1-'))).toEqual([]);
+        return;
+      }
+      if (mode === 'qualification') {
+        await expect(prepare(f.args, { preflight, download, qualify: () => { throw Error('qualification failed'); }, tempRoot: f.root })).rejects.toThrow('qualification failed');
+        expect(readdirSync(f.root).filter((name: string) => name.startsWith('vcs-release-d1-'))).toEqual([]);
+        return;
+      }
+      const result = await prepare(f.args, { preflight, download, qualify, tempRoot: f.root });
+      const action = archivePackage(f, result.stage);
+      if (mode === 'payload') writeFileSync(join(result.stage, 'candidate/payload/index.html'), 'changed');
+      if (mode === 'pin') writeFileSync(join(result.stage, 'pin.json'), '{}');
+      if (mode === 'package-id') action.metadata.workflow_run.id = 35;
+      if (mode === 'package-transport') action.metadata.digest = `sha256:${'0'.repeat(64)}`;
+      expect(() => finalize(result.stage, result.pinHash, result.reportHash, '55', { readApi: () => action.metadata, download: () => action.bytes })).toThrow();
+      expect(existsSync(join(result.stage, 'reports/preparation.json'))).toBe(false);
+    } finally { f.cleanup(); }
+  });
+  it.each(['missing-hidden', 'unexpected', 'altered', 'fallback'])('rejects an actual packaged payload with %s', async (mode) => {
+    const { f, preflight, download, qualify } = setup();
+    try {
+      const result = await prepare(f.args, { preflight, download, qualify, tempRoot: f.root });
+      const alternate = join(f.root, 'alternate');
+      cpSync(join(result.stage, 'candidate/payload'), alternate, { recursive: true });
+      if (mode === 'missing-hidden') unlinkSync(join(alternate, '.nojekyll'));
+      if (mode === 'unexpected') writeFileSync(join(alternate, 'extra'), 'x');
+      if (mode === 'altered') writeFileSync(join(alternate, '.well-known/test'), 'change');
+      if (mode === 'fallback') writeFileSync(join(alternate, '404.html'), 'other');
+      const action = archivePackage(f, result.stage, alternate);
+      expect(() => finalize(result.stage, result.pinHash, result.reportHash, '55', { readApi: () => action.metadata, download: () => action.bytes })).toThrow();
+      expect(existsSync(join(result.stage, 'reports/preparation.json'))).toBe(false);
+    } finally { f.cleanup(); }
+  });
+  it('rejects mutation of staged payload during qualification and removes staging', async () => {
+    const { f, preflight, download } = setup();
+    try {
+      const qualify = async () => {
+        const stage = readdirSync(f.root).find((name: string) => name.startsWith('vcs-release-d1-'))!;
+        writeFileSync(join(f.root, stage, 'candidate/payload/index.html'), 'tampered');
+        throw Error('validator failed');
+      };
+      await expect(prepare(f.args, { preflight, download, qualify, tempRoot: f.root })).rejects.toThrow('validator failed');
+      expect(readdirSync(f.root).filter((name: string) => name.startsWith('vcs-release-d1-'))).toEqual([]);
+    } finally { f.cleanup(); }
+  });
+  it('generates an exact candidate request without treating the report as authority', () => {
+    const { f } = setup();
+    try {
+      const selected = { source: f.source, ciId: '123', ciAttempt: '2', producerId: '456', producerAttempt: '1', artifactId: '789' };
+      const report = { selection: { state: 'ELIGIBLE_FOR_PREFLIGHT', candidate: selected }, result: { status: 'RELEASE_HISTORICALLY_QUALIFIED', deployment: 'NOT_DEPLOYED', deploymentAuthorization: 'NOT_GRANTED', candidate: { status: 'RELEASE_PREFLIGHT_VERIFIED', source: f.source, ci: { runId: '123', attempt: 2 }, producer: { runId: '456', attempt: 1 }, artifact: { id: '789' } } } };
+      expect(dispatchRequest(report)).toContain('artifact_id=789');
+      report.result.candidate.artifact.id = '790';
+      expect(() => dispatchRequest(report)).toThrow('identity-mismatch');
+    } finally { f.cleanup(); }
+  });
+  it.each([
+    ['wrong repository', { GITHUB_REPOSITORY: 'other/repo', GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_REF: 'refs/heads/main' }],
+    ['pull request', { GITHUB_REPOSITORY: 'chau-hm/view-camera-simulator', GITHUB_EVENT_NAME: 'pull_request', GITHUB_REF: 'refs/heads/main' }],
+    ['feature ref', { GITHUB_REPOSITORY: 'chau-hm/view-camera-simulator', GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_REF: 'refs/heads/feature' }],
+  ])('rejects %s invocation before executing the pipeline', (_name, env) => {
+    const result = spawnSync(process.execPath, ['scripts/release-preparation.mjs', 'prepare'], { encoding: 'utf8', env: { ...process.env, ...env } });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('untrusted-preparation-invocation');
+  });
+  it('rejects unsafe, duplicate and linked tar entries before writing', () => {
+    const f = fixture();
+    try {
+      for (const kind of ['traversal', 'absolute', 'symlink', 'hardlink', 'duplicate', 'collision', 'unexpected', 'oversize']) {
+        const tar = join(f.root, `${kind}.tar`), dest = join(f.root, `extract-${kind}`);
+        execFileSync('python3', ['-c', `import io,sys,tarfile\np,k=sys.argv[1:]\nwith tarfile.open(p,'w') as t:\n n={'traversal':'./../escape','absolute':'/escape','symlink':'./index.html','hardlink':'./index.html','duplicate':'./index.html','collision':'./INDEX.html','unexpected':'./extra','oversize':'./index.html'}[k]\n x=tarfile.TarInfo(n); x.size=6 if k=='oversize' else 5\n if k in ('symlink','hardlink'): x.type=tarfile.SYMTYPE if k=='symlink' else tarfile.LNKTYPE; x.linkname='404.html'; x.size=0\n t.addfile(x,io.BytesIO(b'hello!') if x.size else None)\n if k=='duplicate': t.addfile(x,io.BytesIO(b'hello'))`, tar, kind]);
+        const result = spawnSync('python3', ['scripts/release-pages-inspect.py', tar, join(f.candidate, 'manifest.json'), dest]);
+        expect(result.status, kind).not.toBe(0);
+        expect(existsSync(dest), kind).toBe(false);
+      }
+    } finally { f.cleanup(); }
+  });
+  it('keeps the workflow manually triggered, read-only and non-publishing', () => {
+    const workflow = load(readFileSync('.github/workflows/release-preparation.yml', 'utf8')) as { on: Record<string, unknown>; permissions: Record<string, string>; jobs: { prepare: { environment?: unknown; steps: Array<{ name?: string; uses?: string; env?: Record<string, string> }> } } };
+    expect(Object.keys(workflow.on)).toEqual(['workflow_dispatch']);
+    expect(workflow.permissions).toEqual({ actions: 'read', contents: 'read' });
+    const job = workflow.jobs.prepare;
+    expect(job.environment).toBeUndefined();
+    const steps = job.steps;
+    expect(steps.map((step) => step.uses).filter(Boolean)).toContain('actions/upload-pages-artifact@v3');
+    expect(steps.some((step) => /deploy-pages|release-action/.test(step.uses ?? ''))).toBe(false);
+    const names = steps.map((step) => step.name);
+    expect(names.indexOf('Qualify and retain verified candidate')).toBeLessThan(names.indexOf('Upload actual Pages package'));
+    expect(names.indexOf('Upload actual Pages package')).toBeLessThan(names.indexOf('Retrieve and verify actual Pages package'));
+    expect(names.indexOf('Retrieve and verify actual Pages package')).toBeLessThan(names.indexOf('Retain preparation evidence'));
+    expect(steps.find((step) => step.name === 'Retrieve and verify actual Pages package')?.env?.PAGES_ARTIFACT_ID).toBe('${{ steps.pages.outputs.artifact_id }}');
+  });
+});

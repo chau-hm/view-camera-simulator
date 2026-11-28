@@ -41,7 +41,7 @@ describe("release artifact historical qualification", () => {
       return { status: 0, stdout: value, stderr: "" };
     };
     await expect(verifyReleaseBContract({ runGit })).resolves.toBeUndefined();
-    for (const path of ["scripts/historical-qualification-baseline.mjs", "scripts/historical-qualification-baseline.json", "scripts/release-candidate-eligibility.mjs"]) {
+    for (const path of ["scripts/historical-qualification-baseline.mjs", "scripts/historical-qualification-baseline.json", "scripts/release-candidate-eligibility.mjs", ".github/workflows/release-preparation.yml", "scripts/release-preparation.mjs", "scripts/release-preparation-request.mjs", "scripts/release-pages-inspect.py"]) {
       await expect(verifyReleaseBContract({ runGit: async (args: string[]) => args[0] === "diff" && args.at(-1) === path ? { status: 1, stdout: "", stderr: "" } : runGit(args) })).rejects.toThrow("orchestration-not-canonical");
       await expect(verifyReleaseBContract({ runGit: async (args: string[]) => args.at(-1) === `HEAD:${path}` ? { status: 1, stdout: "", stderr: "" } : runGit(args) })).rejects.toThrow("orchestration-not-canonical");
       await expect(verifyReleaseBContract({ runGit: async (args: string[]) => args.at(-1) === `HEAD:${path}` ? { status: 0, stdout: "c".repeat(40), stderr: "" } : runGit(args) })).rejects.toThrow("orchestration-not-canonical");

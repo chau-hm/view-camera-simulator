@@ -1,0 +1,111 @@
+name: Release preparation (non-publishing)
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Full selected source SHA
+        required: true
+        type: string
+      ci_run:
+        description: Ordinary CI run ID
+        required: true
+        type: string
+      ci_attempt:
+        description: Ordinary CI attempt
+        required: true
+        type: string
+      producer_run:
+        description: Producer run ID
+        required: true
+        type: string
+      producer_attempt:
+        description: Producer attempt
+        required: true
+        type: string
+      artifact_id:
+        description: Original candidate artifact ID
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require canonical manual invocation
+        env:
+          REPOSITORY: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+        run: test "$REPOSITORY" = 'chau-hm/view-camera-simulator' && test "$EVENT_NAME" = 'workflow_dispatch' && test "$REF" = 'refs/heads/main'
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      - name: Qualify and retain verified candidate
+        id: candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          CI_RUN: ${{ inputs.ci_run }}
+          CI_ATTEMPT: ${{ inputs.ci_attempt }}
+          PRODUCER_RUN: ${{ inputs.producer_run }}
+          PRODUCER_ATTEMPT: ${{ inputs.producer_attempt }}
+          ARTIFACT_ID: ${{ inputs.artifact_id }}
+        run: node scripts/release-preparation.mjs prepare
+      - name: Reverify original candidate before packaging
+        env:
+          PREPARATION_STAGE: ${{ steps.candidate.outputs.stage }}
+          PIN_HASH: ${{ steps.candidate.outputs.pin_hash }}
+          REPORT_HASH: ${{ steps.candidate.outputs.report_hash }}
+        run: node scripts/release-preparation.mjs verify-stage
+      - name: Upload actual Pages package
+        id: pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          name: pages-d1-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.candidate.outputs.stage }}/candidate/payload
+          retention-days: 7
+      - name: Retrieve and verify actual Pages package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREPARATION_STAGE: ${{ steps.candidate.outputs.stage }}
+          PIN_HASH: ${{ steps.candidate.outputs.pin_hash }}
+          REPORT_HASH: ${{ steps.candidate.outputs.report_hash }}
+          PAGES_ARTIFACT_ID: ${{ steps.pages.outputs.artifact_id }}
+        run: node scripts/release-preparation.mjs finalize
+      - name: Retain preparation evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-preparation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.candidate.outputs.stage }}/reports
+          if-no-files-found: error
+          retention-days: 7
+      - name: Summarize retained preparation
+        env:
+          PREPARATION_STAGE: ${{ steps.candidate.outputs.stage }}
+        run: node scripts/release-preparation.mjs summarize
+      - name: Clean owned staging
+        if: always() && steps.candidate.outputs.stage != ''
+        env:
+          PREPARATION_STAGE: ${{ steps.candidate.outputs.stage }}
+        run: >-
+          node -e 'const fs=require("node:fs"), path=require("node:path");
+          const t=fs.realpathSync(process.env.RUNNER_TEMP), p=fs.realpathSync(process.env.PREPARATION_STAGE);
+          if(path.dirname(p)!==t || !path.basename(p).startsWith("vcs-release-d1-")) throw Error("invalid stage");
+          fs.rmSync(p,{recursive:true,force:true});'
+      - name: Summarize preparation failure
+        if: failure()
+        run: |
+          echo '## RELEASE PREPARATION FAILED' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Qualification or package verification was not confirmed; inspect failed steps.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Deployment authority: NOT_GRANTED; deployment: NOT_DEPLOYED.' >> "$GITHUB_STEP_SUMMARY"

@@ -414,7 +414,35 @@ After merge, dispatch no pilot for acceptance: inspect the actual main push CI,
 its run and attempt, typecheck, candidate build, original pin, browser validation,
 upload ID and fresh-download verification; run the selector and historical
 qualification against that retained artifact, and verify production is unchanged.
-Actual retained-artifact deployment and rollback remain future work. A local
+D1 adds a manually dispatched, canonical-main-only preparation workflow. It
+checks the exact selected candidate again, executes historical qualification,
+packages only its pinned public payload using `actions/upload-pages-artifact@v3`,
+then downloads the resulting artifact by ID and verifies its archive and file
+identity. The workflow uses read-only repository permissions, does not attach
+the production environment, and cannot publish. Its report and Pages artifact
+are temporary Actions artifacts, not durable releases or deployment authority.
+
+After this workflow is merged, qualify an exact candidate and generate the
+dispatch command without transcribing identifiers:
+
+```bash
+git fetch origin
+node scripts/release-candidate.mjs qualify --source <full-source-sha> --json --report /tmp/release-candidate.json
+node scripts/release-preparation-request.mjs /tmp/release-candidate.json
+```
+
+Run the printed command to dispatch `release-preparation.yml` from main. The
+report is only a request; hosted preparation independently verifies its six
+identifiers and does not trust the caller’s qualification. Check the workflow
+summary and `release-preparation-<run>-<attempt>` report, the actual Pages
+artifact ID, original and packaged content digests, historical validator and
+source-pin results, and `NOT_GRANTED` / `NOT_DEPLOYED`. Verify the production
+ref remains unchanged. Hosted acceptance is post-merge; local package checks do
+not establish action-produced archive acceptance.
+
+D2 will address durable retention, D3 controlled publication and deployment
+records, and D4 rollback. All remain separate from the first authorized live
+deployment and legacy retirement. A local
 non-publishing content check is available with `node scripts/release-pages-rehearsal.mjs
 <candidate-directory> <independent-pin.json>`; it packages and rechecks a tar
 from an already verified retained candidate. This check does not independently
