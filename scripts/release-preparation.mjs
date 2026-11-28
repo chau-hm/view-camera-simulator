@@ -95,10 +95,14 @@ export function finalize(stage, pinHash, reportHash, packageId, { readApi = api,
   verifyStage(stage, pinHash, reportHash);
   if (packaged.contentDigest !== pin.contentDigest || packaged.fileCount !== pin.fileCount || packaged.size !== pin.size) fail('pages-payload-mismatch');
   const timings = JSON.parse(readFileSync(join(stage, 'timings.json'), 'utf8'));
-  const record = { schemaVersion: 1, status: 'RELEASE_PREPARATION_VERIFIED', repository: repo, candidate, historicalDecision: qualification.historicalDecision, qualificationReportSha256: reportHash, originalIdentity: pin, pagesPackage: { id: packageId, name: artifact.name, transportDigest: artifact.digest, transportSize: artifact.size_in_bytes, payload: packaged }, preparation: { workflow: '.github/workflows/release-preparation.yml', source: process.env.GITHUB_SHA, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT }, timings: { ...timings, packageVerificationMs: Date.now() - start }, ordinaryCiReruns: 0, applicationBuilds: 0, pagesArtifactBuilds: 0, packagingOperations: 1, deploymentAuthorization: 'NOT_GRANTED', deployment: 'NOT_DEPLOYED', cleanup: 'PAYLOAD_AND_ARCHIVES_REMOVED_REPORT_CLEANUP_AFTER_UPLOAD' };
+  const manifestBytes = readFileSync(join(stage, 'candidate/manifest.json'));
+  const validationBytes = readFileSync(join(stage, 'candidate/validation.json'));
+  const record = { schemaVersion: 1, status: 'RELEASE_PREPARATION_VERIFIED', repository: repo, candidate, validationSha256: hash(validationBytes), historicalDecision: qualification.historicalDecision, qualificationReportSha256: reportHash, originalIdentity: pin, pagesPackage: { id: packageId, name: artifact.name, transportDigest: artifact.digest, transportSize: artifact.size_in_bytes, payload: packaged }, preparation: { workflow: '.github/workflows/release-preparation.yml', source: process.env.GITHUB_SHA, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT }, timings: { ...timings, packageVerificationMs: Date.now() - start }, ordinaryCiReruns: 0, applicationBuilds: 0, pagesArtifactBuilds: 0, packagingOperations: 1, deploymentAuthorization: 'NOT_GRANTED', deployment: 'NOT_DEPLOYED', cleanup: 'PAYLOAD_AND_ARCHIVES_REMOVED_REPORT_CLEANUP_AFTER_UPLOAD' };
   const reports = join(stage, 'reports');
   mkdirSync(reports, { mode: 0o700 });
   writeFileSync(join(reports, 'qualification.json'), readFileSync(join(stage, 'qualification.json')), { flag: 'wx', mode: 0o600 });
+  writeFileSync(join(reports, 'manifest.json'), manifestBytes, { flag: 'wx', mode: 0o600 });
+  writeFileSync(join(reports, 'validation.json'), validationBytes, { flag: 'wx', mode: 0o600 });
   writeFileSync(join(reports, 'preparation.json'), jsonBytes(record), { flag: 'wx', mode: 0o600 });
   for (const name of ['candidate', 'candidate.zip', 'pages.zip', 'pages-outer', 'pages-unpacked']) rmSync(join(stage, name), { recursive: true, force: true });
   const validators = qualification.qualification.validators, pins = qualification.qualification.sourceFetches;

@@ -41,11 +41,11 @@ describe('non-publishing release preparation', () => {
       const output = finalize(result.stage, result.pinHash, result.reportHash, '55', { readApi: () => action.metadata, download: () => action.bytes });
       expect(output.record).toMatchObject({ status: 'RELEASE_PREPARATION_VERIFIED', originalIdentity: f.pin, pagesPackage: { id: '55', payload: { contentDigest: f.pin.contentDigest, fileCount: 4 } }, applicationBuilds: 0, deployment: 'NOT_DEPLOYED' });
       expect(existsSync(join(result.stage, 'candidate'))).toBe(false);
-      expect(readdirSync(join(result.stage, 'reports')).sort()).toEqual(['preparation.json', 'qualification.json', 'summary.md']);
+      expect(readdirSync(join(result.stage, 'reports')).sort()).toEqual(['manifest.json', 'preparation.json', 'qualification.json', 'summary.md', 'validation.json']);
       expect(f.calls.some((call: string[]) => call.includes('build') || call.includes('push'))).toBe(false);
     } finally { f.cleanup(); }
   });
-  it.each(['transport', 'qualification', 'payload', 'pin', 'package-id', 'package-transport'])('fails closed on %s', async (mode) => {
+  it.each(['transport', 'qualification', 'payload', 'pin', 'package-id', 'package-transport', 'package-missing', 'report-generation'])('fails closed on %s', async (mode) => {
     const { f, preflight, download, qualify } = setup();
     try {
       if (mode === 'transport') {
@@ -64,7 +64,8 @@ describe('non-publishing release preparation', () => {
       if (mode === 'pin') writeFileSync(join(result.stage, 'pin.json'), '{}');
       if (mode === 'package-id') action.metadata.workflow_run.id = 35;
       if (mode === 'package-transport') action.metadata.digest = `sha256:${'0'.repeat(64)}`;
-      expect(() => finalize(result.stage, result.pinHash, result.reportHash, '55', { readApi: () => action.metadata, download: () => action.bytes })).toThrow();
+      if (mode === 'report-generation') writeFileSync(join(result.stage, 'reports'), 'not a directory');
+      expect(() => finalize(result.stage, result.pinHash, result.reportHash, '55', { readApi: () => action.metadata, download: () => { if (mode === 'package-missing') throw Error('artifact unavailable'); return action.bytes; } })).toThrow();
       expect(existsSync(join(result.stage, 'reports/preparation.json'))).toBe(false);
     } finally { f.cleanup(); }
   });
@@ -123,6 +124,21 @@ describe('non-publishing release preparation', () => {
         const result = spawnSync('python3', ['scripts/release-pages-inspect.py', tar, join(f.candidate, 'manifest.json'), dest]);
         expect(result.status, kind).not.toBe(0);
         expect(existsSync(dest), kind).toBe(false);
+      }
+    } finally { f.cleanup(); }
+  });
+  it('rejects portable manifest collisions and excessive expansion before extracting', () => {
+    const f = fixture();
+    try {
+      const tar = join(f.root, 'empty.tar');
+      execFileSync('python3', ['-c', 'import sys,tarfile; tarfile.open(sys.argv[1],"w").close()', tar]);
+      for (const files of [[{ path: 'a', size: 0 }, { path: 'A', size: 0 }], [{ path: 'large', size: 512 * 1024 * 1024 + 1 }]]) {
+        const manifest = join(f.root, `manifest-${files.length}.json`);
+        writeFileSync(manifest, JSON.stringify({ files }));
+        const destination = join(f.root, `output-${files.length}`);
+        const result = spawnSync('python3', ['scripts/release-pages-inspect.py', tar, manifest, destination]);
+        expect(result.status).not.toBe(0);
+        expect(existsSync(destination)).toBe(false);
       }
     } finally { f.cleanup(); }
   });
