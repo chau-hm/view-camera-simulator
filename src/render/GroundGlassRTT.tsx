@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useLayoutEffect, useRef } from "react";
-import { Canvas, useFrame, useThree, type RootState } from "@react-three/fiber";
+import { Canvas, createPortal, useFrame, useThree, type RootState } from "@react-three/fiber";
 import * as THREE from "three";
-import { CAMERA_CONSTANTS } from "../utils/constants";
+import { CAMERA_CONSTANTS, isApertureValue } from "../utils/constants";
 import { ACCEPTABLE_COC_DIAMETER_MM } from "../core/optics/physicalSharpness";
 import { resolveGroundGlassRelativeIlluminance } from "../core/optics/groundGlassIlluminance";
 import {
@@ -13,6 +13,14 @@ import {
   shouldFreezeMacroWatchCageForCapture,
 } from "./macroWatchCageClock";
 import { useAppStore } from "../state/appStore";
+import { ConceptualViewCamera } from "./ConceptualViewCamera";
+import { getMirrorShiftAperture } from "./MirrorShiftSubjectFactory";
+import { createMirrorShiftPlanarCapture } from "./mirrorShiftPlanarCapture";
+import {
+  bindMirrorShiftGroundGlassFocus,
+  createMirrorShiftGroundGlassFocusUniforms,
+  mirrorShiftGroundGlassCocShader,
+} from "./mirrorShiftGroundGlassFocus";
 
 const SKY_COLOR = new THREE.Color("#dfe5ec");
 const GROUND_GLASS_GL_OPTIONS = { preserveDrawingBuffer: false } as const;
@@ -153,6 +161,11 @@ export type GroundGlassDevelopmentProbeFrame = Readonly<{
   cocTarget: THREE.WebGLRenderTarget;
   /** Actual scene depth attachment; null means this frame used a fallback depth source. */
   depthTexture: THREE.DepthTexture | null;
+  /** Borrowed resources from the actual, same-frame Mirror Shift reflection capture. */
+  mirrorShiftReflection?: Readonly<{
+    target: THREE.WebGLRenderTarget;
+    camera: THREE.PerspectiveCamera;
+  }>;
   depthSource: "scene-depth-texture" | "fallback-texture";
   cocStorageFormat: GroundGlassCocStorageFormat;
   cocStorageMaxMm: number;
@@ -292,6 +305,23 @@ function OffscreenRenderer({
   const sceneSubjectGenerationRef = React.useRef(0);
   const mountedSceneVariationIdentityRef = React.useRef<string | null>(null);
   const renderTarget = useRef<THREE.WebGLRenderTarget | null>(null);
+  const mirrorCaptureRef = useRef<ReturnType<typeof createMirrorShiftPlanarCapture> | null>(null);
+  const mirrorCaptureCount = useRef(0);
+  const mirrorCaptureState = useRef<{
+    subject: THREE.Object3D;
+    body: THREE.Object3D;
+    optics: DerivedOpticsState;
+    aperture: number;
+    focalLengthMm: number;
+    projection: readonly number[];
+    world: readonly number[];
+  } | null>(null);
+  const mirrorCameraBody = React.useMemo(() => {
+    if (sceneDefinition.id !== "mirror-shift") return null;
+    const group = new THREE.Group();
+    group.visible = false;
+    return group;
+  }, [sceneDefinition.id]);
   const offscreenScene = useRef<THREE.Scene | null>(null);
   const groundGlassCamera = useRef<THREE.PerspectiveCamera | null>(null);
   const presentationRegionRef = useRef<CameraMovementPresentationRegion>("middle");
@@ -671,6 +701,31 @@ function OffscreenRenderer({
 
     const scene = new THREE.Scene();
     offscreenScene.current = scene;
+    if (mirrorCameraBody) {
+      scene.add(mirrorCameraBody);
+      const capture = createMirrorShiftPlanarCapture({
+        markApertureInAlpha: true,
+        colorType: rt.texture.type,
+      });
+      mirrorCaptureRef.current = capture;
+      mirrorCaptureCount.current = 0;
+      mirrorCaptureState.current = null;
+      let retiring = false;
+      if (import.meta.env.DEV) {
+        capture.target.addEventListener("dispose", () => {
+          if (!retiring) return;
+          document.dispatchEvent(new CustomEvent("mirror-shift-reflection-disposed", {
+            detail: { surface: "ground-glass", targetId: capture.target.texture.uuid },
+          }));
+        });
+      }
+      registerCleanup("mirror-reflection", () => {
+        scene.remove(mirrorCameraBody);
+        if (mirrorCaptureRef.current === capture) mirrorCaptureRef.current = null;
+        retiring = true;
+        capture.dispose();
+      });
+    }
     const camera = new THREE.PerspectiveCamera(
       45,
       dims.logicalWidthPx / dims.logicalHeightPx,
@@ -749,9 +804,10 @@ function OffscreenRenderer({
 
     const cocMaterial = new THREE.ShaderMaterial({
       vertexShader,
-      fragmentShader: groundGlassPhysicalCocFragmentShader,
+      fragmentShader: mirrorCameraBody ? mirrorShiftGroundGlassCocShader : groundGlassPhysicalCocFragmentShader,
       uniforms: {
         tDepth: { value: null },
+        ...(mirrorCameraBody ? createMirrorShiftGroundGlassFocusUniforms() : {}),
         near: { value: 0.01 },
         far: { value: 12.0 },
         imageDistanceMm: { value: 100.0 },
@@ -877,14 +933,18 @@ function OffscreenRenderer({
     const cocQuad = new THREE.Mesh(quadGeo, cocMaterial);
     const gatherQuad = new THREE.Mesh(quadGeo, gatherMaterial);
     const compositeQuad = new THREE.Mesh(quadGeo, compositeMaterial);
+    const displayAlpha = mirrorCameraBody ? "1.0" : "c.a";
     const copyMaterial = new THREE.ShaderMaterial({
       vertexShader,
       fragmentShader: hdrColor
         ? `precision highp float; varying vec2 vUv; uniform sampler2D tColor; uniform float displayExposure;
           void main(){ vec4 c = texture2D(tColor, vUv); vec3 x = max(c.rgb * displayExposure, vec3(0.0));
           x = x / (vec3(1.0) + x); vec3 lo = 12.92 * x; vec3 hi = 1.055 * pow(x, vec3(1.0 / 2.4)) - 0.055;
-          gl_FragColor = vec4(mix(hi, lo, step(x, vec3(0.0031308))), c.a); }`
-        : `precision highp float; varying vec2 vUv; uniform sampler2D tColor; void main(){ gl_FragColor = texture2D(tColor, vUv); }`,
+          gl_FragColor = vec4(mix(hi, lo, step(x, vec3(0.0031308))), ${displayAlpha}); }`
+        : mirrorCameraBody
+          ? `precision highp float; varying vec2 vUv; uniform sampler2D tColor;
+            void main(){ gl_FragColor = vec4(texture2D(tColor, vUv).rgb, 1.0); }`
+          : `precision highp float; varying vec2 vUv; uniform sampler2D tColor; void main(){ gl_FragColor = texture2D(tColor, vUv); }`,
       uniforms: { tColor: { value: finalRT.texture }, displayExposure: { value: 1 } },
       depthTest: false,
       depthWrite: false,
@@ -1126,6 +1186,7 @@ function OffscreenRenderer({
     sceneCapacityProfilingEnabled,
     setRuntimeInfo,
     hdrColor,
+    mirrorCameraBody,
   ]);
 
   useEffect(() => {
@@ -1813,11 +1874,56 @@ function OffscreenRenderer({
     // Semantic pass order: source scene, CoC classification, far gather,
     // near gather, composite. Raw RTT Debug intentionally skips the middle
     // three stages; optional diagnostic readback follows the composite.
+    const reflectionFrame = { capture: null as typeof mirrorCaptureRef.current };
     measurePass("sceneRender", () => {
+      const scene = offscreenScene.current!;
+      const subject = mountedSceneSubjectRef.current?.group;
+      const receiver = mirrorCameraBody && subject ? getMirrorShiftAperture(subject) : null;
+      const reflection = mirrorCaptureRef.current;
+      const body = mirrorCameraBody?.children[0];
+      if (mirrorCameraBody && reflection && subject && receiver && body) {
+        const { internalWidthPx, internalHeightPx } = dimsRef.current;
+        const previous = mirrorCaptureState.current;
+        if (
+          previous?.subject === subject && previous.body === body && previous.optics === opticsState &&
+          previous.aperture === aperture && previous.focalLengthMm === focalLengthMm &&
+          reflection.target.width === internalWidthPx && reflection.target.height === internalHeightPx &&
+          matrixMatches(previous.projection, cam.projectionMatrix.elements) &&
+          matrixMatches(previous.world, cam.matrixWorld.elements)
+        ) {
+          reflectionFrame.capture = reflection;
+        } else {
+          mirrorCaptureState.current = null;
+          const start = import.meta.env.DEV ? performance.now() : 0;
+          if (reflection.capture(
+            renderer, scene, cam, subject, receiver, mirrorCameraBody, internalWidthPx, internalHeightPx,
+          )) {
+            reflectionFrame.capture = reflection;
+            mirrorCaptureState.current = {
+              subject, body, optics: opticsState, aperture, focalLengthMm,
+              projection: cam.projectionMatrix.toArray(), world: cam.matrixWorld.toArray(),
+            };
+            mirrorCaptureCount.current++;
+            if (import.meta.env.DEV) {
+              const channel = renderer.domElement.closest("[data-rtt-resource-channel]");
+              channel?.setAttribute("data-mirror-shift-rtt-capture-target", reflection.target.texture.uuid);
+              channel?.setAttribute("data-mirror-shift-rtt-capture-size", `${reflection.target.width}x${reflection.target.height}`);
+              channel?.setAttribute("data-mirror-shift-rtt-capture-count", String(mirrorCaptureCount.current));
+              channel?.setAttribute("data-mirror-shift-rtt-capture-submit-ms", (performance.now() - start).toFixed(2));
+            }
+          }
+        }
+      }
       gl.setRenderTarget(renderTarget.current);
       gl.setClearColor(SKY_COLOR.getHex(), 1);
       gl.clear(true, true, true);
-      gl.render(offscreenScene.current!, cam);
+      const original = receiver?.material;
+      if (receiver && reflectionFrame.capture) receiver.material = reflectionFrame.capture.material;
+      try {
+        gl.render(scene, cam);
+      } finally {
+        if (receiver && original) receiver.material = original;
+      }
     });
 
     // 2) Full-resolution signed CoC, near/far aperture gathers, then composite.
@@ -1867,6 +1973,9 @@ function OffscreenRenderer({
         cam.far,
       );
       cocMaterial.uniforms.tDepth.value = depthTex;
+      if (mirrorCameraBody) {
+        bindMirrorShiftGroundGlassFocus(cocMaterial, sourceRenderTarget.texture, reflectionFrame.capture);
+      }
       cocMaterial.uniforms.useRaw.value = 0.0;
       cocMaterial.uniforms.renderWidth.value = dimsRef.current.internalWidthPx;
       cocMaterial.uniforms.renderHeight.value = dimsRef.current.internalHeightPx;
@@ -2136,6 +2245,7 @@ function OffscreenRenderer({
             },
             cocTarget: cocRT,
             depthTexture: actualDepthTexture,
+            mirrorShiftReflection: reflectionFrame.capture ?? undefined,
             depthSource: isFallbackDepth ? "fallback-texture" : "scene-depth-texture",
             cocStorageFormat: post.cocStorageFormat,
             cocStorageMaxMm,
@@ -2372,7 +2482,16 @@ function OffscreenRenderer({
     }
   }, 1);
 
-  return null;
+  return mirrorCameraBody
+    ? createPortal(
+        <ConceptualViewCamera
+          opticsState={opticsState}
+          aperture={isApertureValue(aperture) ? aperture : sceneDefinition.cameraPreset.aperture}
+          focalLengthMm={focalLengthMm}
+        />,
+        mirrorCameraBody,
+      )
+    : null;
 }
 
 export const GroundGlassRTT: React.FC<GroundGlassRTTProps> = ({

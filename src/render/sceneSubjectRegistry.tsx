@@ -243,7 +243,6 @@ const mirrorShiftRttAssetRequest: SceneAssetRequestMap[
   typeof MIRROR_SHIFT_ASSET_KEY
 ] = Object.freeze({
   presentation: MIRROR_SHIFT_PRESENTATION,
-  representation: "rtt",
 });
 
 export const sceneSubjectRegistry = {
@@ -474,10 +473,7 @@ export const sceneSubjectRegistry = {
       ),
     disposeRttGroup: (group) =>
       disposeRegisteredSceneAsset(MIRROR_SHIFT_ASSET_KEY, group),
-    resolvePresentationLighting: ({ surface }) =>
-      surface === "ground-glass"
-        ? mirrorShiftPresentationLighting.groundGlass
-        : mirrorShiftPresentationLighting.observer,
+    presentationLighting: mirrorShiftPresentationLighting,
   },
   "interior-corner": {
     SceneSubject: InteriorCornerSubject,

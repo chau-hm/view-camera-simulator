@@ -79,11 +79,6 @@ const assertSceneAssetRequestKeyPairings = (): void => {
   });
   createRegisteredSceneAsset(MIRROR_SHIFT_ASSET_KEY, {
     presentation: MIRROR_SHIFT_PRESENTATION,
-    representation: "viewport",
-  });
-  createRegisteredSceneAsset(MIRROR_SHIFT_ASSET_KEY, {
-    presentation: MIRROR_SHIFT_PRESENTATION,
-    representation: "rtt",
   });
   createRegisteredSceneAsset(MACRO_BELLOWS_EXTENSION_ASSET_KEY, {
     presentation: MACRO_BELLOWS_EXTENSION_PRESENTATION,
@@ -149,11 +144,10 @@ const assertSceneAssetRequestKeyPairings = (): void => {
   createRegisteredSceneAsset(MIRROR_SHIFT_ASSET_KEY, {
     // @ts-expect-error Mirror Shift requests require MirrorShiftPresentation.
     presentation: VIEW_CAMERA_ANATOMY_PRESENTATION,
-    representation: "rtt",
   });
   createRegisteredSceneAsset(MIRROR_SHIFT_ASSET_KEY, {
     presentation: MIRROR_SHIFT_PRESENTATION,
-    // @ts-expect-error The request is explicitly one of the two supported representations.
+    // @ts-expect-error Physical Mirror Shift requests are renderer-neutral.
     representation: "interactive",
   });
   createRegisteredSceneAsset(MACRO_BELLOWS_EXTENSION_ASSET_KEY, {

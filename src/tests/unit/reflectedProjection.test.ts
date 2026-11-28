@@ -194,6 +194,42 @@ describe("Three.js reflected perspective adapter", () => {
     return camera;
   };
 
+  it("reuses only a detached output camera and never mutates the source camera", () => {
+    const source = makeTiltedAsymmetricCamera();
+    const sourceSnapshot = {
+      position: source.position.toArray(),
+      quaternion: source.quaternion.toArray(),
+      world: source.matrixWorld.toArray(),
+      projection: source.projectionMatrix.toArray(),
+    };
+    const expected = derivePlanarReflectionCamera(source, reflection).camera;
+    const reusable = new THREE.PerspectiveCamera();
+    reusable.scale.set(2, 3, 4);
+    const actual = derivePlanarReflectionCamera(source, reflection, reusable).camera;
+
+    expect(actual).toBe(reusable);
+    expect(actual.position.toArray()).toEqual(expected.position.toArray());
+    expect(actual.quaternion.toArray()).toEqual(expected.quaternion.toArray());
+    expect(actual.matrixWorld.toArray()).toEqual(expected.matrixWorld.toArray());
+    expect(actual.projectionMatrix.toArray()).toEqual(expected.projectionMatrix.toArray());
+    expect(actual.scale.toArray()).toEqual([1, 1, 1]);
+    expect(source.position.toArray()).toEqual(sourceSnapshot.position);
+    expect(source.quaternion.toArray()).toEqual(sourceSnapshot.quaternion);
+    expect(source.matrixWorld.toArray()).toEqual(sourceSnapshot.world);
+    expect(source.projectionMatrix.toArray()).toEqual(sourceSnapshot.projection);
+
+    expect(() => derivePlanarReflectionCamera(source, reflection, source))
+      .toThrow(/distinct from its source/i);
+    const attached = new THREE.PerspectiveCamera();
+    new THREE.Group().add(attached);
+    expect(() => derivePlanarReflectionCamera(source, reflection, attached))
+      .toThrow(/detached from a scene graph/i);
+    const manualMatrix = new THREE.PerspectiveCamera();
+    manualMatrix.matrixAutoUpdate = false;
+    expect(() => derivePlanarReflectionCamera(source, reflection, manualMatrix))
+      .toThrow(/standard WebGL transform/i);
+  });
+
   it("matches an explicit virtual-point camera projection after applying the declared raster parity", () => {
     const source = makeTiltedAsymmetricCamera();
     const sourceSnapshot = {

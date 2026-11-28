@@ -1,6 +1,6 @@
 # Planar reflection infrastructure
 
-Mirror Shift teaches the difference between translating the camera rig and shifting the front standard. A future planar capture must follow both the lens viewpoint and the film framing. The contracts below support an ideal, one-sided planar mirror with a rectangular aperture. The active Observer shows the physical room and mirror. Ground Glass also mounts explicit virtual props, a camera proxy and a reflected floor, with the shadow map assigned to that virtual geometry.
+Mirror Shift teaches the difference between translating the camera rig and shifting the front standard. A planar capture follows both the lens viewpoint and the film framing. The contracts below support an ideal, one-sided planar mirror with a rectangular aperture. Both rendering surfaces use that contract with the physical room and camera model. [Production integration](mirror-shift-planar-reflection.md)
 
 ```text
 Canonical camera and scene state → deriveOpticsState → lens, film, focus and coverage
@@ -11,7 +11,7 @@ Observer controls → active Observer camera                      │
                                                   ↑
                                        mirror plane and aperture
                                                   │
-                future reflected capture → physical source position Q
+                       reflected capture → physical source position Q
                                           → apparent position R(Q)
                                           → Ground Glass physical CoC
 ```
@@ -26,7 +26,7 @@ Canonical scene and optics positions are expressed in millimetres (+X lateral, +
 | --- | --- |
 | [`createPlanarReflection`](../../src/core/math/planarReflection.ts) | Accepts a plane point in mm and a finite non-zero normal. Returns a normalized plane, point and direction transforms, the affine translation in mm and orientation parity `−1`. Mirror Shift's existing point helper delegates here. |
 | [`deriveReflectedProjectionView`](../../src/core/optics/reflectedProjection.ts) | Accepts a rigid direct view, a projection-plane origin and four labelled corners in world mm, and the reflection. Returns transformed geometry and the proper raster-basis correction. |
-| [`derivePlanarReflectionCamera`](../../src/render/planarReflectionCamera.ts) | CPU reference adapter for a Three.js perspective camera with current rigid world and perspective matrices. Returns an independent, detached camera and the reflected geometry. The window in this adapter is the configured near plane in direct image order, including any off-axis shift or crop. |
+| [`derivePlanarReflectionCamera`](../../src/render/planarReflectionCamera.ts) | Adapter for a Three.js perspective camera with current rigid world and perspective matrices. Returns an independent, detached camera and the reflected geometry. The caller may supply its own reusable target camera. The window in this adapter is the configured near plane in direct image order, including any off-axis shift or crop. |
 
 With normalized normal `n` and plane point `p0`, define `H = I − 2nnᵀ`. Directions transform by `H`. Points transform by `R(p) = H p + 2n(n·p0)`. The linear transform is an orthogonal involution with determinant `−1`. Flipping the normal gives the same point and direction transforms. The reflected origin, basis and corners are derived data. Canonical lens, film, movements, finite-focus calibration and coverage continue to feed the direct view, teaching geometry and task evaluation.
 
@@ -43,11 +43,11 @@ The adapter accepts finite, conventional WebGL perspective matrices and a proper
 
 ## Aperture and source clipping
 
-[`tracePlanarReflection`](../../src/core/math/planarReflection.ts) accepts the oriented reflection plane, a coplanar rectangle in world mm, a viewpoint `C` and a physical source point `Q`. The rectangle is specified by center, in-plane right direction and half-extents. Up is `n × right`. The normal points into the reflective half-space. Mirror Shift stores its legacy geometric plane with a +Z normal. A future producer serving the current room side must orient the plane toward −Z.
+[`tracePlanarReflection`](../../src/core/math/planarReflection.ts) accepts the oriented reflection plane, a coplanar rectangle in world mm, a viewpoint `C` and a physical source point `Q`. The rectangle is specified by center, in-plane right direction and half-extents. Up is `n × right`. The normal points into the reflective half-space. Mirror Shift stores its geometric plane with a +Z normal and orients the capture clip plane toward the room at −Z.
 
 The viewpoint and source must both satisfy `n·(p − p0) > 1e−6 mm`. Trace the ray from `C` toward `R(Q)` and accept an intersection strictly between those points. Directions with `|n·rayDir| ≤ 1e−9` are treated as parallel. The rectangle includes edges and corners within `1e−6 mm`. Invalid aperture definitions throw and invalid paths return null. The result carries both `mirrorIntersectionMm` and `apparentPositionMm`.
 
-The renderer source clip equation is `n·x − distance`, with `distance = n·p0`. For Three.js clipping, use `new Plane(normal, −distance * WORLD_SCALE)` to keep the positive half-space in renderer metres. A future renderer must handle near-plane bias and reject the mirror receiver in the capture as appropriate. The aperture test describes an ideal optical path. Primary-view visibility needs its own depth-tested mirror mask, and the reflected capture needs ordinary source occlusion. The clip equation leaves backend-specific implementation to the consumer.
+The renderer source clip equation is `n·x − distance`, with `distance = n·p0`. For Three.js clipping, use `new Plane(normal, −distance * WORLD_SCALE)` to keep the positive half-space in renderer metres. The capture excludes the mirror receiver. The aperture test describes an ideal optical path. Primary-view visibility needs its own depth-tested mirror mask, and the reflected capture needs ordinary source occlusion. The clip equation leaves backend-specific implementation to the consumer.
 
 ## Apparent position and integration
 
@@ -57,7 +57,7 @@ Ground Glass can supply matching radiance and RGBA apparent metre positions to `
 
 - **PR B Observer** derives each reflected view from the active camera in `SceneRenderer`. Its renderer owns the reflected capture, physical scene layer selection, aperture masking, primary occlusion and appearance compositing. [Observer entry point](../../src/render/SceneRenderer.tsx)
 - **PR B Ground Glass** derives from the final configured lens-centered camera in `GroundGlassRTT`, after selecting the clip range and inspection crop. Its renderer owns the source capture, apparent-position resolve, independent contribution focus and shared film/display composite. Observer and Ground Glass each own and dispose their own resources. [Ground Glass entry point](../../src/render/GroundGlassRTT.tsx)
-- **PR B validation** covers supported runtime backends, clipping and winding, visible occluders, translated and shifted rays, Raw/Upright and crop behavior, focus, and fresh content across client-side scene navigation and resource disposal. Verify the existing A/B/C framing and camera-reflection clearance, physical focus, Image Circle and display behavior in their public workflows before replacing the legacy virtual props, floor or camera proxy. Mirror Shift currently uses WebGL. Observer WebGPU is scene-policy gated and Ground Glass WebGPU is restricted to authorized development paths. The CPU adapter provides projection evidence for the ordinary WebGL convention.
+- **PR B validation** exercises the WebGL path, public A/B/C framing, Image Circle, Raw/Upright and inspection behavior, recreation after SPA scene navigation, and physical reflected focus. The production integration records the renderer's capture and visibility policy. [Runtime evidence](mirror-shift-planar-reflection.md#evidence)
 - **PR C** owns room and reflected background enclosure, camera appearance, frame and prop geometry, materials and lights. Keep the reflective plane and aperture separate from decorative mesh bounds, and ensure the refined physical scene contains the sources expected to appear in the mirror. Rough, curved, recursive and mixed transmissive reflections are outside this ideal-mirror contract.
 
-The independent unit references exercise oblique and translated mirrors, affine parity, finite aperture and clipping, actual Three.js projection and unprojection, asymmetry under rig translation and Front Shift, inspection cropping, and virtual-position CoC against a mirror-surface-depth control. The public Mirror Shift browser regression exercises the existing legacy rendering and lesson.
+The independent unit references exercise oblique and translated mirrors, affine parity, finite aperture and clipping, actual Three.js projection and unprojection, asymmetry under rig translation and Front Shift, inspection cropping, and virtual-position CoC against a mirror-surface-depth control.

@@ -16,15 +16,19 @@ const maximumApertureSamples = 64;
  * R stores signed CoC; G/B store major/minor semi-axes; A stores orientation
  * modulo pi. Half-float uses physical mm for R/G/B, while byte fallback uses
  * the explicit normalized storage contract. */
-export const groundGlassPhysicalCocFragmentShader = `
+export const buildGroundGlassPhysicalCocFragmentShader = (
+  apparentPosition?: Readonly<{ uniforms: string; resolve: string }>,
+) => `
 precision highp float;
 varying vec2 vUv;
 uniform sampler2D tDepth;
+${apparentPosition?.uniforms ?? ""}
 ${sharedIntro}
 
 void main(){
   float depth = texture2D(tDepth, vUv).x;
   vec3 worldPos = reconstructWorldPosition(vUv, depth, inverseProjectionMatrix, cameraMatrixWorld);
+  ${apparentPosition?.resolve ?? ""}
   GroundGlassPhysicalBlurFootprint footprint =
     calculatePhysicalBlurFootprintFromWorldPosition(worldPos);
   if(footprint.valid < 0.5){
@@ -43,6 +47,8 @@ void main(){
   );
 }
 `;
+
+export const groundGlassPhysicalCocFragmentShader = buildGroundGlassPhysicalCocFragmentShader();
 
 /**
  * Contribution-local physical CoC from an explicit apparent-world-position

@@ -590,15 +590,13 @@ describe("static teaching scene asset migrations", () => {
     );
   });
 
-  it("creates viewport and RTT representations through one instance-owned registered implementation", () => {
+  it("creates instance-owned identical physical Mirror Shift subjects for viewport and RTT", () => {
     const registration = resolveSceneAsset(MIRROR_SHIFT_ASSET_KEY);
     const viewportRequest: SceneAssetRequestMap[typeof MIRROR_SHIFT_ASSET_KEY] = {
       presentation: MIRROR_SHIFT_PRESENTATION,
-      representation: "viewport",
     };
     const rttRequest: SceneAssetRequestMap[typeof MIRROR_SHIFT_ASSET_KEY] = {
       presentation: MIRROR_SHIFT_PRESENTATION,
-      representation: "rtt",
     };
     const factorySpy = vi.spyOn(mirrorShiftAsset, "createMirrorShiftAssetGroup");
     const viewport = createRegisteredSceneAsset(
@@ -611,8 +609,8 @@ describe("static teaching scene asset migrations", () => {
     const viewportDisposals = collectDisposableSpies(viewportResources);
     const rttDisposals = collectDisposableSpies(rttResources);
     const viewportProp = viewport.getObjectByName("mirror-shift-real-tall-marker");
-    const reflectedProp = rtt.getObjectByName("mirror-shift-reflected-tall-marker");
-    const reflectedPropGeometry = (reflectedProp as THREE.Mesh).geometry;
+    const rttProp = rtt.getObjectByName("mirror-shift-real-tall-marker");
+    const rttPropGeometry = (rttProp as THREE.Mesh).geometry;
     const mountedScene = new THREE.Scene();
     let viewportDisposed = false;
     let rttDisposed = false;
@@ -625,30 +623,36 @@ describe("static teaching scene asset migrations", () => {
       expect(registration.dispose).toBeTypeOf("function");
       expect(MIRROR_SHIFT_ASSET_KEY).not.toBe(mirrorShiftScene.id);
       expect(viewport).not.toBe(rtt);
+      expect(factorySpy).toHaveBeenNthCalledWith(1, viewportRequest);
+      expect(factorySpy).toHaveBeenNthCalledWith(2, rttRequest);
       expect(viewport.userData.assetImplementationId).toBe(
         registration.implementationId,
       );
       expect(rtt.userData.assetImplementationId).toBe(registration.implementationId);
-      expect(factorySpy).toHaveBeenNthCalledWith(1, viewportRequest);
-      expect(factorySpy).toHaveBeenNthCalledWith(2, rttRequest);
 
       expect(viewport.getObjectByName("mirror-shift-mirror-surface")).toBeInstanceOf(
         THREE.Mesh,
       );
       expect(viewportProp).toBeInstanceOf(THREE.Mesh);
+      expect(rttProp).toBeInstanceOf(THREE.Mesh);
+      expect(mirrorShiftAsset.getMirrorShiftAperture(viewport)).toBeInstanceOf(THREE.Mesh);
+      expect(mirrorShiftAsset.getMirrorShiftAperture(rtt)).toBeInstanceOf(THREE.Mesh);
       expect(viewport.getObjectByName("mirror-shift-reflected-props")).toBeUndefined();
       expect(viewport.getObjectByName("mirror-shift-reflected-floor")).toBeUndefined();
+      expect(viewport.getObjectByName("mirror-shift-reflected-tall-marker")).toBeUndefined();
       expect(viewport.getObjectByName("mirror-shift-camera-reflection")).toBeUndefined();
-      expect(rtt.getObjectByName("mirror-shift-mirror-surface")).toBeInstanceOf(
-        THREE.Mesh,
-      );
-      expect(reflectedProp).toBeInstanceOf(THREE.Mesh);
-      expect(rtt.getObjectByName("mirror-shift-reflected-floor")).toBeInstanceOf(
-        THREE.Mesh,
-      );
-      expect(rtt.getObjectByName("mirror-shift-camera-reflection")).toBeInstanceOf(
-        THREE.Group,
-      );
+      expect(rtt.getObjectByName("mirror-shift-reflected-props")).toBeUndefined();
+      expect(rtt.getObjectByName("mirror-shift-reflected-floor")).toBeUndefined();
+      expect(rtt.getObjectByName("mirror-shift-reflected-tall-marker")).toBeUndefined();
+      expect(rtt.getObjectByName("mirror-shift-camera-reflection")).toBeUndefined();
+      const names = (root: THREE.Object3D) => {
+        const result: string[] = [];
+        root.traverse((object) => {
+          if (object instanceof THREE.Mesh) result.push(object.name);
+        });
+        return result.sort();
+      };
+      expect(names(viewport)).toEqual(names(rtt));
 
       expect(viewportResources.geometries.size).toBeGreaterThan(0);
       expect(viewportResources.materials.size).toBeGreaterThan(0);
@@ -667,8 +671,8 @@ describe("static teaching scene asset migrations", () => {
       viewportDisposals.forEach((spy) => expect(spy).toHaveBeenCalledTimes(1));
       rttDisposals.forEach((spy) => expect(spy).not.toHaveBeenCalled());
       expect(rtt.parent).toBe(mountedScene);
-      expect((reflectedProp as THREE.Mesh).geometry).toBe(reflectedPropGeometry);
-      expect(rttResources.geometries.has(reflectedPropGeometry)).toBe(true);
+      expect((rttProp as THREE.Mesh).geometry).toBe(rttPropGeometry);
+      expect(rttResources.geometries.has(rttPropGeometry)).toBe(true);
       expect(rttDisposals.every((spy) => spy.mock.calls.length === 0)).toBe(true);
 
       mountedScene.remove(rtt);
@@ -869,7 +873,6 @@ describe("static teaching scene asset migrations", () => {
       MIRROR_SHIFT_ASSET_KEY,
       {
         presentation: MIRROR_SHIFT_PRESENTATION,
-        representation: "rtt",
       },
       countFactoryCalls(mirrorShiftFactorySpy),
       "mirror-shift-subject",

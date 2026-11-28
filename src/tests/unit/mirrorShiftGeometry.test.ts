@@ -11,21 +11,14 @@ import {
 import { mirrorShiftScene } from "../../scenes/definitions/mirror-shift";
 import {
   createMirrorShiftGroup,
-  createMirrorShiftRttGroup,
-  createMirrorShiftViewportGroup,
+  createMirrorShiftAssetGroup,
   disposeMirrorShiftGroup,
-  updateMirrorShiftCameraReflection,
+  getMirrorShiftAperture,
 } from "../../render/MirrorShiftSubjectFactory";
-import {
-  createRegisteredSceneAsset,
-  disposeRegisteredSceneAsset,
-  MIRROR_SHIFT_ASSET_KEY,
-} from "../../render/assets/sceneAssetRegistry";
 import { MIRROR_SHIFT_PRESENTATION } from "../../scenes/presentation/mirrorShift";
 import { isGroundGlassRttScene } from "../../render/groundGlassRttScenes";
 import { projectWorldPointToFilmPlaneGroundGlass } from "../../render/groundGlassFilmPlaneProjection";
 import { configureTeachingShadowParticipation } from "../../render/TeachingLighting";
-import { configureMirrorShiftRttShadowParticipation } from "../../render/mirrorShiftShadowParticipation";
 
 const toWorldMm = (millimetres: number): number => millimetres * 0.001;
 
@@ -233,295 +226,66 @@ describe("Mirror Shift planar reflection geometry", () => {
     );
   });
 
-  it("mounts reflected props and a camera proxy at the mirrored neutral positions", () => {
+  it("builds the physical room and exposes the mirror aperture as an opaque neutral receiver", () => {
     const group = createMirrorShiftGroup();
     try {
       group.updateMatrixWorld(true);
-      configureTeachingShadowParticipation(group);
       expect(group.name).toBe("mirror-shift-subject");
-      expect(group.getObjectByName("mirror-shift-mirror-surface")).toBeInstanceOf(THREE.Mesh);
-      expect(group.getObjectByName("mirror-shift-reflected-floor")).toBeInstanceOf(THREE.Mesh);
-      expect((group.getObjectByName("mirror-shift-reflected-floor") as THREE.Mesh).receiveShadow).toBe(true);
-      expect((group.getObjectByName("mirror-shift-mirror-surface") as THREE.Mesh).receiveShadow).toBe(false);
-      expect((group.getObjectByName("mirror-shift-reflected-tall-marker") as THREE.Mesh).castShadow).toBe(true);
-      expect((group.getObjectByName("mirror-shift-camera-reflection-front-standard") as THREE.Mesh).castShadow).toBe(true);
-      expect(group.getObjectByName("mirror-shift-camera-reflection")).toBeInstanceOf(THREE.Group);
+      const aperture = getMirrorShiftAperture(group);
+      expect(aperture).toBeInstanceOf(THREE.Mesh);
+      expect(aperture?.name).toBe("mirror-shift-mirror-surface");
+      expect(aperture?.material).toBeInstanceOf(THREE.MeshBasicMaterial);
+      if (!(aperture?.material instanceof THREE.MeshBasicMaterial)) {
+        throw new Error("The Mirror Shift fallback receiver must stay renderer-neutral");
+      }
+      expect(aperture.material.side).toBe(THREE.DoubleSide);
+      expect(aperture.material.transparent).toBe(false);
+      expect(aperture.material.opacity).toBe(1);
+      expect(aperture.castShadow).toBe(false);
+      expect(aperture.receiveShadow).toBe(false);
+      expect(group.getObjectByName("mirror-shift-floor")).toBeInstanceOf(THREE.Mesh);
+      expect(group.getObjectByName("mirror-shift-real-props")).toBeInstanceOf(THREE.Group);
+      expect(group.getObjectByName("mirror-shift-reflected-props")).toBeUndefined();
+      expect(group.getObjectByName("mirror-shift-reflected-floor")).toBeUndefined();
+      expect(group.getObjectByName("mirror-shift-reflected-tall-marker")).toBeUndefined();
+      expect(group.getObjectByName("mirror-shift-camera-reflection")).toBeUndefined();
 
       mirrorShiftGeometry.props.forEach((prop) => {
         const real = group.getObjectByName(`mirror-shift-real-${prop.id}`);
-        const reflected = group.getObjectByName(`mirror-shift-reflected-${prop.id}`);
         expect(real).toBeInstanceOf(THREE.Mesh);
-        expect(reflected).toBeInstanceOf(THREE.Mesh);
 
         const realWorld = new THREE.Vector3();
-        const reflectedWorld = new THREE.Vector3();
         real!.getWorldPosition(realWorld);
-        reflected!.getWorldPosition(reflectedWorld);
         expect(realWorld.x).toBeCloseTo(toWorldMm(prop.position.x), 10);
-        expect(reflectedWorld.x).toBeCloseTo(toWorldMm(prop.position.x), 10);
-        expect(reflectedWorld.y).toBeCloseTo(toWorldMm(prop.position.y), 10);
-        expect(reflectedWorld.z).toBeCloseTo(
-          toWorldMm(reflectPointAcrossMirrorPlane(prop.position).z),
-          10,
-        );
+        expect(realWorld.y).toBeCloseTo(toWorldMm(prop.position.y), 10);
+        expect(realWorld.z).toBeCloseTo(toWorldMm(prop.position.z), 10);
       });
 
-      const cameraReflection = group.getObjectByName("mirror-shift-camera-reflection")!;
-      expect(cameraReflection.userData).toEqual({ reflectionOf: "neutral-view-camera" });
-      const frontStandard = group.getObjectByName(
-        "mirror-shift-camera-reflection-front-standard",
-      )!;
-      const frontWorld = new THREE.Vector3();
-      frontStandard.getWorldPosition(frontWorld);
-      expect(frontWorld.z).toBeCloseTo(
-        toWorldMm(mirrorShiftGeometry.camera.reflectedAnchors.frontStandardCenter.z),
-        10,
-      );
-
-      const realDetail = group.getObjectByName("mirror-shift-real-tall-marker-detail-1")!;
-      const reflectedDetail = group.getObjectByName(
-        "mirror-shift-reflected-tall-marker-detail-1",
-      )!;
-      const realDetailWorld = new THREE.Vector3();
-      const reflectedDetailWorld = new THREE.Vector3();
-      realDetail.getWorldPosition(realDetailWorld);
-      reflectedDetail.getWorldPosition(reflectedDetailWorld);
-      const realDetailMm = {
-        x: realDetailWorld.x / 0.001,
-        y: realDetailWorld.y / 0.001,
-        z: realDetailWorld.z / 0.001,
-      };
-      const expectedReflectedDetail = reflectPointAcrossMirrorPlane(realDetailMm);
-
-      expect(reflectedDetailWorld.x).toBeCloseTo(toWorldMm(expectedReflectedDetail.x), 10);
-      expect(reflectedDetailWorld.y).toBeCloseTo(toWorldMm(expectedReflectedDetail.y), 10);
-      expect(reflectedDetailWorld.z).toBeCloseTo(toWorldMm(expectedReflectedDetail.z), 10);
-      expect(
-        Math.abs(realDetailMm.z - mirrorShiftMirrorPlane.point.z),
-      ).toBeCloseTo(
-        Math.abs(expectedReflectedDetail.z - mirrorShiftMirrorPlane.point.z),
-        10,
-      );
     } finally {
       disposeMirrorShiftGroup(group);
     }
   });
 
-  it("keeps the RTT shadow map in the reflected scene domain", () => {
-    const group = createMirrorShiftRttGroup();
+  it("keeps shadow participation on physical lit surfaces and outside the receiver", () => {
+    const group = createMirrorShiftGroup();
     try {
-      configureTeachingShadowParticipation(group);
-      const realMarker = group.getObjectByName("mirror-shift-real-tall-marker") as THREE.Mesh;
+      const summary = configureTeachingShadowParticipation(group);
+      const marker = group.getObjectByName("mirror-shift-real-tall-marker") as THREE.Mesh;
       const realReceiver = group.getObjectByName(
         "mirror-shift-real-context-plinth-top",
       ) as THREE.Mesh;
       const physicalFloor = group.getObjectByName("mirror-shift-floor") as THREE.Mesh;
-      const reflectedMarker = group.getObjectByName(
-        "mirror-shift-reflected-tall-marker",
-      ) as THREE.Mesh;
-      const reflectedCamera = group.getObjectByName(
-        "mirror-shift-camera-reflection-front-standard",
-      ) as THREE.Mesh;
-      const reflectedFloor = group.getObjectByName(
-        "mirror-shift-reflected-floor",
-      ) as THREE.Mesh;
-      const mirrorSurface = group.getObjectByName(
-        "mirror-shift-mirror-surface",
-      ) as THREE.Mesh;
+      const aperture = getMirrorShiftAperture(group)!;
 
-      expect(realMarker.castShadow).toBe(true);
+      expect(summary.casterCount).toBeGreaterThan(0);
+      expect(summary.receiverCount).toBeGreaterThan(0);
+      expect(marker.castShadow).toBe(true);
       expect(realReceiver.receiveShadow).toBe(true);
-      configureMirrorShiftRttShadowParticipation(group);
-      expect(realMarker.castShadow).toBe(false);
-      expect(realReceiver.receiveShadow).toBe(false);
-      expect(physicalFloor.castShadow).toBe(false);
-      expect(physicalFloor.receiveShadow).toBe(false);
-      expect(reflectedMarker.castShadow).toBe(true);
-      expect(reflectedCamera.castShadow).toBe(true);
-      expect(reflectedFloor.castShadow).toBe(false);
-      expect(reflectedFloor.receiveShadow).toBe(true);
-      expect(mirrorSurface.castShadow).toBe(false);
-      expect(mirrorSurface.receiveShadow).toBe(false);
+      expect(physicalFloor.receiveShadow).toBe(true);
+      expect(aperture.castShadow).toBe(false);
+      expect(aperture.receiveShadow).toBe(false);
     } finally {
       disposeMirrorShiftGroup(group);
-    }
-  });
-
-  it("derives the reflected camera proxy from translated real anchors and mutates it in place", () => {
-    const group = createRegisteredSceneAsset(MIRROR_SHIFT_ASSET_KEY, {
-      presentation: MIRROR_SHIFT_PRESENTATION,
-      representation: "rtt",
-    });
-    try {
-      const reflectedProps = group.getObjectByName("mirror-shift-reflected-props")!;
-      const staticProp = group.getObjectByName("mirror-shift-reflected-tall-marker") as THREE.Mesh;
-      const staticGeometry = staticProp.geometry;
-      const staticMaterial = staticProp.material;
-      const staticPropPosition = staticProp.position.clone();
-      const realProp = group.getObjectByName("mirror-shift-real-tall-marker") as THREE.Mesh;
-      const realPropGeometry = realProp.geometry;
-      const realPropMaterial = realProp.material;
-      const realPropPosition = realProp.position.clone();
-      const cameraGroup = group.getObjectByName("mirror-shift-camera-reflection")!;
-      const frontStandard = group.getObjectByName(
-        "mirror-shift-camera-reflection-front-standard",
-      )!;
-      const rearStandard = group.getObjectByName(
-        "mirror-shift-camera-reflection-rear-standard",
-      )!;
-      const translatedAnchors = resolveMirrorShiftCameraAnchors({
-        x: 1800,
-        y: 0,
-        z: 0,
-      }, -50);
-
-      const lens = group.getObjectByName(
-        "mirror-shift-camera-reflection-lens",
-      )!;
-      const bellows = group.getObjectByName(
-        "mirror-shift-camera-reflection-bellows",
-      )!;
-      const tripodHead = group.getObjectByName(
-        "mirror-shift-camera-reflection-tripod-head",
-      )!;
-      const leftLeg = group.getObjectByName(
-        "mirror-shift-camera-reflection-left-leg",
-      ) as THREE.Mesh;
-      const rightLeg = group.getObjectByName(
-        "mirror-shift-camera-reflection-right-leg",
-      ) as THREE.Mesh;
-      const cameraGroupGeometry = (frontStandard as THREE.Mesh).geometry;
-      const lensGeometry = (lens as THREE.Mesh).geometry;
-      const neutralAnchors = resolveMirrorShiftCameraAnchors(
-        { x: 0, y: 0, z: 0 },
-        0,
-      ).reflected;
-
-      expect(
-        updateMirrorShiftCameraReflection(group, { x: 1800, y: 0, z: 0 }, -50),
-      ).toBe(true);
-      group.updateMatrixWorld(true);
-
-      const frontWorld = new THREE.Vector3();
-      frontStandard.getWorldPosition(frontWorld);
-      expect(frontWorld.x).toBeCloseTo(
-        toWorldMm(translatedAnchors.reflected.frontStandardCenter.x),
-        10,
-      );
-      expect(frontWorld.z).toBeCloseTo(
-        toWorldMm(translatedAnchors.reflected.frontStandardCenter.z),
-        10,
-      );
-
-      const rearWorld = new THREE.Vector3();
-      rearStandard.getWorldPosition(rearWorld);
-      expect(rearWorld.x).toBeCloseTo(
-        toWorldMm(translatedAnchors.reflected.rearStandardCenter.x),
-        10,
-      );
-      expect(rearWorld.z).toBeCloseTo(
-        toWorldMm(translatedAnchors.reflected.rearStandardCenter.z),
-        10,
-      );
-      const lensWorld = new THREE.Vector3();
-      lens.getWorldPosition(lensWorld);
-      expect(lensWorld.x).toBeCloseTo(
-        toWorldMm(translatedAnchors.reflected.frontStandardCenter.x),
-        10,
-      );
-      const bellowsWorld = new THREE.Vector3();
-      bellows.getWorldPosition(bellowsWorld);
-      expect(bellowsWorld.x).toBeCloseTo(
-        toWorldMm(
-          (translatedAnchors.reflected.frontStandardCenter.x +
-            translatedAnchors.reflected.rearStandardCenter.x) /
-            2,
-        ),
-        10,
-      );
-      const tripodHeadWorld = new THREE.Vector3();
-      tripodHead.getWorldPosition(tripodHeadWorld);
-      expect(tripodHeadWorld.x).toBeCloseTo(
-        toWorldMm(translatedAnchors.reflected.tripodHead.x),
-        10,
-      );
-      expect(tripodHeadWorld.z).toBeCloseTo(
-        toWorldMm(translatedAnchors.reflected.tripodHead.z),
-        10,
-      );
-      expect(tripodHeadWorld.x).not.toBeCloseTo(
-        toWorldMm(neutralAnchors.tripodHead.x),
-        10,
-      );
-
-      const leftLegWorld = new THREE.Vector3();
-      leftLeg.getWorldPosition(leftLegWorld);
-      expect(leftLegWorld.x).toBeCloseTo(
-        toWorldMm(
-          (translatedAnchors.reflected.tripodHead.x +
-            translatedAnchors.reflected.leftTripodFoot.x) /
-            2,
-        ),
-        10,
-      );
-      expect(leftLegWorld.z).toBeCloseTo(
-        toWorldMm(
-          (translatedAnchors.reflected.tripodHead.z +
-            translatedAnchors.reflected.leftTripodFoot.z) /
-            2,
-        ),
-        10,
-      );
-      const rightLegWorld = new THREE.Vector3();
-      rightLeg.getWorldPosition(rightLegWorld);
-      expect(rightLegWorld.x).toBeCloseTo(
-        toWorldMm(
-          (translatedAnchors.reflected.tripodHead.x +
-            translatedAnchors.reflected.rightTripodFoot.x) /
-            2,
-        ),
-        10,
-      );
-      expect(rightLegWorld.z).toBeCloseTo(
-        toWorldMm(
-          (translatedAnchors.reflected.tripodHead.z +
-            translatedAnchors.reflected.rightTripodFoot.z) /
-            2,
-        ),
-        10,
-      );
-      expect(cameraGroup).toBe(group.getObjectByName("mirror-shift-camera-reflection"));
-      expect(reflectedProps).toBe(group.getObjectByName("mirror-shift-reflected-props"));
-      expect(staticProp.geometry).toBe(staticGeometry);
-      expect(staticProp.material).toBe(staticMaterial);
-      expect(staticProp.position).toEqual(staticPropPosition);
-      expect(realProp.geometry).toBe(realPropGeometry);
-      expect(realProp.material).toBe(realPropMaterial);
-      expect(realProp.position).toEqual(realPropPosition);
-      expect((frontStandard as THREE.Mesh).geometry).toBe(cameraGroupGeometry);
-      expect((lens as THREE.Mesh).geometry).toBe(lensGeometry);
-      expect(cameraGroup.userData.reflectedRigOriginWorld).toEqual({
-        x: 1800,
-        y: 0,
-        z: 0,
-      });
-      expect(cameraGroup.userData.reflectedFrontShiftMm).toBe(-50);
-    } finally {
-      disposeRegisteredSceneAsset(MIRROR_SHIFT_ASSET_KEY, group);
-    }
-  });
-
-  it("does not expose the RTT camera-proxy updater for a registered viewport representation", () => {
-    const group = createRegisteredSceneAsset(MIRROR_SHIFT_ASSET_KEY, {
-      presentation: MIRROR_SHIFT_PRESENTATION,
-      representation: "viewport",
-    });
-    try {
-      expect(
-        updateMirrorShiftCameraReflection(group, { x: 1800, y: 0, z: 0 }, -50),
-      ).toBe(false);
-    } finally {
-      disposeRegisteredSceneAsset(MIRROR_SHIFT_ASSET_KEY, group);
     }
   });
 
@@ -558,23 +322,33 @@ describe("Mirror Shift planar reflection geometry", () => {
     expect(Math.abs(movedSeparation - neutralSeparation)).toBeGreaterThan(1e-5);
   });
 
-  it("keeps virtual reflection geometry in RTT while keeping the viewport physical-only", () => {
-    const viewportGroup = createMirrorShiftViewportGroup();
-    const rttGroup = createMirrorShiftRttGroup();
+  it("creates the same physical subject through the direct and registered factories", () => {
+    const directGroup = createMirrorShiftGroup();
+    const registeredGroup = createMirrorShiftAssetGroup({
+      presentation: MIRROR_SHIFT_PRESENTATION,
+    });
     try {
-      expect(viewportGroup.getObjectByName("mirror-shift-mirror-surface")).toBeInstanceOf(THREE.Mesh);
-      expect(viewportGroup.getObjectByName("mirror-shift-real-tall-marker")).toBeInstanceOf(THREE.Mesh);
-      expect(viewportGroup.getObjectByName("mirror-shift-reflected-props")).toBeUndefined();
-      expect(viewportGroup.getObjectByName("mirror-shift-reflected-floor")).toBeUndefined();
-      expect(viewportGroup.getObjectByName("mirror-shift-camera-reflection")).toBeUndefined();
+      const meshNames = (root: THREE.Object3D): string[] => {
+        const names: string[] = [];
+        root.traverse((object) => {
+          if (object instanceof THREE.Mesh) names.push(object.name);
+        });
+        return names.sort();
+      };
 
-      expect(rttGroup.getObjectByName("mirror-shift-reflected-props")).toBeInstanceOf(THREE.Group);
-      expect(rttGroup.getObjectByName("mirror-shift-reflected-floor")).toBeInstanceOf(THREE.Mesh);
-      expect(rttGroup.getObjectByName("mirror-shift-reflected-tall-marker")).toBeInstanceOf(THREE.Mesh);
-      expect(rttGroup.getObjectByName("mirror-shift-camera-reflection")).toBeInstanceOf(THREE.Group);
+      expect(directGroup).not.toBe(registeredGroup);
+      expect(directGroup.name).toBe("mirror-shift-subject");
+      expect(registeredGroup.name).toBe("mirror-shift-subject");
+      expect(meshNames(directGroup)).toEqual(meshNames(registeredGroup));
+      expect(directGroup.getObjectByName("mirror-shift-real-tall-marker")).toBeInstanceOf(THREE.Mesh);
+      expect(registeredGroup.getObjectByName("mirror-shift-real-tall-marker")).toBeInstanceOf(THREE.Mesh);
+      expect(directGroup.getObjectByName("mirror-shift-reflected-props")).toBeUndefined();
+      expect(directGroup.getObjectByName("mirror-shift-reflected-tall-marker")).toBeUndefined();
+      expect(registeredGroup.getObjectByName("mirror-shift-camera-reflection")).toBeUndefined();
+      expect(registeredGroup.getObjectByName("mirror-shift-reflected-tall-marker")).toBeUndefined();
     } finally {
-      disposeMirrorShiftGroup(viewportGroup);
-      disposeMirrorShiftGroup(rttGroup);
+      disposeMirrorShiftGroup(directGroup);
+      disposeMirrorShiftGroup(registeredGroup);
     }
   });
 

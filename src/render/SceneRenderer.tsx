@@ -48,6 +48,7 @@ import {
 import { useAppStore } from "../state/appStore";
 import { selectEffectiveCameraMovementCalibration } from "../state/selectors";
 import { CameraBodyAssembly } from "./CameraBodyAssembly";
+import { MirrorShiftObserverPlanarCapture } from "./MirrorShiftObserverPlanarCapture";
 import {
   ConceptualViewCamera,
   type ConceptualCameraPresentation,
@@ -2328,6 +2329,9 @@ export const SceneRenderer = ({
           viewResetNonce={viewResetNonce}
           onViewStateChange={reportObserverView}
         />
+        {scene.id === "mirror-shift"
+          ? <MirrorShiftObserverPlanarCapture opticsState={opticsState} />
+          : null}
       </Canvas>
       </ObserverCanvasErrorBoundary>
 
