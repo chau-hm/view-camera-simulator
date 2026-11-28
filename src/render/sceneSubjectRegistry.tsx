@@ -84,6 +84,7 @@ import type {
   PresentationLightingContext,
   ScenePresentationLightingIntent,
 } from "./presentationLighting";
+import { TEACHING_PRESENTATION_LIGHTING_PROFILE } from "./presentationLightingContract";
 import { toWorld } from "./rttUtils";
 import {
   CAMERA_MOVEMENT_SCENE_CALIBRATION,
@@ -211,6 +212,12 @@ const shelfSwingWindowKeyOffsetWorld = new THREE.Vector3(3.25, 3.5, -2.8).applyA
   new THREE.Vector3(0, 1, 0),
   THREE.MathUtils.degToRad(shelfSwingGeometry.middleSubject.yawDeg),
 );
+
+const shelfSwingBookstoreLighting = {
+  ...TEACHING_PRESENTATION_LIGHTING_PROFILE,
+  id: "shelf-swing-bookstore",
+  fill: { skyColor: "#fff8ee", groundColor: "#908b83", intensity: 0.86 },
+} as const;
 
 const obliqueArchitectureLightingTargetMm = {
   ...(obliqueArchitectureGeometry.focusTargets[1]?.worldPosition ??
@@ -457,6 +464,7 @@ export const sceneSubjectRegistry = {
     presentationLighting: {
       targetMm: shelfSwingLightingTargetMm,
       keyOffsetWorld: shelfSwingWindowKeyOffsetWorld,
+      profile: shelfSwingBookstoreLighting,
     },
   },
   "oblique-tabletop": {
