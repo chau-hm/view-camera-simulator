@@ -295,6 +295,77 @@ describe("Three.js reflected perspective adapter", () => {
     expect(repeated.camera.projectionMatrix.toArray()).toEqual(reflectedCamera.projectionMatrix.toArray());
   });
 
+  it("preserves rolled non-normal Observer projection and reconstructs reflected depth", () => {
+    const source = new THREE.PerspectiveCamera(45, 1.4, 0.22, 60);
+    source.projectionMatrix.makePerspective(-0.14, 0.23, 0.17, -0.11, 0.22, 60);
+    source.projectionMatrixInverse.copy(source.projectionMatrix).invert();
+
+    const originMm = new THREE.Vector3(6000, 1000, 9000);
+    source.position.copy(originMm).multiplyScalar(0.001);
+    const mirrorOriginMm = new THREE.Vector3().copy(pointMm);
+    source.lookAt(mirrorOriginMm.clone().multiplyScalar(0.001));
+    const rollRad = THREE.MathUtils.degToRad(27);
+    source.rotateZ(rollRad);
+    source.updateMatrixWorld(true);
+
+    const normalAxis = new THREE.Vector3().copy(normal);
+    const forward = source.getWorldDirection(new THREE.Vector3());
+    const rolledUp = new THREE.Vector3().setFromMatrixColumn(source.matrixWorld, 1);
+    const levelUp = new THREE.Vector3(0, 1, 0).projectOnPlane(forward).normalize();
+    expect(originMm.clone().sub(mirrorOriginMm).dot(normalAxis)).toBeGreaterThan(0);
+    expect(forward.dot(normalAxis)).toBeGreaterThan(-0.95);
+    expect(forward.dot(normalAxis)).toBeLessThan(-0.5);
+    expect(rolledUp.angleTo(levelUp)).toBeCloseTo(rollRad, 10);
+    expect(source.projectionMatrix.elements[8]).not.toBeCloseTo(0);
+    expect(source.projectionMatrix.elements[9]).not.toBeCloseTo(0);
+
+    const { camera, view } = derivePlanarReflectionCamera(source, reflection);
+    expectVec3Close(camera.position, scale(referenceReflectPoint(originMm, pointMm, normal), 0.001));
+    expectVec3Close(camera.getWorldDirection(new THREE.Vector3()), referenceReflectDirection(forward, normal));
+    expectVec3Close(
+      new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1),
+      referenceReflectDirection(rolledUp, normal),
+    );
+    expect(camera.matrixWorld.determinant()).toBeCloseTo(1, 10);
+
+    expect(view.rasterNdcXSign).toBe(-1);
+    const sx = new THREE.Matrix4().makeScale(-1, 1, 1);
+    const expectedProjection = sx.clone().multiply(source.projectionMatrix).multiply(sx);
+    expect(camera.projectionMatrix.elements).toEqual(expectedProjection.elements);
+
+    const tangent = new THREE.Vector3(1, 2, 0).normalize();
+    const bitangent = normalAxis.clone().cross(tangent);
+    const directSamples = [
+      { acrossMm: -1700, upMm: 850, normalMm: 1100 },
+      { acrossMm: 950, upMm: -950, normalMm: 2700 },
+      { acrossMm: 400, upMm: 1300, normalMm: 4400 },
+    ].map(({ acrossMm, upMm, normalMm }) => {
+      // Keep the in-plane coordinates and reverse only the signed normal coordinate.
+      const onMirrorMm = mirrorOriginMm.clone()
+        .addScaledVector(tangent, acrossMm)
+        .addScaledVector(bitangent, upMm);
+      const physicalMm = onMirrorMm.clone().addScaledVector(normalAxis, normalMm);
+      const virtualMm = onMirrorMm.clone().addScaledVector(normalAxis, -normalMm);
+      const direct = projectWorld(source, virtualMm);
+      const reflected = projectWorld(camera, physicalMm);
+      expect(Math.max(Math.abs(direct.x), Math.abs(direct.y), Math.abs(direct.z))).toBeLessThan(1);
+      expect(view.rasterNdcXSign * reflected.x).toBeCloseTo(direct.x, 8);
+      expect(reflected.y).toBeCloseTo(direct.y, 8);
+      expect(reflected.z).toBeCloseTo(direct.z, 8);
+
+      const depth = (reflected.z + 1) / 2;
+      const reconstructedWorld = new THREE.Vector3(reflected.x, reflected.y, 2 * depth - 1)
+        .applyMatrix4(camera.projectionMatrixInverse)
+        .applyMatrix4(camera.matrixWorld);
+      expect(reconstructedWorld.distanceTo(physicalMm.clone().multiplyScalar(0.001))).toBeLessThan(1e-7);
+      return direct;
+    });
+
+    for (const axis of ["x", "y", "z"] as const) {
+      expect(new Set(directSamples.map((sample) => sample[axis].toFixed(3))).size).toBe(directSamples.length);
+    }
+  });
+
   it("rejects backend or projection conventions outside the adapter contract", () => {
     const webGpuCamera = makeTiltedAsymmetricCamera();
     webGpuCamera.coordinateSystem = THREE.WebGPUCoordinateSystem;

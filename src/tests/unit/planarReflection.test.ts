@@ -242,3 +242,42 @@ describe("finite planar mirror paths", () => {
     )).toThrow();
   });
 });
+
+describe("oblique translated mirror aperture", () => {
+  const centerMm = new Vector3(27, -15, 33);
+  // The three integer numerators are orthogonal and each has length three.
+  const normal = new Vector3(2 / 3, -1 / 3, 2 / 3);
+  const right = new Vector3(2 / 3, 2 / 3, -1 / 3);
+  const up = new Vector3(-1 / 3, 2 / 3, 2 / 3);
+  const reflection = createPlanarReflection({ pointMm: centerMm, normal });
+  const aperture = { centerMm, right, halfWidthMm: 6, halfHeightMm: 3 };
+  const fromLocalMm = (widthMm: number, heightMm: number, signedNormalMm: number) =>
+    centerMm.clone()
+      .addScaledVector(right, widthMm)
+      .addScaledVector(up, heightMm)
+      .addScaledVector(normal, signedNormalMm);
+  const viewpointMm = fromLocalMm(3, -3, 6);
+
+  // The source has normal coordinate +12 mm, so its virtual position is at
+  // −12 mm. The ray reaches the aperture one third of the way from +6 to −12.
+  it.each([
+    { label: "interior", source: [6, 10.5], hit: [4, 1.5] },
+    { label: "width edge", source: [12, 1.5], hit: [6, -1.5] },
+  ])("accepts the $label hit in mirror-local coordinates", ({ source, hit }) => {
+    const trace = tracePlanarReflection(
+      reflection, aperture, viewpointMm, fromLocalMm(source[0], source[1], 12),
+    );
+
+    expectVec3Close(trace?.mirrorIntersectionMm, fromLocalMm(hit[0], hit[1], 0));
+    expectVec3Close(trace?.apparentPositionMm, fromLocalMm(source[0], source[1], -12));
+  });
+
+  it.each([
+    { label: "width", source: [12.75, 1.5] },  // Hit (6.25, −1.5).
+    { label: "height", source: [-12, 15.75] }, // Hit (−2, 3.25) lies inside the world X/Y box.
+  ])("rejects a hit beyond the $label bound", ({ source }) => {
+    expect(tracePlanarReflection(
+      reflection, aperture, viewpointMm, fromLocalMm(source[0], source[1], 12),
+    )).toBeNull();
+  });
+});
