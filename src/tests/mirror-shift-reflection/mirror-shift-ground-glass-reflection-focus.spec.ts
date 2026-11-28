@@ -37,6 +37,19 @@ type DirectMirrorFrameEvidence = {
   gpuSignedCocMm: number;
   cpuDirectSignedCocMm: number;
   cocStorageToleranceMm: number;
+  farGatherRadiance: readonly [number, number, number, number];
+  nearGatherRadiance: readonly [number, number, number, number];
+  compositePixel: { x: number; yBottom: number };
+  compositeRadiance: readonly [number, number, number, number];
+  apertureNeighbor: {
+    pixel: { x: number; yBottom: number };
+    sourceRadiance: readonly [number, number, number, number];
+    primaryDepth01: number;
+    primaryPointErrorM: number;
+    reflectedDepth01: number;
+    gpuSignedCocMm: number;
+    cpuSignedCocMm: number;
+  };
 };
 
 type PhysicalCameraEvidence = {
@@ -153,6 +166,39 @@ test("Mirror Shift Ground Glass focuses reflected sources from their reconstruct
     .toBeLessThan(0.01);
   expect(Math.abs(directMirrorFrame.gpuSignedCocMm - directMirrorFrame.cpuDirectSignedCocMm))
     .toBeLessThanOrEqual(Math.max(0.01, directMirrorFrame.cocStorageToleranceMm * 2));
+  const adjacentAperture = directMirrorFrame.apertureNeighbor;
+  expect(adjacentAperture.pixel.x).toBe(directMirrorFrame.pixel.x);
+  expect(Math.abs(adjacentAperture.pixel.yBottom - directMirrorFrame.pixel.yBottom)).toBe(1);
+  expect(adjacentAperture.sourceRadiance[3], "adjacent aperture radiance is in the reflected domain").toBeLessThan(0.5);
+  expect(adjacentAperture.primaryPointErrorM, "the adjacent aperture's primary depth reconstructs to the real mirror")
+    .toBeLessThan(0.01);
+  expect(adjacentAperture.reflectedDepth01).toBeGreaterThan(0);
+  expect(adjacentAperture.reflectedDepth01).toBeLessThanOrEqual(1);
+  expect(Math.abs(adjacentAperture.gpuSignedCocMm - adjacentAperture.cpuSignedCocMm))
+    .toBeLessThanOrEqual(Math.max(0.01, directMirrorFrame.cocStorageToleranceMm * 2));
+  expect(directMirrorFrame.nearGatherRadiance[3]).toBeGreaterThan(0.95);
+  expect(directMirrorFrame.compositePixel).toEqual({
+    x: proof.projection.directWidth - 1 - directMirrorFrame.pixel.x,
+    yBottom: proof.projection.directHeight - 1 - directMirrorFrame.pixel.yBottom,
+  });
+  const chromaticity = ([r, g, b]: readonly number[]) => {
+    const total = r + g + b;
+    expect(total).toBeGreaterThan(0.01);
+    return [r / total, g / total, b / total];
+  };
+  const frameColor = chromaticity(directMirrorFrame.sourceRadiance);
+  for (const output of [
+    directMirrorFrame.farGatherRadiance,
+    directMirrorFrame.nearGatherRadiance,
+    directMirrorFrame.compositeRadiance,
+  ]) {
+    const outputColor = chromaticity(output);
+    // Composite illumination changes gain. Frame color at the shared edge
+    // still follows the direct surface through both gathers and composition.
+    const maximumColorDifference = Math.max(...frameColor.map((channel, index) => Math.abs(channel - outputColor[index])));
+    expect(maximumColorDifference, "the physical frame retains its color across the adjacent reflected texel")
+      .toBeLessThan(0.025);
+  }
 
   const camera = proof.physicalCameraReflection as PhysicalCameraEvidence;
   expect(camera.assemblyRoot).toBe("camera-rig-placement");

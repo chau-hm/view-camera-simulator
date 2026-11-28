@@ -1,7 +1,11 @@
 import * as THREE from "three";
 import { createPlanarReflection } from "../core/math/planarReflection";
 import { mirrorShiftGeometry } from "../scenes/mirrorShiftGeometry";
-import { buildGroundGlassPhysicalCocFragmentShader } from "./groundGlassDofShaderSources";
+import {
+  buildGroundGlassApertureGatherFragmentShader,
+  buildGroundGlassPhysicalCocFragmentShader,
+  mirrorShiftRasterUvGlsl,
+} from "./groundGlassDofShaderSources";
 import { vecToWorld } from "./rttUtils";
 
 const { point, normal } = mirrorShiftGeometry.mirror.plane;
@@ -18,21 +22,22 @@ const reflectionWorldMatrix = new THREE.Matrix4()
 
 /**
  * The opaque scene color carries the exact aperture pixel tag in alpha. It
- * keeps its original hardware depth for primary visibility and aperture gather.
- * CoC alone samples the corresponding reflected source depth and apparent pose.
+ * keeps its hardware depth for primary visibility. Reflected source depth is
+ * used for reflected/reflected gather and to reconstruct apparent pose for CoC.
  */
 export const mirrorShiftGroundGlassCocShader = buildGroundGlassPhysicalCocFragmentShader({
   uniforms: `
 uniform float mirrorCaptureValid;
 uniform sampler2D tMirrorTaggedColor;
-uniform sampler2D tMirrorReflectedDepth;
+uniform highp sampler2D tMirrorReflectedDepth;
 uniform mat4 mirrorInverseProjection;
 uniform mat4 mirrorCameraWorld;
 uniform mat4 mirrorReflectionWorld;
+${mirrorShiftRasterUvGlsl}
 `,
   resolve: `
   if(mirrorCaptureValid > 0.5 && texture2D(tMirrorTaggedColor, vUv).a < 0.5){
-    vec2 reflectedUv = vec2(1.0 - vUv.x, vUv.y);
+    vec2 reflectedUv = mirrorShiftRasterUv(vUv);
     float reflectedDepth = texture2D(tMirrorReflectedDepth, reflectedUv).r;
     if(reflectedDepth >= 1.0){
       gl_FragColor = vec4(encodeSignedPhysicalCoCDiameterMm(0.0), 0.0, 0.0, 0.0);
@@ -46,14 +51,29 @@ uniform mat4 mirrorReflectionWorld;
 `,
 });
 
-export const createMirrorShiftGroundGlassFocusUniforms = () => ({
+export const mirrorShiftGroundGlassGatherShader = buildGroundGlassApertureGatherFragmentShader(true);
+
+export const createMirrorShiftGroundGlassDepthUniforms = () => ({
   mirrorCaptureValid: { value: 0 },
-  tMirrorTaggedColor: { value: null as THREE.Texture | null },
   tMirrorReflectedDepth: { value: null as THREE.DepthTexture | null },
+});
+
+export const createMirrorShiftGroundGlassFocusUniforms = () => ({
+  ...createMirrorShiftGroundGlassDepthUniforms(),
+  tMirrorTaggedColor: { value: null as THREE.Texture | null },
   mirrorInverseProjection: { value: new THREE.Matrix4() },
   mirrorCameraWorld: { value: new THREE.Matrix4() },
   mirrorReflectionWorld: { value: reflectionWorldMatrix },
 });
+
+export const bindMirrorShiftGroundGlassDepth = (
+  material: THREE.ShaderMaterial,
+  target: THREE.WebGLRenderTarget | null,
+): void => {
+  const depth = target?.depthTexture ?? null;
+  material.uniforms.mirrorCaptureValid.value = depth ? 1 : 0;
+  material.uniforms.tMirrorReflectedDepth.value = depth;
+};
 
 export const bindMirrorShiftGroundGlassFocus = (
   material: THREE.ShaderMaterial,
@@ -62,8 +82,7 @@ export const bindMirrorShiftGroundGlassFocus = (
 ): void => {
   const uniforms = material.uniforms;
   uniforms.tMirrorTaggedColor.value = sceneColor;
-  uniforms.mirrorCaptureValid.value = capture?.target.depthTexture ? 1 : 0;
-  uniforms.tMirrorReflectedDepth.value = capture?.target.depthTexture ?? null;
+  bindMirrorShiftGroundGlassDepth(material, capture?.target ?? null);
   if (capture) {
     uniforms.mirrorInverseProjection.value = capture.camera.projectionMatrixInverse;
     uniforms.mirrorCameraWorld.value = capture.camera.matrixWorld;

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mirror Shift Ground Glass gather depth reference</title>
+    <style>
+      :root { color-scheme: light dark; font: 14px system-ui, sans-serif; }
+      body { margin: 20px; background: #181a1c; color: #f4f5f6; }
+      #ground-glass { width: min(768px, 90vw); height: min(614px, 72vh); min-height: 360px; border: 1px solid #646b71; }
+      pre { max-height: 360px; padding: 10px; background: #222629; overflow: auto; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body data-proof-ready="false">
+    <h1>Mirror Shift GPU gather depth reference</h1>
+    <p>Actual Mirror Shift scene, reflection capture, and production Ground Glass gather/composite targets are read back for test-only multi-depth colored panels.</p>
+    <div id="ground-glass" aria-label="Production Ground Glass gather depth renderer"></div>
+    <pre id="measurements" aria-live="polite">Waiting for actual Mirror Shift GPU readback…</pre>
+    <script type="module" src="./mirror-shift-ground-glass-gather-depth.fixture.tsx"></script>
+  </body>
+</html>

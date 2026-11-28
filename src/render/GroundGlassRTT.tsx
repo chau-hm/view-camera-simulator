@@ -17,9 +17,12 @@ import { ConceptualViewCamera } from "./ConceptualViewCamera";
 import { getMirrorShiftAperture } from "./MirrorShiftSubjectFactory";
 import { createMirrorShiftPlanarCapture } from "./mirrorShiftPlanarCapture";
 import {
+  bindMirrorShiftGroundGlassDepth,
   bindMirrorShiftGroundGlassFocus,
+  createMirrorShiftGroundGlassDepthUniforms,
   createMirrorShiftGroundGlassFocusUniforms,
   mirrorShiftGroundGlassCocShader,
+  mirrorShiftGroundGlassGatherShader,
 } from "./mirrorShiftGroundGlassFocus";
 
 const SKY_COLOR = new THREE.Color("#dfe5ec");
@@ -189,6 +192,15 @@ export type GroundGlassDevelopmentProbeFrame = Readonly<{
   renderQuality: string;
   physical: GroundGlassPhysicalRenderState;
   displayExposure: number;
+}>;
+
+/** Opt-in browser qualification event. Consume borrowed frame/scene data synchronously. */
+export type MirrorShiftPublicFrameProbe = Readonly<{
+  frame: GroundGlassDevelopmentProbeFrame;
+  scene: THREE.Scene;
+  body: THREE.Group;
+  previewMode: "raw" | "upright";
+  inspectionWindow: GroundGlassInspectionWindow;
 }>;
 
 export type GroundGlassRTTProps = {
@@ -848,8 +860,9 @@ function OffscreenRenderer({
 
     const gatherMaterial = new THREE.ShaderMaterial({
       vertexShader,
-      fragmentShader: groundGlassApertureGatherFragmentShader,
+      fragmentShader: mirrorCameraBody ? mirrorShiftGroundGlassGatherShader : groundGlassApertureGatherFragmentShader,
       uniforms: {
+        ...(mirrorCameraBody ? createMirrorShiftGroundGlassDepthUniforms() : {}),
         tColor: { value: null },
         tDepth: { value: null },
         tCoC: { value: cocRT.texture },
@@ -2054,6 +2067,9 @@ function OffscreenRenderer({
 
         gatherMaterial.uniforms.tColor.value = (renderTarget.current as THREE.WebGLRenderTarget).texture;
         gatherMaterial.uniforms.tDepth.value = depthTex;
+        if (mirrorCameraBody) {
+          bindMirrorShiftGroundGlassDepth(gatherMaterial, reflectionFrame.capture?.target ?? null);
+        }
         gatherMaterial.uniforms.tCoC.value = cocRT.texture;
         gatherMaterial.uniforms.useRaw.value = 0.0;
         gatherMaterial.uniforms.sampleCount.value = currentQualitySettings.sampleCount;
@@ -2221,7 +2237,12 @@ function OffscreenRenderer({
         gl.render(postSceneComposite, orthoCam);
       });
 
-      if (import.meta.env.DEV && hdrColor && !rawDebug && frameGeneration && frameRequest && developmentProbeFrame) {
+      const mirrorPublicProbe = import.meta.env.DEV && mirrorCameraBody &&
+        new URLSearchParams(window.location.search).get("mirrorShiftReflectionProbe") === "1";
+      if (
+        import.meta.env.DEV && !rawDebug && frameGeneration && frameRequest &&
+        ((hdrColor && developmentProbeFrame) || mirrorPublicProbe)
+      ) {
         try {
           const describeTargetStorage = (target: THREE.WebGLRenderTarget) => ({
             width: target.width,
@@ -2231,7 +2252,7 @@ function OffscreenRenderer({
             colorSpace: target.texture.colorSpace,
             samples: target.samples,
           });
-          developmentProbeFrame({
+          const probeFrame: GroundGlassDevelopmentProbeFrame = {
             renderer,
             generation: frameGeneration,
             request: frameRequest,
@@ -2268,7 +2289,19 @@ function OffscreenRenderer({
             renderQuality: String(renderQuality ?? "standard"),
             physical: physicalRenderState,
             displayExposure: Number(copyMaterial.uniforms.displayExposure.value),
-          });
+          };
+          if (hdrColor) developmentProbeFrame?.(probeFrame);
+          if (mirrorPublicProbe && offscreenScene.current) {
+            document.dispatchEvent(new CustomEvent<MirrorShiftPublicFrameProbe>("vcs:mirror-shift-public-frame-probe", {
+              detail: {
+                frame: probeFrame,
+                scene: offscreenScene.current,
+                body: mirrorCameraBody,
+                previewMode,
+                inspectionWindow,
+              },
+            }));
+          }
         } catch (error) {
           console.error("Ground Glass development probe failed:", error);
         }

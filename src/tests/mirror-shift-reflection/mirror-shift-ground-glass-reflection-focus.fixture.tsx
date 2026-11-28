@@ -68,6 +68,19 @@ type DirectMirrorFrameEvidence = Readonly<{
   gpuSignedCocMm: number;
   cpuDirectSignedCocMm: number;
   cocStorageToleranceMm: number;
+  farGatherRadiance: Rgba;
+  nearGatherRadiance: Rgba;
+  compositePixel: Readonly<{ x: number; yBottom: number }>;
+  compositeRadiance: Rgba;
+  apertureNeighbor: Readonly<{
+    pixel: Readonly<{ x: number; yBottom: number }>;
+    sourceRadiance: Rgba;
+    primaryDepth01: number;
+    primaryPointErrorM: number;
+    reflectedDepth01: number;
+    gpuSignedCocMm: number;
+    cpuSignedCocMm: number;
+  }>;
 }>;
 
 type PhysicalCameraEvidence = Readonly<{
@@ -509,7 +522,69 @@ const createEvidence = (
   if (frameCenterNdc.z < -1 || frameCenterNdc.z > 1 || Math.abs(frameCenterNdc.x) >= 0.98 || Math.abs(frameCenterNdc.y) >= 0.98) {
     throw new Error("The physical top mirror frame is outside the direct Ground Glass frustum");
   }
-  const directMirrorFramePixel = pixelForNdc(frameCenterNdc, frame.targets.scene.width, frame.targets.scene.height);
+  const { width: sourceWidth, height: sourceHeight } = frame.targets.scene;
+  const frameCenterPixel = pixelForNdc(frameCenterNdc, sourceWidth, sourceHeight);
+  const neighborOffsets = [-1, 1];
+  let edge: {
+    direct: { x: number; yBottom: number };
+    aperture: { x: number; yBottom: number };
+    apertureRadiance: Rgba;
+    aperturePoint: THREE.Vector3;
+  } | undefined;
+  for (let offset = -32; offset <= 32 && !edge; offset++) {
+    const direct = { x: frameCenterPixel.x, yBottom: frameCenterPixel.yBottom + offset };
+    if (direct.yBottom < 1 || direct.yBottom >= sourceHeight - 1) continue;
+    directRaycaster.setFromCamera(ndcForPixelCenter(direct.x, direct.yBottom, sourceWidth, sourceHeight), directCamera);
+    if (!directRaycaster.intersectObject(mirrorFrame, false)[0]) continue;
+    const frameRadiance = readRgba(frame.renderer, frame.targets.scene, direct.x, direct.yBottom);
+    if (frameRadiance[3] < 0.5) continue;
+    for (const step of neighborOffsets) {
+      const aperture = { x: direct.x, yBottom: direct.yBottom + step };
+      directRaycaster.setFromCamera(ndcForPixelCenter(aperture.x, aperture.yBottom, sourceWidth, sourceHeight), directCamera);
+      const apertureHit = directRaycaster.intersectObject(mirror, false)[0];
+      if (!apertureHit) continue;
+      const apertureRadiance = readRgba(frame.renderer, frame.targets.scene, aperture.x, aperture.yBottom);
+      if (apertureRadiance[3] < 0.5) {
+        edge = { direct, aperture, apertureRadiance, aperturePoint: apertureHit.point };
+        break;
+      }
+    }
+  }
+  if (!edge) throw new Error("No adjacent physical frame and reflected aperture texels were found");
+  const directMirrorFramePixel = edge.direct;
+  const apertureX = sourceWidth - 1 - edge.aperture.x;
+  const apertureY = edge.aperture.yBottom;
+  const apertureReflectedDepth01 = depthReader.sample(
+    capture.target.depthTexture,
+    (apertureX + 0.5) / sourceWidth,
+    (apertureY + 0.5) / sourceHeight,
+  );
+  const aperturePrimaryDepth01 = depthReader.sample(
+    frame.depthTexture,
+    (edge.aperture.x + 0.5) / sourceWidth,
+    (apertureY + 0.5) / sourceHeight,
+  );
+  const reconstructedAperture = reconstructWorldPoint(
+    directProjectionInverse,
+    directCameraWorld,
+    edge.aperture.x,
+    apertureY,
+    sourceWidth,
+    sourceHeight,
+    aperturePrimaryDepth01,
+  );
+  const apertureSourcePoint = reconstructWorldPoint(
+    capture.camera.projectionMatrixInverse,
+    capture.camera.matrixWorld,
+    apertureX,
+    apertureY,
+    sourceWidth,
+    sourceHeight,
+    apertureReflectedDepth01,
+  );
+  const apertureCpuCocMm = apertureReflectedDepth01 === 1
+    ? 0
+    : cpuSignedCocAtMm(asMmTuple(reflectPointAcrossFixturePlane(apertureSourcePoint)));
   const directMirrorFrameNdc = ndcForPixelCenter(
     directMirrorFramePixel.x,
     directMirrorFramePixel.yBottom,
@@ -543,6 +618,28 @@ const createEvidence = (
     frame,
     directMirrorFramePixel.x,
     directMirrorFramePixel.yBottom,
+  );
+  const directMirrorFrameCompositePixel = {
+    x: frame.targets.composite.width - 1 - directMirrorFramePixel.x,
+    yBottom: frame.targets.composite.height - 1 - directMirrorFramePixel.yBottom,
+  };
+  const directMirrorFrameFarGatherRadiance = readRgba(
+    frame.renderer,
+    frame.targets.far,
+    directMirrorFramePixel.x,
+    directMirrorFramePixel.yBottom,
+  );
+  const directMirrorFrameNearGatherRadiance = readRgba(
+    frame.renderer,
+    frame.targets.near,
+    directMirrorFramePixel.x,
+    directMirrorFramePixel.yBottom,
+  );
+  const directMirrorFrameCompositeRadiance = readRgba(
+    frame.renderer,
+    frame.targets.composite,
+    directMirrorFrameCompositePixel.x,
+    directMirrorFrameCompositePixel.yBottom,
   );
 
   const cameraAssemblyRoots: THREE.Object3D[] = [];
@@ -698,6 +795,19 @@ const createEvidence = (
       gpuSignedCocMm: directMirrorFrameCocMm,
       cpuDirectSignedCocMm: cpuSignedCocAtMm(asMmTuple(directMirrorFrameHit.point)),
       cocStorageToleranceMm: cocStorageToleranceMm(frame),
+      farGatherRadiance: directMirrorFrameFarGatherRadiance,
+      nearGatherRadiance: directMirrorFrameNearGatherRadiance,
+      compositePixel: directMirrorFrameCompositePixel,
+      compositeRadiance: directMirrorFrameCompositeRadiance,
+      apertureNeighbor: {
+        pixel: edge.aperture,
+        sourceRadiance: edge.apertureRadiance,
+        primaryDepth01: aperturePrimaryDepth01,
+        primaryPointErrorM: distance(reconstructedAperture, edge.aperturePoint),
+        reflectedDepth01: apertureReflectedDepth01,
+        gpuSignedCocMm: readSignedCocMm(frame, edge.aperture.x, apertureY),
+        cpuSignedCocMm: apertureCpuCocMm,
+      },
     },
     physicalCameraReflection,
     clippingSentinel: clippingSentinelEvidence,

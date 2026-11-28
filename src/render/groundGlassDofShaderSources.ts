@@ -12,6 +12,12 @@ const sharedIntro = `${groundGlassUniformDecls} ${groundGlassSharedGlsl}`;
 const zeroCoCThresholdPx = 0.125;
 const maximumApertureSamples = 64;
 
+export const mirrorShiftRasterUvGlsl = `
+vec2 mirrorShiftRasterUv(vec2 primaryUv){
+  return vec2(1.0 - primaryUv.x, primaryUv.y);
+}
+`;
+
 /** Full-resolution signed physical CoC + local affine footprint intermediate.
  * R stores signed CoC; G/B store major/minor semi-axes; A stores orientation
  * modulo pi. Half-float uses physical mm for R/G/B, while byte fallback uses
@@ -96,16 +102,32 @@ void main(){
  * approximation: a background surface fully hidden by a foreground surface
  * cannot be reconstructed here.
  */
-export const groundGlassApertureGatherFragmentShader = `
+export const buildGroundGlassApertureGatherFragmentShader = (useMirrorShiftDepth = false) => `
 precision highp float;
 varying vec2 vUv;
 uniform sampler2D tColor;
-uniform sampler2D tDepth;
-uniform sampler2D tCoC;
-${sharedIntro}
+uniform ${useMirrorShiftDepth ? "highp " : ""}sampler2D tDepth;
+uniform sampler2D tCoC;${useMirrorShiftDepth ? `
+uniform float mirrorCaptureValid;
+uniform highp sampler2D tMirrorReflectedDepth;
+` : ""}
+${sharedIntro}${useMirrorShiftDepth ? `
+${mirrorShiftRasterUvGlsl}
+vec2 mirrorShiftGatherSourceUv(vec2 uv){
+  vec2 size = vec2(renderWidth, renderHeight);
+  vec2 pixel = clamp(floor(uv * size), vec2(0.0), size - 1.0);
+  return (pixel + 0.5) / size;
+}
+
+float mirrorShiftApparentDepth(vec2 uv){
+  // PR A's raster projection preserves the window depth of the virtual point.
+  // Clear capture depth orders as background. Its CoC is neutral.
+  return texture2D(tMirrorReflectedDepth, mirrorShiftRasterUv(uv)).r;
+}
+` : ""}
 
 void main(){
-  vec2 uv = vUv;
+  vec2 uv = ${useMirrorShiftDepth ? "mirrorShiftGatherSourceUv(vUv)" : "vUv"};
   vec4 sharpColor = texture2D(tColor, uv);
   if(useRaw > 0.5){
     gl_FragColor = sharpColor;
@@ -136,7 +158,13 @@ void main(){
   bool nearLayer = gatherLayer > 0.5;
   float centerFarDepthToleranceMm = nearLayer
     ? 0.0
-    : farDepthToleranceMm(depthDistanceMm(centerDepth));
+    : farDepthToleranceMm(depthDistanceMm(centerDepth));${useMirrorShiftDepth ? `
+  bool centerIsMirror = mirrorCaptureValid > 0.5 && sharpColor.a < 0.5;
+  float centerApparentDepth = centerIsMirror ? mirrorShiftApparentDepth(uv) : centerDepth;
+  // Use the existing two-code tolerance at the capture's 24-bit depth precision.
+  float reflectedFarDepthToleranceMm = !nearLayer && centerIsMirror
+    ? farDepthToleranceMm(depthDistanceMm(centerApparentDepth)) * (65535.0 / 16777215.0)
+    : 0.0;` : ""}
 
   // A near center surface is already represented by the near layer. Do not
   // let a far gather pull background through its opaque silhouette.
@@ -193,13 +221,27 @@ void main(){
           centerClampScale
         );
     vec2 offsetUv = offsetPx / vec2(renderWidth, renderHeight);
-    vec2 sampleUv = clamp(uv + offsetUv, vec2(0.0), vec2(1.0));
-    float sampleDepth = texture2D(tDepth, sampleUv).x;
+    vec2 sampleUv = ${useMirrorShiftDepth
+      ? "mirrorShiftGatherSourceUv(uv + offsetUv)"
+      : "clamp(uv + offsetUv, vec2(0.0), vec2(1.0))"};
+${useMirrorShiftDepth ? `    // One source texel supplies the tag, radiance, CoC and primary depth.
+    vec4 sampleColor = texture2D(tColor, sampleUv);
+    bool sampleIsMirror = mirrorCaptureValid > 0.5 && sampleColor.a < 0.5;
+    bool reflectedPair = centerIsMirror && sampleIsMirror;
+    float sampleDepth = reflectedPair
+      ? mirrorShiftApparentDepth(sampleUv)
+      : texture2D(tDepth, sampleUv).x;
+    // A farther primary surface cannot overwrite a nearer center across the
+    // aperture boundary. Closer surfaces may still scatter across it.
+    if(centerIsMirror != sampleIsMirror && sampleDepth > centerDepth) continue;
+    float pairCenterDepth = reflectedPair ? centerApparentDepth : centerDepth;
+    float pairFarToleranceMm = reflectedPair ? reflectedFarDepthToleranceMm : centerFarDepthToleranceMm;`
+    : "    float sampleDepth = texture2D(tDepth, sampleUv).x;"}
     vec4 sampleFootprint = texture2D(tCoC, sampleUv);
     float sampleSignedCocMm = decodeStoredSignedCoCDiameterMm(sampleFootprint.r);
     float depthWeight = nearLayer
-      ? calculateNearSampleWeight(centerDepth, sampleDepth, centerSignedCocMm, sampleSignedCocMm)
-      : calculateFarSampleWeight(centerDepth, sampleDepth, sampleSignedCocMm, centerFarDepthToleranceMm);
+      ? calculateNearSampleWeight(${useMirrorShiftDepth ? "pairCenterDepth" : "centerDepth"}, sampleDepth, centerSignedCocMm, sampleSignedCocMm)
+      : calculateFarSampleWeight(${useMirrorShiftDepth ? "pairCenterDepth" : "centerDepth"}, sampleDepth, sampleSignedCocMm, ${useMirrorShiftDepth ? "pairFarToleranceMm" : "centerFarDepthToleranceMm"});
     float footprintWeight = 1.0;
     vec2 sampleMajorAxisPx = vec2(0.0);
     vec2 sampleMinorAxisPx = vec2(0.0);
@@ -221,7 +263,7 @@ void main(){
     }
     float weight = depthWeight * footprintWeight;
     if(!(weight > 1e-6)) continue;
-    accum += texture2D(tColor, sampleUv).rgb * weight;
+    accum += ${useMirrorShiftDepth ? "sampleColor" : "texture2D(tColor, sampleUv)"}.rgb * weight;
     total += weight;
     if(nearLayer){
       // Samples are proposed over the maximum search disk, so coverage is
@@ -260,6 +302,8 @@ void main(){
   gl_FragColor = vec4(accum / total, nearLayer ? coverage : sharpColor.a);
 }
 `;
+
+export const groundGlassApertureGatherFragmentShader = buildGroundGlassApertureGatherFragmentShader();
 
 /** Final full-resolution display composite with the RTT camera's per-axis orientation policy. */
 export const groundGlassCompositeFragmentShader = `
