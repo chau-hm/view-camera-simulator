@@ -1163,10 +1163,19 @@ describe("scene subject registry", () => {
     },
   );
 
-  it("derives Shelf Swing presentation placement from the middle canonical focus chart", () => {
+  it("places the Shelf Swing key on the aisle side while targeting the middle chart", () => {
     const lighting = getSceneSubjectRegistration("shelf-swing")?.presentationLighting;
     expect(lighting?.targetMm).toEqual(geometry.middleSubject.focusDetailProbeWorld);
-    expect(lighting?.keyOffsetWorld).toEqual({ x: -2.5, y: 3.5, z: -2.5 });
+    expect(lighting?.profile?.key).toBe(TEACHING_PRESENTATION_LIGHTING_PROFILE.key);
+
+    const offset = lighting!.keyOffsetWorld;
+    const shelfLocalOffset = new THREE.Vector3(offset.x, offset.y, offset.z).applyAxisAngle(
+      new THREE.Vector3(0, 1, 0),
+      -THREE.MathUtils.degToRad(geometry.middleSubject.yawDeg),
+    );
+    expect(shelfLocalOffset.x).toBeGreaterThan(0);
+    expect(shelfLocalOffset.z).toBeLessThan(0);
+    expect(shelfLocalOffset.y).toBeGreaterThan(0);
   });
 
   it("keeps Mirror Shift observer and Ground Glass key placements on their respective sides", () => {
