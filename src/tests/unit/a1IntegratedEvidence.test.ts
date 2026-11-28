@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { chmodSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -13,6 +13,28 @@ const json=(root:string,name:string)=>JSON.parse(readFileSync(join(root,name),"u
 const digest=(bytes:Buffer)=>createHash("sha256").update(bytes).digest("hex");
 const update=(root:string,name:string,value:unknown,record:ReturnType<typeof json>)=>{const data=Buffer.from(JSON.stringify(value));writeFileSync(join(root,name),data);record.files[name]=digest(data);};
 afterEach(()=>temporary.splice(0).forEach(root=>rmSync(root,{recursive:true,force:true})));
+
+describe("A1 retained source preparation for ordinary tests",()=>{
+  it.each([
+    { name:"offline local run", ci:"", present:false, fail:false, fetch:false, success:true },
+    { name:"CI with source present", ci:"true", present:true, fail:false, fetch:false, success:true },
+    { name:"shallow CI", ci:"true", present:false, fail:false, fetch:true, success:true },
+    { name:"unavailable source", ci:"true", present:false, fail:true, fetch:true, success:false },
+  ])("handles $name without weakening provenance",({ci,present,fail,fetch,success})=>{
+    const root=mkdtempSync(join(tmpdir(),"a1-source-prepare-"));temporary.push(root);
+    const trace=join(root,"trace"),marker=join(root,"present");
+    if(present)writeFileSync(marker,"");
+    const git=join(root,"git"),vitest=join(root,"vitest");
+    writeFileSync(git,`#!/bin/sh\nprintf 'git %s\\n' "$*" >> "$A1_TEST_TRACE"\ncase "$1" in\ncat-file) test -f "$A1_TEST_MARKER";;\nfetch) if [ "$A1_TEST_FAIL" = 1 ]; then exit 1; fi; : > "$A1_TEST_MARKER";;\nrev-parse) printf 'false\\n';;\n*) exit 1;;\nesac\n`);
+    writeFileSync(vitest,`#!/bin/sh\nprintf 'vitest\\n' >> "$A1_TEST_TRACE"\n`);
+    chmodSync(git,0o755);chmodSync(vitest,0o755);
+    const result=spawnSync(process.execPath,[resolve("scripts/test.mjs"),"--run"],{cwd:process.cwd(),env:{...process.env,CI:ci,PATH:`${root}:${process.env.PATH}`,A1_TEST_TRACE:trace,A1_TEST_MARKER:marker,A1_TEST_FAIL:fail?"1":"0"},encoding:"utf8"});
+    const log=readFileSync(trace,"utf8");
+    expect(log.includes("git fetch ")).toBe(fetch);
+    expect(log.includes("vitest\n")).toBe(success);
+    expect(result.status===0).toBe(success);
+  });
+});
 
 describe("A1 integrated partial retained evidence",()=>{
   it("fails closed on missing historical source objects, missing paths and wrong historical digests",()=>{
