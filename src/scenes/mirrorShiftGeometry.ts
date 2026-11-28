@@ -1,3 +1,4 @@
+import { createPlanarReflection } from "../core/math/planarReflection";
 import type { Bounds3, Vec3 } from "../types/optics";
 
 export type MirrorShiftPlane = {
@@ -25,30 +26,7 @@ export const mirrorShiftMirrorPlane: MirrorShiftPlane = {
 export const reflectPointAcrossMirrorPlane = (
   point: Vec3,
   plane: MirrorShiftPlane = mirrorShiftMirrorPlane,
-): Vec3 => {
-  const normalLength = Math.hypot(plane.normal.x, plane.normal.y, plane.normal.z);
-  if (!Number.isFinite(normalLength) || normalLength <= 0) {
-    throw new Error("Mirror Shift reflection requires a non-zero plane normal");
-  }
-
-  const normal = {
-    x: plane.normal.x / normalLength,
-    y: plane.normal.y / normalLength,
-    z: plane.normal.z / normalLength,
-  };
-  const offset = {
-    x: point.x - plane.point.x,
-    y: point.y - plane.point.y,
-    z: point.z - plane.point.z,
-  };
-  const signedDistance = offset.x * normal.x + offset.y * normal.y + offset.z * normal.z;
-
-  return {
-    x: point.x - 2 * signedDistance * normal.x,
-    y: point.y - 2 * signedDistance * normal.y,
-    z: point.z - 2 * signedDistance * normal.z,
-  };
-};
+): Vec3 => createPlanarReflection({ pointMm: plane.point, normal: plane.normal }).reflectPoint(point);
 
 const mirrorCenter = { x: 0, y: 200, z: MIRROR_PLANE_Z_MM } as const;
 const mirrorWidthMm = 3200;
