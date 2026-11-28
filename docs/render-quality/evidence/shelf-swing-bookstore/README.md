@@ -29,9 +29,10 @@ The oblique image is the clearest view of the bookstore layout, windows and aisl
 | --- | ---: | ---: |
 | Unique subject geometries / materials / textures | 195 / 98 / 7 | 245 / 109 / 15 |
 | Ground Glass renderer geometries / textures | 196 / 18 | 246 / 23 |
+| Ground Glass draw calls per sampled frame | 262 | 396 |
 | Frame cadence median, 60 samples | 400.6 ms | 518.8 ms |
 | Ground Glass CPU-submit median | 0.6 ms | 0.8 ms |
 
-The richer showroom takes longer in this headless run. CPU-submit observations and frame cadence are separate from hardware GPU timings. Draw calls and native hardware performance were not qualified.
+The richer showroom takes longer in this headless run. CPU-submit observations and frame cadence are separate from hardware GPU timings. The frame cadence is for the running simulator. Observer-only and native hardware GPU timings were unavailable.
 
 V1 seed 0 produced a pixel-identical Observer replay after the five intervening captures. In a single browser document, navigating Shelf Swing → Interior Corner → Shelf Swing restored the measured Shelf Swing RTT subject and renderer inventory to 246 geometries and 23 textures.
