@@ -29,6 +29,18 @@ describe("A1 integrated partial retained evidence",()=>{
     const record=json(source,"record-f1.json");record.captureCommit="0".repeat(40);await expect(validateA1IntegratedEvidence(source,record)).rejects.toThrow(/provenance/);
     record.captureCommit="bf923e4144b1baac9a53d529fc372655f3e66280";record.sourcePins["scripts/ground-glass-a1/capture.mjs"]="0".repeat(64);await expect(validateA1IntegratedEvidence(source,record)).rejects.toThrow(/identity/);
   });
+  it.each(["record-f1.json", "record.json"])("rejects contradictory per-observation identities and fixed reference in %s",async(recordName)=>{
+    const root=fixture(),record=json(root,recordName);
+    const rejectMutation=async(mutate:(sessions:ReturnType<typeof json>)=>void,reason:RegExp)=>{
+      const sessions=json(source,"frames.json");mutate(sessions);
+      update(root,"frames.json",sessions,record);
+      await expect(validateA1IntegratedEvidence(root,record)).rejects.toThrow(reason);
+    };
+    await rejectMutation(s=>{s[1]["control-bypass"].observation.producerDigests["assess.mjs"]="0".repeat(64);},/observation producer identity/);
+    await rejectMutation(s=>{delete s[2]["control-physical-orientation"].observation.producerDigests["rtt-tap.txt"];},/observation producer identity/);
+    await rejectMutation(s=>{for(const session of s)for(const {observation:o} of Object.values(session) as {observation:{cameraState:{frontTiltDeg:number}}}[])o.cameraState.frontTiltDeg=5;},/stress-reference metadata/);
+    await rejectMutation(s=>{s[0]["stress-1"].observation.acceptedUi["data-actual-execution-api"]="webgpu";},/stress-reference metadata/);
+  });
   it("rejects stale sampled pixels with otherwise current completion and a recomputed record digest",async()=>{
     const root=fixture(),record=json(root,"record-f1.json"),sessions=json(root,"frames.json");
     sessions[0]["control-next-request"].readbacks.final.sample=sessions[0]["control-previous-request"].readbacks.final.sample;

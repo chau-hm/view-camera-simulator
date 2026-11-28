@@ -36,9 +36,11 @@ describe("A1 retained partial evidence integrity", () => {
     expect(document).toContain("previous partial qualification observations");
     expect(document).toContain("does not run a current browser or GPU");
     expect(document).toContain("does not establish complete A1 qualification");
+    const historical = document.split("## Historical initial partial contract and evidence matrix\n")[1]?.split("\n## ")[0];
+    expect(historical).toBeDefined();
     const record = readRecord(source);
     for (const contract of record.contracts as Array<{ id: string; status: string }>) {
-      const row = document.split("\n").find((line) => line.startsWith(`| ${contract.id} `));
+      const row = historical?.split("\n").find((line) => line.startsWith(`| ${contract.id} `));
       expect(row, `missing document row for ${contract.id}`).toBeDefined();
       expect(row).toMatch(/\| Partial \|/);
       expect(contract.status).toBe("PARTIAL");

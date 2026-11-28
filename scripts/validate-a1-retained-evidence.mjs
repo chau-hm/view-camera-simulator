@@ -257,6 +257,32 @@ export async function validateA1IntegratedEvidence(root, suppliedRecord) {
     const frames = {};
     for (const name of names) {
       const { observation: o, readbacks } = session[name];
+      for (const producer of ["capture.mjs", "assess.mjs", "source-injection.mjs", "rtt-tap.txt", "pixel-provenance.mjs"]) {
+        if (o.producerDigests?.[producer] !== integratedSourcePins[`scripts/ground-glass-a1/${producer}`])
+          fail(`observation producer identity mismatch: ${name} ${producer}`);
+      }
+      const state = o.cameraState;
+      const rawOrientation = name === "control-physical-orientation";
+      const bypass = name === "control-bypass";
+      const focus = name === "control-previous-request" ? 7740 : 7750;
+      const fixedState = {
+        focalLengthMm: 150, aperture: 11, focusDistanceMm: focus,
+        focusStandard: "front", frontRiseMm: 20, frontShiftMm: 0, frontTiltDeg: 6.6,
+        frontSwingDeg: 0, rearRiseMm: 0, rearShiftMm: 0, rearTiltDeg: 0, rearSwingDeg: 0,
+        cameraBodyPitchDeg: 0, activeSceneId: "architecture-foreground", activeTaskId: null,
+        mode: "free", focusMode: "finite", lastFiniteFocusDepthMm: focus,
+        groundGlassAssistEnabled: !rawOrientation,
+      };
+      if (
+        !state || Object.entries(fixedState).some(([key, value]) => state[key] !== value) ||
+        o.request?.sceneId !== "architecture-foreground" || o.request?.channelId !== "default" ||
+        o.focalLengthMm !== 150 || o.aperture !== 11 || o.renderQuality !== "standard" ||
+        o.diagnostics?.profile !== "standard" || o.profile?.renderQuality !== "standard" ||
+        o.previewMode !== (rawOrientation ? "raw" : "upright") ||
+        o.acceptedUi?.["data-rtt-preview-mode"] !== o.previewMode ||
+        o.acceptedUi?.["data-rtt-dof-processing-enabled"] !== String(!bypass) ||
+        o.acceptedUi?.["data-actual-execution-api"] !== "webgl2"
+      ) fail(`invalid stress-reference metadata: ${name}`);
       if (
         o.source !== record.captureCommit ||
         o.trackedSourceClean !== true ||
