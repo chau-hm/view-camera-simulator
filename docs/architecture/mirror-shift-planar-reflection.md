@@ -25,7 +25,19 @@ The reflection camera reuses the configured perspective projection, including Fr
 
 Ground Glass uses one resolved opaque radiance field. The primary scene's opaque receiver marks its visible pixels in scene-color alpha while the actual depth buffer still holds primary visibility. Only those marked pixels sample the reflected depth. The CoC shader reconstructs physical source position using the exact capture inverse projection and world matrices, applies the PR A affine world reflection, and evaluates the existing physical footprint function at the apparent virtual position. Empty capture depth contributes neutral CoC. The final blit makes the display opaque. Ordinary scenes keep their direct-depth CoC path.
 
-The gather uses primary visibility depth to separate the aperture from the foreground. Reflected-source visibility comes from the real capture depth. As with the existing single-view gather, fully hidden background samples cannot be reconstructed.
+### Aperture gather depth
+
+The primary pass keeps the physical mirror, frame, and foreground depths in its hardware depth attachment. The CoC pass uses the apparent world position of each reflected sample and the existing physical footprint evaluator.
+
+The reflected view-space point is `Sx V R(Q)` and the reflected projection is `Sx P Sx`. Their product is `Sx P V R(Q)`, so clip Z and W, and therefore standard WebGL window depth, equal the direct-camera values for the apparent virtual point. The gather can use the existing capture depth at `(1 − u, v)` with the original camera's clip range. This equivalence includes off-axis projection and the inspection crop. CoC still reconstructs the apparent world position for the physical evaluator.
+
+| Center and tap | Depth selection and visibility |
+| --- | --- |
+| Direct and direct | Compare their primary depths with the ordinary near/far weighting rules. |
+| Reflected and reflected | Compare their apparent window depths with the same near/far weighting rules, using the two-code far tolerance at the capture's 24-bit depth precision. |
+| Mixed in either direction | Compare their primary depths. A tap behind the primary center is excluded. A closer tap can still contribute across the boundary if the existing CoC, footprint, and depth rules admit it. |
+
+Mirror Shift resolves gather taps at source texel centers. The radiance, binary aperture alpha tag, primary depth, and CoC agree on that texel. The reflected depth texture uses nearest sampling. A clear reflected depth of one orders as distant background and carries neutral CoC. The display blit remains opaque and applies its existing per-axis orientation. The policy approximates one visible hit per ray and cannot recover fully hidden samples.
 
 Observer reuses its capture while its viewpoint, projection, renderer configuration, physical roots, canonical optics and buffer size stay fixed. Ground Glass reuses its capture when the physical subject, canonical camera model, pose, projection and dimensions are unchanged. Pose, Front Shift, rig translation and inspection invalidate through the configured view. Its reflection owner participates in the existing Ground Glass teardown coordinator.
 
@@ -35,12 +47,17 @@ The supported path is standard WebGL perspective and depth. The scene keeps the 
 
 The dedicated Chromium configuration exercises the production render path with and without the public UI. The public suite opens the actual Mirror Shift routes, compares neutral and oblique Observer output, completes the A/B/C lesson, changes Ground Glass presentation and inspection, and follows texture ownership across resize and SPA navigation. The GPU fixture reads the actual scene and reflection render targets. It compares two reflected props against independent physical ray hits and apparent-position CoC references, and checks a direct frame surface and a reflected physical camera part. A bright fixture object behind the mirror would occlude the marker if clipping were disabled. Temporarily bypassing clipping exposed that surface in the sample. Temporarily using mirror-surface depth made the CoC assertion fail. The unit tests retain PR A's projection and parity cases and verify capture state and ownership restoration.
 
+The review regression reads the actual far and near gather targets and the Raw-oriented composite. Its test-only 300 mm, f/1.4 scene places separate same-sign panels at independently known apparent depths. Changing only a neighboring panel's color produced zero change in the corrected gather and composite centers. Forcing mirror-depth comparisons produced changes of 0.0298 in the far gather and 0.4876 in the near gather, with corresponding composite differences. A separate opaque foreground panel retains its reconstructed primary depth, direct CoC, and color through the same passes. The original fixture also tests a real frame texel and its immediately adjacent aperture texel against their independent physical depths and CoC.
+
+The public regression reads production output from completed requests at the reachable A/B/C controls. In the Standard-quality sample, state A matched 30 visible camera pixels to the mounted assembly, within 5.2 mm in world position and 0.016 in linear radiance. State C retained 40 projected assembly candidates, with none visible inside the aperture. The Stool's normalized horizontal centroid moved from 0.735 to 0.172 to 0.621. Raw and Upright preserved the reflected camera and mapped the same asymmetric centroid by a 180-degree display transform. The inspection test independently crops the retained Raw pixel mask at the requested region. Its expected and measured centroids differed by less than 0.002 on both axes.
+
 ```bash
+npm run ci:local:focused -- --owner mirror-shift-reflection --with-e2e
 npm run test:e2e -- --config=playwright.mirror-shift-reflection.config.ts --project=chromium --workers=1
 npm run test:e2e -- --project=chromium --workers=1 src/tests/e2e/mirror-shift-guided-lesson.spec.ts src/tests/e2e/mirror-shift-rig-lateral.spec.ts src/tests/e2e/mirror-shift-teaching-geometry.spec.ts
 ```
 
-Each invalidated surface adds one camera capture into one RGBA8 color target with a standard depth attachment in the default WebGL configuration. That target is reused and sized to the surface's raster. The existing Ground Glass CoC and gather passes keep their original pass count. Renderers may also regenerate their existing physical shadow maps. Timing in the PR handoff describes the tested environment and does not qualify other hardware.
+Each invalidated surface adds one camera capture into one RGBA8 color target with a standard depth attachment in the default WebGL configuration. That target is reused and sized to the surface's raster. The scene-specific gather variant binds the existing reflection depth to the existing material and adds no target, material, or pass. Renderers may also regenerate their existing physical shadow maps. The PR handoff records timing for the tested environment.
 
 ## PR C geometry handoff
 

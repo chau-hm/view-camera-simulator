@@ -1,0 +1,633 @@
+import * as THREE from "three";
+import type { MirrorShiftPublicFrameProbe } from "../../render/GroundGlassRTT";
+
+export type MirrorShiftPublicProbeIntent = Readonly<{
+  id: string;
+  cameraSamples: boolean;
+  /** Retain this completed display frame's amber landmark mask for a later crop comparison. */
+  retainAmberPixels?: boolean;
+  /** Compare an inspected output against a previously retained display frame. */
+  compareToIntentId?: string;
+}>;
+
+export type MirrorShiftPublicProbeEvidence = Readonly<{
+  intentId: string;
+  requestId: string;
+  frameId: string;
+  controls: Readonly<{
+    cameraPositionMm: number;
+    frontShiftMm: number;
+    previewMode: "raw" | "upright";
+  }>;
+  output: Readonly<{
+    width: number;
+    height: number;
+    amberPixelCount: number;
+    amberCentroid: Readonly<{ u: number; v: number }> | null;
+    amberBounds: Readonly<{ minU: number; maxU: number; minV: number; maxV: number }> | null;
+  }>;
+  cropCorrespondence: Readonly<{
+    sourceIntentId: string;
+    sourceAmberPixelCount: number;
+    expectedAmberCentroid: Readonly<{ u: number; v: number }> | null;
+  }> | null;
+  inspectionWindow: Readonly<{
+    active: boolean;
+    centerU: number;
+    centerV: number;
+    widthFraction: number;
+    heightFraction: number;
+  }>;
+  reflectedCapture: Readonly<{
+    targetId: string;
+    width: number;
+    height: number;
+    cameraProjection: readonly number[];
+    cameraWorld: readonly number[];
+    candidatePixelCount: number;
+    aperturePixelCount: number;
+    cameraSourceSamples: readonly Readonly<{
+      meshName: string;
+      capturePixel: Readonly<{ x: number; yBottom: number }>;
+      groundGlassPixel: Readonly<{ x: number; yBottom: number }>;
+      apertureTagAlpha: number;
+      depth01: number;
+      sourcePointErrorM: number;
+      reflectedRadiance: readonly number[];
+      groundGlassRadiance: readonly number[];
+      radianceDifferenceMax: number;
+    }>[];
+  }> | null;
+}>;
+
+type ProbeWindow = Window & {
+  __mirrorShiftPublicProbeIntent?: MirrorShiftPublicProbeIntent | null;
+  __mirrorShiftPublicProbeEvidence?: Record<string, MirrorShiftPublicProbeEvidence>;
+  __mirrorShiftPublicProbeError?: string | null;
+  __mirrorShiftPublicProbeReady?: boolean;
+  __mirrorShiftPublicProbeDispose?: () => void;
+};
+
+type AmberMask = Readonly<{
+  width: number;
+  height: number;
+  pixelIndices: Uint32Array;
+}>;
+
+type RenderTargetPixels = Readonly<{
+  data: Float32Array | Uint16Array | Uint8Array;
+  value: (index: number) => number;
+}>;
+
+type CameraMeshCandidate = Readonly<{
+  mesh: THREE.Mesh;
+  pixel: Readonly<{ x: number; yBottom: number }>;
+  hit: THREE.Intersection<THREE.Object3D>;
+  projectedRadiusPx: number;
+}>;
+
+const PROBE_EVENT = "vcs:mirror-shift-public-frame-probe";
+const MAX_CAMERA_SAMPLE_PIXELS = 48;
+
+const readTarget = (
+  renderer: THREE.WebGLRenderer,
+  target: THREE.WebGLRenderTarget,
+): RenderTargetPixels => {
+  const count = target.width * target.height * 4;
+  if (target.texture.type === THREE.HalfFloatType) {
+    const data = new Uint16Array(count);
+    renderer.readRenderTargetPixels(target, 0, 0, target.width, target.height, data);
+    return { data, value: (index) => THREE.DataUtils.fromHalfFloat(data[index] ?? 0) };
+  }
+  if (target.texture.type === THREE.FloatType) {
+    const data = new Float32Array(count);
+    renderer.readRenderTargetPixels(target, 0, 0, target.width, target.height, data);
+    return { data, value: (index) => data[index] ?? 0 };
+  }
+  const data = new Uint8Array(count);
+  renderer.readRenderTargetPixels(target, 0, 0, target.width, target.height, data);
+  return { data, value: (index) => (data[index] ?? 0) / 255 };
+};
+
+const readPixel = (
+  pixels: RenderTargetPixels,
+  width: number,
+  x: number,
+  yBottom: number,
+): readonly [number, number, number, number] => {
+  const index = (yBottom * width + x) * 4;
+  return [pixels.value(index), pixels.value(index + 1), pixels.value(index + 2), pixels.value(index + 3)];
+};
+
+const analyzeAmberLandmark = (
+  pixels: RenderTargetPixels,
+  width: number,
+  height: number,
+): MirrorShiftPublicProbeEvidence["output"] => {
+  let count = 0;
+  let sumU = 0;
+  let sumV = 0;
+  let minU = 1;
+  let maxU = 0;
+  let minV = 1;
+  let maxV = 0;
+
+  for (let yBottom = 0; yBottom < height; yBottom += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const [red, green, blue] = readPixel(pixels, width, x, yBottom);
+      // The Mirror Shift presentation's Round Stool is the only amber source.
+      // Ratios keep the classifier useful across linear/HDR and display targets.
+      if (red < 0.025 || red <= green * 1.18 || green <= blue * 1.12) continue;
+      const u = (x + 0.5) / width;
+      const v = (height - yBottom - 0.5) / height;
+      count += 1;
+      sumU += u;
+      sumV += v;
+      minU = Math.min(minU, u);
+      maxU = Math.max(maxU, u);
+      minV = Math.min(minV, v);
+      maxV = Math.max(maxV, v);
+    }
+  }
+
+  return {
+    width,
+    height,
+    amberPixelCount: count,
+    amberCentroid: count > 0 ? { u: sumU / count, v: sumV / count } : null,
+    amberBounds: count > 0 ? { minU, maxU, minV, maxV } : null,
+  };
+};
+
+const collectAmberPixelIndices = (
+  pixels: RenderTargetPixels,
+  width: number,
+  height: number,
+): Uint32Array => {
+  const indices: number[] = [];
+  for (let yBottom = 0; yBottom < height; yBottom += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const [red, green, blue] = readPixel(pixels, width, x, yBottom);
+      if (red < 0.025 || red <= green * 1.18 || green <= blue * 1.12) continue;
+      indices.push(yBottom * width + x);
+    }
+  }
+  return Uint32Array.from(indices);
+};
+
+const analyzeAmberInRawInspectionCrop = (
+  mask: AmberMask,
+  window: MirrorShiftPublicProbeEvidence["inspectionWindow"],
+  sourceIntentId: string,
+): MirrorShiftPublicProbeEvidence["cropCorrespondence"] => {
+  if (!window.active) throw new Error("Inspection crop comparison requires an active crop");
+  // GroundGlassRTT receives the inspection window after the renderer maps it
+  // from displayed coordinates into RTT source coordinates. Raw's final
+  // composite rotates that source crop by 180 degrees, so invert its center
+  // to select the same region in the retained public Raw frame.
+  const centerU = 1 - window.centerU;
+  const centerV = 1 - window.centerV;
+  const left = centerU - window.widthFraction / 2;
+  const top = centerV - window.heightFraction / 2;
+  let count = 0;
+  let sumU = 0;
+  let sumV = 0;
+  for (const pixelIndex of mask.pixelIndices) {
+    const x = pixelIndex % mask.width;
+    const yBottom = Math.floor(pixelIndex / mask.width);
+    const sourceU = (x + 0.5) / mask.width;
+    const sourceV = (mask.height - yBottom - 0.5) / mask.height;
+    const localU = (sourceU - left) / window.widthFraction;
+    const localV = (sourceV - top) / window.heightFraction;
+    if (localU < 0 || localU >= 1 || localV < 0 || localV >= 1) continue;
+    count += 1;
+    sumU += localU;
+    sumV += localV;
+  }
+  return {
+    sourceIntentId,
+    sourceAmberPixelCount: count,
+    expectedAmberCentroid: count > 0 ? { u: sumU / count, v: sumV / count } : null,
+  };
+};
+
+type DepthReader = Readonly<{
+  sample: (texture: THREE.DepthTexture, u: number, v: number) => number;
+  dispose: () => void;
+}>;
+
+const createDepthReader = (renderer: THREE.WebGLRenderer): DepthReader => {
+  const target = new THREE.WebGLRenderTarget(1, 1, {
+    format: THREE.RGBAFormat,
+    type: THREE.FloatType,
+    minFilter: THREE.NearestFilter,
+    magFilter: THREE.NearestFilter,
+    depthBuffer: false,
+    stencilBuffer: false,
+  });
+  target.texture.colorSpace = THREE.NoColorSpace;
+  target.texture.generateMipmaps = false;
+  const material = new THREE.ShaderMaterial({
+    uniforms: {
+      tDepth: { value: null as THREE.DepthTexture | null },
+      sampleUv: { value: new THREE.Vector2() },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = vec4(position.xy, 0.0, 1.0);
+      }
+    `,
+    fragmentShader: `
+      precision highp float;
+      uniform sampler2D tDepth;
+      uniform vec2 sampleUv;
+      void main() {
+        float depth = texture2D(tDepth, sampleUv).r;
+        gl_FragColor = vec4(depth, 0.0, 0.0, 1.0);
+      }
+    `,
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const scene = new THREE.Scene();
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+  quad.frustumCulled = false;
+  scene.add(quad);
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+  const sample = (texture: THREE.DepthTexture, u: number, v: number): number => {
+    const previousTarget = renderer.getRenderTarget();
+    const previousCubeFace = renderer.getActiveCubeFace();
+    const previousMipmapLevel = renderer.getActiveMipmapLevel();
+    const previousViewport = renderer.getViewport(new THREE.Vector4());
+    const previousScissor = renderer.getScissor(new THREE.Vector4());
+    const previousScissorTest = renderer.getScissorTest();
+    const previousClearColor = renderer.getClearColor(new THREE.Color()).clone();
+    const previousClearAlpha = renderer.getClearAlpha();
+    const previousAutoClear = renderer.autoClear;
+    const previousAutoClearColor = renderer.autoClearColor;
+    const previousAutoClearDepth = renderer.autoClearDepth;
+    const previousAutoClearStencil = renderer.autoClearStencil;
+    const previousToneMapping = renderer.toneMapping;
+    const previousOutputColorSpace = renderer.outputColorSpace;
+    const previousLocalClippingEnabled = renderer.localClippingEnabled;
+    const previousClippingPlanes = renderer.clippingPlanes;
+    const previousXrEnabled = renderer.xr.enabled;
+    try {
+      material.uniforms.tDepth.value = texture;
+      material.uniforms.sampleUv.value.set(u, v);
+      renderer.setRenderTarget(target);
+      renderer.setViewport(0, 0, 1, 1);
+      renderer.setScissorTest(false);
+      renderer.autoClear = false;
+      renderer.toneMapping = THREE.NoToneMapping;
+      renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+      renderer.localClippingEnabled = false;
+      renderer.clippingPlanes = [];
+      renderer.xr.enabled = false;
+      renderer.render(scene, camera);
+      const result = new Float32Array(4);
+      renderer.readRenderTargetPixels(target, 0, 0, 1, 1, result);
+      return result[0] ?? Number.NaN;
+    } finally {
+      renderer.setRenderTarget(previousTarget, previousCubeFace, previousMipmapLevel);
+      renderer.setViewport(previousViewport);
+      renderer.setScissor(previousScissor);
+      renderer.setScissorTest(previousScissorTest);
+      renderer.setClearColor(previousClearColor, previousClearAlpha);
+      renderer.autoClear = previousAutoClear;
+      renderer.autoClearColor = previousAutoClearColor;
+      renderer.autoClearDepth = previousAutoClearDepth;
+      renderer.autoClearStencil = previousAutoClearStencil;
+      renderer.toneMapping = previousToneMapping;
+      renderer.outputColorSpace = previousOutputColorSpace;
+      renderer.localClippingEnabled = previousLocalClippingEnabled;
+      renderer.clippingPlanes = previousClippingPlanes;
+      renderer.xr.enabled = previousXrEnabled;
+    }
+  };
+
+  return {
+    sample,
+    dispose: () => {
+      scene.remove(quad);
+      quad.geometry.dispose();
+      material.dispose();
+      target.dispose();
+    },
+  };
+};
+
+const reconstructWorldPoint = (
+  camera: THREE.PerspectiveCamera,
+  x: number,
+  yBottom: number,
+  width: number,
+  height: number,
+  depth01: number,
+): THREE.Vector3 => {
+  const point = new THREE.Vector4(
+    ((x + 0.5) / width) * 2 - 1,
+    ((yBottom + 0.5) / height) * 2 - 1,
+    depth01 * 2 - 1,
+    1,
+  ).applyMatrix4(camera.projectionMatrixInverse);
+  point.multiplyScalar(1 / point.w).applyMatrix4(camera.matrixWorld);
+  return new THREE.Vector3(point.x, point.y, point.z);
+};
+
+const getCameraMeshCandidates = (
+  scene: THREE.Scene,
+  body: THREE.Group,
+  capture: NonNullable<MirrorShiftPublicFrameProbe["frame"]["mirrorShiftReflection"]>,
+): CameraMeshCandidate[] => {
+  scene.updateMatrixWorld(true);
+  capture.camera.updateWorldMatrix(true, false);
+  const currentAssemblies: THREE.Object3D[] = [];
+  scene.traverse((object) => {
+    if (object.userData.cameraAssemblyRoot === true && object.userData.cameraVariant === "current") {
+      currentAssemblies.push(object);
+    }
+  });
+  const assembly = currentAssemblies.find((candidate) => {
+    for (let current: THREE.Object3D | null = candidate; current; current = current.parent) {
+      if (current === body) return true;
+    }
+    return false;
+  });
+  if (!assembly) throw new Error("The actual current View Camera assembly is not mounted beneath the reflected capture body");
+
+  const meshes: THREE.Mesh[] = [];
+  assembly.traverse((object) => {
+    if (!(object instanceof THREE.Mesh) || !object.visible) return;
+    const materials = Array.isArray(object.material) ? object.material : [object.material];
+    if (materials.length === 0 || materials.every((candidate) =>
+      !candidate.visible || candidate.transparent || candidate.opacity < 0.9)) return;
+    meshes.push(object);
+  });
+
+  const raycaster = new THREE.Raycaster();
+  const candidates: CameraMeshCandidate[] = [];
+  const width = capture.target.width;
+  const height = capture.target.height;
+  for (const mesh of meshes) {
+    mesh.updateWorldMatrix(true, false);
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+    const bounds = new THREE.Box3().setFromObject(mesh);
+    if (bounds.isEmpty()) continue;
+    const center = bounds.getCenter(new THREE.Vector3());
+    const half = bounds.getSize(new THREE.Vector3()).multiplyScalar(0.32);
+    const points = [
+      center,
+      center.clone().add(new THREE.Vector3(half.x, 0, 0)),
+      center.clone().add(new THREE.Vector3(-half.x, 0, 0)),
+      center.clone().add(new THREE.Vector3(0, half.y, 0)),
+      center.clone().add(new THREE.Vector3(0, -half.y, 0)),
+      center.clone().add(new THREE.Vector3(0, 0, half.z)),
+      center.clone().add(new THREE.Vector3(0, 0, -half.z)),
+    ];
+    const worldPosition = mesh.getWorldPosition(new THREE.Vector3());
+    const worldScale = mesh.getWorldScale(new THREE.Vector3());
+    const localRadius = mesh.geometry.boundingSphere?.radius ?? 0;
+    const distanceToCamera = Math.max(
+      0.01,
+      capture.camera.getWorldPosition(new THREE.Vector3()).distanceTo(worldPosition),
+    );
+    const projectedRadiusPx = localRadius * Math.max(worldScale.x, worldScale.y, worldScale.z) /
+      distanceToCamera * height / (2 * Math.tan(THREE.MathUtils.degToRad(capture.camera.fov / 2)));
+
+    for (const point of points) {
+      const ndc = point.clone().project(capture.camera);
+      if (ndc.z < -1 || ndc.z > 1 || Math.abs(ndc.x) >= 0.98 || Math.abs(ndc.y) >= 0.98) continue;
+      const pixel = {
+        x: Math.max(0, Math.min(width - 1, Math.floor((ndc.x * 0.5 + 0.5) * width))),
+        yBottom: Math.max(0, Math.min(height - 1, Math.floor((ndc.y * 0.5 + 0.5) * height))),
+      };
+      const pixelNdc = new THREE.Vector2(
+        ((pixel.x + 0.5) / width) * 2 - 1,
+        ((pixel.yBottom + 0.5) / height) * 2 - 1,
+      );
+      raycaster.setFromCamera(pixelNdc, capture.camera);
+      const hit = raycaster.intersectObject(mesh, false)[0];
+      if (hit) candidates.push({ mesh, pixel, hit, projectedRadiusPx });
+    }
+  }
+  return candidates;
+};
+
+const readCameraSourceEvidence = (
+  probe: MirrorShiftPublicFrameProbe,
+  depthReader: DepthReader,
+): NonNullable<MirrorShiftPublicProbeEvidence["reflectedCapture"]> => {
+  const { frame, scene, body } = probe;
+  const capture = frame.mirrorShiftReflection;
+  if (!capture?.target.depthTexture) throw new Error("The public Mirror Shift frame lacks reflected color/depth resources");
+  if (capture.target.texture.type !== frame.targets.composite.texture.type) {
+    throw new Error("The reflected and final output targets use different color storage types");
+  }
+  const mirror = scene.getObjectByName("mirror-shift-mirror-surface");
+  if (!(mirror instanceof THREE.Mesh)) throw new Error("The public Mirror Shift subject has no mounted mirror aperture");
+
+  const directCamera = new THREE.PerspectiveCamera();
+  directCamera.near = frame.camera.near;
+  directCamera.far = frame.camera.far;
+  directCamera.projectionMatrix.fromArray([...frame.camera.projectionMatrix]);
+  directCamera.projectionMatrixInverse.fromArray([...frame.camera.projectionMatrixInverse]);
+  directCamera.matrixWorld.fromArray([...frame.camera.matrixWorld]);
+  directCamera.matrixWorldInverse.fromArray([...frame.camera.matrixWorldInverse]);
+  directCamera.matrixAutoUpdate = false;
+
+  const candidates = getCameraMeshCandidates(scene, body, capture);
+  const pixelsByCoordinate = new Map<string, CameraMeshCandidate[]>();
+  for (const candidate of candidates) {
+    const key = `${candidate.pixel.x}:${candidate.pixel.yBottom}`;
+    const bucket = pixelsByCoordinate.get(key);
+    if (bucket) bucket.push(candidate);
+    else pixelsByCoordinate.set(key, [candidate]);
+  }
+  const rankedPixels = [...pixelsByCoordinate.values()]
+    .map((bucket) => ({ bucket, radius: Math.max(...bucket.map((candidate) => candidate.projectedRadiusPx)) }))
+    .sort((left, right) => right.radius - left.radius)
+    .slice(0, MAX_CAMERA_SAMPLE_PIXELS);
+  const targetPixels = readTarget(frame.renderer, frame.targets.scene);
+  const reflectionPixels = readTarget(frame.renderer, capture.target);
+  const directRaycaster = new THREE.Raycaster();
+  let aperturePixelCount = 0;
+  const cameraSourceSamples: NonNullable<MirrorShiftPublicProbeEvidence["reflectedCapture"]>["cameraSourceSamples"][number][] = [];
+
+  for (const { bucket } of rankedPixels) {
+    const pixel = bucket[0]!.pixel;
+    const glassPixel = {
+      x: frame.targets.scene.width - 1 - Math.floor((pixel.x + 0.5) / capture.target.width * frame.targets.scene.width),
+      yBottom: Math.floor((pixel.yBottom + 0.5) / capture.target.height * frame.targets.scene.height),
+    };
+    const directNdc = new THREE.Vector2(
+      ((glassPixel.x + 0.5) / frame.targets.scene.width) * 2 - 1,
+      ((glassPixel.yBottom + 0.5) / frame.targets.scene.height) * 2 - 1,
+    );
+    directRaycaster.setFromCamera(directNdc, directCamera);
+    const directMirrorHit = directRaycaster.intersectObject(mirror, false)[0];
+    const directRadiance = readPixel(targetPixels, frame.targets.scene.width, glassPixel.x, glassPixel.yBottom);
+    const tagAlpha = directRadiance[3];
+    if (directMirrorHit && tagAlpha < 0.5) aperturePixelCount += 1;
+    if (!directMirrorHit || tagAlpha >= 0.5) continue;
+
+    const depth01 = depthReader.sample(
+      capture.target.depthTexture,
+      (pixel.x + 0.5) / capture.target.width,
+      (pixel.yBottom + 0.5) / capture.target.height,
+    );
+    if (!(depth01 > 0 && depth01 < 1)) continue;
+    const reconstructed = reconstructWorldPoint(
+      capture.camera,
+      pixel.x,
+      pixel.yBottom,
+      capture.target.width,
+      capture.target.height,
+      depth01,
+    );
+    const visibleCameraCandidate = bucket.find((candidate) => reconstructed.distanceTo(candidate.hit.point) < 0.01);
+    if (!visibleCameraCandidate) continue;
+
+    const reflectedRadiance = readPixel(reflectionPixels, capture.target.width, pixel.x, pixel.yBottom);
+    const radianceDifferenceMax = Math.max(
+      Math.abs(reflectedRadiance[0] - directRadiance[0]),
+      Math.abs(reflectedRadiance[1] - directRadiance[1]),
+      Math.abs(reflectedRadiance[2] - directRadiance[2]),
+    );
+    cameraSourceSamples.push({
+      meshName: visibleCameraCandidate.mesh.name,
+      capturePixel: pixel,
+      groundGlassPixel: glassPixel,
+      apertureTagAlpha: tagAlpha,
+      depth01,
+      sourcePointErrorM: reconstructed.distanceTo(visibleCameraCandidate.hit.point),
+      reflectedRadiance,
+      groundGlassRadiance: directRadiance,
+      radianceDifferenceMax,
+    });
+  }
+
+  return {
+    targetId: capture.target.texture.uuid,
+    width: capture.target.width,
+    height: capture.target.height,
+    cameraProjection: capture.camera.projectionMatrix.toArray(),
+    cameraWorld: capture.camera.matrixWorld.toArray(),
+    candidatePixelCount: rankedPixels.length,
+    aperturePixelCount,
+    cameraSourceSamples,
+  };
+};
+
+const readPublicControls = () => {
+  const position = document.querySelector<HTMLInputElement>('input[aria-label="Camera Position"]');
+  const frontShift = document.querySelector<HTMLInputElement>('input[aria-label="Front Shift"]');
+  const checkedRadio = [...document.querySelectorAll<HTMLInputElement>('input[type="radio"]')]
+    .find((radio) => {
+      const label = radio.closest("label")?.textContent?.trim() ?? "";
+      return radio.checked && (label.includes("Raw Ground Glass") || label.includes("Upright Assist"));
+    });
+  const checkedLabel = checkedRadio?.closest("label")?.textContent?.trim() ?? "";
+  return {
+    cameraPositionMm: Number(position?.value),
+    frontShiftMm: Number(frontShift?.value),
+    previewMode: checkedLabel.includes("Upright Assist") ? "upright" as const : "raw" as const,
+  };
+};
+
+export const installMirrorShiftPublicFrameProbeCollector = (): void => {
+  const probeWindow = window as ProbeWindow;
+  if (probeWindow.__mirrorShiftPublicProbeReady) return;
+  probeWindow.__mirrorShiftPublicProbeEvidence ??= {};
+  let depthReader: DepthReader | null = null;
+  let depthReaderRenderer: THREE.WebGLRenderer | null = null;
+  const retainedAmberMasks = new Map<string, AmberMask>();
+
+  const dispose = () => {
+    depthReader?.dispose();
+    depthReader = null;
+    depthReaderRenderer = null;
+    retainedAmberMasks.clear();
+  };
+  probeWindow.__mirrorShiftPublicProbeDispose = dispose;
+
+  const handleFrame = (event: Event) => {
+    const intent = probeWindow.__mirrorShiftPublicProbeIntent;
+    if (!intent || probeWindow.__mirrorShiftPublicProbeEvidence?.[intent.id]) return;
+    try {
+      const probe = (event as CustomEvent<MirrorShiftPublicFrameProbe>).detail;
+      if (probe.frame.request.sceneId !== "mirror-shift" || probe.frame.request.channelId !== "default") return;
+
+      const controls = readPublicControls();
+      if (!Number.isFinite(controls.cameraPositionMm) || !Number.isFinite(controls.frontShiftMm)) return;
+      if (controls.previewMode !== probe.previewMode) return;
+      const frameOutput = readTarget(probe.frame.renderer, probe.frame.targets.composite);
+      const output = analyzeAmberLandmark(frameOutput, probe.frame.targets.composite.width, probe.frame.targets.composite.height);
+      if (intent.retainAmberPixels) {
+        retainedAmberMasks.set(intent.id, {
+          width: probe.frame.targets.composite.width,
+          height: probe.frame.targets.composite.height,
+          pixelIndices: collectAmberPixelIndices(
+            frameOutput,
+            probe.frame.targets.composite.width,
+            probe.frame.targets.composite.height,
+          ),
+        });
+      }
+      let cropCorrespondence: MirrorShiftPublicProbeEvidence["cropCorrespondence"] = null;
+      if (intent.compareToIntentId) {
+        const retainedMask = retainedAmberMasks.get(intent.compareToIntentId);
+        if (!retainedMask) throw new Error(`Retained Raw amber pixels ${intent.compareToIntentId} are missing`);
+        cropCorrespondence = analyzeAmberInRawInspectionCrop(
+          retainedMask,
+          probe.inspectionWindow,
+          intent.compareToIntentId,
+        );
+      }
+      let reflectedCapture: MirrorShiftPublicProbeEvidence["reflectedCapture"] = null;
+      if (intent.cameraSamples) {
+        if (depthReaderRenderer !== probe.frame.renderer) {
+          dispose();
+          depthReader = createDepthReader(probe.frame.renderer);
+          depthReaderRenderer = probe.frame.renderer;
+        }
+        if (!depthReader) throw new Error("Camera source depth reader was not created");
+        reflectedCapture = readCameraSourceEvidence(probe, depthReader);
+      } else if (probe.frame.mirrorShiftReflection) {
+        reflectedCapture = {
+          targetId: probe.frame.mirrorShiftReflection.target.texture.uuid,
+          width: probe.frame.mirrorShiftReflection.target.width,
+          height: probe.frame.mirrorShiftReflection.target.height,
+          cameraProjection: probe.frame.mirrorShiftReflection.camera.projectionMatrix.toArray(),
+          cameraWorld: probe.frame.mirrorShiftReflection.camera.matrixWorld.toArray(),
+          candidatePixelCount: 0,
+          aperturePixelCount: 0,
+          cameraSourceSamples: [],
+        };
+      }
+
+      const evidence: MirrorShiftPublicProbeEvidence = {
+        intentId: intent.id,
+        requestId: probe.frame.request.requestId,
+        frameId: probe.frame.frameId,
+        controls,
+        output,
+        cropCorrespondence,
+        inspectionWindow: { ...probe.inspectionWindow },
+        reflectedCapture,
+      };
+      probeWindow.__mirrorShiftPublicProbeEvidence![intent.id] = evidence;
+    } catch (error) {
+      probeWindow.__mirrorShiftPublicProbeError = error instanceof Error ? error.message : String(error);
+    }
+  };
+
+  document.addEventListener(PROBE_EVENT, handleFrame);
+  window.addEventListener("pagehide", dispose, { once: true });
+  probeWindow.__mirrorShiftPublicProbeReady = true;
+};
