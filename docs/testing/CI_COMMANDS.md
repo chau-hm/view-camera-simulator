@@ -20,11 +20,14 @@ Start the server with `dev`. During implementation choose a real test file or an
 
 ```bash
 npm run ci:local:focused -- --e2e-spec src/tests/e2e/smoke.spec.ts
+npm run ci:local:focused -- --owner mirror-shift-reflection --with-e2e
 npm run ci:local:focused -- --e2e-spec src/tests/e2e/architecture-rise-webgpu-production.spec.ts --production-preview
 npm run ci:local:focused -- --e2e-spec src/tests/e2e/architecture-rise-webgpu-validation.spec.ts --native-webgpu
 ```
 
 Production Preview uses the dedicated production config and checked build by default. The native example sets its mapped `OBSERVER_NATIVE_WEBGPU_REQUIRED=1` assertion control. Native selection uses headed system Chrome, an available native WebGPU environment, and the selected spec's required-backend assertion; skipped or unproven cases are incomplete. Research-specific gates and feature flags may additionally be required: `--native-webgpu` alone does not satisfy them. See [Local CI architecture](LOCAL_CI_ARCHITECTURE.md) and the relevant research report; [C5](TEST_CONSOLIDATION_C5.md) records a blocked native M7G preflight.
+
+The Mirror Shift owner runs the dedicated WebGL reflection config and the existing public lesson cases. Its production-path GPU fixtures require Chromium WebGL2 and float color-buffer readback. Missing capabilities or incomplete Playwright evidence fail qualification. GitHub runs the same owner on relevant PR-head and main changes. Shared aperture-gather changes also select ordinary Ground Glass stability checks. The dedicated browser cases stay outside the pinned M7V inventory.
 
 ## Tier 3: research, evidence and maintenance
 

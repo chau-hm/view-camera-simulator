@@ -1,0 +1,56 @@
+name: Mirror Shift browser qualification
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mirror-shift-browser-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reflection:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout reviewed head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Select current-head browser contracts
+        id: route
+        run: node scripts/local-ci/mirror-shift-browser.mjs
+
+      - name: Install dependencies and Chromium
+        if: steps.route.outputs.reflection == 'true'
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run Mirror Shift WebGL reflection qualification
+        if: steps.route.outputs.reflection == 'true'
+        run: npm run ci:local:focused -- --owner mirror-shift-reflection --with-e2e
+
+      - name: Run ordinary Ground Glass gather qualification
+        if: steps.route.outputs.shared_gather == 'true'
+        run: npm run ci:local:focused -- --e2e-spec src/tests/e2e/ground-glass-dof-stability.spec.ts
+
+      - name: Preserve selected qualification reports
+        if: always() && steps.route.outputs.reflection == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mirror-shift-browser-qualification
+          path: .agents/output/ci-local/
+          include-hidden-files: true
+          if-no-files-found: warn
