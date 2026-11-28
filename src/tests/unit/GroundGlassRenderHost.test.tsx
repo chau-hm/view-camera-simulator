@@ -837,6 +837,35 @@ describe("GroundGlassRenderHost request and lifecycle authority", () => {
     view.unmount();
   });
 
+  it("creates fresh request identities when only the render extent semantics change", () => {
+    const owner = new GroundGlassRenderHostState();
+    const legacyInput = createGroundGlassRequestInput();
+    const extendedInput = {
+      ...legacyInput,
+      renderExtent: {
+        policy: "extended" as const,
+        version: 1,
+        identity: "courtyard-v1",
+        reason: "candidate extent",
+        bounds: { min: { x: -100, y: -20, z: -10 }, max: { x: 100, y: 30, z: 500 } },
+      },
+    };
+
+    owner.attachHost("default", "host-a");
+    owner.acceptRequest("default", "host-a", legacyInput);
+    const legacyId = owner.getSnapshot("default").activeRequest?.identity.requestId;
+    owner.acceptRequest("default", "host-a", extendedInput);
+    const extendedRequest = owner.getSnapshot("default").activeRequest;
+    owner.acceptRequest("default", "host-a", legacyInput);
+    const returnedLegacyId = owner.getSnapshot("default").activeRequest?.identity.requestId;
+
+    expect(extendedRequest?.identity.requestId).not.toBe(legacyId);
+    expect(extendedRequest?.renderExtent?.identity).toBe("courtyard-v1");
+    expect(owner.getSnapshot("default").frame.current?.request.requestId).toBe(returnedLegacyId);
+    expect(returnedLegacyId).not.toBe(extendedRequest?.identity.requestId);
+    expect(returnedLegacyId).not.toBe(legacyId);
+  });
+
   it("activates a replacement with only its latest request after confirmed cleanup", () => {
     const owner = new GroundGlassRenderHostState();
     const r1 = createGroundGlassRequestInput();

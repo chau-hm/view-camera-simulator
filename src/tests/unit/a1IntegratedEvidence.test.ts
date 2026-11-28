@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { validateA1IntegratedEvidence } from "../../../scripts/validate-a1-retained-evidence.mjs";
+import { A1_RETAINED_SOURCE_COMMIT, validateA1IntegratedEvidence, verifyA1CurrentEvaluators, verifyA1HistoricalSources } from "../../../scripts/validate-a1-retained-evidence.mjs";
 
 const source=resolve("docs/architecture/environment-readiness/a1-evidence/current");
 const temporary:string[]=[];
@@ -14,6 +15,32 @@ const update=(root:string,name:string,value:unknown,record:ReturnType<typeof jso
 afterEach(()=>temporary.splice(0).forEach(root=>rmSync(root,{recursive:true,force:true})));
 
 describe("A1 integrated partial retained evidence",()=>{
+  it("fails closed on missing historical source objects, missing paths and wrong historical digests",()=>{
+    const renderer="src/render/GroundGlassRTT.tsx";
+    const expected={ [renderer]: json(source,"record-f1.json").sourcePins[renderer] };
+    expect(()=>verifyA1HistoricalSources(expected)).not.toThrow();
+    expect(()=>verifyA1HistoricalSources(expected,{revision:"0".repeat(40)})).toThrow(/historical source unavailable/);
+    expect(()=>verifyA1HistoricalSources({"missing/renderer.tsx":"0".repeat(64)})).toThrow(/historical source unavailable/);
+    expect(()=>verifyA1HistoricalSources({[renderer]:"0".repeat(64)},{revision:A1_RETAINED_SOURCE_COMMIT})).toThrow(/historical source mismatch/);
+  });
+  it("verifies the retained revision independently of later checkout changes",()=>{
+    const root=mkdtempSync(join(tmpdir(),"a1-source-history-"));temporary.push(root);
+    const git=(...args:string[])=>execFileSync("git",args,{cwd:root,stdio:"pipe"});
+    git("init","-q");
+    const path=join(root,"renderer.ts"),original=Buffer.from("retained renderer\n");
+    writeFileSync(path,original);git("add","renderer.ts");
+    git("-c","user.name=A1 test","-c","user.email=a1@example.invalid","commit","-qm","retained source");
+    const revision=git("rev-parse","HEAD").toString().trim();
+    writeFileSync(path,"new renderer\n");
+    expect(()=>verifyA1HistoricalSources({"renderer.ts":digest(original)},{cwd:root,revision})).not.toThrow();
+  });
+  it("fails closed if an executed evaluator is missing or changes",()=>{
+    const root=mkdtempSync(join(tmpdir(),"a1-evaluator-"));temporary.push(root);
+    const file=join(root,"assess-d6.mjs"),original=Buffer.from("original evaluator\n"),pins={"assess-d6.mjs":digest(original)};
+    expect(()=>verifyA1CurrentEvaluators(pins,{cwd:root})).toThrow(/evaluator source unavailable/);
+    writeFileSync(file,original);expect(()=>verifyA1CurrentEvaluators(pins,{cwd:root})).not.toThrow();
+    writeFileSync(file,"changed evaluator\n");expect(()=>verifyA1CurrentEvaluators(pins,{cwd:root})).toThrow(/evaluator source mismatch/);
+  });
   it("rederives D1–D5 and refuses to call the incomplete D6 full qualification",async()=>{
     const result=await validateA1IntegratedEvidence(source,json(source,"record-f1.json"));
     expect(result).toMatchObject({integrity:"PASS",qualification:"PARTIAL",contracts:{D1:"QUALIFIED",D2:"QUALIFIED",D3:"QUALIFIED",D4:"QUALIFIED",D5:"QUALIFIED",D6:"PARTIAL"}});

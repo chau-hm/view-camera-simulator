@@ -7,9 +7,11 @@ import {
 } from "../../scenes/presentation/understandingCameraMovements";
 import {
   getGroundGlassSceneProfile,
+  resolveCourtyardRenderExtent,
   type GroundGlassSceneProfileContext,
 } from "../../render/groundGlassSceneProfiles";
 import { architectureRiseScene } from "../../scenes/definitions/architecture-rise";
+import { architectureForegroundScene } from "../../scenes/definitions/architecture-foreground";
 import { mirrorShiftScene } from "../../scenes/definitions/mirror-shift";
 import { understandingCameraMovementsScene } from "../../scenes/definitions/understanding-camera-movements";
 import { viewCameraAnatomyScene } from "../../scenes/definitions/view-camera-anatomy";
@@ -44,6 +46,18 @@ const opticsForMirrorShift = (rigLateralMm: number, frontShiftMm: number) =>
   );
 
 describe("Ground Glass scene profiles", () => {
+  it("keeps the courtyard declaration dormant even when opt-in is requested", () => {
+    const context = contextFor(architectureForegroundScene);
+    const profile = getGroundGlassSceneProfile(architectureForegroundScene);
+    expect(profile.resolveRenderBounds(context)).toBe(architectureForegroundScene.bounds);
+    const requested = { ...context, courtyardExtent: { enabled: true, version: 1 } };
+    expect(resolveCourtyardRenderExtent(requested)).toEqual({ bounds: architectureForegroundScene.bounds, reason: "mounted-identity-unqualified" });
+    expect(profile.resolveRenderBounds(requested)).toBe(architectureForegroundScene.bounds);
+    expect(resolveCourtyardRenderExtent({ ...requested, courtyardExtent: { enabled: false, version: 1 } }).reason).toBe("disabled");
+    expect(resolveCourtyardRenderExtent({ ...requested, courtyardExtent: { enabled: true, version: 2 } }).reason).toBe("unsupported-version");
+    expect(resolveCourtyardRenderExtent({ ...requested, scene: architectureRiseScene }).reason).toBe("ineligible-scene");
+  });
+
   it("uses the Lesson 0 subject bounds for RTT clipping without changing inspection bounds", () => {
     const scene = viewCameraAnatomyScene;
     const profile = getGroundGlassSceneProfile(scene);

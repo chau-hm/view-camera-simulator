@@ -1596,6 +1596,9 @@ function OffscreenRenderer({
       presentationRegion,
       variationDescriptor,
     };
+    // The optional request extent is identity-only until a verified declaration and mounted
+    // subject certificate are coupled to acceptance. Keep physical clipping on the established
+    // profile resolver so an arbitrary request cannot widen the production camera range.
     const effectiveBounds = sceneProfile.resolveRenderBounds(profileContext);
     const sceneDef =
       effectiveBounds === sceneDefinition.bounds
@@ -2176,6 +2179,8 @@ function OffscreenRenderer({
         opticsState,
         configuredCameraPose: configuredPose,
         inspectionWindow,
+        effectiveClipNearWorld: nearWorld,
+        effectiveClipFarWorld: farWorld,
       });
       const sanityStateKey = `${renderSanityStateKey}|subject-generation:${sceneSubjectGenerationRef.current}${hdrColor ? `|hdr-exposure:${copyMaterial.uniforms.displayExposure.value}` : ""}`;
 

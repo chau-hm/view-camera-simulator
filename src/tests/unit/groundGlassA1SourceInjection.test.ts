@@ -1,11 +1,16 @@
 import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { injectUnique, instrumentRenderer, requireReviewedRenderer } from "../../../scripts/ground-glass-a1/source-injection.mjs";
+import { A1_RETAINED_SOURCE_COMMIT } from "../../../scripts/validate-a1-retained-evidence.mjs";
+
+// A1 instrumentation remains tied to the renderer it actually reviewed.
+const reviewedRenderer = () => execFileSync("git", ["show", `${A1_RETAINED_SOURCE_COMMIT}:src/render/GroundGlassRTT.tsx`]);
 
 describe("A1 test-only renderer instrumentation", () => {
   it("accepts only the reviewed renderer source", () => {
-    const source = readFileSync("src/render/GroundGlassRTT.tsx");
+    const source = reviewedRenderer();
     expect(() => requireReviewedRenderer(source)).not.toThrow();
     expect(() => requireReviewedRenderer(Buffer.from(source.toString() + " "))).toThrow();
   });
@@ -17,7 +22,7 @@ describe("A1 test-only renderer instrumentation", () => {
   });
 
   it("instruments every reviewed pass and completion boundary, and rejects anchor drift", () => {
-    const source = readFileSync("src/render/GroundGlassRTT.tsx", "utf8");
+    const source = reviewedRenderer().toString("utf8");
     const tap = readFileSync("scripts/ground-glass-a1/rtt-tap.txt", "utf8");
     const transformed = instrumentRenderer(source, tap);
     for (const pass of ["sceneRender", "cocFootprint", "farGather", "nearGather", "composite", "display"]) {

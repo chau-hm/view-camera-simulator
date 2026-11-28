@@ -1,5 +1,5 @@
 import type { EffectiveCameraMovementCalibration } from "../scenes/cameraMovementEffectiveCalibration";
-import type { DerivedOpticsState, Vec3 } from "../types/optics";
+import type { Bounds3, DerivedOpticsState, Vec3 } from "../types/optics";
 import type { SceneDefinition } from "../types/scene";
 import type { SceneVariationDescriptor } from "../types/sceneVariation";
 import type { RenderQualityProfile } from "../types/ui";
@@ -16,6 +16,51 @@ export type GroundGlassDeepReadonly<T> = T extends (...args: never[]) => unknown
   : T extends object
     ? { readonly [K in keyof T]: GroundGlassDeepReadonly<T[K]> }
     : T;
+
+/** Immutable render-only extent semantics resolved before a request is accepted. */
+export type GroundGlassRenderExtentSnapshot = Readonly<{
+  policy: "legacy" | "extended";
+  version: number;
+  bounds: GroundGlassDeepReadonly<Bounds3>;
+  identity: string;
+  reason: string;
+}>;
+
+const MAX_RENDER_EXTENT_ABSOLUTE_COORDINATE_MM = 25_000;
+const MAX_RENDER_EXTENT_SPAN_MM = 30_000;
+
+/**
+ * Transport-level guard for the dormant render-extent request field. This does not certify a
+ * scene declaration or mounted subject; the adapters continue using their profile resolver until
+ * that evidence is tied to the accepted request. It does prevent malformed or unbounded numbers
+ * from entering an accepted request snapshot.
+ */
+export const isGroundGlassRenderExtentSnapshotWellFormed = (
+  value: unknown,
+): value is GroundGlassRenderExtentSnapshot => {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Partial<GroundGlassRenderExtentSnapshot>;
+  if (
+    (candidate.policy !== "legacy" && candidate.policy !== "extended") ||
+    typeof candidate.version !== "number" || !Number.isSafeInteger(candidate.version) || candidate.version < 1 ||
+    typeof candidate.identity !== "string" || candidate.identity.length === 0 || candidate.identity.length > 256 ||
+    typeof candidate.reason !== "string" || candidate.reason.length === 0 || candidate.reason.length > 256
+  ) return false;
+
+  const bounds = candidate.bounds as Bounds3 | undefined;
+  if (!bounds || typeof bounds !== "object" || !bounds.min || !bounds.max) return false;
+  for (const axis of ["x", "y", "z"] as const) {
+    const min = bounds.min[axis];
+    const max = bounds.max[axis];
+    if (
+      !Number.isFinite(min) || !Number.isFinite(max) || min >= max ||
+      Math.abs(min) > MAX_RENDER_EXTENT_ABSOLUTE_COORDINATE_MM ||
+      Math.abs(max) > MAX_RENDER_EXTENT_ABSOLUTE_COORDINATE_MM ||
+      max - min > MAX_RENDER_EXTENT_SPAN_MM
+    ) return false;
+  }
+  return true;
+};
 
 const cloneAndFreeze = <T>(value: T): T => {
   if (Array.isArray(value)) {
@@ -47,6 +92,8 @@ export type GroundGlassFrameRequestInput = Readonly<{
   inspectionWindow: GroundGlassDeepReadonly<GroundGlassInspectionWindow>;
   presentationRegion: CameraMovementPresentationRegion;
   effectiveCameraMovementCalibration: GroundGlassDeepReadonly<EffectiveCameraMovementCalibration> | undefined;
+  /** Optional immutable photographic render extent; absent preserves profile resolution. */
+  renderExtent?: GroundGlassRenderExtentSnapshot;
 }>;
 
 /** A committed, immutable identity and the complete semantic state for one RTT output revision. */
@@ -109,6 +156,15 @@ export const createGroundGlassFrameRequestFingerprint = (
     ],
     input.presentationRegion,
     serializeSemanticValue(input.effectiveCameraMovementCalibration ?? null),
+    isGroundGlassRenderExtentSnapshotWellFormed(input.renderExtent)
+      ? serializeSemanticValue({
+          policy: input.renderExtent.policy,
+          version: input.renderExtent.version,
+          identity: input.renderExtent.identity,
+          reason: input.renderExtent.reason,
+          bounds: input.renderExtent.bounds,
+        })
+      : null,
     // Keep this tied to the canonical domain object so newly added derived optical inputs cannot
     // silently bypass request freshness. No optical calculation is duplicated here.
     serializeSemanticValue(input.opticsState),
@@ -124,6 +180,9 @@ export const normalizeGroundGlassFrameRequestInput = (
   },
 ): GroundGlassFrameRequestInput => Object.freeze({
   ...input,
+  renderExtent: isGroundGlassRenderExtentSnapshotWellFormed(input.renderExtent)
+    ? input.renderExtent
+    : undefined,
   rawDebug: input.rawDebug ?? false,
   inspectionWindow: input.inspectionWindow ?? FULL_GROUND_GLASS_INSPECTION_WINDOW,
   presentationRegion: input.presentationRegion ?? "middle",
@@ -141,6 +200,9 @@ export const createGroundGlassFrameRequest = (
   inspectionWindow: cloneAndFreeze(input.inspectionWindow),
   effectiveCameraMovementCalibration: input.effectiveCameraMovementCalibration
     ? cloneAndFreeze(input.effectiveCameraMovementCalibration)
+    : undefined,
+  renderExtent: isGroundGlassRenderExtentSnapshotWellFormed(input.renderExtent)
+    ? cloneAndFreeze(input.renderExtent)
     : undefined,
   identity: Object.freeze({ ...identity }),
 });

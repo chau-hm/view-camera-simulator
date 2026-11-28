@@ -44,6 +44,8 @@ function makeKey(optics: DerivedOpticsState, overrides: Partial<Parameters<typeo
     aperture: 11,
     internalWidthPx: 640,
     internalHeightPx: 480,
+    effectiveClipNearWorld: 0.01,
+    effectiveClipFarWorld: 4,
     opticsState: optics,
     ...overrides,
   });
@@ -190,6 +192,13 @@ describe("groundGlassRenderSanityKey", () => {
   it("changing dimensions changes the key", () => {
     const o = buildOptics();
     expect(makeKey(o)).not.toBe(makeKey(o, { internalWidthPx: 320 }));
+  });
+
+  it("includes the actual effective near and far clip planes", () => {
+    const optics = buildOptics();
+    const baseline = makeKey(optics);
+    expect(makeKey(optics, { effectiveClipNearWorld: 0.02 })).not.toBe(baseline);
+    expect(makeKey(optics, { effectiveClipFarWorld: 17.4 })).not.toBe(baseline);
   });
 
   it("does not include presentation loupe state in the source render key", () => {

@@ -48,6 +48,9 @@ jobs:
       # Dedicated M7E–M7Q and M7W evidence commands run in the change-triggered
       # archive lane. Keep source history required by provenance tests inside
       # full Vitest, and retain the M7R/M7V ordinary evidence owners.
+      - name: Fetch byte-equivalent A1 retained source snapshot
+        run: node scripts/fetch-m7k-execution-source.mjs --sha=e41d675aff3da1317d1ccbf173df299e5c1d9fe2 --verify-path=src/render/GroundGlassRTT.tsx
+
       - name: Fetch M7F native capture source history
         run: git fetch --no-tags --depth=50 origin refs/pull/304/head
 

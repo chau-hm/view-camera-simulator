@@ -3,6 +3,7 @@ import type { CameraMovementPresentationRegion } from "../scenes/cameraMovementS
 import type { DerivedOpticsState, Bounds3 } from "../types/optics";
 import type { SceneDefinition } from "../types/scene";
 import type { SceneVariationDescriptor } from "../types/sceneVariation";
+import { COURTYARD_RENDER_EXTENT_V1 } from "../scenes/presentation/architectureForeground";
 import {
   updateMirrorShiftCameraReflection,
 } from "./MirrorShiftSubjectFactory";
@@ -27,7 +28,22 @@ export type GroundGlassSceneProfileContext = Readonly<{
   cameraMovementPresentation: CameraMovementLatticePresentation;
   presentationRegion: CameraMovementPresentationRegion;
   variationDescriptor?: SceneVariationDescriptor;
+  /** Internal request remains disabled until mounted identity and lifecycle are qualified. */
+  courtyardExtent?: CourtyardExtentRequest;
 }>;
+
+/** The public renderer remains on legacy bounds until mounted-asset identity and
+ * certificate lifecycle are coupled to subject ownership. */
+export type CourtyardExtentRequest = Readonly<{ enabled: boolean; version: number }>;
+
+export function resolveCourtyardRenderExtent(context: GroundGlassSceneProfileContext): Readonly<{ bounds: Bounds3; reason: string }> {
+  const request = context.courtyardExtent;
+  const reason = !request ? "not-declared" : !request.enabled ? "disabled" :
+    context.scene.id !== COURTYARD_RENDER_EXTENT_V1.sceneId ? "ineligible-scene" :
+    request.version !== COURTYARD_RENDER_EXTENT_V1.version ? "unsupported-version" :
+    "mounted-identity-unqualified";
+  return { bounds: context.scene.bounds, reason };
+}
 
 export type GroundGlassSceneProfileUpdateContext =
   GroundGlassSceneProfileContext &
@@ -109,6 +125,10 @@ const createProfile = (
 
 const ordinarySceneProfile = createProfile();
 
+const architectureForegroundProfile = createProfile({
+  resolveRenderBounds: (context) => resolveCourtyardRenderExtent(context).bounds,
+});
+
 const cameraMovementSceneProfile = createProfile({
   resolveSubjectOptions: ({ cameraMovementPresentation, presentationRegion }) => ({
     cameraMovementPresentation,
@@ -159,6 +179,7 @@ const mirrorShiftSceneProfile = createProfile({
 const groundGlassSceneProfiles: Readonly<
   Partial<Record<string, GroundGlassSceneProfile>>
 > = {
+  "architecture-foreground": architectureForegroundProfile,
   "understanding-camera-movements": cameraMovementSceneProfile,
   "mirror-shift": mirrorShiftSceneProfile,
 };

@@ -1239,6 +1239,9 @@ const makeCamera = (
     presentationRegion: request.presentationRegion,
     variationDescriptor: request.variationDescriptor,
   } as const;
+  // Keep the request snapshot identity-only until a verified declaration and mounted subject
+  // certificate are coupled to acceptance. This preserves the profile resolver as the sole
+  // production source of clipping bounds.
   const sceneBounds = profile.resolveRenderBounds(profileContext);
   const effectiveScene = { ...sceneDefinition, bounds: sceneBounds };
   // GroundGlassRenderer already maps the displayed Stage window through the selected Raw/Upright
