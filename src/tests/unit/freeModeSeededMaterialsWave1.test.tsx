@@ -331,10 +331,10 @@ describe("Free Mode seeded material subject factories", () => {
         skipSubtreeNames: ["architecture-foreground-courtyard-environment"],
       })).toBe("5eab841a88899a2e6a69fca2ba7c1bac689a23d963560860a0cc2369cf9445c5");
       expect(renderSubjectSignature(table)).toBe(
-        "c1b423e60835489daf61940d7f1a3332a8020eefa9147ddab3daaaa4f4853651",
+        "16e29df93abc986ab906ade0cca7f61cd1c9a2997ef5c5e514ea324f540b1b1e",
       );
       expect(geometrySignature(table)).toBe(
-        "8ce518947bf6cda18340236b3fcb423e06b2a061dfb004ad212db94719abc967",
+        "a2de7f7b0f6044e9969da2db92334909646f957db38c96099ee927577b447cf0",
       );
       // Expect the original slab, supports and semantic render parts. The
       // flush seam artwork replaces the raised decorative tabletop guides.

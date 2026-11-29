@@ -132,6 +132,31 @@ describe("Table Tilt editorial studio construction", () => {
     }
   });
 
+  it("seats each printed board onto its backing with the ink face recessed in the mount", () => {
+    const subject = mount();
+    try {
+      const frameNames = ["landscape-print", "leaning-print", "leaning-study"];
+      for (const name of frameNames) {
+        const frame = named(subject, `table-tilt-studio-${name}`);
+        const inFrame = (part: string) => {
+          const mesh = named(frame, `table-tilt-studio-${part}`) as THREE.Mesh;
+          mesh.geometry.computeBoundingBox();
+          return mesh.geometry.boundingBox!.clone().applyMatrix4(mesh.matrix);
+        };
+        const print = inFrame("frame-print");
+        const backing = inFrame("frame-backing");
+        const mat = inFrame("frame-bevel-cut-mount");
+        expect(print.max.z, name).toBeCloseTo(backing.min.z, 7);
+        expect(backing.min.z - print.min.z, name).toBeGreaterThan(0.001);
+        expect(print.min.z, name).toBeGreaterThan(mat.min.z);
+        expect(print.min.x).toBeGreaterThan(backing.min.x);
+        expect(print.max.x).toBeLessThan(backing.max.x);
+      }
+    } finally {
+      release(subject);
+    }
+  });
+
   it("shares one atlas within each registered mount and disposes independent owner resources once", () => {
     const observer = mount();
     const rtt = mount();
