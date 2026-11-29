@@ -1,6 +1,0 @@
-{
-  "25": "2026-11-28T15:20:42.0866085Z {\"identityVersion\":1,\"sourceCommit\":\"5015b7d239cb0be8d2767e187d03718209c59ab4\",\"sourceTree\":\"014c2a7c9329df6e8cd302bf1ab3ef3e73155261\",\"schemaVersion\":1,\"basePath\":\"/view-camera-simulator/\",\"manifestSha256\":\"d1763fbad1fd2300912f45aee3280dee04f8fa4dc29280cb9e7bbf937d12be3d\",\"fileCount\":59,\"size\":14487781,\"contentDigest\":\"ee3e7fd3d847484e3134d13324b30ec1ff262cd44817def8510672a76e166a07\"}\n",
-  "28": "2026-11-28T15:27:15.3674480Z Artifact pages-candidate-46158070844-1.zip successfully finalized. Artifact ID 15268254453\n",
-  "29": "2026-11-28T15:27:15.5658560Z - pages-candidate-46158070844-1 (ID: 15268254453, Size: 10342305, Expected Digest: sha256:6f9ec599d18a955d2ffe0abc3ecc465173e9614746ecc36f2950aa2d17fea2dd)\n",
-  "30": "2026-11-28T15:27:16.0345307Z {\"identityVersion\":1,\"sourceCommit\":\"5015b7d239cb0be8d2767e187d03718209c59ab4\",\"sourceTree\":\"014c2a7c9329df6e8cd302bf1ab3ef3e73155261\",\"schemaVersion\":1,\"basePath\":\"/view-camera-simulator/\",\"manifestSha256\":\"d1763fbad1fd2300912f45aee3280dee04f8fa4dc29280cb9e7bbf937d12be3d\",\"fileCount\":59,\"size\":14487781,\"contentDigest\":\"ee3e7fd3d847484e3134d13324b30ec1ff262cd44817def8510672a76e166a07\"}\n"
-}
