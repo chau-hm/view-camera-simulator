@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { OBB } from "three/addons/math/OBB.js";
 import { describe, expect, it } from "vitest";
 import { deriveOpticsState } from "../../core/optics/deriveOpticsState";
 import {
@@ -11,6 +12,7 @@ import { getGroundGlassClipRangeWorld } from "../../render/groundGlassRttScenes"
 import { toWorld } from "../../render/rttUtils";
 import { tableTiltScene } from "../../scenes/definitions/table-tilt";
 import { TABLE_TILT_PRESENTATION } from "../../scenes/presentation/tableTilt";
+import { createSceneVariantIdentity, resolveSceneVariationDescriptor } from "../../scenes/sceneVariation";
 import geometry, { getTabletopWorldCorners, type TableTiltVec3 } from "../../scenes/tableTiltGeometry";
 import { CAMERA_CONSTANTS, DEFAULT_CAMERA_STATE } from "../../utils/constants";
 
@@ -19,9 +21,12 @@ const calibration = geometry.tableTiltCalibration;
 const vectorInWorld = ({ x, y, z }: TableTiltVec3) =>
   new THREE.Vector3(toWorld(x), toWorld(y), toWorld(z));
 
-function withMountedTableTilt(assert: (group: THREE.Group) => void) {
+function withMountedTableTilt(assert: (group: THREE.Group) => void, seed?: number) {
   const scene = new THREE.Scene();
-  const subject = createRegisteredSceneAsset(TABLE_TILT_ASSET_KEY, registration);
+  const variationDescriptor = seed === undefined ? undefined : resolveSceneVariationDescriptor(
+    tableTiltScene, createSceneVariantIdentity(tableTiltScene.id, seed, 1),
+  );
+  const subject = createRegisteredSceneAsset(TABLE_TILT_ASSET_KEY, { ...registration, variationDescriptor });
   scene.add(subject);
   scene.updateMatrixWorld(true);
   try {
@@ -119,6 +124,30 @@ describe("the registered Table Tilt subject seen by the physical lens", () => {
     });
   });
 
+  it.each([undefined, 0, 284719, 0xffff_ffff])(
+    "keeps a dense lens view of each chart with schema-v1 seed %s",
+    (seed) => {
+      withMountedTableTilt((root) => {
+        for (const [tilt, focus] of [[0, 6130], [9, 6130], [-9, 6130]]) {
+          const lens = lensFor(tilt, focus);
+          for (const [index, subject] of geometry.subjects.entries()) {
+            const { centerLocal, width, depth } = subject.focusPatch;
+            for (let row = 0; row < 9; row++) {
+              for (let column = 0; column < 9; column++) {
+                const target = geometry.subjectLocalToWorld(subject, {
+                  x: centerLocal.x + ((column + 0.5) / 9 - 0.5) * width,
+                  y: centerLocal.y,
+                  z: centerLocal.z + ((row + 0.5) / 9 - 0.5) * depth,
+                });
+                verifySampleRay(root, lens, vectorInWorld(target), subject.semanticName, diagnosticNames[index]);
+              }
+            }
+          }
+        }
+      }, seed);
+    },
+  );
+
   it("rejects a temporary lens-side blocker and recovers when it is removed", () => {
     withMountedTableTilt((root) => {
       const lens = lensFor(calibration.frontTiltDeg, calibration.focusDistanceMm);
@@ -172,6 +201,74 @@ const cornersOf = ({ min, max }: THREE.Box3) =>
   ));
 
 describe("the mounted Table Tilt studio", () => {
+  it("supports the editorial prop groups clear of the diagnostic assemblies and one another", () => {
+    withMountedTableTilt(root => {
+      const table = boundsOf(root.getObjectByName("table-tilt-tabletop")!);
+      const diagnosticBounds = geometry.subjects.map(subject =>
+        boundsOf(root.getObjectByName(subject.semanticName + "-anchor")!),
+      );
+      const editorials = ["near-proofs", "middle-volume", "middle-samples", "far-vessel"].map(name =>
+        root.getObjectByName("table-tilt-editorial-" + name)!,
+      );
+      const placedBounds = editorials.map(object => boundsOf(object));
+      const existingProps = ["near-tray", "middle-canister", "far-block"].map(name =>
+        boundsOf(root.getObjectByName("table-tilt-context-" + name)!),
+      );
+      editorials.forEach((group, index) => {
+        const bounds = placedBounds[index];
+        const [contact] = new THREE.Raycaster(
+          new THREE.Vector3(group.position.x, bounds.min.y + 0.001, group.position.z),
+          new THREE.Vector3(0, -1, 0), 0, 0.002,
+        ).intersectObject(root.getObjectByName("table-tilt-tabletop")!);
+        expect(contact?.point.y, group.name).toBeCloseTo(bounds.min.y, 6);
+        expect(bounds.min.x).toBeGreaterThan(table.min.x);
+        expect(bounds.max.x).toBeLessThan(table.max.x);
+        expect(bounds.min.z).toBeGreaterThan(table.min.z);
+        expect(bounds.max.z).toBeLessThan(table.max.z);
+        for (const occupied of [...diagnosticBounds, ...existingProps, ...placedBounds.slice(0, index)]) {
+          expect(bounds.intersectsBox(occupied), group.name).toBe(false);
+        }
+      });
+    });
+  });
+
+  it("rests the archive display on the sideboard, floor, and rear wall", () => {
+    withMountedTableTilt(root => {
+      const part = (name: string) => boundsOf(root.getObjectByName("table-tilt-studio-" + name)!);
+      const cabinetTop = part("sideboard-top");
+      const fixtures = ["display-camera", "folios", "archive-case", "ceramic-storage"].map(part);
+      fixtures.forEach((fixture, index) => {
+        expect(fixture.min.y).toBeCloseTo(cabinetTop.max.y, 6);
+        expect(fixture.min.x).toBeGreaterThan(cabinetTop.min.x);
+        expect(fixture.max.x).toBeLessThan(cabinetTop.max.x);
+        expect(fixture.min.z).toBeGreaterThan(cabinetTop.min.z);
+        expect(fixture.max.z).toBeLessThan(cabinetTop.max.z);
+        fixtures.slice(0, index).forEach(other => expect(fixture.intersectsBox(other)).toBe(false));
+      });
+      const leaningFrames = ["leaning-print", "leaning-study"].map(name =>
+        root.getObjectByName("table-tilt-studio-" + name)!,
+      );
+      const rearBaseboard = part("rear-baseboard");
+      for (const group of leaningFrames) {
+        const frame = boundsOf(group);
+        expect(frame.min.y).toBeCloseTo(toWorld(geometry.floor.center.y), 6);
+        expect(frame.max.z).toBeCloseTo(part("rear-wall").min.z, 6);
+        expect(frame.intersectsBox(part("sideboard"))).toBe(false);
+        // The leaning frame's upper edge reaches the wall above the baseboard.
+        // Check the oriented volumes so empty space below that edge is excluded.
+        for (const mesh of group.children as THREE.Mesh[]) {
+          mesh.geometry.computeBoundingBox();
+          const panel = new OBB().fromBox3(mesh.geometry.boundingBox!).applyMatrix4(mesh.matrixWorld);
+          expect(panel.intersectsBox3(rearBaseboard), mesh.name).toBe(false);
+        }
+      }
+      expect(boundsOf(leaningFrames[0]).intersectsBox(boundsOf(leaningFrames[1]))).toBe(false);
+      const apron = part("sill-apron");
+      expect(apron.max.y).toBeCloseTo(part("window-sill").min.y, 6);
+      expect(apron.min.x).toBeCloseTo(part("side-wall").max.x, 6);
+    });
+  });
+
   it("joins two solid walls to the original single floor and clears the table and subjects", () => {
     withMountedTableTilt(root => {
       const room = studio(root);

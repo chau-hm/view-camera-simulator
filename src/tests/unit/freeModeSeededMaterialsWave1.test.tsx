@@ -331,11 +331,16 @@ describe("Free Mode seeded material subject factories", () => {
         skipSubtreeNames: ["architecture-foreground-courtyard-environment"],
       })).toBe("5eab841a88899a2e6a69fca2ba7c1bac689a23d963560860a0cc2369cf9445c5");
       expect(renderSubjectSignature(table)).toBe(
-        "3c415e52fede840a64a4ad2fd40957b6d059f3ee237c9c4f4b5415748629164d",
+        "b5410b39f4d1150e3fe0d4c9daaae90f658689d3ec0305b5004e38e38a273e04",
       );
       expect(geometrySignature(table)).toBe(
-        "cd6af7323ca3e7136f95d8a5993bb3d312f896a75e4cf34b0f97f0ffdd16566d",
+        "c5b8121950e7ad66f6f6b662c95eed1130687dc3950a233c75cd1561a6f9abef",
       );
+      // Retain the pre-blockout teaching render signature while allowing the
+      // two historical appearance subtrees to evolve.
+      expect(renderSubjectSignature(table, {
+        skipSubtreeNames: ["table-tilt-studio-environment", "table-tilt-context-structure"],
+      })).toBe("e565777f8211622ddf02c16fa4ce3aae9b86b147108ad94596c8b6b0c67f0f5a");
       expect(architectureForegroundScene.sceneVariation).toEqual({ enabled: true, schemaVersion: 1 });
       expect(tableTiltScene.sceneVariation).toEqual({ enabled: true, schemaVersion: 1 });
     } finally {
