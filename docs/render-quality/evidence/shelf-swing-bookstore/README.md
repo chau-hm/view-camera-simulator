@@ -1,38 +1,42 @@
-# Shelf Swing Gallery Bookstore
+# Shelf Swing Gallery Bookstore refinement
 
-Review evidence for [PR #393](https://github.com/chau-hm/view-camera-simulator/pull/393). The approved concept is the image titled *Modern Art Bookshop Depth Study*, with SHA-256 `049d4ad2fec8428eabd7c887c49f0352326c57e891a38bd92a1f601a151133a1`. The comparison sheet labels the approved concept separately from live captures. Its viewpoint is a design reference.
+This review compares the bookstore at `239d3e63` with the refined renderer at `8d592085`. The human-approved *Modern Art Bookshop Depth Study* is the locked target, with SHA-256 `049d4ad2fec8428eabd7c887c49f0352326c57e891a38bd92a1f601a151133a1`.
 
-- [Original, rejected, approved, and final Observer views](observer-comparison.jpg)
-- [Oblique room, book details, and Ground Glass](architecture-and-optics.jpg)
-- [Six deterministic Free Mode compositions](seeded-compositions.jpg)
+- [Observer framing and matched original pose](observer-comparison.jpg)
+- [Shelf curation, publications and browsing furniture](curation-details.jpg)
+- [Storefront and fixed-geometry lighting comparison](materials-and-lighting.jpg)
+- [Raw, Upright, swing directions and guided completion](architecture-and-optics.jpg)
+- [Six seeded curatorial profiles](seeded-compositions.jpg)
+- [Capture provenance and seeded replay](capture-index.json)
 
-## Camera and source
+## Observer and curation
 
-The matched Observer pair uses the Guided Shelf Swing route, the existing camera and orbit target, 1440 × 1000 at DPR 1, and Standard-quality Chromium WebGL2. The original pre-refinement renderer was `5015b7d2`. The rejected PR renderer was `3e2e50cc`. The new render uses `c060101e`. The apparatus settings and optical geometry match across the three renderers. The later scene-local daylight pass changes the illumination of the new room, with the fixed-light view retained on the second sheet. Expanded architectural and shelf close-ups use the public Observer orbit and zoom controls.
+The clean original-pose comparison used the same 1440 × 1000 desktop viewport, DPR 1, Standard Chromium WebGL, public guided entry settings, and old Observer position and target. The refined screenshot restores that pose through the evidence harness. The new default comes from the open end of the aisle and is included separately with clean and teaching overlays. The tablet-landscape sample used 1100 × 800. The view camera model and all three charts remain in the new frame.
 
-## What to inspect
+Guided has an authored layout of dense and medium book runs, open teaching lanes, and selected sparse displays. Thick monographs, coordinated periodicals, oversize jackets, upright and stacked catalogues, archives, and pottery give each Free Mode profile a different arrangement. The composition streams layer onto the existing V1/V2 prop plans. Object checks use actual transformed geometry before merging for support, bookends, easels, lane clearance, and contact. The same registered subject serves Observer and Ground Glass with separately owned resources.
 
-The seven-bay library is one powder-coated steel and pale-board assembly. The chart fronts retain the canonical plane and the near, middle and far probes. A gallery wall, mullioned storefront, gallery track and two low tables define the surrounding room. The wall belongs to the same registered subject in Observer and Ground Glass. All titles and cover graphics are original procedural art, packed into one shared atlas per subject instance.
+## Architectural materials and light
 
-The traditional V1/V2 prop plans still occupy their original shelf regions. The appearance layer uses an independent namespaced layout stream to vary counts, stacks, face-out covers, pottery, archive boxes and shelf density. The six cases share the same camera conditions.
+The storefront frame exposes a small geometric terrace, with a parapet, architectural silhouettes and shrubs beyond the window. Mineral grain and pale boards give the room and library different finishes. Both browsing tables use the shelf publications' original editorial and roughness atlases. Each atlas is 1024 × 512 RGBA8 with mipmaps. Two maps use approximately 4 MiB of base-level pixels per subject in place of the previous 0.75 MiB editorial atlas. The number of subject textures is unchanged.
 
-The oblique image is the clearest view of the bookstore layout, windows and aisle. The default face-on view prioritizes the three focus targets. Frosted glazing, sharper shadows, and regularly spaced stock help distinguish this interactive simulation from the richer concept. Visual acceptance remains with the user and reviewer.
+The two daylight captures use identical geometry from `dadee51f`, the new Observer pose, Standard quality, the Guided entry state, and the same Ground Glass camera and orientation. The subsequent lighting commit moves the scene-local key toward the storefront, warms it, and lifts the material shadows with neutral fill. The aperture and Ground Glass projection keep their prior behavior. The Observer change is clearer than the modest film brightness change.
 
-## Capacity
+## Matched capacity
 
-| Matched clean Observer | Original | Rejected cabinet revision | Gallery bookstore |
-| --- | ---: | ---: | ---: |
-| Renderable meshes | 192 | 201 | 293 |
-| Effective triangles | 1,746 | 13,092 | 50,428 |
+Both capacity runs use the **old Observer pose**, Guided entry state, 1440 × 1000 at DPR 1, 655 × 524 internal Ground Glass resolution, and Standard headless Chromium. Timing is a 60-sample p50 per capture.
 
-| Guided photographic solution, high quality, headless Chromium | Rejected cabinet revision | Gallery bookstore |
+| Metric | Reviewed bookstore | Refined bookstore |
 | --- | ---: | ---: |
-| Unique subject geometries / materials / textures | 195 / 98 / 7 | 245 / 109 / 15 |
-| Ground Glass renderer geometries / textures | 196 / 18 | 246 / 23 |
-| Ground Glass draw calls per sampled frame | 262 | 396 |
-| Frame cadence median, 60 samples | 400.6 ms | 518.8 ms |
-| Ground Glass CPU-submit median | 0.6 ms | 0.8 ms |
+| Effective subject triangles | 50,428 | 65,186 |
+| Renderable subject meshes | 293 | 277 |
+| Unique subject geometries / materials / textures | 245 / 109 / 15 | 229 / 110 / 15 |
+| Ground Glass draw calls per sampled frame | 397 | 384 |
+| Ground Glass renderer geometries / textures | 246 / 23 | 230 / 23 |
+| Headless frame cadence | 238.5 ms | 238.0 ms |
+| Ground Glass CPU submit | 0.7 ms | 0.7 ms |
 
-The richer showroom takes longer in this headless run. CPU-submit observations and frame cadence are separate from hardware GPU timings. The frame cadence is for the running simulator. Observer-only and native hardware GPU timings were unavailable.
+Table publication meshes were combined to offset the cost of denser shelves and the exterior. These timings describe the headless simulator. Native GPU performance and Observer-only timing were unmeasured.
 
-V1 seed 0 produced a pixel-identical Observer replay after the five intervening captures. In a single browser document, navigating Shelf Swing → Interior Corner → Shelf Swing restored the measured Shelf Swing RTT subject and renderer inventory to 246 geometries and 23 textures.
+## What to review
+
+Start with the distinct Observer views and the six-seed sheet. The teaching overlay still tints the leftmost chart. The new view shows the bookstore in a stylized cutaway, with sharper shadows and simpler exterior forms than the approved target. Check that the richer shelf stock reads well around the focus zones at tablet size. Final visual acceptance remains with the user and reviewer.
