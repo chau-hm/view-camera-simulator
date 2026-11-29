@@ -220,7 +220,6 @@ const mirrorShiftViewportRequest: SceneAssetRequestMap[
   typeof MIRROR_SHIFT_ASSET_KEY
 ] = Object.freeze({
   presentation: MIRROR_SHIFT_PRESENTATION,
-  representation: "viewport",
 });
 
 /** Interactive scene consumers share the exact registered factories used by RTT. */

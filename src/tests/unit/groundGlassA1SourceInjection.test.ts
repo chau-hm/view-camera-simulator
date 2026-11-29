@@ -1,12 +1,12 @@
 import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { injectUnique, instrumentRenderer, requireReviewedRenderer } from "../../../scripts/ground-glass-a1/source-injection.mjs";
-import { A1_RETAINED_SOURCE_COMMIT } from "../../../scripts/validate-a1-retained-evidence.mjs";
 
-// A1 instrumentation remains tied to the renderer it actually reviewed.
-const reviewedRenderer = () => execFileSync("git", ["show", `${A1_RETAINED_SOURCE_COMMIT}:src/render/GroundGlassRTT.tsx`]);
+const reviewedRenderer = () => gunzipSync(readFileSync(
+  "docs/architecture/environment-readiness/a1-evidence/current/capture-source/GroundGlassRTT.tsx.gz",
+));
 
 describe("A1 test-only renderer instrumentation", () => {
   it("accepts only the reviewed renderer source", () => {

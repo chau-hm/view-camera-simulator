@@ -5,7 +5,7 @@ export const mirrorShiftScene: SceneDefinition = {
   id: "mirror-shift",
   name: "Mirror Shift",
   description:
-    "See a planar mirror as a viewing aperture containing reflected props and a simplified view-camera reflection.",
+    "Use a planar mirror to see how camera position changes a reflection and how Front Shift restores framing.",
   assets: [],
   cameraPreset: {
     // The published 120 mm simulator profile has explicit finite angular coverage

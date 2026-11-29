@@ -1,6 +1,6 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { access, chmod, copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { access, chmod, copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -22,6 +22,12 @@ import {
   writeJsonAtomically,
 } from "../../../scripts/local-ci/reporting.mjs";
 import { listChangedPaths, resolveCommit, snapshotSourceState } from "../../../scripts/local-ci/source-state.mjs";
+import {
+  isMirrorShiftReflectionSpec,
+  mirrorShiftReflectionConfig,
+  mirrorShiftReflectionTestDir,
+  selectMirrorShiftBrowserQualification,
+} from "../../../scripts/local-ci/mirror-shift-browser.mjs";
 
 const temporaryDirectories: string[] = [];
 
@@ -51,12 +57,16 @@ async function makeLocalCiRunnerFixture(changedPaths = ["src/core/optics/newMode
   const sourceFiles = [
     "scripts/ci-local.mjs",
     "scripts/e2e-spec-policy.mjs",
+    "scripts/historical-evidence-manifest.json",
+    "scripts/historical-evidence-routing.mjs",
     "scripts/local-ci/owners.json",
+    "scripts/local-ci/mirror-shift-browser.mjs",
     "scripts/local-ci/reporting.mjs",
     "scripts/local-ci/selection.mjs",
     "scripts/local-ci/source-state.mjs",
     "playwright.config.ts",
     "playwright.production.config.ts",
+    mirrorShiftReflectionConfig,
   ];
   for (const relativePath of sourceFiles) {
     const target = path.join(root, relativePath);
@@ -136,7 +146,7 @@ await writeFile(destination, JSON.stringify({
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 const args = process.argv.slice(2);
-const selected = [...args].reverse().find((argument) => argument.startsWith("src/tests/e2e/") && argument.endsWith(".spec.ts"));
+const selected = [...args].reverse().find((argument) => argument.startsWith("src/tests/") && argument.endsWith(".spec.ts"));
 const output = process.env.PLAYWRIGHT_JSON_OUTPUT_FILE;
 if (!selected || !output) process.exit(2);
 const failedTarget = process.env.FAKE_PLAYWRIGHT_FAIL_SPEC;
@@ -155,7 +165,7 @@ if (process.env.FAKE_PLAYWRIGHT_OMIT_REPORT !== "1") {
   await writeFile(destination, JSON.stringify({
     config: {
       configFile: path.resolve(process.cwd(), configFile),
-      rootDir: path.resolve(process.cwd(), "src/tests/e2e"),
+      rootDir: path.resolve(process.cwd(), path.dirname(selected)),
       projects: [{ name: projectName }],
     },
     suites: [{
@@ -750,6 +760,35 @@ describe("Local CI argument and ownership contracts", () => {
     expect(script.incomplete).toBe(true);
   });
 
+  it("routes Mirror Shift captures, shared gather and unrelated documentation to the intended current-head checks", async () => {
+    const manifest: { owners: Parameters<typeof resolveOwnerSelection>[1] } =
+      JSON.parse(await readFile("scripts/local-ci/owners.json", "utf8"));
+    const reflection = ["src/render/MirrorShiftObserverPlanarCapture.tsx"];
+    const gather = ["src/render/groundGlassDofShaderSources.ts"];
+    const ordinaryGather = ["src/tests/e2e/ground-glass-dof-stability.spec.ts"];
+    const docs = ["docs/architecture/mirror-shift-planar-reflection.md"];
+    const scene = ["src/scenes/definitions/mirror-shift.ts"];
+    expect(selectMirrorShiftBrowserQualification(reflection, manifest.owners)).toEqual({ reflection: true, sharedGather: false });
+    expect(selectMirrorShiftBrowserQualification(gather, manifest.owners)).toEqual({ reflection: true, sharedGather: true });
+    expect(selectMirrorShiftBrowserQualification(ordinaryGather, manifest.owners)).toEqual({ reflection: true, sharedGather: true });
+    expect(selectMirrorShiftBrowserQualification(docs, manifest.owners)).toEqual({ reflection: false, sharedGather: false });
+
+    const discovered = (await readdir(mirrorShiftReflectionTestDir, { recursive: true }))
+      .map((file) => `${mirrorShiftReflectionTestDir}/${file.replaceAll("\\", "/")}`)
+      .filter(isMirrorShiftReflectionSpec).sort();
+    expect(discovered.length).toBeGreaterThan(0);
+    for (const input of [reflection, gather, scene]) {
+      const selection = await resolveCheckedInOwnerSelection(input);
+      expect(selection.incomplete).toBe(false);
+      expect(selection.e2eSpecs.filter(isMirrorShiftReflectionSpec)).toEqual(discovered);
+    }
+    expect((await resolveCheckedInOwnerSelection(gather)).e2eSpecs).toContain("src/tests/e2e/ground-glass-dof-stability.spec.ts");
+    const ordinarySelection = await resolveCheckedInOwnerSelection(ordinaryGather);
+    expect(ordinarySelection.incomplete).toBe(false);
+    expect(ordinarySelection.e2eSpecs).toContain(ordinaryGather[0]);
+    expect((await resolveCheckedInOwnerSelection(docs)).e2eSpecs).toEqual([]);
+  });
+
   it("combines owners without duplicate tests and fails closed on stale test references", async () => {
     const mappedUnion = await resolveCheckedInOwnerSelection([
       "src/render/groundGlassFrameExecution.ts",
@@ -1140,6 +1179,42 @@ describe("Local CI runner evidence contracts", () => {
 });
 
 describe("Local CI emitted report integration", () => {
+  it("selects the workflow browser checks from exact GitHub event revisions", async () => {
+    const fixture = await makeLocalCiRunnerFixture(["src/render/groundGlassDofShaderSources.ts"]);
+    const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: fixture.root, encoding: "utf8" }).trim();
+    const repository = "chau-hm/view-camera-simulator";
+    const eventPath = path.join(fixture.root, "event.json");
+    const outputPath = path.join(fixture.root, "workflow-output.txt");
+    const run = () => spawnSync(process.execPath, ["scripts/local-ci/mirror-shift-browser.mjs"], {
+      cwd: fixture.root,
+      env: {
+        ...process.env,
+        GITHUB_EVENT_PATH: eventPath,
+        GITHUB_EVENT_NAME: "pull_request",
+        GITHUB_REPOSITORY: repository,
+        GITHUB_OUTPUT: outputPath,
+      },
+      encoding: "utf8",
+    });
+    const writeEvent = (headSha: string) => writeFile(eventPath, JSON.stringify({
+      repository: { full_name: repository },
+      pull_request: {
+        base: { sha: fixture.base, repo: { full_name: repository } },
+        head: { sha: headSha },
+      },
+    }));
+
+    await writeEvent(head);
+    expect(run().status).toBe(0);
+    expect(await readFile(outputPath, "utf8")).toBe("reflection=true\nshared_gather=true\n");
+    await rm(outputPath);
+    await writeEvent(fixture.base);
+    const stale = run();
+    expect(stale.status).toBe(1);
+    expect(stale.stderr).toContain("checked-out-head-does-not-match-push-after-sha");
+    await expect(access(outputPath)).rejects.toThrow();
+  });
+
   it("reports Table Tilt mounted coverage and missing browser proof from an actual affected runner report", async () => {
     const furnishing = "src/render/table-tilt/TableTiltStudioFurnishings.ts";
     const fixture = await makeLocalCiRunnerFixture([furnishing]);
@@ -1448,6 +1523,29 @@ describe("Local CI emitted report integration", () => {
       status: "PASS",
       runnerEvidenceValid: true,
       counts: { files: [smoke], passed: 1, failed: 0, skipped: 0, flaky: 0 },
+    });
+  });
+
+  it("fails Affected when the selected Mirror Shift GPU regression fails", async () => {
+    const fixture = await makeLocalCiRunnerFixture(["src/render/mirrorShiftPlanarCapture.ts"]);
+    const spec = "src/tests/mirror-shift-reflection/mirror-shift-ground-glass-reflection-focus.spec.ts";
+    const result = await executeLocalCi(fixture, [
+      "--mode=affected",
+      "--base",
+      fixture.base,
+      "--with-e2e",
+    ], { FAKE_PLAYWRIGHT_FAIL_SPEC: spec });
+
+    expect(result.exitCode).toBe(1);
+    expect(result.report.status).toBe("FAIL");
+    expect(result.report.qualifications.mirrorShiftReflection).toBe("FAIL");
+    expect(result.report.execution.e2eCoverage.verified).not.toContain(spec);
+    expect(result.report.steps.find((step: { testFilesSelected: string[] }) => step.testFilesSelected.includes(spec))).toMatchObject({
+      qualification: "mirrorShiftReflection",
+      expectedConfiguration: mirrorShiftReflectionConfig,
+      actualConfiguration: mirrorShiftReflectionConfig,
+      actualProjects: ["chromium"],
+      status: "FAIL",
     });
   });
 

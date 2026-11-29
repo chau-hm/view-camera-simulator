@@ -19,8 +19,8 @@ import { mirrorShiftScene } from "../../scenes/definitions/mirror-shift";
 import { understandingCameraMovementsScene } from "../../scenes/definitions/understanding-camera-movements";
 import { viewCameraAnatomyScene } from "../../scenes/definitions/view-camera-anatomy";
 import { lessonZeroGroundGlassSubjectBoundsMm } from "../../scenes/lessonZeroGroundGlassSubject";
-import { resolveMirrorShiftTeachingState } from "../../scenes/mirrorShiftCalibration";
 import { DEFAULT_CAMERA_STATE } from "../../utils/constants";
+import { getMirrorShiftAperture } from "../../render/MirrorShiftSubjectFactory";
 
 const contextFor = (
   scene: GroundGlassSceneProfileContext["scene"],
@@ -33,20 +33,6 @@ const contextFor = (
   cameraMovementPresentation,
   presentationRegion,
 });
-
-const opticsForMirrorShift = (rigLateralMm: number, frontShiftMm: number) =>
-  deriveOpticsState(
-    {
-      ...DEFAULT_CAMERA_STATE,
-      ...mirrorShiftScene.cameraPreset,
-      activeSceneId: mirrorShiftScene.id,
-      activeTaskId: null,
-      mode: "free",
-      mirrorShiftLessonState: { rigLateralMm },
-      frontShiftMm,
-    },
-    mirrorShiftScene,
-  );
 
 describe("Ground Glass scene profiles", () => {
   it("requires a live registered courtyard witness and accepted snapshot before extending bounds", () => {
@@ -188,58 +174,28 @@ describe("Ground Glass scene profiles", () => {
     expect(group.parent).toBeNull();
   });
 
-  it("selects the Mirror Shift lifecycle and mutates its proxy in place", () => {
+  it("mounts Mirror Shift through the ordinary physical-subject lifecycle", () => {
     const scene = mirrorShiftScene;
     const profile = getGroundGlassSceneProfile(scene);
     const context = contextFor(scene);
     const rttScene = new THREE.Scene();
     const mounted = profile.mountSubject(rttScene, context);
-    expect(mounted?.update).toBeTypeOf("function");
+    expect(mounted).not.toBeNull();
+    expect(mounted?.update).toBeUndefined();
+    expect(profile.resolveRenderBounds(context)).toBe(scene.bounds);
 
     const group = mounted!.group;
     profile.configureRttShadowParticipation(group);
     expect(
       (group.getObjectByName("mirror-shift-real-tall-marker") as THREE.Mesh).castShadow,
-    ).toBe(false);
-    expect(
-      (group.getObjectByName("mirror-shift-reflected-floor") as THREE.Mesh).receiveShadow,
     ).toBe(true);
-    const cameraReflection = group.getObjectByName(
-      "mirror-shift-camera-reflection",
-    )!;
-    const staticProp = group.getObjectByName(
-      "mirror-shift-reflected-tall-marker",
-    ) as THREE.Mesh;
-    const staticGeometry = staticProp.geometry;
-    const staticMaterial = staticProp.material;
-
-    const neutralOptics = opticsForMirrorShift(0, 0);
-    mounted!.update?.({
-      ...context,
-      opticsState: neutralOptics,
-    });
-    const movedOptics = opticsForMirrorShift(
-      resolveMirrorShiftTeachingState("camera-moved").rigLateralMm,
-      resolveMirrorShiftTeachingState("framing-restored").frontShiftMm,
-    );
-    mounted!.update?.({
-      ...context,
-      opticsState: movedOptics,
-    });
-    group.updateMatrixWorld(true);
-
-    expect(mounted!.group).toBe(group);
-    expect(cameraReflection).toBe(
-      group.getObjectByName("mirror-shift-camera-reflection"),
-    );
-    expect(cameraReflection.userData.reflectedRigOriginWorld).toEqual(
-      movedOptics.cameraRigTransform.rigOriginWorld,
-    );
-    expect(cameraReflection.userData.reflectedFrontShiftMm).toBe(
-      movedOptics.cameraBodyLocalGeometry.lensCenterLocal.x,
-    );
-    expect(staticProp.geometry).toBe(staticGeometry);
-    expect(staticProp.material).toBe(staticMaterial);
+    expect(
+      (group.getObjectByName("mirror-shift-floor") as THREE.Mesh).receiveShadow,
+    ).toBe(true);
+    expect(getMirrorShiftAperture(group)).toBeInstanceOf(THREE.Mesh);
+    expect(group.getObjectByName("mirror-shift-reflected-props")).toBeUndefined();
+    expect(group.getObjectByName("mirror-shift-reflected-floor")).toBeUndefined();
+    expect(group.getObjectByName("mirror-shift-camera-reflection")).toBeUndefined();
 
     mounted!.dispose();
     expect(group.parent).toBeNull();

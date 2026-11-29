@@ -634,6 +634,7 @@ const GroundGlassBack = ({
       {imageCircle ? (
         <group
           name="lesson-image-circle"
+          userData={{ teachingOverlay: true }}
           position={vecToWorld(surface.centerLocal)}
           renderOrder={ghost ? 10 : 1}
         >

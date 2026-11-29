@@ -378,8 +378,14 @@ git fetch origin
 node scripts/release-candidate.mjs list
 node scripts/release-candidate.mjs qualify --latest
 node scripts/release-candidate.mjs qualify --source <full-source-sha>
+node scripts/release-candidate.mjs qualify --latest --json --report /tmp/release-qualification.json
 node scripts/release-artifact-qualify.mjs <source-sha> <ci-run> <ci-attempt> <producer-run> <producer-attempt> <artifact-id>
 ```
+
+Interactive terminals receive a concise summary; redirected output remains JSON.
+Use `--summary` or `--json` to choose explicitly. `--report` writes the complete
+JSON result to a new file and refuses to overwrite an existing path. These output
+options do not authorize deployment.
 
 Selection and trusted preflight share one metadata eligibility contract. A
 demonstrably ineligible revision can be skipped; missing, incomplete or
@@ -408,4 +414,52 @@ After merge, dispatch no pilot for acceptance: inspect the actual main push CI,
 its run and attempt, typecheck, candidate build, original pin, browser validation,
 upload ID and fresh-download verification; run the selector and historical
 qualification against that retained artifact, and verify production is unchanged.
-Actual retained-artifact deployment and rollback remain future work.
+D1 adds a manually dispatched, canonical-main-only preparation workflow. It
+checks the exact selected candidate again, executes historical qualification,
+packages only its pinned public payload using `actions/upload-pages-artifact@v3`,
+then downloads the resulting artifact by ID and verifies its archive and file
+identity. The workflow uses read-only repository permissions, does not attach
+the production environment, and cannot publish. Its report and Pages artifact
+are temporary Actions artifacts, not durable releases or deployment authority.
+
+After this workflow is merged, qualify an exact candidate and generate the
+dispatch command without transcribing identifiers:
+
+```bash
+git fetch origin
+node scripts/release-candidate.mjs qualify --source <full-source-sha> --json --report /tmp/release-candidate.json
+node scripts/release-preparation-request.mjs /tmp/release-candidate.json
+```
+
+For the already accepted integrated candidate, the first post-merge acceptance
+can instead dispatch its exact identifiers without repeating local qualification:
+
+```bash
+gh workflow run release-preparation.yml --repo chau-hm/view-camera-simulator --ref main \
+  -f source_sha=5015b7d239cb0be8d2767e187d03718209c59ab4 \
+  -f ci_run=46158070844 -f ci_attempt=1 -f producer_run=46158070844 \
+  -f producer_attempt=1 -f artifact_id=15268254453
+```
+
+This request is not qualification or deployment authorization. The workflow
+independently verifies all evidence. Its checkout accepts only the canonical
+HTTPS origin and normalizes it to the reviewed `.git` form before verification.
+
+Run the printed command to dispatch `release-preparation.yml` from main. The
+report is only a request; hosted preparation independently verifies its six
+identifiers and does not trust the caller’s qualification. Check the workflow
+summary and `release-preparation-<run>-<attempt>` report, the actual Pages
+artifact ID, original and packaged content digests, historical validator and
+source-pin results, and `NOT_GRANTED` / `NOT_DEPLOYED`. Verify the production
+ref remains unchanged. Hosted acceptance is post-merge; local package checks do
+not establish action-produced archive acceptance.
+
+D2 will address durable retention, D3 controlled publication and deployment
+records, and D4 rollback. All remain separate from the first authorized live
+deployment and legacy retirement. A local
+non-publishing content check is available with `node scripts/release-pages-rehearsal.mjs
+<candidate-directory> <independent-pin.json>`; it packages and rechecks a tar
+from an already verified retained candidate. This check does not independently
+verify provenance, test the GitHub Pages upload action, provide durable retention,
+or authorize deployment. The original producer identity must be established
+independently by trusted preflight.

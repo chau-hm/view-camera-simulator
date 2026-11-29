@@ -30,6 +30,31 @@ export function compatibleHistoricalManifest(source, trusted) {
     [...currentPaths].filter((path) => !oldPaths.has(path)).every((path) => ALLOWED_ADDED_PATHS.has(path));
 }
 
+// The later A1 evidence registration adds only ordinary-CI path ownership.
+// Exact blob identities prevent this exception from authorizing arbitrary policy
+// revisions. Older pre-consolidation manifest 93e is already reviewed against f34.
+export function compatibleA1Manifest(sourceBlob, trustedBlob, reviewed, trusted) {
+  if (!["f34f261ff0dd04fa821316df1151e40174dfae90", "93eefe0eb920838ee74cf9ee655c514b3761750d"].includes(sourceBlob) || trustedBlob !== "c93d370d3a35af868f38976dc50347f8d8b2cf3d") return false;
+  const { ordinaryCiPaths: oldPaths, ...oldPolicy } = reviewed ?? {};
+  const { ordinaryCiPaths: newPaths, ...newPolicy } = trusted ?? {};
+  if (!Array.isArray(oldPaths) || !Array.isArray(newPaths) || JSON.stringify(oldPolicy) !== JSON.stringify(newPolicy)) return false;
+  const oldEntries = oldPaths.map((entry) => JSON.stringify(entry));
+  const newEntries = newPaths.map((entry) => JSON.stringify(entry));
+  if (new Set(oldEntries).size !== oldEntries.length || new Set(newEntries).size !== newEntries.length || oldEntries.some((entry) => !newEntries.includes(entry))) return false;
+  const extra = newPaths.filter((entry) => !oldEntries.includes(JSON.stringify(entry)));
+  return extra.length === 76 && extra.every((entry) => Object.keys(entry).sort().join(',') === 'owner,path' && entry.owner === 'ordinary-ci:unit-tests' && typeof entry.path === 'string');
+}
+
+// D1 registers only its exact preparation and archive-inspection ownership.
+export function compatibleD1Manifest(sourceBlob, trustedBlob, consolidated, a1, trusted) {
+  if (trustedBlob !== "3ab10b1642bd19eab1b44c5f2e1c29e0bb30da92" || !["c93d370d3a35af868f38976dc50347f8d8b2cf3d", "f34f261ff0dd04fa821316df1151e40174dfae90", "93eefe0eb920838ee74cf9ee655c514b3761750d"].includes(sourceBlob)) return false;
+  const added = ["scripts/release-preparation.mjs", "scripts/release-preparation-request.mjs", "scripts/release-pages-inspect.py", "src/tests/unit/releasePreparation.test.ts"];
+  if (!Array.isArray(trusted?.sharedQualificationPaths) || added.some((path) => trusted.sharedQualificationPaths.filter((entry) => entry === path).length !== 1)) return false;
+  const normalized = { ...trusted, sharedQualificationPaths: trusted.sharedQualificationPaths.filter((path) => !added.includes(path)) };
+  if (JSON.stringify(normalized) !== JSON.stringify(a1)) return false;
+  return sourceBlob === "c93d370d3a35af868f38976dc50347f8d8b2cf3d" || compatibleA1Manifest(sourceBlob, "c93d370d3a35af868f38976dc50347f8d8b2cf3d", consolidated, a1);
+}
+
 /** Executes the existing historical runner on a detached source. This is evidence, not release authorization. */
 export function executeSourceValidators({ sourceSha, sourceTreeSha }, { repositoryRoot = process.cwd(), run = spawnSync, tempRoot = tmpdir(), pinInventory = expectedSourcePins } = {}) {
   if (!pattern.test(sourceSha ?? "") || !pattern.test(sourceTreeSha ?? "")) throw new Error("source-execution-identity-invalid");
@@ -53,6 +78,13 @@ export function executeSourceValidators({ sourceSha, sourceTreeSha }, { reposito
         "scripts/historical-evidence-manifest.json": ["93eefe0eb920838ee74cf9ee655c514b3761750d", "f34f261ff0dd04fa821316df1151e40174dfae90"],
       };
       if (consolidatedPairs[path]?.[0] === sourceBlob && consolidatedPairs[path]?.[1] === trustedBlob) { contract[path] = sourceBlob; continue; }
+      if (path === "scripts/historical-evidence-manifest.json" && trustedBlob === "c93d370d3a35af868f38976dc50347f8d8b2cf3d" && ["f34f261ff0dd04fa821316df1151e40174dfae90", "93eefe0eb920838ee74cf9ee655c514b3761750d"].includes(sourceBlob) && compatibleA1Manifest(sourceBlob, trustedBlob,
+        JSON.parse(call("git", ["cat-file", "blob", "f34f261ff0dd04fa821316df1151e40174dfae90"], root)),
+        JSON.parse(call("git", ["show", `HEAD:${path}`], root)))) { contract[path] = sourceBlob; continue; }
+      if (path === "scripts/historical-evidence-manifest.json" && trustedBlob === "3ab10b1642bd19eab1b44c5f2e1c29e0bb30da92" && ["c93d370d3a35af868f38976dc50347f8d8b2cf3d", "f34f261ff0dd04fa821316df1151e40174dfae90", "93eefe0eb920838ee74cf9ee655c514b3761750d"].includes(sourceBlob) && compatibleD1Manifest(sourceBlob, trustedBlob,
+        JSON.parse(call("git", ["cat-file", "blob", "f34f261ff0dd04fa821316df1151e40174dfae90"], root)),
+        JSON.parse(call("git", ["cat-file", "blob", "c93d370d3a35af868f38976dc50347f8d8b2cf3d"], root)),
+        JSON.parse(call("git", ["show", `HEAD:${path}`], root)))) { contract[path] = sourceBlob; continue; }
       // The current baseline verifier differs only in resolving its data relative
       // to its module; the selected source executes its original verifier.
       if (path === "scripts/historical-qualification-baseline.mjs" && sourceBlob === "2e5943399833f0d54c2457a0f3d17004364bd7e5" && trustedBlob === "987a01234db171f9795d27bd894d27200dda1c70") { contract[path] = sourceBlob; continue; }
@@ -77,7 +109,9 @@ export function executeSourceValidators({ sourceSha, sourceTreeSha }, { reposito
     if (git(["rev-parse", "HEAD"], checkout) !== sourceSha || git(["rev-parse", "HEAD^{tree}"], checkout) !== sourceTreeSha || git(["status", "--porcelain"], checkout)) throw new Error("source-execution-checkout-mismatch");
     const checkoutMs = Date.now() - checkoutStart;
     const env = { ...process.env, CI: "false", HISTORICAL_QUALIFICATION_RESULT_PATH: reportPath };
-    for (const key of ["GITHUB_OUTPUT", "GITHUB_STEP_SUMMARY", "GITHUB_STATE", "ACTIONS_RUNTIME_TOKEN", "ACTIONS_ID_TOKEN_REQUEST_TOKEN", "ACTIONS_RUNTIME_URL", "ACTIONS_CACHE_URL"]) delete env[key];
+    for (const key of Object.keys(env)) {
+      if (["GITHUB_OUTPUT", "GITHUB_STEP_SUMMARY", "GITHUB_STATE", "GITHUB_ENV", "GITHUB_PATH", "GITHUB_TOKEN", "GH_TOKEN", "NODE_AUTH_TOKEN", "NPM_TOKEN", "GIT_ASKPASS", "GIT_CONFIG_COUNT"].includes(key) || /^ACTIONS_/.test(key) || /^GIT_CONFIG_(?:KEY|VALUE)_\d+$/.test(key)) delete env[key];
+    }
     const installStart = Date.now();
     const installEnv = { ...env };
     for (const key of Object.keys(installEnv)) {

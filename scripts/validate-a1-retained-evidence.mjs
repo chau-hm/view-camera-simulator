@@ -164,6 +164,13 @@ const integratedSourcePins = {
   "playwright.config.ts": "8c7013d00720db89bb2b7a57f1dbcb8647c0c5ea602cbb14880cee69ea04413e",
 };
 
+// These production files have advanced since A1. Verify the retained capture
+// bytes against the original producer pins without requiring a Git object.
+const integratedRetainedSources = new Map([
+  ["src/render/GroundGlassRTT.tsx", "capture-source/GroundGlassRTT.tsx.gz"],
+  ["src/render/groundGlassDofShaderSources.ts", "capture-source/groundGlassDofShaderSources.ts.gz"],
+]);
+
 const integratedD6SourcePins = {
   "scripts/ground-glass-a1/capture-d6.mjs":
     "bd4d81c24996a4c03b63213fd116bfcd8bdcd3ce8faa9afc61bba87ede365e6e",
@@ -267,7 +274,18 @@ export async function validateA1IntegratedEvidence(root, suppliedRecord) {
   const sourceRoot = process.cwd();
   const pins = record.sourcePins;
   if (!same(pins, integratedSourcePins)) fail("integrated producer identity mismatch");
-  verifyA1HistoricalSources(integratedSourcePins);
+  const readIntegratedSource = (path) => {
+    const retainedPath = integratedRetainedSources.get(path);
+    if (!retainedPath) return readFileSync(join(sourceRoot, path));
+    try {
+      return gunzipSync(read(retainedPath), { maxOutputLength: 256 * 1024 });
+    } catch {
+      fail(`integrated retained source unavailable: ${path}`);
+    }
+  };
+  for (const [path, sha] of Object.entries(integratedSourcePins))
+    if (digest(readIntegratedSource(path)) !== sha)
+      fail(`integrated source mismatch: ${path}`);
   // These modules are actually executed below; do not reinterpret retained
   // observations if their current evaluator semantics change.
   const evaluatorPaths = ["scripts/ground-glass-a1/pixel-provenance.mjs", "src/tests/e2e/helpers/groundGlassA1Frame.ts", "src/tests/e2e/helpers/groundGlassA1Orientation.ts", "src/tests/render-quality/groundGlassA1OpticalAcceptance.ts", "package.json", "package-lock.json"];

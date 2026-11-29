@@ -13,8 +13,7 @@ import {
   disposeTableTiltGroup,
 } from "../../render/TableTiltSubjectFactory";
 import {
-  createMirrorShiftRttGroup,
-  createMirrorShiftViewportGroup,
+  createMirrorShiftGroup,
   disposeMirrorShiftGroup,
 } from "../../render/MirrorShiftSubjectFactory";
 import architectureRiseGeometry from "../../scenes/architectureRiseGeometry";
@@ -24,7 +23,7 @@ import { ARCHITECTURE_RISE_PRESENTATION } from "../../scenes/presentation/archit
 import { ARCHITECTURE_RISE_PRESENTATION_LAYOUT } from "../../scenes/presentation/architectureRiseLayout";
 import { OBLIQUE_ARCHITECTURE_PRESENTATION } from "../../scenes/presentation/obliqueArchitecture";
 import { TABLE_TILT_PRESENTATION } from "../../scenes/presentation/tableTilt";
-import { reflectPointAcrossMirrorPlane } from "../../scenes/mirrorShiftGeometry";
+import { mirrorShiftGeometry } from "../../scenes/mirrorShiftGeometry";
 import { toWorld } from "../../render/rttUtils";
 
 const worldBounds = (object: THREE.Object3D): THREE.Vector3 =>
@@ -204,36 +203,34 @@ describe("core scene visual richness foundation", () => {
     }
   });
 
-  it("keeps Mirror Shift context paired across the existing reflection transform", () => {
-    const viewport = createMirrorShiftViewportGroup();
-    const rtt = createMirrorShiftRttGroup();
+  it("keeps Mirror Shift context on the physical side of its separate mirror aperture", () => {
+    const group = createMirrorShiftGroup();
     try {
-      expect(viewport.getObjectByName("mirror-shift-real-context-plinth")).toBeInstanceOf(
+      group.updateMatrixWorld(true);
+      const plinth = group.getObjectByName("mirror-shift-real-context-plinth");
+      expect(plinth).toBeInstanceOf(
         THREE.Mesh,
       );
-      expect(viewport.getObjectByName("mirror-shift-reflected-context-plinth")).toBeUndefined();
-      const real = rtt.getObjectByName("mirror-shift-real-context-plinth");
-      const reflected = rtt.getObjectByName("mirror-shift-reflected-context-plinth");
-      expect(real).toBeInstanceOf(THREE.Mesh);
-      expect(reflected).toBeInstanceOf(THREE.Mesh);
+      const aperture = group.getObjectByName("mirror-shift-mirror-surface");
+      expect(aperture).toBeInstanceOf(THREE.Mesh);
+      expect(group.getObjectByName("mirror-shift-real-context-plinth-top")).toBeInstanceOf(
+        THREE.Mesh,
+      );
+      expect(group.getObjectByName("mirror-shift-reflected-context-plinth")).toBeUndefined();
+      expect(group.getObjectByName("mirror-shift-reflected-context-plinth-top")).toBeUndefined();
 
-      const realWorld = new THREE.Vector3();
-      const reflectedWorld = new THREE.Vector3();
-      real!.getWorldPosition(realWorld);
-      reflected!.getWorldPosition(reflectedWorld);
-      const realMm = {
-        x: realWorld.x / 0.001,
-        y: realWorld.y / 0.001,
-        z: realWorld.z / 0.001,
-      };
-      const expected = reflectPointAcrossMirrorPlane(realMm);
-      expect(reflectedWorld.x).toBeCloseTo(toWorld(expected.x), 10);
-      expect(reflectedWorld.y).toBeCloseTo(toWorld(expected.y), 10);
-      expect(reflectedWorld.z).toBeCloseTo(toWorld(expected.z), 10);
-      expect(realMm.z).toBeCloseTo(1700, 10);
+      const plinthWorld = new THREE.Vector3();
+      const apertureWorld = new THREE.Vector3();
+      plinth!.getWorldPosition(plinthWorld);
+      aperture!.getWorldPosition(apertureWorld);
+      expect(plinthWorld.x).toBeCloseTo(0, 10);
+      expect(plinthWorld.y).toBeCloseTo(toWorld(mirrorShiftGeometry.floor.y + 260), 10);
+      expect(plinthWorld.z).toBeCloseTo(toWorld(1700), 10);
+      expect(apertureWorld.z).toBeCloseTo(toWorld(mirrorShiftGeometry.mirror.plane.point.z), 10);
+      expect(plinthWorld.z).toBeLessThan(apertureWorld.z);
+      expect(group.getObjectByName("mirror-shift-camera-reflection")).toBeUndefined();
     } finally {
-      disposeMirrorShiftGroup(viewport);
-      disposeMirrorShiftGroup(rtt);
+      disposeMirrorShiftGroup(group);
     }
   });
 });
