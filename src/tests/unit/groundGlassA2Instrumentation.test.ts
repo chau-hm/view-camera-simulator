@@ -38,14 +38,14 @@ describe('A2 test-only depth observation',()=>{
   });
   it('decodes optional pre-storage footprint axes at the retained top-left survey cell',()=>{
     const count=80*64;
-    const channel=(index,value)=>{
+    const channel=(index:number,value:number)=>{
       const bytes=Buffer.alloc(count*4);
       new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength).setFloat32(index*4,value,true);
       return bytes.toString('base64');
     };
     const row=5,col=7,rasterIndex=(63-row)*80+col;
     const base={encoding:'float32-bits-rgba8-le',origin:'bottom-left',sampling:'texelFetch-pixel-center',width:80,height:64,
-      worldX:channel(rasterIndex,-.1),worldY:channel(rasterIndex,.2),worldZ:channel(rasterIndex,9.5),signedCoCMm:channel(rasterIndex,.4)};
+      worldX:channel(rasterIndex,-.1),worldY:channel(rasterIndex,.2),worldZ:channel(rasterIndex,9.5),signedCoCMm:channel(rasterIndex,.4)} as const;
     const observed=decodeA2GpuPrecisionObserverCell({...base,majorRadiusMm:channel(rasterIndex,.21),minorRadiusMm:channel(rasterIndex,.19)},row,col);
     expect(observed).toEqual({rasterIndex,worldPositionM:{x:Math.fround(-.1),y:Math.fround(.2),z:9.5},signedCoCDiameterMm:Math.fround(.4),majorRadiusMm:Math.fround(.21),minorRadiusMm:Math.fround(.19)});
     const historical=decodeA2GpuPrecisionObserverCell(base,row,col);

@@ -321,6 +321,10 @@
       "owner": "ordinary-ci:unit-tests"
     },
     {
+      "path": "scripts/ground-glass-a2/precision-observer.d.mts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
       "path": "src/tests/unit/groundGlassA2CaptureOracle.test.ts",
       "owner": "ordinary-ci:unit-tests"
     },
