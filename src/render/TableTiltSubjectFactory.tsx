@@ -451,6 +451,17 @@ const addTableTiltContext = (
   crossbar.name = "table-tilt-underframe-crossbar";
   crossbar.position.set(0, toWorld(jointHeight), 0);
   tableStructure.add(crossbar);
+
+  const stretcherHeight = toWorld(geometry.floor.center.y + 215 - geometry.tabletop.center.y);
+  const stretcherGeometry = easedBox(
+    62, 84, farSupport.localDepth - nearSupport.localDepth - nearSupport.depth, 4,
+  );
+  for (const support of geometry.tableSupports.slice(0, 2)) {
+    const stretcher = new THREE.Mesh(stretcherGeometry, frameMaterial);
+    stretcher.name = `table-tilt-stretcher-${support.id}`;
+    stretcher.position.set(toWorld(support.localX), stretcherHeight, 0);
+    tableStructure.add(stretcher);
+  }
   context.add(tableStructure);
 
   const addLocalBox = ({
@@ -515,6 +526,58 @@ const addTableTiltContext = (
     depth: 180,
     material: woodMaterial,
   });
+
+  // Keep supplemental work off the diagonal from cup to notebook to book.
+  const addEditorialGroup = (name: string, localX: number, localDepth: number, yaw = 0) => {
+    const group = new THREE.Group();
+    group.name = `table-tilt-editorial-${name}`;
+    const position = geometry.tabletopLocalToWorld({ localX, localDepth });
+    group.position.set(toWorld(position.x), toWorld(position.y), toWorld(position.z));
+    group.rotation.set(geometry.tabletop.tiltAngleRad, yaw, 0);
+    context.add(group);
+    return group;
+  };
+  const addLayer = (
+    group: THREE.Group, name: string, width: number, height: number, depth: number,
+    bottomMm: number, material: THREE.Material, [x, z] = [0, 0],
+  ) => {
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(toWorld(width), toWorld(height), toWorld(depth)), material,
+    );
+    mesh.name = `${group.name}-${name}`;
+    mesh.position.set(toWorld(x), toWorld(bottomMm + height / 2), toWorld(z));
+    group.add(mesh);
+  };
+  const paper = standardMaterial("#ded2bf");
+  const ink = standardMaterial("#73746b");
+  const cloth = standardMaterial("#a47059");
+
+  const proofs = addEditorialGroup("near-proofs", 600, -1310, -0.055);
+  addLayer(proofs, "mount", 188, 8, 300, 0, paper);
+  addLayer(proofs, "sheet", 174, 3, 256, 8, paper, [2, -10]);
+  addLayer(proofs, "image", 151, 1, 179, 11, ink, [2, -20]);
+
+  const volume = addEditorialGroup("middle-volume", -600, -120, 0.065);
+  addLayer(volume, "lower-cover", 197, 5, 305, 0, cloth);
+  addLayer(volume, "page-block", 185, 33, 293, 5, paper);
+  addLayer(volume, "upper-cover", 197, 5, 305, 38, cloth);
+
+  const samples = addEditorialGroup("middle-samples", -840, -235, -0.055);
+  addLayer(samples, "board", 174, 6, 188, 0, paper);
+  addLayer(samples, "cloth", 136, 5, 123, 6, cloth, [-10, -19]);
+  addLayer(samples, "stone", 120, 15, 108, 11, ink, [15, 22]);
+
+  const vesselGroup = addEditorialGroup("far-vessel", 840, 1135);
+  const profileMm = [
+    [0, 0], [52, 0], [62, 10], [91, 48], [104, 104], [95, 163],
+    [71, 199], [40, 220], [33, 251], [33, 264], [25, 264], [24, 221], [0, 212],
+  ];
+  const vessel = new THREE.Mesh(
+    new THREE.LatheGeometry(profileMm.map(([r, y]) => new THREE.Vector2(toWorld(r), toWorld(y))), 24),
+    standardMaterial("#cbbbac", 0.76),
+  );
+  vessel.name = "table-tilt-editorial-far-vessel-body";
+  vesselGroup.add(vessel);
 
   root.add(context);
 };

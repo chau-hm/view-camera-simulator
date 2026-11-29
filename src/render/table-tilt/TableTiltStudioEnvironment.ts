@@ -145,6 +145,12 @@ export function createTableTiltStudioEnvironment(floor: Floor): THREE.Group {
     [sideFaceX - 44, floorY + windowOpening.yMm - 19, floor.nearZ + windowOpening.zMm + windowOpening.widthMm / 2],
     timber,
   );
+  addTrim(
+    "table-tilt-studio-sill-apron",
+    [22, 58, windowOpening.widthMm],
+    [sideFaceX + 11, openingBottomY - 38 - 29, windowCenterZ],
+    trim,
+  );
 
   const baseboardThicknessMm = 18;
   const baseboardHeightMm = 88;

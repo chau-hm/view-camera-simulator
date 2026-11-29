@@ -4,6 +4,7 @@ import { toWorld } from "../rttUtils";
 import { easedBox } from "./TableTiltFinishes";
 
 const centerX = -2160;
+const sideboardTopHeightMm = 836;
 
 function addMesh(
   parent: THREE.Group,
@@ -85,7 +86,7 @@ export function addTableTiltStudioFurnishings(
   // second simulator camera or an interactive object.
   const camera = new THREE.Group();
   camera.name = "table-tilt-studio-display-camera";
-  camera.position.set(toWorld(-370), toWorld(836), toWorld(174));
+  camera.position.set(toWorld(-370), toWorld(sideboardTopHeightMm), toWorld(174));
   camera.rotation.y = -0.21;
   cabinet.add(camera);
   addMesh(camera, "display-camera-body", easedBox(186, 110, 77, 8), hardware, [0, 55, 0]);
@@ -109,4 +110,38 @@ export function addTableTiltStudioFurnishings(
   const ink = new THREE.MeshStandardMaterial({ map: landscapeMap(), roughness: 0.97 });
   const image = addMesh(print, "print-ink", new THREE.PlaneGeometry(toWorld(852), toWorld(502)), ink, [0, 0, -38]);
   image.rotation.y = Math.PI;
+
+  // A few staged items share the cabinet top with the camera, leaving space
+  // to set out prints and samples during a shoot.
+  const covers = new THREE.MeshStandardMaterial({ color: "#786957", roughness: 0.88 });
+  const ceramic = new THREE.MeshStandardMaterial({ color: "#a9917c", roughness: 0.78 });
+  const folios = new THREE.Group();
+  folios.name = "table-tilt-studio-folios";
+  folios.position.set(toWorld(170), toWorld(sideboardTopHeightMm), toWorld(226));
+  folios.rotation.y = -0.09;
+  cabinet.add(folios);
+  addMesh(folios, "folio-bottom-cover", box(394, 7, 284), covers, [0, 3.5, 0]);
+  addMesh(folios, "folio-page-block", box(381, 29, 273), mat, [0, 21.5, 0]);
+  addMesh(folios, "folio-top-cover", box(394, 7, 284), covers, [0, 39.5, 0]);
+  addMesh(folios, "folio-upper-edition", box(315, 28, 230), mat, [23, 57, -12]);
+  addMesh(cabinet, "archive-case", easedBox(350, 112, 235, 6), hardware, [725, sideboardTopHeightMm + 56, 283]);
+  addMesh(cabinet, "ceramic-storage", new THREE.CylinderGeometry(
+    toWorld(103), toWorld(83), toWorld(141), 20,
+  ), ceramic, [-830, sideboardTopHeightMm + 70.5, 287]);
+
+  for (const { name, x, width, height, lean } of [
+    { name: "leaning-print", x: -660, width: 490, height: 850, lean: 0.15 },
+    { name: "leaning-study", x: -267, width: 268, height: 526, lean: 0.19 },
+  ]) {
+    // The lower back edge stands on the floor, and the upper back edge
+    // meets the rear wall. The artwork layers project into the room.
+    const frame = new THREE.Group();
+    frame.name = `table-tilt-studio-${name}`;
+    frame.position.set(toWorld(x), toWorld(floorY), toWorld(rearFaceZ - height * Math.sin(lean)));
+    frame.rotation.x = lean;
+    room.add(frame);
+    addMesh(frame, `${name}-frame`, box(width, height, 32), hardware, [0, height / 2, -16]);
+    addMesh(frame, `${name}-mat`, box(width - 32, height - 32, 4), mat, [0, height / 2, -34]);
+    addMesh(frame, `${name}-image`, box(width - 94, height - 136, 2), covers, [0, height / 2 + 8, -37]);
+  }
 }
