@@ -8,6 +8,33 @@ import {
 } from "../../render/MirrorShiftSubjectFactory";
 
 describe("Mirror Shift renderer-local capture", () => {
+  it("keeps the physical aperture open and the rear wall visible from inside the room", () => {
+    const subject = createMirrorShiftGroup();
+    try {
+      subject.updateMatrixWorld(true);
+      const receiver = getMirrorShiftAperture(subject);
+      const wall = subject.getObjectByName("mirror-shift-rear-wall");
+      expect(receiver).toBeInstanceOf(THREE.Mesh);
+      expect(wall).toBeInstanceOf(THREE.Mesh);
+
+      for (const point of [
+        new THREE.Vector3(0, 0, 4.2),
+        new THREE.Vector3(-1.59, 1.48, 4.2),
+        new THREE.Vector3(1.59, -1.08, 4.2),
+      ]) {
+        const ray = new THREE.Raycaster(new THREE.Vector3(), point.clone().normalize());
+        expect(ray.intersectObject(subject, true)[0]?.object).toBe(receiver);
+      }
+
+      const inside = new THREE.Raycaster(new THREE.Vector3(2, 0.35, 2), new THREE.Vector3(0, 0, -1));
+      expect(inside.intersectObject(subject, true)[0]?.object).toBe(wall);
+      const outside = new THREE.Raycaster(new THREE.Vector3(2, 0.35, -5), new THREE.Vector3(0, 0, 1));
+      expect(outside.intersectObject(wall!, false)).toHaveLength(0);
+    } finally {
+      disposeMirrorShiftGroup(subject);
+    }
+  });
+
   it("keeps the borrowed Observer material out of subject disposal", () => {
     const subject = createMirrorShiftGroup();
     const receiver = getMirrorShiftAperture(subject);

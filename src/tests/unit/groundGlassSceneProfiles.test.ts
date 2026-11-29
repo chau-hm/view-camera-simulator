@@ -21,6 +21,11 @@ import { viewCameraAnatomyScene } from "../../scenes/definitions/view-camera-ana
 import { lessonZeroGroundGlassSubjectBoundsMm } from "../../scenes/lessonZeroGroundGlassSubject";
 import { DEFAULT_CAMERA_STATE } from "../../utils/constants";
 import { getMirrorShiftAperture } from "../../render/MirrorShiftSubjectFactory";
+import { resolveMirrorShiftStudioPhysicalBounds } from "../../render/MirrorShiftStudioRoom";
+import { getSceneSubjectRegistration } from "../../render/sceneSubjectRegistry";
+import { mirrorShiftGeometry } from "../../scenes/mirrorShiftGeometry";
+import { getGroundGlassClipRangeWorld } from "../../render/groundGlassRttScenes";
+import { MIRROR_SHIFT_RIG_LATERAL_RANGE_MM } from "../../scenes/mirrorShiftLessonState";
 
 const contextFor = (
   scene: GroundGlassSceneProfileContext["scene"],
@@ -224,7 +229,8 @@ describe("Ground Glass scene profiles", () => {
     const mounted = profile.mountSubject(rttScene, context);
     expect(mounted).not.toBeNull();
     expect(mounted?.update).toBeUndefined();
-    expect(profile.resolveRenderBounds(context)).toBe(scene.bounds);
+    expect(profile.resolveRenderBounds(context)).toBe(getSceneSubjectRegistration(scene.id)?.rttBounds);
+    expect(scene.bounds).toBe(mirrorShiftGeometry.sceneBounds);
 
     const group = mounted!.group;
     profile.configureRttShadowParticipation(group);
@@ -241,5 +247,53 @@ describe("Ground Glass scene profiles", () => {
 
     mounted!.dispose();
     expect(group.parent).toBeNull();
+  });
+
+  it("contains each mounted Mirror Shift surface and its apparent extent in the registered range", () => {
+    const scene = mirrorShiftScene;
+    const profile = getGroundGlassSceneProfile(scene);
+    const context = contextFor(scene);
+    const mounted = profile.mountSubject(new THREE.Scene(), context);
+    if (!mounted) throw new Error("Mirror Shift studio did not mount");
+
+    const physical = resolveMirrorShiftStudioPhysicalBounds(mirrorShiftGeometry);
+    const effective = profile.resolveRenderBounds(context);
+    const toBox = ({ min, max }: typeof physical) =>
+      new THREE.Box3(new THREE.Vector3().copy(min), new THREE.Vector3().copy(max));
+    // Geometry position attributes are Float32. Allow 0.01 mm of conversion noise.
+    const physicalBox = toBox(physical).expandByScalar(0.01);
+    const effectiveBox = toBox(effective).expandByScalar(0.01);
+    const names = new Set<string>();
+    try {
+      mounted.group.updateMatrixWorld(true);
+      mounted.group.traverseVisible((object) => {
+        if (!(object instanceof THREE.Mesh) || object.userData.teachingOverlay) return;
+        const box = new THREE.Box3().setFromObject(object, true);
+        box.min.multiplyScalar(1000);
+        box.max.multiplyScalar(1000);
+        expect(physicalBox.containsBox(box), object.name).toBe(true);
+        expect(effectiveBox.containsBox(box), object.name).toBe(true);
+        // Independently reflect the two Z extrema of the actual mounted mesh
+        // through this scene's axis-aligned mirror. X and Y are invariant.
+        const planeZ = mirrorShiftGeometry.mirror.plane.point.z;
+        const apparent = new THREE.Box3(
+          new THREE.Vector3(box.min.x, box.min.y, 2 * planeZ - box.max.z),
+          new THREE.Vector3(box.max.x, box.max.y, 2 * planeZ - box.min.z),
+        );
+        expect(effectiveBox.containsBox(apparent), object.name).toBe(true);
+        names.add(object.name);
+      });
+    } finally {
+      mounted.dispose();
+    }
+    for (const name of ["rear-wall", "bookcase-back", "window-exterior", "mirror-frame-top", "floor-seams"]) {
+      expect(names.has(`mirror-shift-${name}`)).toBe(true);
+    }
+    for (const x of [MIRROR_SHIFT_RIG_LATERAL_RANGE_MM.min, MIRROR_SHIFT_RIG_LATERAL_RANGE_MM.max]) {
+      expect(physicalBox.containsPoint(new THREE.Vector3(x, 0, 0))).toBe(true);
+      const lens = { x, y: 0, z: 0 };
+      expect(getGroundGlassClipRangeWorld(scene, lens).far).toBeLessThan(11.5);
+      expect(getGroundGlassClipRangeWorld({ ...scene, bounds: effective }, lens).far).toBeGreaterThan(11.5);
+    }
   });
 });

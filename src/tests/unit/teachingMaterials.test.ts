@@ -38,10 +38,14 @@ import { OBLIQUE_TABLETOP_PRESENTATION } from "../../scenes/presentation/oblique
 const expectMappedStandardMaterial = (object: THREE.Object3D | undefined): void => {
   expect(object).toBeInstanceOf(THREE.Mesh);
   if (!(object instanceof THREE.Mesh)) return;
-  expect(object.material).toBeInstanceOf(THREE.MeshStandardMaterial);
-  if (!(object.material instanceof THREE.MeshStandardMaterial)) return;
-  expect(object.material.map).toBeInstanceOf(THREE.DataTexture);
-  expect(object.material.map?.colorSpace).toBe(THREE.SRGBColorSpace);
+  expectSrgbMappedMaterial(object.material);
+};
+
+const expectSrgbMappedMaterial = (material: unknown): void => {
+  expect(material).toBeInstanceOf(THREE.MeshStandardMaterial);
+  if (!(material instanceof THREE.MeshStandardMaterial)) return;
+  expect(material.map).toBeInstanceOf(THREE.DataTexture);
+  expect(material.map?.colorSpace).toBe(THREE.SRGBColorSpace);
 };
 
 describe("focus-friendly teaching materials", () => {
@@ -100,10 +104,18 @@ describe("focus-friendly teaching materials", () => {
       );
       expectMappedStandardMaterial(interior.getObjectByName("interior-corner-back-wall"));
 
-      const mirrorShiftProp = mirror
-        .getObjectByName("mirror-shift-real-props")
-        ?.children.find((child) => child instanceof THREE.Mesh);
-      expectMappedStandardMaterial(mirrorShiftProp);
+      mirror.updateMatrixWorld(true);
+      const marker = mirror.getObjectByName("mirror-shift-real-tall-marker");
+      if (!(marker instanceof THREE.Mesh)) throw new Error("The physical Tall Marker is missing");
+      const center = marker.getWorldPosition(new THREE.Vector3());
+      for (const sign of [-1, 1]) {
+        const origin = center.clone().add(new THREE.Vector3(0, 0, sign));
+        const ray = new THREE.Raycaster(origin, new THREE.Vector3(0, 0, -sign));
+        const face = ray.intersectObject(marker, false)[0]?.face;
+        if (!face) throw new Error("The Tall Marker has no photographic face at its center");
+        const materials = marker.material;
+        expectSrgbMappedMaterial(Array.isArray(materials) ? materials[face.materialIndex] : materials);
+      }
     } finally {
       disposeArchitectureForegroundGroup(architecture);
       disposeTableTiltGroup(tableTilt);

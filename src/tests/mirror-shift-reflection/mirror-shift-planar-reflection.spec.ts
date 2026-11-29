@@ -1,11 +1,18 @@
 import { mkdir, writeFile } from "node:fs/promises";
-import { BoxGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera, Vector2, Vector3 } from "three";
+import { BoxGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Vector2, Vector3 } from "three";
 import {
+  nearestOpaqueReflectedSource,
   projectRawMeshBounds,
   type MirrorShiftPublicProbeEvidence,
   type MirrorShiftPublicProbeIntent,
 } from "./mirror-shift-public-frame-probe";
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
+import { resolveMirrorShiftStudioPhysicalBounds } from "../../render/MirrorShiftStudioRoom";
+import { mirrorShiftGeometry } from "../../scenes/mirrorShiftGeometry";
+import {
+  MIRROR_SHIFT_FRONT_SHIFT_RANGE_MM,
+  MIRROR_SHIFT_RIG_LATERAL_RANGE_MM,
+} from "../../scenes/mirrorShiftLessonState";
 import {
   expectLearningFeedbackCompleted,
   getLearningOverlay,
@@ -75,6 +82,8 @@ const setMirrorShiftPublicProbeIntent = async (page: Page, intent: MirrorShiftPu
   }, intent);
 };
 
+const captureStudioComparisons = process.env.MIRROR_SHIFT_STUDIO_CAPTURE === "1";
+
 const captureMirrorShiftPublicFrameEvidence = async (
   page: Page,
   rtt: Locator,
@@ -101,6 +110,11 @@ const captureMirrorShiftPublicFrameEvidence = async (
   expect(evidence.requestId, "probe output must match a completed accepted public frame")
     .toBe(accepted.completedRequestId);
   await saveJsonEvidence(testInfo, `public-ground-glass-${intent.id}`, evidence);
+  if (captureStudioComparisons) {
+    const stage = page.getByLabel("GroundGlassViewport").locator("[data-zoomed]");
+    await screenshotCanvas(stage, testInfo, `ground-glass-${intent.id}`);
+    await saveJsonEvidence(testInfo, `ground-glass-${intent.id}-capture`, await readGroundGlassReflection(rtt));
+  }
   return evidence;
 };
 
@@ -180,8 +194,27 @@ const expectReflectedObserverPosition = (reflection: Awaited<ReturnType<typeof r
   expect(reflection.capturePosition[2]).toBeCloseTo(8.4 - reflection.sourcePosition[2], 6);
 };
 
-const readMirrorApertureColorSample = async (canvas: Locator, screenshot: Buffer) => {
-  return canvas.evaluate(async (_element, screenshotBase64) => {
+const readMirrorApertureColorSample = async (
+  canvas: Locator,
+  screenshot: Buffer,
+  pose: Awaited<ReturnType<typeof readObserverReflection>>,
+) => {
+  const camera = new PerspectiveCamera(45, pose.width / pose.height, 0.01, 200);
+  camera.position.fromArray(pose.sourcePosition);
+  camera.lookAt(new Vector3().fromArray(pose.orbitTarget));
+  camera.updateMatrixWorld(true);
+  const screen = (x: number, y: number, z: number) => {
+    const projected = new Vector3(x, y, z).project(camera);
+    return { u: (1 + projected.x) / 2, v: (1 - projected.y) / 2 };
+  };
+  // Aim at the apparent seat and the apparent cabinet, separated from their
+  // foreground counterparts. The inset radii keep the brass outside the test.
+  const locations = {
+    stool: screen(0.85, -0.516, 5.30),
+    foregroundStool: screen(0.85, -0.516, 3.10),
+    marker: screen(-0.90, -0.40, 6.00),
+  };
+  return canvas.evaluate(async (_element, { screenshotBase64, locations }) => {
     const image = new Image();
     image.src = `data:image/png;base64,${screenshotBase64}`;
     await image.decode();
@@ -191,37 +224,24 @@ const readMirrorApertureColorSample = async (canvas: Locator, screenshot: Buffer
     const context = sampleCanvas.getContext("2d");
     if (!context) throw new Error("Could not sample the captured Observer frame");
     context.drawImage(image, 0, 0);
-    const left = Math.floor(image.width * 0.32);
-    const top = Math.floor(image.height * 0.35);
-    const splitX = Math.floor(image.width * 0.405);
-    const right = Math.floor(image.width * 0.54);
-    const height = Math.floor(image.height * 0.17);
-    const pixels = context.getImageData(left, top, right - left, height).data;
-    let orangePixelsLeft = 0;
-    let orangePixelsRight = 0;
-    let bluePixels = 0;
-    for (let y = 0; y < height; y += 1) {
-      for (let x = 0; x < right - left; x += 1) {
-        const index = (y * (right - left) + x) * 4;
-        const red = pixels[index] ?? 0;
-        const green = pixels[index + 1] ?? 0;
-        const blue = pixels[index + 2] ?? 0;
-        if (red > 100 && red > green * 1.18 && green > blue * 1.12) {
-          if (left + x < splitX) orangePixelsLeft += 1;
-          else orangePixelsRight += 1;
-        }
-        if (blue > 90 && blue > red * 1.25 && blue > green * 1.08) bluePixels += 1;
+    const pixels = context.getImageData(0, 0, image.width, image.height).data;
+    let amber = 0;
+    let blue = 0;
+    for (let y = 0; y < image.height; y++) {
+      for (let x = 0; x < image.width; x++) {
+        const index = (y * image.width + x) * 4;
+        const [r, g, b] = [pixels[index]!, pixels[index + 1]!, pixels[index + 2]!];
+        const u = (x + 0.5) / image.width;
+        const v = (y + 0.5) / image.height;
+        const near = (center: { u: number; v: number }, radius: number) =>
+          Math.hypot(u - center.u, v - center.v) < radius;
+        if (near(locations.stool, 0.055) && !near(locations.foregroundStool, 0.039) &&
+          r > 100 && r > 1.18 * g && g > 1.45 * b) amber++;
+        if (near(locations.marker, 0.055) && b > 64 && b > 1.30 * r && b > 1.16 * g) blue++;
       }
     }
-    return {
-      imageWidth: image.width,
-      imageHeight: image.height,
-      sample: { left, splitX, right, top, height },
-      orangePixelsLeft,
-      orangePixelsRight,
-      bluePixels,
-    };
-  }, screenshot.toString("base64"));
+    return { locations, amber, blue };
+  }, { screenshotBase64: screenshot.toString("base64"), locations });
 };
 
 const orbitObserver = async (page: Page, scene: Locator) => {
@@ -246,7 +266,8 @@ const orbitObserver = async (page: Page, scene: Locator) => {
   const { x, y } = point;
   await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(x + 72, y - 36, { steps: 6 });
+  // Cross to the open interior approach while keeping the aperture in view.
+  await page.mouse.move(x - 24, y - 8, { steps: 8 });
   await page.mouse.up();
 };
 
@@ -265,6 +286,29 @@ const readReflectionDisposals = async (page: Page) =>
   page.evaluate(
     () => (window as WindowWithReflectionDisposals).__mirrorShiftReflectionDisposals ?? [],
   );
+
+test("nearest reflected source rejects an identically amber occluder over the stool", () => {
+  const geometry = new BoxGeometry(0.25, 0.25, 0.10);
+  const amber = new MeshBasicMaterial({ color: "#f0a227" });
+  const stool = new Mesh(geometry, amber);
+  const occluder = new Mesh(geometry, amber);
+  stool.position.z = 3.1;
+  const ray = new Raycaster(new Vector3(0, 0, 8.4), new Vector3(0, 0, -1));
+  stool.updateMatrixWorld(true);
+  try {
+    expect(nearestOpaqueReflectedSource(ray, [stool], 4.2)).toBe(stool);
+    occluder.position.z = 3.5;
+    occluder.updateMatrixWorld(true);
+    expect(ray.intersectObject(stool, false)).not.toHaveLength(0);
+    expect(nearestOpaqueReflectedSource(ray, [stool, occluder], 4.2)).toBe(occluder);
+    occluder.position.z = 4.8;
+    occluder.updateMatrixWorld(true);
+    expect(nearestOpaqueReflectedSource(ray, [stool, occluder], 4.2)).toBe(stool);
+  } finally {
+    geometry.dispose();
+    amber.dispose();
+  }
+});
 
 test("camera clearance bounds enclose off-axis geometry and reject a near-plane crossing", () => {
   const camera = new PerspectiveCamera(45, 1.2, 0.1, 20);
@@ -296,7 +340,8 @@ test("camera clearance bounds enclose off-axis geometry and reject a near-plane 
 test("Mirror Shift Observer captures the active public viewpoint into its own reflected target", async ({ page }, testInfo) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/simulator/free/mirror-shift");
+  const comparisonQuery = captureStudioComparisons ? "?rttDiagnostics=1&sceneCapacityProfiling=1&dofProfiling=1" : "";
+  await page.goto(`/simulator/free/mirror-shift${comparisonQuery}`);
   await page.getByRole("combobox", { name: "Render quality", exact: true })
     .selectOption({ label: "Low" });
 
@@ -326,12 +371,64 @@ test("Mirror Shift Observer captures the active public viewpoint into its own re
   expect(initial.captureCameraId).not.toBe(initial.sourceCameraId);
   expect(initial.capturePosition).not.toEqual(initial.sourcePosition);
   expectReflectedObserverPosition(initial);
+  // Presentation geometry has its own amber ray lines. Read the reflected
+  // scene from a real Observer frame after switching those overlays off.
+  const overlayMenu = page.getByRole("button", { name: "View overlays", exact: true });
+  for (const label of ["Focus plane", "DOF region", "Optical geometry"]) {
+    if (await overlayMenu.getAttribute("aria-expanded") !== "true") await overlayMenu.click();
+    const hide = page.getByRole("button", { name: `Hide ${label}`, exact: true });
+    if (await hide.isVisible()) await hide.click();
+  }
+  if (await overlayMenu.getAttribute("aria-expanded") === "true") await overlayMenu.click();
+  await expect(scene).toHaveAttribute("data-optical-geometry-visible", "false");
+  await expect(scene).toHaveAttribute("data-focus-overlay-visible", "false");
+  await expect(scene).toHaveAttribute("data-dof-overlay-visible", "false");
   const cleanFrame = await screenshotCanvas(canvas, testInfo, "observer-clean-frame");
-  const mirrorSample = await readMirrorApertureColorSample(canvas, cleanFrame);
+  if (captureStudioComparisons) {
+    await saveJsonEvidence(testInfo, "observer-clean-capture", initial);
+    const capacity = await page.getByTestId("scene-capacity-snapshot").textContent();
+    if (capacity) await saveJsonEvidence(testInfo, "observer-studio-capacity", JSON.parse(capacity));
+    const draws = await canvas.evaluate(async (element: HTMLCanvasElement) => {
+      const gl = element.getContext("webgl2");
+      if (!gl) throw new Error("Observer comparison requires the mounted WebGL2 context");
+      const methods = ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"] as const;
+      const originals = methods.map((method) => ({
+        method, draw: gl[method], descriptor: Object.getOwnPropertyDescriptor(gl, method),
+      }));
+      const nextFrame = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));
+      const samples: { calls: number; elapsedMs: number }[] = [];
+      let calls = 0;
+      try {
+        for (const { method, draw } of originals) {
+          Object.defineProperty(gl, method, {
+            configurable: true,
+            value: (...args: unknown[]) => {
+              calls++;
+              Reflect.apply(draw, gl, args);
+            },
+          });
+        }
+        let time = await nextFrame();
+        for (let frame = 0; frame < 12; frame++) {
+          calls = 0;
+          const next = await nextFrame();
+          samples.push({ calls, elapsedMs: next - time });
+          time = next;
+        }
+      } finally {
+        for (const { method, descriptor } of originals) {
+          if (descriptor) Object.defineProperty(gl, method, descriptor);
+          else Reflect.deleteProperty(gl, method);
+        }
+      }
+      return samples;
+    });
+    await saveJsonEvidence(testInfo, "observer-draw-cadence", draws);
+  }
+  const mirrorSample = await readMirrorApertureColorSample(canvas, cleanFrame, initial);
   await saveJsonEvidence(testInfo, "observer-mirror-aperture-color-sample", mirrorSample);
-  expect(mirrorSample.orangePixelsLeft).toBeGreaterThan(25);
-  expect(mirrorSample.orangePixelsLeft).toBeGreaterThan(mirrorSample.orangePixelsRight * 4);
-  expect(mirrorSample.bluePixels).toBeGreaterThan(5);
+  expect(mirrorSample.amber, "the apparent stool is visible separately from the physical stool").toBeGreaterThan(8);
+  expect(mirrorSample.blue, "the apparent cabinet is visible in the mirror").toBeGreaterThan(8);
 
   const initialObserverCameraPosition = await scene.getAttribute("data-observer-camera-position");
   await orbitObserver(page, scene);
@@ -348,6 +445,8 @@ test("Mirror Shift Observer captures the active public viewpoint into its own re
     initial.captureCount,
   );
 
+  await expect(canvas).toHaveAttribute("data-mirror-shift-reflection-active", "true");
+  await expect(canvas).toHaveAttribute("data-mirror-shift-reflection-status", "capturing");
   const oblique = await readObserverReflection(canvas, scene);
   expect(oblique.targetId).toBe(initial.targetId);
   expect(oblique.sourceCameraId).toBe(initial.sourceCameraId);
@@ -360,10 +459,59 @@ test("Mirror Shift Observer captures the active public viewpoint into its own re
   expect(viewingLength).toBeGreaterThan(0);
   // The Mirror Shift plane normal is world +Z. This public orbit creates an
   // Observer incidence that is distinct from both normal-incidence directions.
-  expect(Math.abs(viewingDirection[2] / viewingLength)).toBeLessThan(0.98);
+  expect(Math.abs(viewingDirection[2] / viewingLength)).toBeLessThan(0.96);
+  expect(new Vector3().fromArray(oblique.sourcePosition).distanceTo(
+    new Vector3().fromArray(initial.sourcePosition),
+  )).toBeGreaterThan(1.4);
+  expect(oblique.sourcePosition).toEqual(parseWorldPosition(await scene.getAttribute("data-observer-camera-position")));
+  await saveJsonEvidence(testInfo, "observer-oblique-capture", oblique);
   const obliqueFrame = await screenshotCanvas(canvas, testInfo, "observer-oblique-orbit-frame");
   expect(obliqueFrame.equals(cleanFrame)).toBe(false);
+  const obliqueSample = await readMirrorApertureColorSample(canvas, obliqueFrame, oblique);
+  await saveJsonEvidence(testInfo, "observer-oblique-aperture-color-sample", obliqueSample);
+  expect(obliqueSample.amber, "the alternate pose still depicts the reflected stool").toBeGreaterThan(8);
+  expect(obliqueSample.blue, "the alternate pose still depicts the reflected cabinet").toBeGreaterThan(8);
+  if (captureStudioComparisons) {
+    await page.getByRole("button", { name: "Expand 3D Scene", exact: true }).click();
+    const detailCanvas = page.getByTestId("scene-canvas").filter({ visible: true }).locator("canvas");
+    await expect(detailCanvas).toBeVisible();
+    const bounds = await detailCanvas.boundingBox();
+    if (!bounds) throw new Error("Expanded Observer comparison has no viewport bounds");
+    await page.mouse.move(bounds.x + bounds.width * 0.63, bounds.y + bounds.height * 0.53);
+    await page.mouse.wheel(0, -360);
+    await expect(detailCanvas).toHaveAttribute("data-mirror-shift-reflection-active", "true");
+    await screenshotCanvas(detailCanvas, testInfo, "observer-studio-detail");
+  }
 });
+
+const expectDistantBackground = (evidence: MirrorShiftPublicProbeEvidence) => {
+  const background = evidence.distantBackground;
+  if (!background) throw new Error("Expected public distant reflected-source evidence");
+  expect(background.webgl2).toBe(true);
+  expect(background.depthSource).toBe("scene-depth-texture");
+  expect(background.direct.near).toBeCloseTo(background.reflected.near, 10);
+  expect(background.direct.far).toBeCloseTo(background.reflected.far, 8);
+  expect(background.samples.map(({ category }) => category)).toEqual(["rear-furnishing", "rear-wall"]);
+  for (const sample of background.samples) {
+    expect(sample.apertureTagAlpha, sample.meshName).toBeLessThan(0.5);
+    expect(sample.depth01, `${sample.meshName} at ${sample.directDepthM.toFixed(3)} m, far ${background.direct.far.toFixed(3)} m, must write non-clear reflected depth`)
+      .toBeLessThan(1);
+    expect(sample.depth01).toBeGreaterThan(0);
+    expect(sample.reflectedDepthM).toBeLessThan(background.reflected.far);
+    expect(sample.directDepthM).toBeCloseTo(sample.reflectedDepthM, 9);
+    expect(sample.directNdc[0]).toBeCloseTo(-sample.reflectedNdc[0]!, 9);
+    expect(sample.directNdc[1]).toBeCloseTo(sample.reflectedNdc[1]!, 9);
+    expect(sample.directNdc[2]).toBeCloseTo(sample.reflectedNdc[2]!, 9);
+    expect(Math.abs(sample.depth01 - sample.projectedDepth01)).toBeLessThan(2 / (2 ** 24 - 1));
+    expect(sample.sourceErrorM ?? Infinity).toBeLessThan(sample.depthToleranceM);
+    expect(sample.apparentErrorM ?? Infinity).toBeLessThan(sample.depthToleranceM);
+    expect(sample.directDepthErrorM ?? Infinity).toBeLessThan(sample.depthToleranceM);
+    expect(sample.radianceDifference).toBeLessThan(0.01);
+    expect(sample.cpuCocMm).toBeGreaterThan(background.cocToleranceMm * 4);
+    expect(Math.abs(sample.gpuCocMm - sample.cpuCocMm)).toBeLessThan(background.cocToleranceMm);
+    expect(Math.abs(sample.gpuCocMm - sample.mirrorSurfaceCocMm)).toBeGreaterThan(background.cocToleranceMm * 4);
+  }
+};
 
 test("Mirror Shift lesson renders the public A/B/C composition and disposes over SPA scene replacement", async ({ page }, testInfo) => {
   test.setTimeout(360_000);
@@ -403,6 +551,7 @@ test("Mirror Shift lesson renders the public A/B/C composition and disposes over
   const publicStateA = await captureMirrorShiftPublicFrameEvidence(page, rtt, testInfo, {
     id: "state-a",
     cameraSamples: true,
+    distantSources: true,
   });
   expect(publicStateA.controls).toMatchObject({ cameraPositionMm: 0, frontShiftMm: 0, previewMode: "raw" });
   expect(publicStateA.output.amberPixelCount, "State A must render the identifiable amber Round Stool")
@@ -427,6 +576,21 @@ test("Mirror Shift lesson renders the public A/B/C composition and disposes over
       .toBeLessThan(0.04);
   }
 
+  if (captureStudioComparisons) {
+    await screenshotCanvas(observerScene, testInfo, "observer-teaching");
+    const performance = await page.evaluate(async () => {
+      const frames: number[] = [];
+      const nextFrame = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));
+      let previous = await nextFrame();
+      for (let index = 0; index < 60; index++) {
+        const next = await nextFrame();
+        frames.push(next - previous);
+        previous = next;
+      }
+      return frames;
+    });
+    await saveJsonEvidence(testInfo, "ground-glass-state-a-cadence", performance);
+  }
   const originalObserver = await readObserverReflection(observerCanvas, observerScene);
   const originalRtt = await readGroundGlassReflection(rtt);
   expect(originalObserver.targetId).toBeTruthy();
@@ -501,6 +665,19 @@ test("Mirror Shift lesson renders the public A/B/C composition and disposes over
     .toBeGreaterThan(0.05);
   expect(landmarkDistance(stoolC!, stoolA!), "State C must restore the teaching framing toward State A")
     .toBeLessThan(landmarkDistance(stoolC!, stoolB!) * 0.75);
+  const studio = resolveMirrorShiftStudioPhysicalBounds(mirrorShiftGeometry);
+  const neutralBody = stateACamera!.clearance?.bodyBoundsMm;
+  if (!neutralBody) throw new Error("State A must measure the complete mounted physical camera");
+  // The public rig moves only along X. Allow the maximum Front Shift on the
+  // entire neutral body, which conservatively covers the moving front parts.
+  expect(neutralBody.min[0]! + MIRROR_SHIFT_RIG_LATERAL_RANGE_MM.min + MIRROR_SHIFT_FRONT_SHIFT_RANGE_MM.min)
+    .toBeGreaterThanOrEqual(studio.min.x);
+  expect(neutralBody.max[0]! + MIRROR_SHIFT_RIG_LATERAL_RANGE_MM.max + MIRROR_SHIFT_FRONT_SHIFT_RANGE_MM.max)
+    .toBeLessThanOrEqual(studio.max.x);
+  expect(neutralBody.min[1]).toBeGreaterThanOrEqual(studio.min.y);
+  expect(neutralBody.max[1]).toBeLessThanOrEqual(studio.max.y);
+  expect(neutralBody.min[2]).toBeGreaterThanOrEqual(studio.min.z);
+  expect(neutralBody.max[2]).toBeLessThanOrEqual(studio.max.z);
   const stateCCamera = publicStateC.reflectedCapture;
   expect(stateCCamera).not.toBeNull();
   expect(stateCCamera!.targetId).toBe(publicStateA.reflectedCapture?.targetId);
@@ -554,6 +731,7 @@ test("Mirror Shift lesson renders the public A/B/C composition and disposes over
   const publicUpright = await captureMirrorShiftPublicFrameEvidence(page, rtt, testInfo, {
     id: "upright",
     cameraSamples: false,
+    distantSources: true,
   });
   expect(publicUpright.controls.previewMode).toBe("upright");
   expect(publicUpright.output.amberPixelCount).toBeGreaterThan(100);
@@ -566,6 +744,7 @@ test("Mirror Shift lesson renders the public A/B/C composition and disposes over
   const publicRaw = await captureMirrorShiftPublicFrameEvidence(page, rtt, testInfo, {
     id: "raw",
     cameraSamples: false,
+    distantSources: true,
     retainAmberPixels: true,
   });
   expect(publicRaw.controls.previewMode).toBe("raw");
@@ -631,6 +810,34 @@ test("Mirror Shift lesson renders the public A/B/C composition and disposes over
   await expectRenderer.poll(async () => (await readGroundGlassReflection(rtt)).captureCount).toBeGreaterThan(
     rawReflection.captureCount,
   );
+
+  expectDistantBackground(publicStateA);
+  const openCeiling = publicStateA.distantBackground?.openCeiling;
+  if (!openCeiling) throw new Error("The aperture should retain a clear ray through the open roof");
+  expect(openCeiling.crossingM[1]).toBeGreaterThan(openCeiling.wallTopM);
+  expect(openCeiling.depth01).toBe(1);
+  expectDistantBackground(publicRaw);
+  expectDistantBackground(publicUpright);
+  const distantRaw = publicRaw.distantBackground!;
+  const distantUpright = publicUpright.distantBackground!;
+  for (const [index, raw] of distantRaw.samples.entries()) {
+    const upright = distantUpright.samples[index]!;
+    expect(upright.meshName).toBe(raw.meshName);
+    expect(upright.capturePixel).toEqual(raw.capturePixel);
+    expect(upright.depth01).toBe(raw.depth01);
+    expect(upright.displayPixel).toEqual([distantRaw.width - 1 - raw.displayPixel[0], distantRaw.height - 1 - raw.displayPixel[1]]);
+    expect(Math.max(...raw.display.slice(0, 3).map((channel, i) => Math.abs(channel - upright.display[i]!)))).toBeLessThan(0.02);
+  }
+  const inspectionCapture = publicInspection.reflectedCapture;
+  if (!inspectionCapture) throw new Error("The inspected Ground Glass has no reflected capture");
+  expect(publicInspection.directCamera.far).toBeCloseTo(distantRaw.direct.far, 8);
+  expect(inspectionCapture.cameraNear).toBeCloseTo(publicInspection.directCamera.near, 10);
+  expect(inspectionCapture.cameraFar).toBeCloseTo(publicInspection.directCamera.far, 8);
+  expect(inspectionCapture.cameraProjection).not.toEqual(distantRaw.reflected.projectionMatrix);
+  for (const index of [2, 6, 10, 14, 3, 7, 11, 15]) {
+    expect(inspectionCapture.cameraProjection[index]).toBeCloseTo(publicInspection.directCamera.projectionMatrix[index]!, 10);
+    expect(inspectionCapture.cameraProjection[index]).toBeCloseTo(distantRaw.reflected.projectionMatrix[index]!, 10);
+  }
 
   const sizeBeforeResize = [originalObserver.width, originalObserver.height];
   await page.setViewportSize({ width: 1170, height: 740 });
