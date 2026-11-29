@@ -51,6 +51,7 @@ import { OBLIQUE_ARCHITECTURE_PRESENTATION } from "../scenes/presentation/obliqu
 import { TABLE_TILT_PRESENTATION } from "../scenes/presentation/tableTilt";
 import { SHELF_SWING_PRESENTATION } from "../scenes/presentation/shelfSwing";
 import { ARCHITECTURE_FOREGROUND_PRESENTATION } from "../scenes/presentation/architectureForeground";
+import { COURTYARD_RENDER_EXTENT_V1 } from "../scenes/presentation/architectureForeground";
 import { INTERIOR_CORNER_PRESENTATION } from "../scenes/presentation/interiorCorner";
 import {
   STILL_LIFE_STUDIO_PRESENTATION,
@@ -133,6 +134,169 @@ export type SceneSubjectRegistration = SceneSubjectRegistrationBase & {
 export type SceneSubjectRttOptions = SceneVariationSubjectInput & {
   presentationRegion?: CameraMovementPresentationRegion;
   cameraMovementPresentation?: CameraMovementLatticePresentation;
+};
+
+/** Owner-issued proof for the one bounded courtyard pilot. The token is also
+ * registered in a WeakMap, so copying these display fields cannot recreate it. */
+export type RegisteredCourtyardSubjectWitness = Readonly<{
+  sceneId: "architecture-foreground";
+  assetId: string;
+  assetImplementationId: string;
+  declarationVersion: number;
+  subjectGeneration: number;
+  variationIdentity: string;
+  resolvedMaterialIdentity: string;
+  photographicMeshCount: number;
+  measuredBoundsMm: Readonly<{
+    min: Readonly<{ x: number; y: number; z: number }>;
+    max: Readonly<{ x: number; y: number; z: number }>;
+  }>;
+  identity: string;
+}>;
+
+type RegisteredRttSubjectOwnerRecord = Readonly<{
+  sceneId: string;
+  group: THREE.Group;
+  assetId: string;
+  assetImplementationId: string;
+  subjectGeneration: number;
+  variationIdentity: string;
+}>;
+
+const registeredRttSubjectOwnerByGroup = new WeakMap<THREE.Group, RegisteredRttSubjectOwnerRecord>();
+const activeRegisteredRttSubjectByScene = new Map<string, RegisteredRttSubjectOwnerRecord>();
+const courtyardWitnessOwner = new WeakMap<object, Readonly<{
+  scene: THREE.Scene;
+  group: THREE.Group;
+  owner: RegisteredRttSubjectOwnerRecord;
+}>>();
+let registeredRttSubjectGeneration = 0;
+
+const variationIdentityOf = (options?: SceneSubjectRttOptions): string =>
+  options?.variationDescriptor ? JSON.stringify(options.variationDescriptor.identity) : "canonical";
+
+const materialIdentityOf = (group: THREE.Group): string => {
+  const identities: string[] = [];
+  group.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return;
+    const materials = Array.isArray(object.material) ? object.material : [object.material];
+    for (const material of materials) {
+      identities.push(`${object.name}:${material.name}:${material.uuid}`);
+    }
+  });
+  const materialSignature = identities.sort().join("|");
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < materialSignature.length; index += 1) {
+    hash = Math.imul(hash ^ materialSignature.charCodeAt(index), 0x01000193);
+  }
+  return `materials-v1:${identities.length}:${(hash >>> 0).toString(16).padStart(8, "0")}`;
+};
+
+const visibleThroughParents = (object: THREE.Object3D, ancestor: THREE.Object3D): boolean => {
+  let current: THREE.Object3D | null = object;
+  while (current) {
+    if (!current.visible) return false;
+    if (current === ancestor) return true;
+    current = current.parent;
+  }
+  return false;
+};
+
+const hasVisibleMaterial = (material: THREE.Material): boolean => {
+  const opacity = "opacity" in material && typeof material.opacity === "number" ? material.opacity : 1;
+  return material.visible && opacity > 0;
+};
+
+const toMillimetres = (value: THREE.Vector3) => ({
+  x: value.x * 1000,
+  y: value.y * 1000,
+  z: value.z * 1000,
+});
+
+/** Validate only the exact registered group after its owner has mounted it in the RTT scene. */
+export const validateMountedCourtyardSubject = (
+  scene: THREE.Scene,
+  group: THREE.Group,
+  variationIdentity: string,
+): Readonly<{ witness: RegisteredCourtyardSubjectWitness | null; reason: string }> => {
+  const owner = registeredRttSubjectOwnerByGroup.get(group);
+  if (!owner || owner.sceneId !== "architecture-foreground" || owner.assetId !== ARCHITECTURE_FOREGROUND_ASSET_KEY) {
+    return { witness: null, reason: "registered-asset-identity-mismatch" };
+  }
+  if (owner.group !== group || activeRegisteredRttSubjectByScene.get(owner.sceneId) !== owner || group.parent !== scene) {
+    return { witness: null, reason: "mounted-subject-lifetime-unqualified" };
+  }
+  if (owner.variationIdentity !== variationIdentity) {
+    return { witness: null, reason: "variation-identity-mismatch" };
+  }
+  if (owner.assetImplementationId !== group.userData.assetImplementationId) {
+    return { witness: null, reason: "asset-implementation-mismatch" };
+  }
+  if (owner.assetImplementationId === "unidentified-implementation") {
+    return { witness: null, reason: "asset-implementation-unidentified" };
+  }
+
+  scene.updateMatrixWorld(true);
+  group.updateWorldMatrix(true, true);
+  const bounds = new THREE.Box3().setFromObject(group);
+  if (bounds.isEmpty() || ![bounds.min.x, bounds.min.y, bounds.min.z, bounds.max.x, bounds.max.y, bounds.max.z].every(Number.isFinite)) {
+    return { witness: null, reason: "mounted-bounds-unmeasurable" };
+  }
+  const measuredBoundsMm = Object.freeze({
+    min: Object.freeze(toMillimetres(bounds.min)),
+    max: Object.freeze(toMillimetres(bounds.max)),
+  });
+  const declaration = COURTYARD_RENDER_EXTENT_V1.bounds;
+  const contained = (["x", "y", "z"] as const).every((axis) =>
+    measuredBoundsMm.min[axis] >= declaration.min[axis] &&
+    measuredBoundsMm.max[axis] <= declaration.max[axis]);
+  if (!contained) return { witness: null, reason: "mounted-bounds-outside-declaration" };
+
+  const courtyard = group.getObjectByName("architecture-foreground-courtyard-environment");
+  if (!courtyard || !visibleThroughParents(courtyard, group)) {
+    return { witness: null, reason: "courtyard-not-photographically-participating" };
+  }
+  const photographicMeshes: THREE.Mesh[] = [];
+  courtyard.traverse((object) => {
+    if (!(object instanceof THREE.Mesh) || !object.geometry.getAttribute("position") || !visibleThroughParents(object, group)) return;
+    const materials = Array.isArray(object.material) ? object.material : [object.material];
+    if (materials.length > 0 && materials.some(hasVisibleMaterial)) photographicMeshes.push(object);
+  });
+  if (photographicMeshes.length === 0) {
+    return { witness: null, reason: "courtyard-has-no-photographic-meshes" };
+  }
+
+  const witness: RegisteredCourtyardSubjectWitness = Object.freeze({
+    sceneId: "architecture-foreground",
+    assetId: owner.assetId,
+    assetImplementationId: owner.assetImplementationId,
+    declarationVersion: COURTYARD_RENDER_EXTENT_V1.version,
+    subjectGeneration: owner.subjectGeneration,
+    variationIdentity: owner.variationIdentity,
+    resolvedMaterialIdentity: materialIdentityOf(group),
+    photographicMeshCount: photographicMeshes.length,
+    measuredBoundsMm,
+    identity: [owner.assetId, owner.assetImplementationId, owner.subjectGeneration, owner.variationIdentity,
+      materialIdentityOf(group)].join(":"),
+  });
+  courtyardWitnessOwner.set(witness, { scene, group, owner });
+  return { witness, reason: "mounted-ownership-qualified" };
+};
+
+export const isCurrentMountedCourtyardWitness = (
+  witness: RegisteredCourtyardSubjectWitness | undefined,
+  sceneId: string,
+  variationIdentity: string,
+): boolean => {
+  if (!witness) return false;
+  const owner = courtyardWitnessOwner.get(witness);
+  return Boolean(
+    owner && sceneId === witness.sceneId && owner.scene === owner.group.parent &&
+    owner.owner === activeRegisteredRttSubjectByScene.get(owner.owner.sceneId) &&
+    owner.owner.group === owner.group && owner.owner.subjectGeneration === witness.subjectGeneration &&
+    owner.owner.variationIdentity === variationIdentity && witness.variationIdentity === variationIdentity &&
+    witness.declarationVersion === COURTYARD_RENDER_EXTENT_V1.version,
+  );
 };
 
 export const ArchitectureRiseRegisteredSubject = ({
@@ -518,12 +682,34 @@ export const getRegisteredSceneSubject = (sceneId: string) =>
 export const createRegisteredRttSubject = (
   sceneId: string,
   options?: SceneSubjectRttOptions,
-): THREE.Group | null =>
-  getSceneSubjectRegistration(sceneId)?.createRttGroup(options) ?? null;
+): THREE.Group | null => {
+  const registration = getSceneSubjectRegistration(sceneId);
+  const group = registration?.createRttGroup(options) ?? null;
+  if (!registration || !group) return null;
+  const assetId = sceneId === "architecture-foreground" ? ARCHITECTURE_FOREGROUND_ASSET_KEY : `scene:${sceneId}`;
+  const owner: RegisteredRttSubjectOwnerRecord = Object.freeze({
+    sceneId,
+    group,
+    assetId,
+    assetImplementationId: typeof group.userData.assetImplementationId === "string"
+      ? group.userData.assetImplementationId
+      : "unidentified-implementation",
+    subjectGeneration: ++registeredRttSubjectGeneration,
+    variationIdentity: variationIdentityOf(options),
+  });
+  registeredRttSubjectOwnerByGroup.set(group, owner);
+  activeRegisteredRttSubjectByScene.set(sceneId, owner);
+  return group;
+};
 
 export const disposeRegisteredRttSubject = (
   sceneId: string,
   group: THREE.Group,
 ): void => {
+  const owner = registeredRttSubjectOwnerByGroup.get(group);
+  if (owner && activeRegisteredRttSubjectByScene.get(sceneId) === owner) {
+    activeRegisteredRttSubjectByScene.delete(sceneId);
+  }
+  registeredRttSubjectOwnerByGroup.delete(group);
   getSceneSubjectRegistration(sceneId)?.disposeRttGroup(group);
 };

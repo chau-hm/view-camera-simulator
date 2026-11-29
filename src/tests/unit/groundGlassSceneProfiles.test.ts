@@ -5,6 +5,9 @@ import {
   CAMERA_MOVEMENT_BASELINE_PRESENTATION,
   type CameraMovementLatticePresentation,
 } from "../../scenes/presentation/understandingCameraMovements";
+import { COURTYARD_RENDER_EXTENT_V1 } from "../../scenes/presentation/architectureForeground";
+import { createGroundGlassRenderExtentSnapshotFromWitness } from "../../render/groundGlassFrameRequest";
+import { createSceneVariantIdentity, resolveSceneVariationDescriptor } from "../../scenes/sceneVariation";
 import {
   getGroundGlassSceneProfile,
   resolveCourtyardRenderExtent,
@@ -46,16 +49,80 @@ const opticsForMirrorShift = (rigLateralMm: number, frontShiftMm: number) =>
   );
 
 describe("Ground Glass scene profiles", () => {
-  it("keeps the courtyard declaration dormant even when opt-in is requested", () => {
+  it("requires a live registered courtyard witness and accepted snapshot before extending bounds", () => {
     const context = contextFor(architectureForegroundScene);
     const profile = getGroundGlassSceneProfile(architectureForegroundScene);
     expect(profile.resolveRenderBounds(context)).toBe(architectureForegroundScene.bounds);
-    const requested = { ...context, courtyardExtent: { enabled: true, version: 1 } };
-    expect(resolveCourtyardRenderExtent(requested)).toEqual({ bounds: architectureForegroundScene.bounds, reason: "mounted-identity-unqualified" });
-    expect(profile.resolveRenderBounds(requested)).toBe(architectureForegroundScene.bounds);
-    expect(resolveCourtyardRenderExtent({ ...requested, courtyardExtent: { enabled: false, version: 1 } }).reason).toBe("disabled");
-    expect(resolveCourtyardRenderExtent({ ...requested, courtyardExtent: { enabled: true, version: 2 } }).reason).toBe("unsupported-version");
-    expect(resolveCourtyardRenderExtent({ ...requested, scene: architectureRiseScene }).reason).toBe("ineligible-scene");
+    const variationDescriptor = resolveSceneVariationDescriptor(
+      architectureForegroundScene,
+      createSceneVariantIdentity("architecture-foreground", 284719, 1),
+    )!;
+    const requested = {
+      ...context,
+      variationDescriptor,
+      courtyardExtent: { enabled: true, version: 1 },
+    };
+    const rttScene = new THREE.Scene();
+    const mounted = profile.mountSubject(rttScene, requested);
+    expect(mounted?.renderExtentWitness).toMatchObject({
+      sceneId: "architecture-foreground",
+      assetId: "architecture-foreground-subject",
+      declarationVersion: 1,
+      variationIdentity: JSON.stringify(variationDescriptor.identity),
+      photographicMeshCount: expect.any(Number),
+    });
+    const witness = mounted!.renderExtentWitness!;
+    expect(witness.photographicMeshCount).toBeGreaterThan(0);
+    expect(resolveCourtyardRenderExtent(requested, witness)).toMatchObject({
+      bounds: architectureForegroundScene.bounds,
+      policy: "legacy",
+      reason: "awaiting-owner-accepted-request",
+    });
+
+    const snapshot = createGroundGlassRenderExtentSnapshotFromWitness(witness);
+    const accepted = { ...requested, renderExtent: snapshot };
+    expect(resolveCourtyardRenderExtent(accepted, witness)).toMatchObject({
+      bounds: COURTYARD_RENDER_EXTENT_V1.bounds,
+      policy: "extended",
+      reason: "mounted-ownership-qualified",
+    });
+    expect(profile.resolveRenderBounds(accepted, witness)).toBe(COURTYARD_RENDER_EXTENT_V1.bounds);
+
+    const contradictorySnapshot = { ...snapshot, variationIdentity: "architecture-foreground:wrong-seed" };
+    expect(resolveCourtyardRenderExtent({ ...accepted, renderExtent: contradictorySnapshot }, witness).policy).toBe("legacy");
+    expect(resolveCourtyardRenderExtent({ ...requested, scene: architectureRiseScene }, witness).reason).toBe("ineligible-scene");
+    expect(resolveCourtyardRenderExtent({ ...requested, courtyardExtent: { enabled: true, version: 2 } }, witness).reason).toBe("unsupported-version");
+
+    mounted?.dispose();
+    expect(resolveCourtyardRenderExtent(accepted, witness)).toMatchObject({
+      bounds: architectureForegroundScene.bounds,
+      policy: "legacy",
+      reason: "mounted-subject-unqualified",
+    });
+  });
+
+  it("revokes an older courtyard witness when its registered subject is replaced", () => {
+    const variationDescriptor = resolveSceneVariationDescriptor(
+      architectureForegroundScene,
+      createSceneVariantIdentity("architecture-foreground", 284719, 1),
+    )!;
+    const requested = {
+      ...contextFor(architectureForegroundScene),
+      variationDescriptor,
+      courtyardExtent: { enabled: true, version: 1 },
+    };
+    const rttScene = new THREE.Scene();
+    const profile = getGroundGlassSceneProfile(architectureForegroundScene);
+    const first = profile.mountSubject(rttScene, requested)!;
+    const firstWitness = first.renderExtentWitness!;
+    const second = profile.mountSubject(rttScene, requested)!;
+
+    expect(firstWitness.subjectGeneration).not.toBe(second.renderExtentWitness?.subjectGeneration);
+    expect(resolveCourtyardRenderExtent({ ...requested, renderExtent: createGroundGlassRenderExtentSnapshotFromWitness(firstWitness) }, firstWitness).policy).toBe("legacy");
+    expect(resolveCourtyardRenderExtent({ ...requested, renderExtent: createGroundGlassRenderExtentSnapshotFromWitness(second.renderExtentWitness!) }, second.renderExtentWitness).policy).toBe("extended");
+    first.dispose();
+    expect(resolveCourtyardRenderExtent({ ...requested, renderExtent: createGroundGlassRenderExtentSnapshotFromWitness(second.renderExtentWitness!) }, second.renderExtentWitness).policy).toBe("extended");
+    second.dispose();
   });
 
   it("uses the Lesson 0 subject bounds for RTT clipping without changing inspection bounds", () => {

@@ -9,6 +9,7 @@ import type { RenderQualityProfile } from "../../types/ui";
 import {
   normalizeGroundGlassFrameRequestInput,
   type GroundGlassFrameRequestInput,
+  type GroundGlassRenderExtentIntent,
 } from "../../render/groundGlassFrameRequest";
 import type { GroundGlassInspectionWindow } from "../../render/groundGlassInspectionWindow";
 import type { CameraMovementPresentationRegion } from "../../scenes/cameraMovementSceneCalibration";
@@ -31,6 +32,7 @@ export type GroundGlassRequestFixtureOptions = Readonly<{
   presentationRegion?: CameraMovementPresentationRegion;
   effectiveCameraMovementCalibration?: EffectiveCameraMovementCalibration;
   variationDescriptor?: SceneVariationDescriptor;
+  renderExtentIntent?: GroundGlassRenderExtentIntent;
 }>;
 
 export const createGroundGlassRequestInput = (
@@ -48,6 +50,7 @@ export const createGroundGlassRequestInput = (
     focalLengthMm: options.focalLengthMm ?? camera.focalLengthMm,
     scene,
     variationDescriptor: options.variationDescriptor,
+    renderExtentIntent: options.renderExtentIntent,
     widthPx: options.widthPx ?? 500,
     heightPx: options.heightPx ?? 400,
     aperture: options.aperture ?? camera.aperture,

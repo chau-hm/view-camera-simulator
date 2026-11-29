@@ -7,10 +7,17 @@ import type { EffectiveCameraMovementCalibration } from "../scenes/cameraMovemen
 import type { GroundGlassRuntimeInfoObservationHandler } from "./groundGlassRuntimeObservation";
 import type { GroundGlassCleanupOutcome } from "./groundGlassRenderHostState";
 import type { GroundGlassInspectionWindow } from "./groundGlassInspectionWindow";
+import type { RegisteredCourtyardSubjectWitness } from "./sceneSubjectRegistry";
+
+type RenderExtentWitnessHandler = (
+  witness: RegisteredCourtyardSubjectWitness,
+  sourceRequestIdentity: GroundGlassFrameRequest["identity"],
+) => void;
 
 export type GroundGlassWebGLAdapterProps = Readonly<{
   request: GroundGlassFrameRequest;
   generation: GroundGlassRendererGenerationIdentity;
+  onRenderExtentWitness: RenderExtentWitnessHandler;
   onAdapterStarted: (generation: GroundGlassRendererGenerationIdentity) => void;
   onRendererMounted: (
     generation: GroundGlassRendererGenerationIdentity,
@@ -29,6 +36,7 @@ export type GroundGlassWebGLAdapterProps = Readonly<{
 export const GroundGlassWebGLAdapter = ({
   request,
   generation,
+  onRenderExtentWitness,
   onAdapterStarted,
   onRendererMounted,
   onFrameResult,
@@ -52,6 +60,9 @@ export const GroundGlassWebGLAdapter = ({
     inspectionWindow={request.inspectionWindow as unknown as GroundGlassInspectionWindow}
     presentationRegion={request.presentationRegion}
     effectiveCameraMovementCalibration={request.effectiveCameraMovementCalibration as unknown as EffectiveCameraMovementCalibration | undefined}
+    courtyardExtentIntent={request.renderExtentIntent}
+    renderExtent={request.renderExtent}
+    onRenderExtentWitness={onRenderExtentWitness}
     rendererGeneration={generation}
     acceptedRequestIdentity={request.identity}
     onAdapterStarted={onAdapterStarted}

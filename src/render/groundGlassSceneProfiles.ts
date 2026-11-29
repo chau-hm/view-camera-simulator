@@ -18,6 +18,9 @@ import {
   createRegisteredRttSubject,
   disposeRegisteredRttSubject,
   getSceneSubjectRegistration,
+  isCurrentMountedCourtyardWitness,
+  validateMountedCourtyardSubject,
+  type RegisteredCourtyardSubjectWitness,
   type SceneSubjectRttOptions,
 } from "./sceneSubjectRegistry";
 import { configureTeachingShadowParticipation } from "./TeachingLighting";
@@ -28,21 +31,58 @@ export type GroundGlassSceneProfileContext = Readonly<{
   cameraMovementPresentation: CameraMovementLatticePresentation;
   presentationRegion: CameraMovementPresentationRegion;
   variationDescriptor?: SceneVariationDescriptor;
-  /** Internal request remains disabled until mounted identity and lifecycle are qualified. */
+  /** Internal opt-in intent; it carries no bounds and never authorizes extension by itself. */
   courtyardExtent?: CourtyardExtentRequest;
+  /** Accepted owner-issued extent snapshot, if mounted validation completed. */
+  renderExtent?: GroundGlassRenderExtentSnapshot;
 }>;
 
-/** The public renderer remains on legacy bounds until mounted-asset identity and
- * certificate lifecycle are coupled to subject ownership. */
 export type CourtyardExtentRequest = Readonly<{ enabled: boolean; version: number }>;
 
-export function resolveCourtyardRenderExtent(context: GroundGlassSceneProfileContext): Readonly<{ bounds: Bounds3; reason: string }> {
+export type GroundGlassRenderExtentSnapshot = Readonly<{
+  policy: "legacy" | "extended";
+  version: number;
+  bounds: Bounds3;
+  identity: string;
+  reason: string;
+  assetId?: string;
+  assetImplementationId?: string;
+  subjectGeneration?: number;
+  variationIdentity?: string;
+  resolvedMaterialIdentity?: string;
+  photographicMeshCount?: number;
+  measuredBoundsMm?: Bounds3;
+}>;
+
+export function resolveCourtyardRenderExtent(
+  context: GroundGlassSceneProfileContext,
+  witness?: RegisteredCourtyardSubjectWitness,
+): Readonly<{ bounds: Bounds3; policy: "legacy" | "extended"; reason: string }> {
   const request = context.courtyardExtent;
-  const reason = !request ? "not-declared" : !request.enabled ? "disabled" :
-    context.scene.id !== COURTYARD_RENDER_EXTENT_V1.sceneId ? "ineligible-scene" :
-    request.version !== COURTYARD_RENDER_EXTENT_V1.version ? "unsupported-version" :
-    "mounted-identity-unqualified";
-  return { bounds: context.scene.bounds, reason };
+  const legacy = (reason: string) => ({ bounds: context.scene.bounds, policy: "legacy" as const, reason });
+  if (!request) return legacy("not-requested");
+  if (!request.enabled) return legacy("disabled");
+  if (context.scene.id !== COURTYARD_RENDER_EXTENT_V1.sceneId) return legacy("ineligible-scene");
+  if (request.version !== COURTYARD_RENDER_EXTENT_V1.version) return legacy("unsupported-version");
+  const variationIdentity = context.variationDescriptor
+    ? JSON.stringify(context.variationDescriptor.identity)
+    : "canonical";
+  if (!witness || !isCurrentMountedCourtyardWitness(witness, context.scene.id, variationIdentity)) {
+    return legacy("mounted-subject-unqualified");
+  }
+  const snapshot = context.renderExtent;
+  if (!snapshot || snapshot.policy !== "extended" || snapshot.version !== request.version ||
+      snapshot.identity !== witness.identity || snapshot.assetId !== witness.assetId ||
+      snapshot.assetImplementationId !== witness.assetImplementationId ||
+      snapshot.subjectGeneration !== witness.subjectGeneration ||
+      snapshot.variationIdentity !== witness.variationIdentity ||
+      snapshot.resolvedMaterialIdentity !== witness.resolvedMaterialIdentity ||
+      snapshot.photographicMeshCount !== witness.photographicMeshCount ||
+      JSON.stringify(snapshot.measuredBoundsMm) !== JSON.stringify(witness.measuredBoundsMm) ||
+      JSON.stringify(snapshot.bounds) !== JSON.stringify(COURTYARD_RENDER_EXTENT_V1.bounds)) {
+    return legacy("awaiting-owner-accepted-request");
+  }
+  return { bounds: COURTYARD_RENDER_EXTENT_V1.bounds, policy: "extended", reason: "mounted-ownership-qualified" };
 }
 
 export type GroundGlassSceneProfileUpdateContext =
@@ -55,6 +95,8 @@ export type MountedGroundGlassSceneSubject = Readonly<{
   group: THREE.Group;
   runtimeInfo?: RttLatticeRuntimeInfo;
   update?: (context: GroundGlassSceneProfileUpdateContext) => void;
+  renderExtentWitness?: RegisteredCourtyardSubjectWitness;
+  renderExtentValidationReason?: string;
   dispose: () => void;
 }>;
 
@@ -66,7 +108,7 @@ export type GroundGlassSceneProfile = Readonly<{
     scene: THREE.Scene,
     context: GroundGlassSceneProfileContext,
   ) => MountedGroundGlassSceneSubject | null;
-  resolveRenderBounds: (context: GroundGlassSceneProfileContext) => Bounds3;
+  resolveRenderBounds: (context: GroundGlassSceneProfileContext, witness?: RegisteredCourtyardSubjectWitness) => Bounds3;
 }>;
 
 type GroundGlassSceneProfileDefinition = Readonly<{
@@ -79,7 +121,7 @@ type GroundGlassSceneProfileDefinition = Readonly<{
     options: SceneSubjectRttOptions | undefined,
   ) => MountedGroundGlassSceneSubject | null;
   configureRttShadowParticipation?: (group: THREE.Group) => void;
-  resolveRenderBounds?: (context: GroundGlassSceneProfileContext) => Bounds3;
+  resolveRenderBounds?: (context: GroundGlassSceneProfileContext, witness?: RegisteredCourtyardSubjectWitness) => Bounds3;
 }>;
 
 const mountRegisteredSubject = (
@@ -117,8 +159,8 @@ const createProfile = (
     }
     return mountRegisteredSubject(scene, context, options);
   },
-  resolveRenderBounds: (context) =>
-    definition.resolveRenderBounds?.(context) ??
+  resolveRenderBounds: (context, witness) =>
+    definition.resolveRenderBounds?.(context, witness) ??
     getSceneSubjectRegistration(context.scene.id)?.rttBounds ??
     context.scene.bounds,
 });
@@ -126,7 +168,20 @@ const createProfile = (
 const ordinarySceneProfile = createProfile();
 
 const architectureForegroundProfile = createProfile({
-  resolveRenderBounds: (context) => resolveCourtyardRenderExtent(context).bounds,
+  mountSubject: (scene, context, options) => {
+    const mounted = mountRegisteredSubject(scene, context, options);
+    if (!mounted) return null;
+    const variationIdentity = context.variationDescriptor
+      ? JSON.stringify(context.variationDescriptor.identity)
+      : "canonical";
+    const validation = validateMountedCourtyardSubject(scene, mounted.group, variationIdentity);
+    return {
+      ...mounted,
+      renderExtentWitness: validation.witness ?? undefined,
+      renderExtentValidationReason: validation.reason,
+    };
+  },
+  resolveRenderBounds: (context, witness) => resolveCourtyardRenderExtent(context, witness).bounds,
 });
 
 const cameraMovementSceneProfile = createProfile({

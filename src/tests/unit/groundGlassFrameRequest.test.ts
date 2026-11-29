@@ -73,6 +73,13 @@ describe("Ground Glass accepted frame requests", () => {
       version: 1,
       identity: "courtyard-v1",
       reason: "candidate courtyard snapshot",
+      assetId: "architecture-foreground-subject",
+      assetImplementationId: "architecture-foreground-v1",
+      subjectGeneration: 1,
+      variationIdentity: "seed-284719-schema-1",
+      resolvedMaterialIdentity: "materials-v1:2:abcdef01",
+      photographicMeshCount: 2,
+      measuredBoundsMm: { min: { x: -90, y: -10, z: 0 }, max: { x: 90, y: 20, z: 450 } },
       bounds: { min: { x: -100, y: -20, z: -10 }, max: { x: 100, y: 30, z: 500 } },
     };
     const input = { ...base, renderExtent };
@@ -104,6 +111,13 @@ describe("Ground Glass accepted frame requests", () => {
       version: 1,
       identity: "courtyard-v1",
       reason: "candidate extent",
+      assetId: "architecture-foreground-subject",
+      assetImplementationId: "architecture-foreground-v1",
+      subjectGeneration: 1,
+      variationIdentity: "seed-284719-schema-1",
+      resolvedMaterialIdentity: "materials-v1:2:abcdef01",
+      photographicMeshCount: 2,
+      measuredBoundsMm: { min: { x: -90, y: -10, z: 0 }, max: { x: 90, y: 20, z: 450 } },
     };
     const invalidExtents = [
       { ...validFields, bounds: null },

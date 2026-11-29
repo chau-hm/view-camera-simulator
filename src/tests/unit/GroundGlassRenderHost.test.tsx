@@ -1,4 +1,5 @@
 import React from "react";
+import * as THREE from "three";
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GroundGlassRenderHost, GroundGlassRenderHostStateProvider } from "../../render/GroundGlassRenderHost";
@@ -20,6 +21,10 @@ import {
 } from "./groundGlassBackendTestFixtures";
 import { understandingCameraMovementsScene } from "../../scenes/definitions/understanding-camera-movements";
 import { architectureRiseScene } from "../../scenes/definitions/architecture-rise";
+import { architectureForegroundScene } from "../../scenes/definitions/architecture-foreground";
+import { CAMERA_MOVEMENT_BASELINE_PRESENTATION } from "../../scenes/presentation/understandingCameraMovements";
+import { createSceneVariantIdentity, resolveSceneVariationDescriptor } from "../../scenes/sceneVariation";
+import { getGroundGlassSceneProfile } from "../../render/groundGlassSceneProfiles";
 import type {
   GroundGlassBackendDiagnosticDetails,
   GroundGlassMountedRuntimeEvidence,
@@ -291,6 +296,62 @@ afterEach(() => {
 });
 
 describe("GroundGlassRenderHost request and lifecycle authority", () => {
+  it("accepts legacy, owner-validated extended, and legacy requests with distinct identities", async () => {
+    const owner = new GroundGlassRenderHostState();
+    const scene = architectureForegroundScene;
+    const variationDescriptor = resolveSceneVariationDescriptor(
+      scene,
+      createSceneVariantIdentity(scene.id, 284719, 1),
+    )!;
+    const legacy = createGroundGlassRequestInput({ scene, variationDescriptor });
+    const view = render(hostTree(owner, legacy));
+    const firstState = owner.getSnapshot("default");
+    if (!firstState.activeGeneration || !firstState.activeRequest) throw new Error("Expected the legacy renderer request");
+    const generationId = firstState.activeGeneration.generationId;
+    const legacyRequestId = firstState.activeRequest.identity.requestId;
+
+    const optIn = createGroundGlassRequestInput({
+      scene,
+      variationDescriptor,
+      renderExtentIntent: { enabled: true, version: 1 },
+    });
+    view.rerender(hostTree(owner, optIn));
+    const pendingState = owner.getSnapshot("default");
+    if (!pendingState.activeRequest) throw new Error("Expected the opt-in pending request");
+    const pendingRequestId = pendingState.activeRequest.identity.requestId;
+    expect(pendingRequestId).not.toBe(legacyRequestId);
+    expect(pendingState.activeRequest.renderExtent).toBeUndefined();
+
+    const rttScene = new THREE.Scene();
+    const mounted = getGroundGlassSceneProfile(scene).mountSubject(rttScene, {
+      scene,
+      cameraMovementPresentation: CAMERA_MOVEMENT_BASELINE_PRESENTATION,
+      presentationRegion: "middle",
+      variationDescriptor,
+    });
+    const witness = mounted?.renderExtentWitness;
+    if (!witness) throw new Error("Expected the registered Architecture + Foreground witness");
+    act(() => adapterProps(generationId).onRenderExtentWitness(witness, pendingState.activeRequest!.identity));
+
+    await waitFor(() => {
+      const extended = owner.getSnapshot("default").activeRequest;
+      expect(extended?.renderExtent?.policy).toBe("extended");
+      expect(extended?.identity.requestId).not.toBe(pendingRequestId);
+    });
+    const extendedState = owner.getSnapshot("default");
+    const extendedRequestId = extendedState.activeRequest!.identity.requestId;
+    expect(extendedState.activeGeneration?.generationId).toBe(generationId);
+
+    view.rerender(hostTree(owner, legacy));
+    await waitFor(() => {
+      const returnedLegacy = owner.getSnapshot("default").activeRequest;
+      expect(returnedLegacy?.renderExtent).toBeUndefined();
+      expect(returnedLegacy?.identity.requestId).not.toBe(extendedRequestId);
+    });
+    mounted?.dispose();
+    view.unmount();
+  });
+
   it("keeps an active WebGPU selection isolated while a pending host requests WebGL", () => {
     const owner = new GroundGlassRenderHostState();
     const webGpuInput = architectureRiseWebGpuPolicyInput();
@@ -847,6 +908,13 @@ describe("GroundGlassRenderHost request and lifecycle authority", () => {
         version: 1,
         identity: "courtyard-v1",
         reason: "candidate extent",
+        assetId: "architecture-foreground-subject",
+        assetImplementationId: "architecture-foreground-v1",
+        subjectGeneration: 1,
+        variationIdentity: "seed-284719-schema-1",
+        resolvedMaterialIdentity: "materials-v1:2:abcdef01",
+        photographicMeshCount: 2,
+        measuredBoundsMm: { min: { x: -90, y: -10, z: 0 }, max: { x: 90, y: 20, z: 450 } },
         bounds: { min: { x: -100, y: -20, z: -10 }, max: { x: 100, y: 30, z: 500 } },
       },
     };

@@ -10,6 +10,8 @@ import {
   type GroundGlassInspectionWindow,
 } from "./groundGlassInspectionWindow";
 import type { CameraMovementPresentationRegion } from "../scenes/cameraMovementSceneCalibration";
+import { COURTYARD_RENDER_EXTENT_V1 } from "../scenes/presentation/architectureForeground";
+import type { RegisteredCourtyardSubjectWitness } from "./sceneSubjectRegistry";
 
 export type GroundGlassDeepReadonly<T> = T extends (...args: never[]) => unknown
   ? T
@@ -24,7 +26,38 @@ export type GroundGlassRenderExtentSnapshot = Readonly<{
   bounds: GroundGlassDeepReadonly<Bounds3>;
   identity: string;
   reason: string;
+  /** Present for extended requests; issued from the live registered subject owner. */
+  assetId?: string;
+  assetImplementationId?: string;
+  subjectGeneration?: number;
+  variationIdentity?: string;
+  resolvedMaterialIdentity?: string;
+  photographicMeshCount?: number;
+  measuredBoundsMm?: GroundGlassDeepReadonly<Bounds3>;
 }>;
+
+/** Internal scene-specific opt-in intent. It never carries bounds or authorizes extension. */
+export type GroundGlassRenderExtentIntent = Readonly<{
+  enabled: boolean;
+  version: number;
+}>;
+
+export const createGroundGlassRenderExtentSnapshotFromWitness = (
+  witness: RegisteredCourtyardSubjectWitness,
+): GroundGlassRenderExtentSnapshot => Object.freeze({
+  policy: "extended",
+  version: witness.declarationVersion,
+  bounds: cloneAndFreeze(COURTYARD_RENDER_EXTENT_V1.bounds),
+  identity: witness.identity,
+  reason: "mounted-ownership-qualified",
+  assetId: witness.assetId,
+  assetImplementationId: witness.assetImplementationId,
+  subjectGeneration: witness.subjectGeneration,
+  variationIdentity: witness.variationIdentity,
+  resolvedMaterialIdentity: witness.resolvedMaterialIdentity,
+  photographicMeshCount: witness.photographicMeshCount,
+  measuredBoundsMm: cloneAndFreeze(witness.measuredBoundsMm),
+});
 
 const MAX_RENDER_EXTENT_ABSOLUTE_COORDINATE_MM = 25_000;
 const MAX_RENDER_EXTENT_SPAN_MM = 30_000;
@@ -47,18 +80,30 @@ export const isGroundGlassRenderExtentSnapshotWellFormed = (
     typeof candidate.reason !== "string" || candidate.reason.length === 0 || candidate.reason.length > 256
   ) return false;
 
+  if (candidate.policy === "extended" && (
+    typeof candidate.assetId !== "string" || candidate.assetId.length === 0 ||
+    typeof candidate.assetImplementationId !== "string" || candidate.assetImplementationId.length === 0 ||
+    typeof candidate.subjectGeneration !== "number" || !Number.isSafeInteger(candidate.subjectGeneration) || candidate.subjectGeneration < 1 ||
+    typeof candidate.variationIdentity !== "string" || candidate.variationIdentity.length === 0 ||
+    typeof candidate.resolvedMaterialIdentity !== "string" || candidate.resolvedMaterialIdentity.length === 0 ||
+    typeof candidate.photographicMeshCount !== "number" || !Number.isSafeInteger(candidate.photographicMeshCount) || candidate.photographicMeshCount < 1 ||
+    !candidate.measuredBoundsMm || typeof candidate.measuredBoundsMm !== "object"
+  )) return false;
+
   const bounds = candidate.bounds as Bounds3 | undefined;
-  if (!bounds || typeof bounds !== "object" || !bounds.min || !bounds.max) return false;
-  for (const axis of ["x", "y", "z"] as const) {
-    const min = bounds.min[axis];
-    const max = bounds.max[axis];
-    if (
-      !Number.isFinite(min) || !Number.isFinite(max) || min >= max ||
-      Math.abs(min) > MAX_RENDER_EXTENT_ABSOLUTE_COORDINATE_MM ||
-      Math.abs(max) > MAX_RENDER_EXTENT_ABSOLUTE_COORDINATE_MM ||
-      max - min > MAX_RENDER_EXTENT_SPAN_MM
-    ) return false;
-  }
+  const isBounded = (candidateBounds: Bounds3 | undefined): candidateBounds is Bounds3 => {
+    if (!candidateBounds || typeof candidateBounds !== "object" || !candidateBounds.min || !candidateBounds.max) return false;
+    return (["x", "y", "z"] as const).every((axis) => {
+      const min = candidateBounds.min[axis];
+      const max = candidateBounds.max[axis];
+      return Number.isFinite(min) && Number.isFinite(max) && min < max &&
+        Math.abs(min) <= MAX_RENDER_EXTENT_ABSOLUTE_COORDINATE_MM &&
+        Math.abs(max) <= MAX_RENDER_EXTENT_ABSOLUTE_COORDINATE_MM &&
+        max - min <= MAX_RENDER_EXTENT_SPAN_MM;
+    });
+  };
+  if (!isBounded(bounds)) return false;
+  if (candidate.policy === "extended" && !isBounded(candidate.measuredBoundsMm as Bounds3 | undefined)) return false;
   return true;
 };
 
@@ -94,6 +139,7 @@ export type GroundGlassFrameRequestInput = Readonly<{
   effectiveCameraMovementCalibration: GroundGlassDeepReadonly<EffectiveCameraMovementCalibration> | undefined;
   /** Optional immutable photographic render extent; absent preserves profile resolution. */
   renderExtent?: GroundGlassRenderExtentSnapshot;
+  renderExtentIntent?: GroundGlassRenderExtentIntent;
 }>;
 
 /** A committed, immutable identity and the complete semantic state for one RTT output revision. */
@@ -163,7 +209,17 @@ export const createGroundGlassFrameRequestFingerprint = (
           identity: input.renderExtent.identity,
           reason: input.renderExtent.reason,
           bounds: input.renderExtent.bounds,
+          assetId: input.renderExtent.assetId,
+          assetImplementationId: input.renderExtent.assetImplementationId,
+          subjectGeneration: input.renderExtent.subjectGeneration,
+          variationIdentity: input.renderExtent.variationIdentity,
+          resolvedMaterialIdentity: input.renderExtent.resolvedMaterialIdentity,
+          photographicMeshCount: input.renderExtent.photographicMeshCount,
+          measuredBoundsMm: input.renderExtent.measuredBoundsMm,
         })
+      : null,
+    input.renderExtentIntent?.enabled === true && Number.isSafeInteger(input.renderExtentIntent.version)
+      ? [true, input.renderExtentIntent.version]
       : null,
     // Keep this tied to the canonical domain object so newly added derived optical inputs cannot
     // silently bypass request freshness. No optical calculation is duplicated here.
@@ -182,6 +238,10 @@ export const normalizeGroundGlassFrameRequestInput = (
   ...input,
   renderExtent: isGroundGlassRenderExtentSnapshotWellFormed(input.renderExtent)
     ? input.renderExtent
+    : undefined,
+  renderExtentIntent: input.renderExtentIntent && typeof input.renderExtentIntent.enabled === "boolean" &&
+    Number.isSafeInteger(input.renderExtentIntent.version) && input.renderExtentIntent.version > 0
+    ? cloneAndFreeze(input.renderExtentIntent)
     : undefined,
   rawDebug: input.rawDebug ?? false,
   inspectionWindow: input.inspectionWindow ?? FULL_GROUND_GLASS_INSPECTION_WINDOW,
@@ -203,6 +263,9 @@ export const createGroundGlassFrameRequest = (
     : undefined,
   renderExtent: isGroundGlassRenderExtentSnapshotWellFormed(input.renderExtent)
     ? cloneAndFreeze(input.renderExtent)
+    : undefined,
+  renderExtentIntent: input.renderExtentIntent
+    ? cloneAndFreeze(input.renderExtentIntent)
     : undefined,
   identity: Object.freeze({ ...identity }),
 });
