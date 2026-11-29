@@ -82,46 +82,46 @@ const transformFixtureSource = (
 ): string => {
   const policy = A2_GROUND_GLASS_CLIP_POLICIES[policyKey];
   let transformed = source;
-  transformed = replaceSingleAnchor(transformed, "const NEAR_M = 0.01;", `const NEAR_M = ${policy.nearM};`, "near clip");
+  transformed = replaceSingleAnchor(transformed, "const NEAR_M = .01;", `const NEAR_M = ${policy.nearM};`, "near clip");
   transformed = replaceSingleAnchor(transformed, "const FAR_M = 4;", `const FAR_M = ${policy.farM};`, "far clip");
   transformed = replaceSingleAnchor(
     transformed,
-    "new THREE.PlaneGeometry(0.42, 0.32)",
+    "new THREE.PlaneGeometry(.42, .32)",
     "new THREE.PlaneGeometry(0.16, 0.12)",
     "bounded background extent",
   );
   transformed = replaceSingleAnchor(
     transformed,
-    "    const majorRadiusMm = decodeRadius(cocPixels, sampleX, sampleY);",
-    `    const majorRadiusMm = decodeRadius(cocPixels, sampleX, sampleY);\n` +
-      "    const sampleOffset = (sampleY * WIDTH + sampleX) * 4;\n" +
-      "    const minorRadiusMm = Math.min(cocPixels[sampleOffset + 1], cocPixels[sampleOffset + 2]) / 255 * FOOTPRINT_STORAGE_MAX_MM;",
+    "\t\tconst majorRadiusMm = decodeRadius(cocPixels, sampleX, sampleY);",
+    `\t\tconst majorRadiusMm = decodeRadius(cocPixels, sampleX, sampleY);\n` +
+      "\t\tconst sampleOffset = (sampleY * WIDTH + sampleX) * 4;\n" +
+      "\t\tconst minorRadiusMm = Math.min(cocPixels[sampleOffset + 1], cocPixels[sampleOffset + 2]) / 255 * FOOTPRINT_STORAGE_MAX_MM;",
     "minor footprint measurement",
   );
   transformed = replaceSingleAnchor(
     transformed,
-    "      majorRadiusMm,\n      majorRadiusPx: majorRadiusMm * WIDTH / FILM_WIDTH_MM,",
-    "      majorRadiusMm,\n      minorRadiusMm,\n" +
-      "      majorRadiusPx: majorRadiusMm * WIDTH / FILM_WIDTH_MM,\n" +
-      "      minorRadiusPx: minorRadiusMm * WIDTH / FILM_WIDTH_MM,",
+    "\t\t\tmajorRadiusMm,\n\t\t\tmajorRadiusPx: majorRadiusMm * WIDTH / FILM_WIDTH_MM,",
+    "\t\t\tmajorRadiusMm,\n\t\t\tminorRadiusMm,\n" +
+      "\t\t\tmajorRadiusPx: majorRadiusMm * WIDTH / FILM_WIDTH_MM,\n" +
+      "\t\t\tminorRadiusPx: minorRadiusMm * WIDTH / FILM_WIDTH_MM,",
     "reported major/minor footprint",
   );
   transformed = replaceSingleAnchor(
     transformed,
-    "    candidatePixels: candidate,\n    legacyPixels: legacy,\n    sourcePixels,\n    cocPixels: candidateCocPixels,",
-    "    rawPixels: {\n" +
-      "      source: sourcePixels,\n" +
-      "      finalByVariant: { candidate: outputPixels.candidate, wrongCoc: outputPixels.wrongCoc, " +
+    "\t\tcandidatePixels: candidate,\n\t\tlegacyPixels: legacy,\n\t\tsourcePixels,\n\t\tcocPixels: candidateCocPixels,",
+    "\t\trawPixels: {\n" +
+      "\t\t\tsource: sourcePixels,\n" +
+      "\t\t\tfinalByVariant: { candidate: outputPixels.candidate, wrongCoc: outputPixels.wrongCoc, " +
       "excessiveBlur: outputPixels.excessiveBlur, zeroBlur: outputPixels.zeroBlur, " +
       "legacy: outputPixels.legacy, restored: outputPixels.restored },\n" +
-      "      cocByVariant: { candidate: cocPixelsByVariant.candidate, wrongCoc: cocPixelsByVariant.wrongCoc, " +
+      "\t\t\tcocByVariant: { candidate: cocPixelsByVariant.candidate, wrongCoc: cocPixelsByVariant.wrongCoc, " +
       "excessiveBlur: cocPixelsByVariant.excessiveBlur, zeroBlur: cocPixelsByVariant.candidate, " +
       "legacy: cocPixelsByVariant.candidate, restored: cocPixelsByVariant.restored },\n" +
-      "    },\n" +
-      "    candidatePixels: candidate,\n" +
-      "    legacyPixels: legacy,\n" +
-      "    sourcePixels,\n" +
-      "    cocPixels: candidateCocPixels,",
+      "\t\t},\n" +
+      "\t\tcandidatePixels: candidate,\n" +
+      "\t\tlegacyPixels: legacy,\n" +
+      "\t\tsourcePixels,\n" +
+      "\t\tcocPixels: candidateCocPixels,",
     "actual source/final/CoC pixel readbacks",
   );
 
@@ -228,9 +228,9 @@ const a2Runtime = (() => {
   transformed = replaceSingleAnchor(transformed, proofAnchor, `${runtimeInjection}\n${proofAnchor}`, "A2 runtime witness");
   transformed = replaceSingleAnchor(
     transformed,
-    "  backend: renderer.capabilities.isWebGL2 ? \"webgl2\" : \"webgl1\",",
-    "  a2Runtime,\n  rawPixelReadbacks: results[\"focus-foreground-400-f2_8\"].rawPixels,\n" +
-      "  backend: renderer.capabilities.isWebGL2 ? \"webgl2\" : \"webgl1\",",
+    "\tbackend: renderer.capabilities.isWebGL2 ? \"webgl2\" : \"webgl1\",",
+    "\ta2Runtime,\n\trawPixelReadbacks: results[\"focus-foreground-400-f2_8\"].rawPixels,\n" +
+      "\tbackend: renderer.capabilities.isWebGL2 ? \"webgl2\" : \"webgl1\",",
     "A2 current proof fields",
   );
   return transformed;
