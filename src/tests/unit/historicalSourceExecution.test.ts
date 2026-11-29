@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -14,6 +15,32 @@ const pinInventory = () => expectedSourcePins(sourceSha, families.map(({ id }) =
 const validators = families.flatMap((family) => family.commands.map((command) => ({ family: family.id, name: command.name, exitCode: 0 })));
 validators.push({ family: "M7F", name: "standalone versus M7G child replay equivalence", exitCode: 0 });
 
+// Retained byte-for-byte using git cat-file blob. The older source identity
+// uses the consolidated manifest object in the production A1/D1 contract.
+const preConsolidationBlob = "93eefe0eb920838ee74cf9ee655c514b3761750d";
+const historicalManifestBlobs = {
+  consolidated: "f34f261ff0dd04fa821316df1151e40174dfae90",
+  a1: "c93d370d3a35af868f38976dc50347f8d8b2cf3d",
+  d1: "3ab10b1642bd19eab1b44c5f2e1c29e0bb30da92",
+};
+
+type HistoricalManifestFixture = {
+  ordinaryCiPaths: { path: string; owner: string }[];
+  sharedQualificationPaths: string[];
+  families: { commands: { name: string }[] }[];
+};
+
+function loadHistoricalManifest(name: keyof typeof historicalManifestBlobs): HistoricalManifestFixture {
+  const path = join("src/tests/unit/fixtures/historical-manifests", `${name}.json`);
+  const bytes = readFileSync(path);
+  const expected = historicalManifestBlobs[name];
+  const actual = createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
+  if (actual !== expected) {
+    throw new Error(`Historical manifest fixture ${name} has Git blob ${actual}; expected ${expected}`);
+  }
+  return JSON.parse(bytes.toString("utf8")) as HistoricalManifestFixture;
+}
+
 describe("exact-source historical validation evidence", () => {
   it("accepts only the reviewed router versions for module-relative loading", () => {
     const current = "3a6800c5f91df9b7f65499b6ab428bdc83a6a3eb";
@@ -23,37 +50,38 @@ describe("exact-source historical validation evidence", () => {
     expect(compatibleSourceRouter("f1e895f1db08b29a427c7500b24e4737b9800066", "0".repeat(40))).toBe(false);
   });
   it("accepts only the exact reviewed A1 ordinary-CI additions", () => {
-    const previousBlob = "f34f261ff0dd04fa821316df1151e40174dfae90";
-    const currentBlob = "c93d370d3a35af868f38976dc50347f8d8b2cf3d";
-    const current = JSON.parse(readFileSync("scripts/historical-evidence-manifest.json", "utf8"));
-    current.sharedQualificationPaths = current.sharedQualificationPaths.filter((p: string) => !["scripts/release-preparation.mjs", "scripts/release-preparation-request.mjs", "scripts/release-pages-inspect.py", "src/tests/unit/releasePreparation.test.ts"].includes(p));
-    const previous = structuredClone(current);
-    previous.ordinaryCiPaths = previous.ordinaryCiPaths.slice(76);
+    const { consolidated: previousBlob, a1: currentBlob } = historicalManifestBlobs;
+    const previous = loadHistoricalManifest("consolidated");
+    const current = loadHistoricalManifest("a1");
     expect(compatibleA1Manifest(previousBlob, currentBlob, previous, current)).toBe(true);
-    expect(compatibleA1Manifest("93eefe0eb920838ee74cf9ee655c514b3761750d", currentBlob, previous, current)).toBe(true);
+    expect(compatibleA1Manifest(preConsolidationBlob, currentBlob, previous, current)).toBe(true);
     expect(compatibleA1Manifest("0".repeat(40), currentBlob, previous, current)).toBe(false);
+    expect(compatibleA1Manifest(previousBlob, "0".repeat(40), previous, current)).toBe(false);
+
     const altered = structuredClone(current);
-    altered.families[0].commands[0].name = "different validator";
+    altered.families[0]!.commands[0]!.name = "different validator";
     expect(compatibleA1Manifest(previousBlob, currentBlob, previous, altered)).toBe(false);
     const alteredOwner = structuredClone(current);
-    alteredOwner.ordinaryCiPaths[0].owner = "unreviewed";
+    alteredOwner.ordinaryCiPaths[0]!.owner = "unreviewed";
     expect(compatibleA1Manifest(previousBlob, currentBlob, previous, alteredOwner)).toBe(false);
   });
   it("allows only the exact reviewed D1 ownership registrations", () => {
-    const trusted = JSON.parse(readFileSync("scripts/historical-evidence-manifest.json", "utf8"));
-    const a1 = structuredClone(trusted);
-    a1.sharedQualificationPaths = a1.sharedQualificationPaths.filter((p: string) => !["scripts/release-preparation.mjs", "scripts/release-preparation-request.mjs", "scripts/release-pages-inspect.py", "src/tests/unit/releasePreparation.test.ts"].includes(p));
-    const prior = structuredClone(a1); prior.ordinaryCiPaths = prior.ordinaryCiPaths.slice(76);
-    const current = "3ab10b1642bd19eab1b44c5f2e1c29e0bb30da92";
-    expect(compatibleD1Manifest("c93d370d3a35af868f38976dc50347f8d8b2cf3d", current, prior, a1, trusted)).toBe(true);
-    expect(compatibleD1Manifest("f34f261ff0dd04fa821316df1151e40174dfae90", current, prior, a1, trusted)).toBe(true);
-    expect(compatibleD1Manifest("93eefe0eb920838ee74cf9ee655c514b3761750d", current, prior, a1, trusted)).toBe(true);
-    const altered = structuredClone(trusted); altered.sharedQualificationPaths.push("scripts/unreviewed.mjs");
-    expect(compatibleD1Manifest("c93d370d3a35af868f38976dc50347f8d8b2cf3d", current, prior, a1, altered)).toBe(false);
-    expect(compatibleD1Manifest("c93d370d3a35af868f38976dc50347f8d8b2cf3d", "0".repeat(40), prior, a1, trusted)).toBe(false);
+    const { consolidated: priorBlob, a1: a1Blob, d1: trustedBlob } = historicalManifestBlobs;
+    const prior = loadHistoricalManifest("consolidated");
+    const a1 = loadHistoricalManifest("a1");
+    const trusted = loadHistoricalManifest("d1");
+    expect(compatibleD1Manifest(a1Blob, trustedBlob, prior, a1, trusted)).toBe(true);
+    expect(compatibleD1Manifest(priorBlob, trustedBlob, prior, a1, trusted)).toBe(true);
+    expect(compatibleD1Manifest(preConsolidationBlob, trustedBlob, prior, a1, trusted)).toBe(true);
+    expect(compatibleD1Manifest("0".repeat(40), trustedBlob, prior, a1, trusted)).toBe(false);
+    expect(compatibleD1Manifest(a1Blob, "0".repeat(40), prior, a1, trusted)).toBe(false);
+
+    const altered = structuredClone(trusted);
+    altered.sharedQualificationPaths.push("scripts/unreviewed.mjs");
+    expect(compatibleD1Manifest(a1Blob, trustedBlob, prior, a1, altered)).toBe(false);
   });
   it("allows only the reviewed source-registration additions across manifest versions", () => {
-    const trusted = JSON.parse(readFileSync("scripts/historical-evidence-manifest.json", "utf8")) as { sharedQualificationPaths: string[]; families: { commands: { name: string }[] }[] };
+    const trusted = loadHistoricalManifest("d1");
     const older = structuredClone(trusted);
     older.sharedQualificationPaths = older.sharedQualificationPaths.filter((path) => path !== "scripts/historical-source-execution.mjs" && path !== "scripts/release-artifact-qualify.mjs" && path !== "src/tests/unit/historicalSourceExecution.test.ts" && path !== "src/tests/unit/releaseArtifactQualification.test.ts");
     expect(compatibleHistoricalManifest(older, trusted)).toBe(true);
