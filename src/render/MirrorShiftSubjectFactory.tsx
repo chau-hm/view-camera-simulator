@@ -146,12 +146,15 @@ function addRoundStool(parent: THREE.Group, prop: MirrorShiftProp) {
     [0, -27], [radius - 19, -27], [radius - 5, -20], [radius, -9],
     [radius, 13], [radius - 8, 23], [radius - 21, 27], [0, 27],
   ] as const;
-  const seat = new THREE.Mesh(
-    new THREE.LatheGeometry(profile.map(([r, h]) => new THREE.Vector2(toWorld(r), toWorld(h))), 32),
-    timber,
+  const seatGeometry = new THREE.LatheGeometry(
+    profile.map(([r, h]) => new THREE.Vector2(toWorld(r), toWorld(h))), 32,
   );
+  // Keep the semantic stool origin at its calibrated center while the upper
+  // seat is the first visible surface on a reflected ray.
+  seatGeometry.translate(0, toWorld(seatY - y), 0);
+  const seat = new THREE.Mesh(seatGeometry, timber);
   seat.name = `mirror-shift-real-${prop.id}`;
-  seat.position.set(toWorld(x), toWorld(seatY), toWorld(z));
+  seat.position.set(toWorld(x), toWorld(y), toWorld(z));
   parent.add(seat);
 
   const points: THREE.Vector3[] = [];
@@ -185,7 +188,9 @@ function addEquipmentBench(parent: THREE.Group, floorY: number) {
   const metal = new THREE.MeshStandardMaterial({ color: "#777a76", roughness: 0.5, metalness: 0.35 });
   const casework = new THREE.MeshStandardMaterial({ color: "#434951", roughness: 0.76 });
   const z = 1700;
-  addStudioBox(parent, "mirror-shift-real-context-plinth", [1500, 357, 480], [0, floorY + 341.5, z], timber);
+  const plinth = addStudioBox(parent, "mirror-shift-real-context-plinth", [1500, 357, 480], [0, floorY + 260, z], timber);
+  // The drawer body is raised on legs around the retained plinth pivot.
+  plinth.geometry.translate(0, toWorld(81.5), 0);
   addStudioBox(parent, "mirror-shift-real-context-plinth-top", [1560, 48, 520], [0, floorY + 544, z], timber);
   for (const x of [-666, 666]) {
     for (const depth of [-174, 174]) {
