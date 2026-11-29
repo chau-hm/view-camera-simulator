@@ -298,10 +298,11 @@ function defineMineralGrain(material: THREE.MeshStandardMaterial, amplitude: num
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const index = (y * width + x) * 4;
-      const grit = ((Math.imul(x + 17, 374761393) ^ Math.imul(y + 29, 668265263)) >>> 26) / 63 - 0.5;
-      const diffuse = Math.sin(2 * Math.PI * x / width) * Math.cos(2 * Math.PI * y / height) * 0.32;
+      const cell = Math.imul(x + y * width + 1, 0x9e3779b9);
+      const grain = Math.imul(cell ^ (cell >>> 16), 0x21f0aaad);
+      const grit = ((grain ^ (grain >>> 15)) >>> 24) / 255 - 0.5;
       for (let channel = 0; channel < 3; channel++) {
-        data[index + channel] = THREE.MathUtils.clamp(data[index + channel] + amplitude * (grit + diffuse), 0, 255);
+        data[index + channel] = THREE.MathUtils.clamp(data[index + channel] + amplitude * grit, 0, 255);
       }
     }
   }
@@ -318,13 +319,13 @@ export function createBookstoreRoom(
   const depth = backZ - frontZ;
   const centerX = (minX + maxX) / 2;
   const plaster = createProceduralSurfaceMaterial({
-    pattern: "plaster", color: "#f0e6d7", repeat: [3.0, 1.4], roughness: 0.94, normalStrength: 0.12,
+    pattern: "plaster", color: "#f0e6d7", repeat: [3.0, 1.4], roughness: 0.94, normalStrength: 0.075,
   });
   const concrete = createProceduralSurfaceMaterial({
-    pattern: "concrete", color: "#c0b8a9", repeat: [3.8, 2.7], roughness: 0.76, normalStrength: 0.15,
+    pattern: "concrete", color: "#c0b8a9", repeat: [2.9, 2.3], roughness: 0.76, normalStrength: 0.10,
   });
-  defineMineralGrain(plaster, 9);
-  defineMineralGrain(concrete, 17);
+  defineMineralGrain(plaster, 5);
+  defineMineralGrain(concrete, 12);
   const charcoal = showroomFinish("#343336", 0.68);
   const skirting = showroomFinish("#ded9ce", 0.86);
 
