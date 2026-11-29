@@ -394,7 +394,10 @@ const createEvidence = (
 
   for (const { id, mesh } of objectTargets) {
     mesh.updateWorldMatrix(true, false);
-    const projectedCenter = mesh.getWorldPosition(new THREE.Vector3()).project(capture.camera);
+    mesh.geometry.computeBoundingBox();
+    const bounds = mesh.geometry.boundingBox;
+    if (!bounds || bounds.isEmpty()) throw new Error(`${id} has no visible surface bounds`);
+    const projectedCenter = mesh.localToWorld(bounds.getCenter(new THREE.Vector3())).project(capture.camera);
     if (projectedCenter.z < -1 || projectedCenter.z > 1 || Math.abs(projectedCenter.x) >= 0.98 || Math.abs(projectedCenter.y) >= 0.98) {
       throw new Error(`${id} is outside the captured reflected-view frustum`);
     }

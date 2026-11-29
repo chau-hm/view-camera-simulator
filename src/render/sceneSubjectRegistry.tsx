@@ -95,6 +95,7 @@ import obliqueArchitectureGeometry from "../scenes/obliqueArchitectureGeometry";
 import architectureForegroundGeometry from "../scenes/architectureForegroundGeometry";
 import obliqueTabletopGeometry from "../scenes/obliqueTabletopGeometry";
 import interiorCornerGeometry from "../scenes/interiorCornerGeometry";
+import { resolveMirrorShiftStudioRenderBounds } from "./MirrorShiftStudioRoom";
 import { resolveMirrorShiftPresentationLighting } from "./mirrorShiftLighting";
 
 export type RegisteredSceneSubjectProps = SceneVariationSubjectInput & {
@@ -489,6 +490,7 @@ export const sceneSubjectRegistry = {
       ),
     disposeRttGroup: (group) =>
       disposeRegisteredSceneAsset(MIRROR_SHIFT_ASSET_KEY, group),
+    rttBounds: resolveMirrorShiftStudioRenderBounds(MIRROR_SHIFT_PRESENTATION.geometry),
     presentationLighting: mirrorShiftPresentationLighting,
   },
   "interior-corner": {
