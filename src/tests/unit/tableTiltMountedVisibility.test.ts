@@ -10,6 +10,8 @@ import {
 import { configureGroundGlassCamera } from "../../render/configureGroundGlassCamera";
 import { getGroundGlassClipRangeWorld } from "../../render/groundGlassRttScenes";
 import { toWorld } from "../../render/rttUtils";
+import { getSceneSubjectRegistration } from "../../render/sceneSubjectRegistry";
+import { TEACHING_PRESENTATION_LIGHTING_PROFILE } from "../../render/presentationLightingContract";
 import { tableTiltScene } from "../../scenes/definitions/table-tilt";
 import { TABLE_TILT_PRESENTATION } from "../../scenes/presentation/tableTilt";
 import { createSceneVariantIdentity, resolveSceneVariationDescriptor } from "../../scenes/sceneVariation";
@@ -355,6 +357,27 @@ describe("the mounted Table Tilt studio", () => {
     });
   });
 
+  it("aims the daylight key through a mounted pane with the existing shadow policy", () => {
+    withMountedTableTilt(root => {
+      const lighting = getSceneSubjectRegistration("table-tilt")?.presentationLighting;
+      if (!lighting?.profile) throw new Error("Missing Table Tilt daylight recipe");
+      const sharedKey = TEACHING_PRESENTATION_LIGHTING_PROFILE.key;
+      const { color, intensity, ...shadows } = lighting.profile.key;
+      const { color: baseColor, intensity: baseIntensity, ...baseShadows } = sharedKey;
+      expect(shadows).toEqual(baseShadows);
+      expect([color, intensity]).not.toEqual([baseColor, baseIntensity]);
+
+      const from = vectorInWorld(lighting.targetMm);
+      const { x, y, z } = lighting.keyOffsetWorld;
+      const direction = new THREE.Vector3(x, y, z).normalize();
+      const wall = boundsOf(root.getObjectByName("table-tilt-studio-side-wall")!);
+      expect(direction.x).toBeLessThan(0);
+      const beyond = (wall.min.x - toWorld(50) - from.x) / direction.x;
+      const ray = new THREE.Raycaster(from, direction, 0, beyond);
+      expect(ray.intersectObject(studio(root), true)).toHaveLength(0);
+    });
+  });
+
   it("mounts the sideboard on the floor with a supported camera and a fixed wall print", () => {
     withMountedTableTilt(root => {
       const part = (name: string) => {
@@ -407,6 +430,7 @@ describe("the mounted Table Tilt studio", () => {
     withMountedTableTilt(root => {
       const positions = [
         vectorInWorld(geometry.observerCamera.position),
+        vectorInWorld(tableTiltScene.cameraPlacement.position),
         new THREE.Vector3(-3.25, 0.8, 1.35),
         new THREE.Vector3(3.6, 1, 2.75),
         new THREE.Vector3(2.7, 3.3, 2.15),

@@ -159,10 +159,9 @@ describe("canonical Table Tilt geometry", () => {
     });
   });
 
-  it("derives scene camera, bounds, preset, and composition from canonical geometry", () => {
+  it("derives scene bounds, preset, and composition from canonical geometry", () => {
     expect(tableTiltScene.cameraPreset.focusDistanceMm).toBe(geometry.canonicalFocusDistanceMm);
     expect(tableTiltScene.cameraPreset.frontTiltDeg).toBe(0);
-    expect(tableTiltScene.cameraPlacement).toEqual(geometry.observerCamera);
     expect(tableTiltScene.bounds).toEqual(geometry.sceneBounds);
     expect(tableTiltScene.compositionTargets[0].worldBounds).toEqual(
       geometry.compositionTargetBounds,

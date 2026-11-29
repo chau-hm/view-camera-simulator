@@ -82,19 +82,19 @@ const SEEDED_MATERIAL_BATCHES = [
     label: "seeds 0–3",
     seeds: FROZEN_FAMILY_COVERAGE_SEEDS.slice(0, 4),
     architectureDigest: "e4dfaf9d0c479bd1d14a49d5bff470f60d89a97fbe0fefa539537e73f0ce96d3",
-    tableDigest: "16c42a72bd9c5a1a3550ba0d319d32888d361e549190fe946b06f7ffff1f930e",
+    tableDigest: "a086d7888df6c04f7b8af475ca99fa912124fc10a16fc298d3d281f4aa20a436",
   },
   {
     label: "seeds 4–7",
     seeds: FROZEN_FAMILY_COVERAGE_SEEDS.slice(4, 8),
     architectureDigest: "4c2a0fee1262af30407315361a8d2225e2d46ae035603a7466cf1073d7cf4533",
-    tableDigest: "76ca8690a3618fe21599f32e294081ec500a591c4dfe41057d205a5969814871",
+    tableDigest: "13820c06753c4187ac16eb1d5ddbc8a45c44b0ceaef8fcb754462486ce91ca5c",
   },
   {
     label: "seeds 8–11",
     seeds: FROZEN_FAMILY_COVERAGE_SEEDS.slice(8, 12),
     architectureDigest: "a0fe38f918ffbf5c37f89596d19524e03665e1f25d4d872b668c52c6d4fc2c8b",
-    tableDigest: "8b5b2b48ec66a5c7ed2dd509ca775c745d46ba31a718ea5730b3affe3ba581d4",
+    tableDigest: "7772b26f276c723151ac0de80e168f5546f269897a53dc609591e5344ca805fd",
   },
 ] as const;
 
@@ -331,18 +331,26 @@ describe("Free Mode seeded material subject factories", () => {
         skipSubtreeNames: ["architecture-foreground-courtyard-environment"],
       })).toBe("5eab841a88899a2e6a69fca2ba7c1bac689a23d963560860a0cc2369cf9445c5");
       expect(renderSubjectSignature(table)).toBe(
-        "16e29df93abc986ab906ade0cca7f61cd1c9a2997ef5c5e514ea324f540b1b1e",
+        "99aa812b398536fe5e37f12902b5b8fdc8d44de6bc32a9b3435ac2be53fdb660",
       );
       expect(geometrySignature(table)).toBe(
-        "a2de7f7b0f6044e9969da2db92334909646f957db38c96099ee927577b447cf0",
+        "de0ff6e1f751e9ee03578e92e7b8a535780bc48c3e55a2db3ad74fec64374d50",
       );
-      // Expect the original slab, supports and semantic render parts. The
-      // flush seam artwork replaces the raised decorative tabletop guides.
-      expect(renderSubjectSignature(table, {
+      // Compare against the reviewed Phase B subject. Only UVs and materials
+      // on the two named surfaces are appearance-only. Structural geometry,
+      // transforms, and all teaching assembly render properties remain signed.
+      const protectedScope = {
         skipSubtreeNames: [
           "table-tilt-studio-environment", "table-tilt-context-structure", "table-tilt-tabletop-seams",
         ],
-      })).toBe("9965446a6f33a094f97754f09176511d2e86fd3d280f34ec64c03c6b5a8a0b63");
+        ignoreFinishOnMeshes: ["table-tilt-floor", "table-tilt-tabletop"],
+      };
+      expect(geometrySignature(table, protectedScope)).toBe(
+        "d9d2f2c0185ff2cd81b1234247a05953d3b2daf7a0d721d9d047ff79d428cc86",
+      );
+      expect(renderSubjectSignature(table, protectedScope)).toBe(
+        "bfc50f768c4174401d6825c43501cf0ca1da6e61e816063f62d39b7a2cf8659b",
+      );
       expect(architectureForegroundScene.sceneVariation).toEqual({ enabled: true, schemaVersion: 1 });
       expect(tableTiltScene.sceneVariation).toEqual({ enabled: true, schemaVersion: 1 });
     } finally {
@@ -417,9 +425,11 @@ describe("Free Mode seeded material subject factories", () => {
             if (name === "table-tilt-apron-near" || name === "table-tilt-context-middle-canister") {
               expect(textures.every((texture) => texture === null)).toBe(true);
             } else {
-              textures.forEach((texture) => {
+              textures.forEach((texture, index) => {
+                const size = index === 0 ? 512 : 256;
                 expect(texture).toBeInstanceOf(THREE.DataTexture);
-                expect(texture?.image).toMatchObject({ width: 128, height: 128 });
+                expect(texture?.image).toMatchObject({ width: size, height: size });
+                expect(texture?.generateMipmaps).toBe(true);
               });
             }
           } else if (name === "architecture-foreground-ground") {
@@ -491,10 +501,10 @@ describe("Free Mode seeded material subject factories", () => {
           "4294967295": "light-mineral:ce734dd2a7c856678a7e6783bfc0fb84ee084973569b4c6f73a83f651c7793b1",
         },
         "table-tilt": {
-          "0": "medium-teak-like:e58e7a31f680a698538cf958bc9f4943db7f8407c343cee5bf745dbf945ae4d4",
-          "1": "dark-walnut-like:d3cfc73cd1a48c1af0d4d86f49df0cee78f8eb0db0e5bd5a255f57a511723bd2",
-          "284719": "light-oak-like:be906a80e99b36a0afb0d01a5e6ba14375c7e32b4605b687912b448153fa4614",
-          "4294967295": "light-oak-like:5a5dc87e5af354e1adb985890cfddfd5290ed9462aac6b06d1bd75150e7390f9",
+          "0": "medium-teak-like:ac429e4f8542975d2108ca788f31700bd86e0b34da8eeaf46b6b50cf57e3bf10",
+          "1": "dark-walnut-like:3ec419225a15177000cbba63ab513447c02005da6aae580d76739eae8c1c513d",
+          "284719": "light-oak-like:ea37da23d3cb1380cdefb137679c457c1d0fb0e0a6ba5c0fac2c51872af7c30c",
+          "4294967295": "light-oak-like:5a82c87a58aac1bc8d0dda5bfe1d5929e7c560a8df95754543d4d45c84c7187d",
         },
       }
     `);
