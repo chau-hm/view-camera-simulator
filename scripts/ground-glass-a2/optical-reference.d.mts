@@ -19,6 +19,9 @@ export type A2ParallelResetWitnessInput = Readonly<{
   apertureFNumber: number;
   focusDistanceMm: number;
   actualSignedCoCDiameterMm: number;
+  actualMajorRadiusMm?: number;
+  actualMinorRadiusMm?: number;
+  boundedOpticalProfile?: A2BoundedOpticalProfile;
   cocStorageFormat: "half-float-mm" | "encoded-byte";
   cocStorageMaxMm?: number;
   worldPositionUncertaintyMm?: number;
@@ -33,6 +36,8 @@ export type A2ParallelResetWitnessInput = Readonly<{
   gpuObserver?: Readonly<{
     worldPositionM: Readonly<{ x: number; y: number; z: number }>;
     signedCoCDiameterMm: number;
+    majorRadiusMm?: number;
+    minorRadiusMm?: number;
   }>;
   fullCodeAllowance?: number;
 }>;
@@ -94,10 +99,11 @@ export function evaluateA2ParallelResetWitness(input: A2ParallelResetWitnessInpu
   projectionInversePairResidual: number | null;
   stage2CandidateCompatible: boolean | null;
   stage3MeasuredResidualMm: number | null;
-  stage3Accepted: null;
+  stage3Accepted: boolean | null;
+  boundedOptical: A2BoundedOpticalResult | null;
   stage4StorageAccepted: boolean | null;
   preStage3ChecksAccepted: boolean | null;
-  completeGpuChainAccepted: false | null;
+  completeGpuChainAccepted: boolean | null;
   sampleDepth01: number;
   sampleViewDepthMm: number;
   hitViewDepthMm: number;
@@ -109,6 +115,21 @@ export function evaluateA2ParallelResetWitness(input: A2ParallelResetWitnessInpu
   expectedCocAtHitMm: number;
   expectedCocRangeMm: { min: number; max: number };
   actualSignedCoCDiameterMm: number;
+  actualMajorRadiusMm?: number;
+  actualMinorRadiusMm?: number;
+  boundedOpticalProfile?: A2BoundedOpticalProfile;
   cocStorageUlpMm: number;
   allowedCocRangeMm: { min: number; max: number };
 };
+
+export type A2BoundedOpticalProfile = Readonly<{
+  widthPx: number; heightPx: number; filmWidthMm: number; filmHeightMm: number;
+  executionApi: string; quality: string; fragmentHighPrecision: number; storageFormat: string;
+  focalLengthMm: number; apertureFNumber: number;
+}>;
+export type A2OpticalMeasurement = Readonly<{ signedCoCDiameterMm: number; majorRadiusMm: number; minorRadiusMm: number }>;
+export type A2BoundedOpticalResult = Readonly<{ accepted: boolean; diagnosticAccepted: boolean | null; storedAccepted: boolean; storageAccepted: boolean | null; reason: string | null; diameterToleranceMm?: number; radiusToleranceMm?: number; diameterTolerancePx?: number; radiusTolerancePx?: number; signAmbiguous?: boolean }>;
+export function evaluateBoundedParallelOpticalAccuracy(input: {
+  expectedCocRangeMm: { min: number; max: number }; independentCocAtObservedPositionMm: number;
+  stored: A2OpticalMeasurement; diagnostic: A2OpticalMeasurement; profile: A2BoundedOpticalProfile;
+}): A2BoundedOpticalResult;

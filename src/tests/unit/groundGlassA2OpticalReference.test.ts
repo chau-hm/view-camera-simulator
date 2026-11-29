@@ -6,6 +6,7 @@ import {
   decodeRgb24Depth,
   depth01FromViewDepthMm,
   evaluateA2ParallelResetWitness,
+  evaluateBoundedParallelOpticalAccuracy,
   float32MultiplyAddCandidates,
   inferD24CodeCandidatesFromSampledFloat32,
   parallelThinLensSignedCoCDiameterMm,
@@ -140,7 +141,7 @@ describe("A2 independent neutral-reset depth and CoC reference", () => {
     ];
     const cameraWorld = [-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1];
     const hitWorldMm = { x: -48.74266957597602, y: -54.83550327297251, z: 9578.499794006348 };
-    const result = evaluateA2ParallelResetWitness({
+    const input = {
       depth01,
       sampledDepthBits: 0x3f7fec01,
       depthEncoding: "float32-bits-rgba8-le",
@@ -174,7 +175,8 @@ describe("A2 independent neutral-reset depth and CoC reference", () => {
         worldPositionM: { x: -0.04874167963862419, y: -0.05483436957001686, z: 9.578302383422852 },
         signedCoCDiameterMm: 0.002017346443608403,
       },
-    });
+    } as const;
+    const result = evaluateA2ParallelResetWitness(input);
     expect(result.sampleDepth01).toBe(depth01);
     expect(result.attachmentIntegerCodeDirectlyObserved).toBe(false);
     expect(result.inferredD24SourceCodeCandidates).toEqual([16772096]);
@@ -187,6 +189,24 @@ describe("A2 independent neutral-reset depth and CoC reference", () => {
     expect(result.preStage3ChecksAccepted).toBe(true);
     expect(result.completeGpuChainAccepted).toBe(false);
     expect(result.accepted).toBe(false);
+    // Synthetic control mutations, using the same captured geometry/reconstruction
+    // and the same bounded evaluator as the candidate; these are not GPU faults.
+    const radius = 0.002017346443608403 / 2;
+    const qualifiedInput = {
+      ...input, actualSignedCoCDiameterMm: input.gpuObserver.signedCoCDiameterMm,
+      actualMajorRadiusMm: radius, actualMinorRadiusMm: radius,
+      gpuObserver: { ...input.gpuObserver, majorRadiusMm: radius, minorRadiusMm: radius },
+      boundedOpticalProfile: { widthPx: 655, heightPx: 524, filmWidthMm: 127, filmHeightMm: 101.6,
+        executionApi: "webgl2", quality: "standard", fragmentHighPrecision: 23,
+        storageFormat: "half-float-mm", focalLengthMm: 150, apertureFNumber: 11 },
+    };
+    expect(evaluateA2ParallelResetWitness(qualifiedInput).accepted).toBe(true);
+    expect(() => evaluateA2ParallelResetWitness({ ...qualifiedInput, sampledDepthBits: 0x3f7fec02 })).toThrow(/contradict/);
+    const wrongBits = 0x3f7feb00;
+    expect(evaluateA2ParallelResetWitness({ ...qualifiedInput, sampledDepthBits: wrongBits, depth01: decodeFloat32DepthBits(wrongBits) }).accepted).toBe(false);
+    const wrongProjection = [...projection]; wrongProjection[0] *= 1.01;
+    expect(evaluateA2ParallelResetWitness({ ...qualifiedInput, projectionMatrixElements: wrongProjection }).accepted).toBe(false);
+    expect(evaluateA2ParallelResetWitness({ ...qualifiedInput, hitWorldMm: { ...hitWorldMm, x: hitWorldMm.x + 1 } }).accepted).toBe(false);
   });
 
   it("accepts an off-axis interior hit when the captured D24 code and neutral CoC agree", () => {
@@ -266,5 +286,42 @@ describe("A2 independent neutral-reset depth and CoC reference", () => {
       objectDistanceMm: 140,
       focusDistanceMm: 9500,
     })).toThrow(/beyond the focal length/);
+  });
+});
+
+
+describe("predeclared bounded optical accuracy", () => {
+  const profile = { widthPx: 655, heightPx: 524, filmWidthMm: 127, filmHeightMm: 101.6,
+    executionApi: "webgl2", quality: "standard", fragmentHighPrecision: 23, storageFormat: "half-float-mm",
+    focalLengthMm: 150, apertureFNumber: 11 };
+  const specimen = (diameter: number) => {
+    const axes = { signedCoCDiameterMm: diameter, majorRadiusMm: Math.abs(diameter)/2, minorRadiusMm: Math.abs(diameter)/2 };
+    return { expectedCocRangeMm: { min: diameter, max: diameter }, independentCocAtObservedPositionMm: diameter,
+      stored: { ...axes }, diagnostic: { ...axes }, profile };
+  };
+  it("accepts positive, negative and near-focus physical responses and reports independent pixel limits", () => {
+    for (const d of [0.38747523, -0.27486511, 0.00202343]) {
+      const result = evaluateBoundedParallelOpticalAccuracy(specimen(d));
+      expect(result.accepted).toBe(true);
+      expect(result.diameterTolerancePx).toBe(1 / 16);
+      expect(result.radiusToleranceMm).toBeCloseTo(127 / 655 / 32, 14);
+    }
+    expect(evaluateBoundedParallelOpticalAccuracy(specimen(0.002)).signAmbiguous).toBe(true);
+  });
+  it("rejects sign inversion, collapsed blur, excess and contradictory radii using the same evaluator", () => {
+    for (const d of [0.38747523, -0.27486511]) {
+      const x = specimen(d);
+      const evaluate = (stored: typeof x.stored) => evaluateBoundedParallelOpticalAccuracy({ ...x, stored, diagnostic: stored });
+      expect(evaluate({ ...x.stored, signedCoCDiameterMm: -d }).accepted).toBe(false);
+      expect(evaluate({ signedCoCDiameterMm: 0, majorRadiusMm: 0, minorRadiusMm: 0 }).accepted).toBe(false);
+      expect(evaluate({ ...x.stored, majorRadiusMm: Math.abs(d), minorRadiusMm: Math.abs(d) }).accepted).toBe(false);
+      expect(evaluate({ ...x.stored, minorRadiusMm: 0 }).accepted).toBe(false);
+    }
+  });
+  it("fails closed for missing diagnostic axes, unsupported API, and storage mismatch", () => {
+    const x = specimen(0.38747523);
+    expect(evaluateBoundedParallelOpticalAccuracy({ ...x, diagnostic: { ...x.diagnostic, majorRadiusMm: NaN } }).accepted).toBe(false);
+    expect(evaluateBoundedParallelOpticalAccuracy({ ...x, profile: { ...profile, executionApi: "webgpu" } }).accepted).toBe(false);
+    expect(evaluateBoundedParallelOpticalAccuracy({ ...x, stored: { ...x.stored, majorRadiusMm: x.stored.majorRadiusMm + 0.001 } }).storageAccepted).toBe(false);
   });
 });

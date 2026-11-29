@@ -266,6 +266,62 @@ const cocStorageUlpMm = ({ format, valueMm, cocStorageMaxMm }) => {
   fail(`unsupported CoC storage format: ${format}`);
 };
 
+/** Predeclared, source-resolution-limited neutral parallel optical contract.
+ * This assesses an actual stored target and a separate diagnostic shader draw;
+ * it is neither a formal GPU arithmetic bound nor evidence of production registers.
+ */
+export const evaluateBoundedParallelOpticalAccuracy = ({
+  expectedCocRangeMm, independentCocAtObservedPositionMm, stored, diagnostic, profile,
+}) => {
+  const missing = { accepted: false, diagnosticAccepted: null, storedAccepted: false, storageAccepted: null,
+    reason: "required bounded optical evidence unavailable" };
+  const supported = profile?.widthPx === 655 && profile?.heightPx === 524 &&
+    profile?.filmWidthMm === 127 && profile?.filmHeightMm === 101.6 &&
+    profile?.executionApi === "webgl2" && profile?.quality === "standard" &&
+    Number.isFinite(profile?.fragmentHighPrecision) && profile.fragmentHighPrecision >= 23 &&
+    profile?.storageFormat === "half-float-mm" && profile?.focalLengthMm === 150 && profile?.apertureFNumber === 11;
+  if (!supported || !expectedCocRangeMm || !Number.isFinite(expectedCocRangeMm.min) ||
+      !Number.isFinite(expectedCocRangeMm.max) || expectedCocRangeMm.min > expectedCocRangeMm.max ||
+      !Number.isFinite(independentCocAtObservedPositionMm)) return missing;
+  const pitchMm = Math.max(127 / 655, 101.6 / 524);
+  const diameterToleranceMm = pitchMm / 16;
+  const radiusToleranceMm = pitchMm / 32;
+  const valid = (value) => value && [value.signedCoCDiameterMm, value.majorRadiusMm, value.minorRadiusMm].every(Number.isFinite) &&
+    value.majorRadiusMm >= 0 && value.minorRadiusMm >= 0 && value.majorRadiusMm >= value.minorRadiusMm;
+  const intervalContains = (value, low, high, margin) => value >= low - margin && value <= high + margin;
+  const minRadius = expectedCocRangeMm.min <= 0 && expectedCocRangeMm.max >= 0
+    ? 0 : Math.min(Math.abs(expectedCocRangeMm.min), Math.abs(expectedCocRangeMm.max)) / 2;
+  const maxRadius = Math.max(Math.abs(expectedCocRangeMm.min), Math.abs(expectedCocRangeMm.max)) / 2;
+  const consistentSign = (value) => expectedCocRangeMm.min > diameterToleranceMm ? value > 0 :
+    expectedCocRangeMm.max < -diameterToleranceMm ? value < 0 : true;
+  const check = (value, diameterLow, diameterHigh, radiusLow, radiusHigh, storage) => {
+    if (!valid(value)) return false;
+    const diameterUlp = storage ? binary16UlpMm(value.signedCoCDiameterMm) : 0;
+    const majorUlp = storage ? binary16UlpMm(value.majorRadiusMm) : 0;
+    const minorUlp = storage ? binary16UlpMm(value.minorRadiusMm) : 0;
+    return consistentSign(value.signedCoCDiameterMm) &&
+      intervalContains(value.signedCoCDiameterMm, diameterLow, diameterHigh, diameterToleranceMm + diameterUlp) &&
+      intervalContains(value.majorRadiusMm, radiusLow, radiusHigh, radiusToleranceMm + majorUlp) &&
+      intervalContains(value.minorRadiusMm, radiusLow, radiusHigh, radiusToleranceMm + minorUlp) &&
+      value.majorRadiusMm - value.minorRadiusMm <= 2 * radiusToleranceMm + majorUlp + minorUlp &&
+      Math.abs(2 * Math.sqrt(value.majorRadiusMm * value.minorRadiusMm) - Math.abs(value.signedCoCDiameterMm)) <=
+        2 * radiusToleranceMm + diameterToleranceMm + majorUlp + minorUlp + diameterUlp;
+  };
+  const diagnosticAvailable = valid(diagnostic);
+  const referenceRadius = Math.abs(independentCocAtObservedPositionMm) / 2;
+  const diagnosticAccepted = diagnosticAvailable ? check(diagnostic, independentCocAtObservedPositionMm,
+    independentCocAtObservedPositionMm, referenceRadius, referenceRadius, false) : null;
+  const storedAccepted = check(stored, expectedCocRangeMm.min, expectedCocRangeMm.max, minRadius, maxRadius, true);
+  const storageAccepted = diagnosticAvailable && valid(stored) ?
+    ["signedCoCDiameterMm", "majorRadiusMm", "minorRadiusMm"].every((key) =>
+      Math.abs(stored[key] - diagnostic[key]) <= binary16UlpMm(stored[key])) : null;
+  return { accepted: diagnosticAccepted === true && storedAccepted && storageAccepted === true,
+    diagnosticAccepted, storedAccepted, storageAccepted, diameterToleranceMm, radiusToleranceMm,
+    diameterTolerancePx: 1 / 16, radiusTolerancePx: 1 / 32,
+    signAmbiguous: expectedCocRangeMm.min <= diameterToleranceMm && expectedCocRangeMm.max >= -diameterToleranceMm,
+    reason: diagnosticAccepted === null ? "missing or malformed pre-storage footprint observation" : null };
+};
+
 /**
  * Evaluate one current-frame neutral/parallel reset witness independently.
  * All world points and clip distances are millimetres, directions are unitless,
@@ -291,6 +347,9 @@ export const evaluateA2ParallelResetWitness = ({
   apertureFNumber,
   focusDistanceMm,
   actualSignedCoCDiameterMm,
+  actualMajorRadiusMm,
+  actualMinorRadiusMm,
+  boundedOpticalProfile,
   cocStorageFormat,
   cocStorageMaxMm,
   worldPositionUncertaintyMm = 0,
@@ -405,10 +464,13 @@ export const evaluateA2ParallelResetWitness = ({
     objectDistanceMm: hitObjectDistanceMm,
     focusDistanceMm,
   });
+  const boundedDepthInterval = depthEncoding === "float32-bits-rgba8-le"
+    ? conservativeDepthCodeIntervalMm({ depth01, nearMm, farMm, depthBits, fullCodeAllowance: fullCodeAllowance + sampledFloatRoundoffAllowanceCodes })
+    : depthInterval;
   const cocEndpointValues = [
-    cocAtViewDepth(depthIntervalWithHit.lowMm),
+    cocAtViewDepth(Math.min(boundedDepthInterval.viewDepthLowMm, depthIntervalWithHit.lowMm)),
     expectedCocAtHitMm,
-    cocAtViewDepth(depthIntervalWithHit.highMm),
+    cocAtViewDepth(Math.max(boundedDepthInterval.viewDepthHighMm, depthIntervalWithHit.highMm)),
   ];
   const cocStorageUlp = cocStorageUlpMm({
     format: cocStorageFormat,
@@ -473,16 +535,29 @@ export const evaluateA2ParallelResetWitness = ({
   const stage4StorageAccepted = gpuObserver
     ? storageUlpAllowanceMm !== null && Math.abs(storageDeltaMm) <= storageUlpAllowanceMm
     : null;
-  const completeGpuChainAccepted = gpuObserver
-    ? false
-    : null;
+  // Include the independently reconstructed position in the geometry-derived
+  // interval; the predeclared optical and storage allowances remain separate.
+  const boundedExpectedCocRangeMm = gpuObserver ? {
+    min: Math.min(expectedCocRangeMm.min, independentCoCAtObservedPositionMm),
+    max: Math.max(expectedCocRangeMm.max, independentCoCAtObservedPositionMm),
+  } : null;
+  const boundedOptical = gpuObserver ? evaluateBoundedParallelOpticalAccuracy({
+    expectedCocRangeMm: boundedExpectedCocRangeMm,
+    independentCocAtObservedPositionMm: independentCoCAtObservedPositionMm,
+    stored: { signedCoCDiameterMm: actualSignedCoCDiameterMm, majorRadiusMm: actualMajorRadiusMm, minorRadiusMm: actualMinorRadiusMm },
+    diagnostic: gpuObserver,
+    profile: boundedOpticalProfile,
+  }) : null;
   const preStage3ChecksAccepted = gpuObserver
-    ? stage1Accepted && projectionInversePairResidual !== null && projectionInversePairResidual <= 1e-8 && stage2CandidateCompatible === true && stage4StorageAccepted === true
+    ? stage1Accepted && rayHitResidualMm <= 1e-4 && projectionInversePairResidual !== null && projectionInversePairResidual <= 1e-8 && stage2CandidateCompatible === true
+    : null;
+  const completeGpuChainAccepted = gpuObserver
+    ? preStage3ChecksAccepted && boundedOptical.accepted
     : null;
 
   return {
-    accepted: gpuObserver ? false : depthAccepted && cocAccepted,
-    qualificationBlockedStages: gpuObserver ? ["stage3-optical-arithmetic-bound-not-established"] : [],
+    accepted: gpuObserver ? completeGpuChainAccepted : depthAccepted && cocAccepted,
+    qualificationBlockedStages: gpuObserver && !completeGpuChainAccepted ? [boundedOptical.reason ?? "bounded-optical-contract-or-prerequisite-failed"] : [],
     depthAccepted,
     cocAccepted,
     depthBits,
@@ -515,7 +590,9 @@ export const evaluateA2ParallelResetWitness = ({
     stage3IndependentCoCAtObservedPositionMm: independentCoCAtObservedPositionMm,
     stage3GpuPreStorageCoCMm: gpuObserver?.signedCoCDiameterMm ?? null,
     stage3MeasuredResidualMm,
-    stage3Accepted: null,
+    stage3Accepted: boundedOptical?.diagnosticAccepted ?? null,
+    boundedOptical,
+    boundedExpectedCocRangeMm,
     stage4StorageDeltaMm: storageDeltaMm,
     stage4StorageUlpAllowanceMm: storageUlpAllowanceMm,
     stage4StorageAccepted,
