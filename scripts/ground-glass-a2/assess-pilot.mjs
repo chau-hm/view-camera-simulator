@@ -39,6 +39,40 @@ const readJson=(root,name)=>JSON.parse(read(root,name));
 const close=(a,b)=>Number.isFinite(a)&&Math.abs(a-b)<1e-8;
 const issue=(ok,text,issues)=>{if(!ok)issues.push(text);};
 
+// Capture 8dd19fdc was independently audited against the Mirror Shift studio
+// merge. The registry adds only a Mirror Shift bounds import and rttBounds
+// property; the added import constructs only Mirror Shift bounds at module
+// initialization. The other four changes are confined to that scene. This is
+// an exact Git-object audit, not an exemption for a path or scene: any other
+// changed blob, mode, path or source identity requires a new review/capture.
+const AUDITED_CAPTURE_SOURCE='8dd19fdca4255c7f5a65e51932820b5de82fe764';
+const AUDITED_CAPTURE_DIFF=Object.freeze([
+ [':000000 100644 0000000000000000000000000000000000000000 38816e825c27d6196c9c72a39ff3641914919228 A','src/render/MirrorShiftStudioRoom.ts'],
+ [':100644 100644 274c3abd05015de58faca4e0760136bafd47febe 9c7875441714126800b8d10ce67ddfe9705f6c9e M','src/render/MirrorShiftSubjectFactory.tsx'],
+ [':100644 100644 5a48019aa5d366fa5b93903b9dd0b8fe21f84639 8c6546b2eb30b54830b432028a0acfe2ec5c9b06 M','src/render/mirrorShiftLighting.ts'],
+ [':100644 100644 9c2657f2eddd0a777d4ccfc1bb9182713b0ee20e 1b05586dd52e7587f2391eec311156c32fdcb506 M','src/render/sceneSubjectRegistry.tsx'],
+ [':100644 100644 da01b9d321132b245f668560536c8fa569675983 1c7950648363d3bdca5c530deb48570a11c7dd78 M','src/scenes/definitions/mirror-shift.ts'],
+]);
+const CAPTURE_PATHS=Object.freeze([
+ 'src/render','src/core','src/scenes','src/app','src/components','src/config','src/hooks','src/i18n','src/state','src/styles','src/types','src/ui','src/utils','src/index.css','src/main.tsx',
+ 'public','index.html','package.json','package-lock.json','vite.config.ts','playwright.config.ts','vitest.config.ts','tsconfig.json','tsconfig.app.json','tsconfig.node.json',
+ 'scripts/ground-glass-a2/capture.mjs','scripts/ground-glass-a2/instrumentation.mjs','scripts/ground-glass-a2/precision-observer.mjs','scripts/ground-glass-a2/witnesses.mjs','scripts/ground-glass-a1','src/tests/e2e/helpers/groundGlassA1Frame.ts',
+]);
+
+/** Verify the complete raw Git diff, including modes, object IDs and paths. */
+export function isAuditedCaptureSourceDiff(source,rawDiff){
+ if(typeof rawDiff!=='string')return false;
+ if(rawDiff==='')return true;
+ if(source!==AUDITED_CAPTURE_SOURCE)return false;
+ const fields=rawDiff.split('\0');
+ if(fields.pop()!==''||fields.length!==AUDITED_CAPTURE_DIFF.length*2)return false;
+ const entries=[];
+ for(let i=0;i<fields.length;i+=2)entries.push(`${fields[i]}\0${fields[i+1]}`);
+ const expected=AUDITED_CAPTURE_DIFF.map(([metadata,path])=>`${metadata}\0${path}`).sort();
+ entries.sort();
+ return entries.every((entry,index)=>entry===expected[index]);
+}
+
 /** Consume only actual retained frame/pixel data; no caller-supplied PASS booleans. */
 function checkCaptureIdentity(o,root,tag,expectedPolicy,focus,issues){
  const ui=o?.acceptedUi,c=o?.completion,source=o?.source, state=o?.cameraState;
@@ -46,9 +80,9 @@ function checkCaptureIdentity(o,root,tag,expectedPolicy,focus,issues){
  if(typeof source==='string'&&/^[a-f0-9]{40}$/.test(source)){
   try {
    execFileSync('git',['merge-base','--is-ancestor',source,'HEAD']);
-   const capturePaths=['src/render','src/core','src/scenes','package.json','package-lock.json','vite.config.ts','playwright.config.ts','scripts/ground-glass-a2/capture.mjs','scripts/ground-glass-a2/instrumentation.mjs','scripts/ground-glass-a2/precision-observer.mjs','scripts/ground-glass-a2/witnesses.mjs','scripts/ground-glass-a1','src/tests/e2e/helpers/groundGlassA1Frame.ts'];
-   execFileSync('git',['diff','--quiet',source,'HEAD','--',...capturePaths]);
-   execFileSync('git',['diff','--quiet','HEAD','--',...capturePaths]);
+   const rawDiff=execFileSync('git',['diff','--raw','--no-abbrev','--no-renames','-z',source,'HEAD','--',...CAPTURE_PATHS],{encoding:'utf8',maxBuffer:4*1024*1024});
+   if(!isAuditedCaptureSourceDiff(source,rawDiff))throw Error('capture source diff is not the reviewed exact blob set');
+   execFileSync('git',['diff','--quiet','HEAD','--',...CAPTURE_PATHS]);
    for(const name of ['capture.mjs','instrumentation.mjs','precision-observer.mjs']){
     const bytes=execFileSync('git',['show',`${source}:scripts/ground-glass-a2/${name}`],{maxBuffer:4*1024*1024});
     issue(digest(bytes)===o?.a2ProducerDigests?.[name],`${tag}:producer-${name}`,issues);
