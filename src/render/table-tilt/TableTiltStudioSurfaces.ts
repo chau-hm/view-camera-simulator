@@ -124,9 +124,30 @@ export function addTableTiltStudioRunner(room: THREE.Group, floorY: number): voi
   const thickness = 7;
   const hem = 17;
   const jute = createProceduralSurfaceMaterial({
-    pattern: "fabric", color: "#bba681", repeat: [11, 27], roughness: 0.97, normalStrength: 0.24,
+    pattern: "fabric", color: "#b6a07a", repeat: [4, 10], roughness: 0.97, normalStrength: 0.26,
   });
-  const binding = new THREE.MeshStandardMaterial({ color: "#aa9470", roughness: 0.94 });
+  const weave = jute.map;
+  if (weave instanceof THREE.DataTexture && weave.image.data) {
+    const { data, width, height } = weave.image;
+    // Broad bundles and alternating over-under strands survive the normal
+    // Observer mip level. Fine fiber detail comes from the fabric recipe.
+    for (let y = 0; y < height; y++) {
+      const weft = Math.cos((y + 0.5) * Math.PI / 4);
+      for (let x = 0; x < width; x++) {
+        const warp = Math.cos((x + 0.5) * Math.PI / 2);
+        const over = (Math.floor(x / 4) + Math.floor(y / 8)) % 2 === 0;
+        const bundle = Math.cos((x + 0.5) * Math.PI / 8) * 5;
+        const shade = Math.round(bundle + (over ? 9 * warp + 2 * weft : 9 * weft + 2 * warp));
+        const pixel = (y * width + x) * 4;
+        for (let channel = 0; channel < 3; channel++) {
+          data[pixel + channel] += shade;
+        }
+      }
+    }
+    weave.anisotropy = 4;
+    weave.needsUpdate = true;
+  }
+  const binding = new THREE.MeshStandardMaterial({ color: "#927f61", roughness: 0.94 });
   studioMesh(runner, "runner-weave", studioBox(width - 2 * hem, thickness, depth - 2 * hem),
     jute, [0, thickness / 2, 0]);
   for (const sign of [-1, 1]) {
