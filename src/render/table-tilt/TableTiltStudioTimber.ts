@@ -193,7 +193,7 @@ export function mapStudioSmallTimber<T extends THREE.BufferGeometry>(geometry: T
   const bounds = new THREE.Box2();
   const uvPoint = new THREE.Vector2();
   for (let index = 0; index < uv.count; index++) {
-    bounds.expandByPoint(uvPoint.fromBufferAttribute(uv, index));
+    bounds.expandByPoint(uvPoint.set(uv.getX(index), uv.getY(index)));
   }
   const { min, max } = bounds;
   const scale = max.sub(min);
