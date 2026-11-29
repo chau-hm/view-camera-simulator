@@ -14,6 +14,7 @@ const registeredOrdinaryCiOwners = new Set([
   "ordinary-ci:evidence:check:m7r",
   "ordinary-ci:evidence:check:m7v",
   "ordinary-ci:application-ci",
+  "ordinary-ci:mirror-shift-reflection",
 ]);
 const m7vOrdinaryCiOwner = "ordinary-ci:evidence:check:m7v";
 const legacyEvidenceRoots = HISTORICAL_EVIDENCE_MANIFEST.legacyEvidenceRoots ?? [];

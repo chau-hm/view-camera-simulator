@@ -14,7 +14,22 @@ const CLIP_FAR_Z = 1;
 export const derivePlanarReflectionCamera = (
   source: PerspectiveCamera,
   reflection: PlanarReflection,
+  targetCamera?: PerspectiveCamera,
 ) => {
+  if (targetCamera === source) {
+    throw new Error("Planar reflection target camera must be distinct from its source");
+  }
+  if (targetCamera?.parent) {
+    throw new Error("Planar reflection target camera must be detached from a scene graph");
+  }
+  if (
+    targetCamera &&
+    (!targetCamera.matrixAutoUpdate || !targetCamera.matrixWorldAutoUpdate ||
+      targetCamera.coordinateSystem !== WebGLCoordinateSystem || targetCamera.reversedDepth)
+  ) {
+    throw new Error("Planar reflection target camera requires a detached standard WebGL transform");
+  }
+
   const projection = source.projectionMatrix;
   const e = projection.elements;
   if (
@@ -52,7 +67,17 @@ export const derivePlanarReflectionCamera = (
     },
   }, reflection);
 
-  const camera = new PerspectiveCamera(source.fov, source.aspect, near, far);
+  const camera = targetCamera ?? new PerspectiveCamera(source.fov, source.aspect, near, far);
+  camera.fov = source.fov;
+  camera.aspect = source.aspect;
+  camera.near = near;
+  camera.far = far;
+  camera.zoom = source.zoom;
+  camera.focus = source.focus;
+  camera.filmGauge = source.filmGauge;
+  camera.filmOffset = source.filmOffset;
+  camera.layers.mask = source.layers.mask;
+  camera.scale.set(1, 1, 1);
   camera.position.set(...vecToWorld(view.originMm));
   camera.up.copy(view.up);
   const rotation = new Matrix4().makeBasis(

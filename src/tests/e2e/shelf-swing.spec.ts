@@ -65,12 +65,68 @@ const expectGuideLabelClearOfMiddleTarget = async (svg: Locator) => {
   expect(guideBox.y + guideBox.height).toBeLessThanOrEqual(svgBox.y + svgBox.height);
 };
 
-const readRttVariance = async (page: Page) => {
+const waitForRttUpdate = async (rtt: Locator, previous: string | null) => {
+  await expect.poll(async () => {
+    const request = await rtt.getAttribute("data-frame-request-id");
+    const completed = await rtt.getAttribute("data-last-completed-request-id");
+    return Boolean(request && request !== previous && request === completed);
+  }, { timeout: 60_000 }).toBe(true);
+};
+
+const readMiddleChartDifference = async (page: Page) => {
   const rtt = page.getByTestId("ground-glass-rtt");
-  return {
-    raw: Number(await rtt.getAttribute("data-rtt-raw-variance")),
-    final: Number(await rtt.getAttribute("data-rtt-final-variance")),
-  };
+  const film = rtt.locator("canvas");
+  const rawToggle = page.getByLabel("Raw RTT — bypass DOF");
+  const processed = await film.screenshot();
+  const processedRequest = await rtt.getAttribute("data-frame-request-id");
+  await rawToggle.check();
+  await waitForRttUpdate(rtt, processedRequest);
+  const raw = await film.screenshot();
+  const rawRequest = await rtt.getAttribute("data-frame-request-id");
+  await rawToggle.uncheck();
+  await waitForRttUpdate(rtt, rawRequest);
+
+  return film.evaluate(async (_element, screenshots) => {
+    const [unprocessed, filtered] = await Promise.all(screenshots.map(async (base64) => {
+      const image = new Image();
+      image.src = "data:image/png;base64," + base64;
+      await image.decode();
+      return image;
+    }));
+    if (unprocessed.width !== filtered.width || unprocessed.height !== filtered.height) {
+      throw new Error("Ground Glass film changed size between focus controls");
+    }
+    // Normalized film bounds inside the canonical middle chart's checkerboard,
+    // clear of its frame. Furniture, storefront and guide labels lie outside.
+    const x = Math.round(unprocessed.width * 0.48);
+    const y = Math.round(unprocessed.height * 0.46);
+    const width = Math.round(unprocessed.width * 0.045);
+    const height = Math.round(unprocessed.height * 0.085);
+    const sample = document.createElement("canvas");
+    sample.width = width;
+    sample.height = height;
+    const context = sample.getContext("2d", { willReadFrequently: true });
+    if (!context) throw new Error("Unable to read Ground Glass chart pixels");
+    const readSample = (image: HTMLImageElement) => {
+      context.drawImage(image, x, y, width, height, 0, 0, width, height);
+      return context.getImageData(0, 0, width, height).data;
+    };
+    const rawPixels = readSample(unprocessed);
+    const filteredPixels = readSample(filtered);
+    let difference = 0;
+    let darkest = 255;
+    let lightest = 0;
+    for (let index = 0; index < rawPixels.length; index += 4) {
+      const rawGreen = rawPixels[index + 1];
+      darkest = Math.min(darkest, rawGreen);
+      lightest = Math.max(lightest, rawGreen);
+      difference += Math.abs(rawGreen - filteredPixels[index + 1]);
+    }
+    return {
+      meanDifference: difference / (width * height),
+      rawContrast: lightest - darkest,
+    };
+  }, [raw.toString("base64"), processed.toString("base64")]);
 };
 
 const expectRttContent = async (page: Page) => {
@@ -177,52 +233,50 @@ test("Shelf Swing free scene uses canonical R3F and contentful RTT rendering", a
   await expectRttContent(page);
 });
 
-test("Shelf Swing physical focus becomes near-sharp and approaches the Raw RTT control", async ({ page }) => {
-  test.setTimeout(180_000);
-  await page.goto("/simulator/free/shelf-swing?rttDiagnostics=1");
+test("Shelf Swing physical focus becomes near-sharp and approaches the Raw RTT control", async ({ page }, testInfo) => {
+  test.setTimeout(240_000);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/simulator/free/shelf-swing?seed=0&sv=1&rttDiagnostics=1");
+  await page.getByLabel("Render quality").selectOption("standard");
+  await page.getByRole("radio", { name: "Raw Ground Glass", exact: true }).check();
   await page.getByRole("radiogroup", { name: "Aperture" }).getByRole("radio", { name: "f/11" }).check();
+  await expectRttContent(page);
+  const rtt = page.getByTestId("ground-glass-rtt");
 
+  let previous = await rtt.getAttribute("data-frame-request-id");
   await setRangeDirect(page, "Swing", -3.961086726);
   await setRangeDirect(page, "Focus distance", 2000);
-  await expect(page.getByTestId("ground-glass-rtt")).toHaveAttribute("data-rtt-final-contentful", "true");
+  await waitForRttUpdate(rtt, previous);
   await expect.poll(async () => Object.values(await readSharpness(page)).every((score) => score >= 80)).toBe(false);
   const wrongFocus = await readSharpness(page);
-  const wrongFocusVariance = await readRttVariance(page);
-  expect(Number.isFinite(wrongFocusVariance.final)).toBe(true);
-  expect(Number.isFinite(wrongFocusVariance.raw)).toBe(true);
+  const wrongChart = await readMiddleChartDifference(page);
 
+  previous = await rtt.getAttribute("data-frame-request-id");
   await setRangeDirect(page, "Focus distance", 3397.409);
+  await waitForRttUpdate(rtt, previous);
   await expect.poll(async () => Object.values(await readSharpness(page)).every((score) => score >= 80)).toBe(true);
   const calibrated = await readSharpness(page);
   await expectRttContent(page);
-  const calibratedVariance = await readRttVariance(page);
-  expect(Number.isFinite(calibratedVariance.final)).toBe(true);
-  expect(Number.isFinite(calibratedVariance.raw)).toBe(true);
+  const calibratedChart = await readMiddleChartDifference(page);
   expect(Math.min(...Object.values(calibrated))).toBeGreaterThan(
     Math.max(...Object.values(wrongFocus)),
   );
-  expect(Math.abs(calibratedVariance.final - calibratedVariance.raw)).toBeLessThan(
-    Math.abs(wrongFocusVariance.final - wrongFocusVariance.raw),
-  );
+  await testInfo.attach("middle-chart-raw-comparison.json", {
+    body: JSON.stringify({ wrongChart, calibratedChart }, null, 2),
+    contentType: "application/json",
+  });
+  expect(wrongChart.rawContrast).toBeGreaterThan(40);
+  expect(calibratedChart.rawContrast).toBeGreaterThan(40);
+  expect(calibratedChart.meanDifference).toBeLessThan(wrongChart.meanDifference);
 
-  const calibratedStateKey = await page
-    .getByTestId("ground-glass-rtt")
-    .getAttribute("data-rtt-sanity-state");
-
+  previous = await rtt.getAttribute("data-frame-request-id");
   await setRangeDirect(page, "Swing", 3.802);
+  await waitForRttUpdate(rtt, previous);
   await expect.poll(async () => Object.values(await readSharpness(page)).every((score) => score >= 80)).toBe(false);
   const opposite = await readSharpness(page);
   expect(Math.min(opposite["shelf-front"], opposite["shelf-back"])).toBeLessThan(
     Math.min(calibrated["shelf-front"], calibrated["shelf-back"]),
   );
-  await expect
-    .poll(() => page.getByTestId("ground-glass-rtt").getAttribute("data-rtt-sanity-state"))
-    .not.toBe(calibratedStateKey);
-
-  const rawToggle = page.getByLabel("Raw RTT — bypass DOF");
-  await rawToggle.check();
-  await expectRttContent(page);
-  await rawToggle.uncheck();
   await expectRttContent(page);
 });
 

@@ -147,16 +147,16 @@ describe("scene complexity foundation", () => {
     }
   });
 
-  it("adds repeated shelf context while retaining every calibrated station", () => {
+  it("stocks one continuous library while retaining every calibrated focus zone", () => {
     const group = createShelfSwingGroup({ presentation: SHELF_SWING_PRESENTATION });
     try {
+      const library = group.getObjectByName("shelf-swing-bookstore-library");
+      expect(library).toBeInstanceOf(THREE.Group);
+      expect(library?.getObjectByName("bookstore-powder-coated-posts")).toBeInstanceOf(THREE.InstancedMesh);
+      expect(library?.children.filter(({ name }) => name.startsWith("bookstore-contents-")).length)
+        .toBeGreaterThan(35);
       shelfGeometry.subjects.forEach((subject) => {
-        expect(group.getObjectByName(`${subject.semanticName}-backdrop-panel`)).toBeInstanceOf(
-          THREE.Mesh,
-        );
-        expect(group.getObjectByName(`${subject.semanticName}-context-book-1-1`)).toBeInstanceOf(
-          THREE.Mesh,
-        );
+        expect(library?.getObjectByName(`${subject.semanticName}-shelf-lower`)).toBeInstanceOf(THREE.Mesh);
         expect(group.getObjectByName(subject.focusChart.semanticName)).toBeInstanceOf(THREE.Group);
         const probe = group.getObjectByName(subject.focusProbeSemanticName);
         expect(probe?.userData.focusProbeWorldMm).toEqual(subject.focusDetailProbeWorld);

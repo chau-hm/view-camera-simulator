@@ -145,7 +145,9 @@ export function resolveOwnerSelection(changedPaths, owners, pathExists) {
   let requiresE2E = false;
 
   for (const changedPath of changedPaths) {
-    const matches = owners.filter((owner) => owner.paths.some((pattern) => matchesOwnerPath(changedPath, pattern)));
+    const matches = owners.filter((owner) =>
+      owner.paths.some((pattern) => matchesOwnerPath(changedPath, pattern)) &&
+      !owner.excludePaths?.some((pattern) => matchesOwnerPath(changedPath, pattern)));
     if (matches.length === 0) {
       unknownPaths.push(changedPath);
       continue;

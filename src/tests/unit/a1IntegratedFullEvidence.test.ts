@@ -21,6 +21,22 @@ describe("A1 integrated complete retained evidence",()=>{
   it("derives a complete decision from real D1–D6 evidence",async()=>{
     await expect(validateA1IntegratedEvidence(source)).resolves.toMatchObject({integrity:"PASS",qualification:"QUALIFIED",contracts:{D1:"QUALIFIED",D2:"QUALIFIED",D3:"QUALIFIED",D4:"QUALIFIED",D5:"QUALIFIED",D6:"QUALIFIED"}});
   });
+  it.each(["GroundGlassRTT.tsx", "groundGlassDofShaderSources.ts"])(
+    "rejects a missing or modified retained %s capture source",
+    async (file) => {
+      const root = fixture();
+      const archive = join(root, "capture-source", file + ".gz");
+      const sourceBytes = gunzipSync(readFileSync(archive));
+      rmSync(archive);
+      await expect(validateA1IntegratedEvidence(root)).rejects.toThrow(
+        `integrated retained source unavailable: src/render/${file}`,
+      );
+      writeFileSync(archive, gzipSync(Buffer.concat([sourceBytes, Buffer.from("\n")])));
+      await expect(validateA1IntegratedEvidence(root)).rejects.toThrow(
+        `integrated source mismatch: src/render/${file}`,
+      );
+    },
+  );
   it("rejects missing evidence, inconsistent status, and wrong D6 producer identity",async()=>{
     const record=json(source,"record.json");delete record.files["d6/captures.json.gz"];await expect(validateA1IntegratedEvidence(source,record)).rejects.toThrow(/missing D6/);
     const partial=json(source,"record.json");partial.contracts.D6="PARTIAL";await expect(validateA1IntegratedEvidence(source,partial)).rejects.toThrow(/decision/);

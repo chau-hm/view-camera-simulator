@@ -108,6 +108,29 @@ describe("historical evidence change routing", () => {
     expect(classifyCompleteChangedPaths(["src/tests/unit/unregisteredEvidence.test.ts"]).decision).toBe("UNVERIFIED");
   });
 
+  it("routes the audited Mirror Shift capture dependencies while keeping unknown captures fail-closed", () => {
+    const paths = [
+      "src/render/MirrorShiftObserverPlanarCapture.tsx",
+      "src/render/mirrorShiftPlanarCapture.ts",
+      "src/render/groundGlassCleanupEvidence.ts",
+      "src/render/groundGlassDofShaderSources.ts",
+      "playwright.mirror-shift-reflection.config.ts",
+    ];
+    expect(classifyCompleteChangedPaths(paths)).toMatchObject({
+      decision: "NOT_APPLICABLE",
+      pathOwnership: paths.map((path) => ({
+        path, classification: "ordinary-ci", ordinaryCiOwners: ["ordinary-ci:mirror-shift-reflection"], unresolved: false,
+      })),
+    });
+    const unknown = "src/render/unregisteredMirrorCapture.tsx";
+    const route = classifyCompleteChangedPaths([...paths, unknown]);
+    expect(route.decision).toBe("UNVERIFIED");
+    expect(route.reasons).toContain(`unmapped-evidence-verification-dependency:${unknown}`);
+    expect(classifyCompleteChangedPaths([...paths, "scripts/historical-evidence-manifest.json"])).toMatchObject({
+      decision: "QUALIFIED", families: allFamilies, broad: true,
+    });
+  });
+
   it("rejects unregistered ordinary-CI owners and broad legacy roots", () => {
     const invalidOwner = structuredClone(HISTORICAL_EVIDENCE_MANIFEST);
     Object.defineProperty(invalidOwner.ordinaryCiPaths.find(({ path }) => path === "src/render/sceneCapacityBenchmarkQualification.ts")!, "owner", { value: "ordinary-ci:invented-check" });

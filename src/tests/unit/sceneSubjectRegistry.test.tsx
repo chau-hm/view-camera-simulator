@@ -36,7 +36,6 @@ import { CAMERA_MOVEMENT_LATTICE_GEOMETRY_ID } from "../../render/assets/CameraM
 import { isGroundGlassRttScene, RTT_SCENES } from "../../render/groundGlassRttScenes";
 import {
   mirrorShiftGeometry,
-  reflectPointAcrossMirrorPlane,
 } from "../../scenes/mirrorShiftGeometry";
 import {
   lessonZeroGroundGlassSubjectBoundsMm,
@@ -709,8 +708,11 @@ describe("scene subject registry", () => {
     const assetRegistration = resolveSceneAsset(MIRROR_SHIFT_ASSET_KEY);
 
     expect(factory).toHaveBeenCalledTimes(2);
-    expect(factory.mock.calls[0]?.[0]).toMatchObject({ representation: "viewport" });
-    expect(factory.mock.calls[1]?.[0]).toMatchObject({ representation: "rtt" });
+    expect(factory.mock.calls[0]?.[0]?.presentation).toBeDefined();
+    expect(factory.mock.calls[1]?.[0]?.presentation).toBe(
+      factory.mock.calls[0]?.[0]?.presentation,
+    );
+    expect(factory.mock.calls[0]?.[0]).toEqual(factory.mock.calls[1]?.[0]);
     expect(viewportGroup).toBeInstanceOf(THREE.Group);
     expect(rttGroup).toBe(group);
     expect(viewportGroup).not.toBe(rttGroup);
@@ -724,8 +726,13 @@ describe("scene subject registry", () => {
       factory.mock.calls[1]?.[0]?.presentation,
     );
     expect(group?.name).toBe("mirror-shift-subject");
-    expect(group?.getObjectByName("mirror-shift-mirror-surface")).toBeInstanceOf(THREE.Mesh);
-    expect(group?.getObjectByName("mirror-shift-camera-reflection")).toBeInstanceOf(THREE.Group);
+    for (const subject of [viewportGroup, rttGroup]) {
+      expect(subject.getObjectByName("mirror-shift-real-tall-marker")).toBeInstanceOf(THREE.Mesh);
+      expect(mirrorShiftAsset.getMirrorShiftAperture(subject)).toBeInstanceOf(THREE.Mesh);
+      expect(subject.getObjectByName("mirror-shift-reflected-props")).toBeUndefined();
+      expect(subject.getObjectByName("mirror-shift-reflected-floor")).toBeUndefined();
+      expect(subject.getObjectByName("mirror-shift-camera-reflection")).toBeUndefined();
+    }
     disposeRegisteredRttSubject("mirror-shift", group!);
     expect(disposer).toHaveBeenCalledTimes(1);
     expect(disposer.mock.calls[0]?.[0]).toBe(rttGroup);
@@ -1131,6 +1138,7 @@ describe("scene subject registry", () => {
   it.each([
     "architecture-rise",
     "table-tilt",
+    "shelf-swing",
     "interior-corner",
     "macro-depth-of-field",
     "macro-oblique-plane",
@@ -1163,13 +1171,29 @@ describe("scene subject registry", () => {
     },
   );
 
-  it("derives Shelf Swing presentation placement from the middle canonical focus chart", () => {
+  it("places the Shelf Swing key on the aisle side while targeting the middle chart", () => {
     const lighting = getSceneSubjectRegistration("shelf-swing")?.presentationLighting;
     expect(lighting?.targetMm).toEqual(geometry.middleSubject.focusDetailProbeWorld);
-    expect(lighting?.keyOffsetWorld).toEqual({ x: -2.5, y: 3.5, z: -2.5 });
+    const sharedKey = TEACHING_PRESENTATION_LIGHTING_PROFILE.key;
+    expect(lighting?.profile?.key).toMatchObject({
+      castsShadow: sharedKey.castsShadow,
+      shadowMapSize: sharedKey.shadowMapSize,
+      shadowBias: sharedKey.shadowBias,
+      shadowNormalBias: sharedKey.shadowNormalBias,
+      shadowCamera: sharedKey.shadowCamera,
+    });
+
+    const offset = lighting!.keyOffsetWorld;
+    const shelfLocalOffset = new THREE.Vector3(offset.x, offset.y, offset.z).applyAxisAngle(
+      new THREE.Vector3(0, 1, 0),
+      -THREE.MathUtils.degToRad(geometry.middleSubject.yawDeg),
+    );
+    expect(shelfLocalOffset.x).toBeGreaterThan(0);
+    expect(shelfLocalOffset.z).toBeLessThan(0);
+    expect(shelfLocalOffset.y).toBeGreaterThan(0);
   });
 
-  it("keeps Mirror Shift observer and Ground Glass key placements on their respective sides", () => {
+  it("uses the same physical Mirror Shift key placement in Observer and Ground Glass", () => {
     const context = {
       cameraMovementPresentation: CAMERA_MOVEMENT_BASELINE_PRESENTATION,
       presentationRegion: "middle" as const,
@@ -1187,16 +1211,9 @@ describe("scene subject registry", () => {
       y: mirrorShiftGeometry.mirror.center.y,
       z: mirrorShiftGeometry.floor.centerZ,
     };
-    const realKeyPositionMm = {
-      x: realTargetMm.x + DEFAULT_PRESENTATION_LIGHTING_PLACEMENT.keyOffsetWorld[0] / WORLD_SCALE,
-      y: realTargetMm.y + DEFAULT_PRESENTATION_LIGHTING_PLACEMENT.keyOffsetWorld[1] / WORLD_SCALE,
-      z: realTargetMm.z + DEFAULT_PRESENTATION_LIGHTING_PLACEMENT.keyOffsetWorld[2] / WORLD_SCALE,
-    };
-    const reflectedTargetMm = reflectPointAcrossMirrorPlane(realTargetMm);
-    const reflectedKeyPositionMm = reflectPointAcrossMirrorPlane(realKeyPositionMm);
 
     expect(observer.profile).toBe(groundGlass.profile);
-    expect(observer.placement).not.toEqual(groundGlass.placement);
+    expect(observer.placement).toEqual(groundGlass.placement);
     expect(observer.placement.targetWorld).toEqual([
       realTargetMm.x * WORLD_SCALE,
       realTargetMm.y * WORLD_SCALE,
@@ -1205,15 +1222,7 @@ describe("scene subject registry", () => {
     expect(observer.placement.keyOffsetWorld).toEqual(
       DEFAULT_PRESENTATION_LIGHTING_PLACEMENT.keyOffsetWorld,
     );
-    expect(groundGlass.placement.targetWorld).toEqual([
-      reflectedTargetMm.x * WORLD_SCALE,
-      reflectedTargetMm.y * WORLD_SCALE,
-      reflectedTargetMm.z * WORLD_SCALE,
-    ]);
-    expect(groundGlass.placement.keyOffsetWorld).toEqual([
-      (reflectedKeyPositionMm.x - reflectedTargetMm.x) * WORLD_SCALE,
-      (reflectedKeyPositionMm.y - reflectedTargetMm.y) * WORLD_SCALE,
-      (reflectedKeyPositionMm.z - reflectedTargetMm.z) * WORLD_SCALE,
-    ]);
+    expect(groundGlass.placement.targetWorld).toEqual(observer.placement.targetWorld);
+    expect(groundGlass.placement.keyOffsetWorld).toEqual(observer.placement.keyOffsetWorld);
   });
 });

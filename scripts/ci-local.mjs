@@ -7,6 +7,7 @@ import path from "node:path";
 import { finished } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { isDevelopmentE2ESpec, isProductionPreviewSpec } from "./e2e-spec-policy.mjs";
+import { isMirrorShiftReflectionSpec, mirrorShiftReflectionConfig } from "./local-ci/mirror-shift-browser.mjs";
 import {
   aggregateLocalCiEvidence,
   applyRunnerEvidenceStatus,
@@ -110,6 +111,7 @@ function initialReport() {
     steps: [],
     qualifications: {
       ordinaryChromium: "NOT_RUN",
+      mirrorShiftReflection: "NOT_RUN",
       productionPreview: "NOT_RUN",
       nativeWebGpu: "NOT_RUN",
       visualEvidence: "NOT_RUN",
@@ -192,6 +194,10 @@ function validateE2eSpecs(specs, productionPreview, nativeWebGpu) {
       invalid.push(input);
       continue;
     }
+    if (isMirrorShiftReflectionSpec(spec)) {
+      if (productionPreview || nativeWebGpu || !fileExists(spec)) invalid.push(input);
+      continue;
+    }
     if (!spec.startsWith("src/tests/e2e/") || !spec.endsWith(".spec.ts") || !fileExists(spec)) {
       invalid.push(input);
       continue;
@@ -226,14 +232,17 @@ function makeE2eStep(spec, index, settings) {
   const outputRelative = path.posix.join(reportRelativeDirectory, `playwright-${String(index + 1).padStart(2, "0")}.json`);
   const artifactRelativeDirectory = path.posix.join(reportRelativeDirectory, `playwright-artifacts-${String(index + 1).padStart(2, "0")}`);
   const args = ["run", "test:e2e", "--", "--workers=1", "--reporter=list,json", `--output=${artifactRelativeDirectory}`];
-  const expectedConfiguration = settings.productionPreview ? "playwright.production.config.ts" : "playwright.config.ts";
+  const reflection = isMirrorShiftReflectionSpec(spec);
+  const expectedConfiguration = reflection ? mirrorShiftReflectionConfig
+    : settings.productionPreview ? "playwright.production.config.ts" : "playwright.config.ts";
   const expectedProjectNames = settings.productionPreview
     ? ["chromium-production-preview"]
     : settings.nativeWebGpu
       ? ["chrome-native-webgpu"]
-      : ["chromium", "chromium-renderer-serial"];
-  if (settings.productionPreview) args.push(`--config=${expectedConfiguration}`, "--project=chromium-production-preview");
-  else args.push(`--config=${expectedConfiguration}`);
+      : reflection ? ["chromium"] : ["chromium", "chromium-renderer-serial"];
+  args.push(`--config=${expectedConfiguration}`);
+  if (settings.productionPreview) args.push("--project=chromium-production-preview");
+  if (reflection) args.push("--project=chromium", "--retries=0");
   if (settings.nativeWebGpu) args.push("--project=chrome-native-webgpu");
   args.push(spec);
   const nativeBackendAssertion = settings.nativeWebGpu ? nativeWebGpuAssertionForSpec(spec) : null;
@@ -241,7 +250,7 @@ function makeE2eStep(spec, index, settings) {
     ? "nativeWebGpu"
     : settings.productionPreview
       ? "productionPreview"
-      : "ordinaryChromium";
+      : reflection ? "mirrorShiftReflection" : "ordinaryChromium";
   const environment = {
     PLAYWRIGHT_JSON_OUTPUT_FILE: path.join(packageRoot, ...outputRelative.split("/")),
     ...(settings.nativeWebGpu ? {
@@ -251,9 +260,9 @@ function makeE2eStep(spec, index, settings) {
   };
   return {
     id: `playwright-${String(index + 1).padStart(2, "0")}`,
-    label: `Playwright ${settings.nativeWebGpu ? "native WebGPU" : settings.productionPreview ? "production preview" : "Chromium"}: ${path.basename(spec)}`,
+    label: `Playwright ${settings.nativeWebGpu ? "native WebGPU" : settings.productionPreview ? "production preview" : reflection ? "Mirror Shift WebGL" : "Chromium"}: ${path.basename(spec)}`,
     ...npmCommand(args),
-    mode: settings.nativeWebGpu ? "native-webgpu" : settings.productionPreview ? "production-preview" : "ordinary-chromium",
+    mode: settings.nativeWebGpu ? "native-webgpu" : settings.productionPreview ? "production-preview" : reflection ? "mirror-shift-reflection" : "ordinary-chromium",
     qualification,
     expectedConfiguration,
     expectedProjectNames,
@@ -567,6 +576,7 @@ function printUsage() {
     "  npm run ci:local:affected -- --base origin/main [--with-e2e]",
     "  npm run ci:local:core",
     "  npm run ci:local:focused -- --e2e-spec src/tests/e2e/smoke.spec.ts",
+    "  npm run ci:local:focused -- --owner mirror-shift-reflection --with-e2e",
     "  npm run ci:local:focused -- --e2e-spec src/tests/e2e/architecture-rise-webgpu-production.spec.ts --production-preview",
     "  npm run ci:local:focused -- --e2e-spec src/tests/e2e/ground-glass-webgpu-failure-host.spec.ts --native-webgpu",
     "",
@@ -744,7 +754,8 @@ async function main() {
     }
 
     if (options.includeE2E && options.mode === "full" && selectedE2ESpecs.length === 0) {
-      selectedE2ESpecs = await getDevelopmentE2ESpecs(root);
+      const reflectionSpecs = manifest.owners.flatMap((owner) => owner.e2eSpecs ?? []).filter(isMirrorShiftReflectionSpec);
+      selectedE2ESpecs = [...new Set([...await getDevelopmentE2ESpecs(root), ...reflectionSpecs])];
     }
     const e2ESpecsToRun = options.includeE2E ? selectedE2ESpecs : requestedE2ESpecs;
     const e2eValidation = validateE2eSpecs(e2ESpecsToRun, options.productionPreview, options.nativeWebGpu);
@@ -857,10 +868,16 @@ async function main() {
       setIssue(report.limitations, "Git commit or source fingerprint changed during validation; the result cannot be attributed to the initial source state.");
     }
 
+    const ordinarySpecs = e2ESpecsToRun.filter((spec) => !isMirrorShiftReflectionSpec(spec));
+    const reflectionSpecs = e2ESpecsToRun.filter(isMirrorShiftReflectionSpec);
     const qualificationRequests = {
       ordinaryChromium: {
-        requested: !specializedBrowser && e2ESpecsToRun.length > 0,
-        files: !specializedBrowser ? e2ESpecsToRun : [],
+        requested: !specializedBrowser && ordinarySpecs.length > 0,
+        files: !specializedBrowser ? ordinarySpecs : [],
+      },
+      mirrorShiftReflection: {
+        requested: !specializedBrowser && reflectionSpecs.length > 0,
+        files: !specializedBrowser ? reflectionSpecs : [],
       },
       productionPreview: { requested: options.productionPreview, files: options.productionPreview ? e2ESpecsToRun : [] },
       nativeWebGpu: { requested: options.nativeWebGpu, files: options.nativeWebGpu ? e2ESpecsToRun : [] },
