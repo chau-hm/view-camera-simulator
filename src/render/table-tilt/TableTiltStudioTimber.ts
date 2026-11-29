@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import type { TableTiltSurfaceVariation } from "../../scenes/tableTiltMaterialVariation";
+import type { TableTiltMaterialVariations, TableTiltSurfaceVariation } from "../../scenes/tableTiltMaterialVariation";
+import type { SceneVariationDescriptor } from "../../types/sceneVariation";
 import { toWorld } from "../rttUtils";
 
 type TimberRecipe = Omit<TableTiltSurfaceVariation, "variationSeed"> & { variationSeed?: number };
@@ -123,19 +124,13 @@ function makeTimberPixels(recipe: TimberRecipe, plankCount: number): TimberPixel
 
 let canonicalPixels: { plankCount: number; pixels: TimberPixels } | undefined;
 
-export function createStudioTimberMaterial(
-  plankCount: number,
-  variation?: TableTiltSurfaceVariation,
-): THREE.MeshStandardMaterial {
-  const recipe = variation ?? defaultTimber;
-  // Both consumers own separate wrappers. The fixed Guided pixels are sampled
-  // once, while Free Mode retains the independent role seed for each finish.
-  const pixels = variation ? makeTimberPixels(recipe, plankCount) : (() => {
-    if (canonicalPixels?.plankCount !== plankCount) {
-      canonicalPixels = { plankCount, pixels: makeTimberPixels(recipe, plankCount) };
-    }
-    return canonicalPixels.pixels;
-  })();
+const seededPixels = new WeakMap<SceneVariationDescriptor, {
+  plankCount: number;
+  tabletop: TimberPixels;
+  context: TimberPixels;
+}>();
+
+function createTimberMaterial(recipe: TimberRecipe, pixels: TimberPixels): THREE.MeshStandardMaterial {
   const material = new THREE.MeshStandardMaterial({
     map: atlasTexture(pixels.albedo, size, THREE.SRGBColorSpace, "table-tilt-joinery-albedo"),
     roughnessMap: atlasTexture(pixels.roughness, size / 2, THREE.NoColorSpace, "table-tilt-joinery-roughness"),
@@ -144,6 +139,36 @@ export function createStudioTimberMaterial(
   });
   material.normalScale.setScalar(recipe.normalStrength);
   return material;
+}
+
+export function createStudioTimberMaterials(
+  plankCount: number,
+  descriptor: SceneVariationDescriptor | undefined,
+  variations: Pick<TableTiltMaterialVariations, "tabletopWood" | "contextWood"> | undefined,
+): { tabletop: THREE.MeshStandardMaterial; context: THREE.MeshStandardMaterial } {
+  if (!descriptor || !variations) {
+    if (canonicalPixels?.plankCount !== plankCount) {
+      canonicalPixels = { plankCount, pixels: makeTimberPixels(defaultTimber, plankCount) };
+    }
+    const canonical = createTimberMaterial(defaultTimber, canonicalPixels.pixels);
+    return { tabletop: canonical, context: canonical };
+  }
+
+  // Observer and Ground Glass share the live descriptor. Keep immutable bytes
+  // with its lifetime while each subject owns its own materials and textures.
+  let pixels = seededPixels.get(descriptor);
+  if (pixels?.plankCount !== plankCount) {
+    pixels = {
+      plankCount,
+      tabletop: makeTimberPixels(variations.tabletopWood, plankCount),
+      context: makeTimberPixels(variations.contextWood, plankCount),
+    };
+    seededPixels.set(descriptor, pixels);
+  }
+  return {
+    tabletop: createTimberMaterial(variations.tabletopWood, pixels.tabletop),
+    context: createTimberMaterial(variations.contextWood, pixels.context),
+  };
 }
 
 function setTimberUv(

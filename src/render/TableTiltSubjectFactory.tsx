@@ -9,7 +9,7 @@ import { disposeTeachingSubjectResources } from "./TeachingMaterials";
 import { ceramicGlaze, cupShell, easedBox, paperEdges } from "./table-tilt/TableTiltFinishes";
 import { createStudioEditorialMaterial } from "./table-tilt/TableTiltEditorial";
 import { addTableTiltStudioTabletop } from "./table-tilt/TableTiltStudioTabletop";
-import { createStudioTimberMaterial, mapStudioSlabTimber } from "./table-tilt/TableTiltStudioTimber";
+import { createStudioTimberMaterials, mapStudioSlabTimber } from "./table-tilt/TableTiltStudioTimber";
 import { addTableTiltWorkbench, addTabletopSeams } from "./table-tilt/TableTiltStudioWorkbench";
 import {
   createTableTiltStudioEnvironment,
@@ -456,10 +456,8 @@ export function createTableTiltGroup(
   tabletopAssembly.rotation.x = geometry.tabletop.tiltAngleRad;
 
   const plankCount = geometry.detailGeometry.tabletopGuides.count + 1;
-  const tabletopWoodMaterial = createStudioTimberMaterial(plankCount, variations?.tabletopWood);
-  const contextWoodMaterial = variations
-    ? createStudioTimberMaterial(plankCount, variations.contextWood)
-    : tabletopWoodMaterial;
+  const { tabletop: tabletopWoodMaterial, context: contextWoodMaterial } =
+    createStudioTimberMaterials(plankCount, request.variationDescriptor, variations);
   const frameMaterial = variations
     ? standardMaterial(variations.tableFrame.color, variations.tableFrame.roughness)
     : standardMaterial("#4d3b30", 0.84);
