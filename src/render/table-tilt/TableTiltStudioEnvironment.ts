@@ -2,7 +2,11 @@ import * as THREE from "three";
 import type { TableTiltPresentation } from "../../scenes/presentation/tableTilt";
 import { createProceduralSurfaceMaterial } from "../ProceduralSurfaceMaterials";
 import { toWorld } from "../rttUtils";
+import { addTableTiltPaperRack } from "./TableTiltStudioArchive";
+import { batchStudioParts } from "./TableTiltStudioBatch";
+import { easedBox } from "./TableTiltFinishes";
 import { addTableTiltStudioFurnishings } from "./TableTiltStudioFurnishings";
+import { studioBox, studioGroup, studioMesh } from "./TableTiltStudioParts";
 
 type Floor = TableTiltPresentation["geometry"]["floor"];
 
@@ -35,6 +39,15 @@ function panelGeometry(
   return new THREE.ExtrudeGeometry(shape, { depth: toWorld(depth), bevelEnabled: false });
 }
 
+function extrudeProfile(points: readonly (readonly [number, number])[], depth: number) {
+  const [first, ...rest] = points;
+  const profile = new THREE.Shape();
+  profile.moveTo(toWorld(first[0]), toWorld(first[1]));
+  for (const [x, y] of rest) profile.lineTo(toWorld(x), toWorld(y));
+  profile.closePath();
+  return new THREE.ExtrudeGeometry(profile, { depth: toWorld(depth), bevelEnabled: false });
+}
+
 export const createTableTiltStudioFloorMaterial = (floor: Floor) =>
   createProceduralSurfaceMaterial({
     pattern: "concrete",
@@ -44,7 +57,10 @@ export const createTableTiltStudioFloorMaterial = (floor: Floor) =>
     normalStrength: 0.12,
   });
 
-export function createTableTiltStudioEnvironment(floor: Floor): THREE.Group {
+export function createTableTiltStudioEnvironment(
+  floor: Floor,
+  editorial: THREE.MeshStandardMaterial,
+): THREE.Group {
   const room = new THREE.Group();
   room.name = "table-tilt-studio-environment";
 
@@ -62,7 +78,8 @@ export function createTableTiltStudioEnvironment(floor: Floor): THREE.Group {
     normalStrength: 0.11,
   });
   const trim = new THREE.MeshStandardMaterial({ color: "#d0c5b6", roughness: 0.74 });
-  const windowPaint = new THREE.MeshStandardMaterial({ color: "#51483d", roughness: 0.68 });
+  const windowPaint = new THREE.MeshStandardMaterial({ color: "#5e5548", roughness: 0.68 });
+  const windowEdge = new THREE.MeshStandardMaterial({ color: "#7e6d55", roughness: 0.58 });
   const hardware = new THREE.MeshStandardMaterial({ color: "#423c36", roughness: 0.71 });
   const timber = createProceduralSurfaceMaterial({
     pattern: "wood",
@@ -111,64 +128,76 @@ export function createTableTiltStudioEnvironment(floor: Floor): THREE.Group {
   );
   room.add(frame);
 
-  const addTrim = (
-    name: string,
-    [width, height, depth]: [number, number, number],
-    [x, y, z]: [number, number, number],
-    material: THREE.Material,
-  ) => {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(toWorld(width), toWorld(height), toWorld(depth)), material);
-    mesh.name = name;
-    mesh.position.set(toWorld(x), toWorld(y), toWorld(z));
-    room.add(mesh);
-  };
-
-  const windowCenterZ = floor.nearZ + windowOpening.zMm + windowOpening.widthMm / 2;
+  const openingStartZ = floor.nearZ + windowOpening.zMm;
+  const windowCenterZ = openingStartZ + windowOpening.widthMm / 2;
   const openingBottomY = floorY + windowOpening.yMm;
   const dividerX = sideFaceX - frameInsetMm - 23;
-  addTrim(
-    "table-tilt-studio-window-mullion",
-    [46, windowOpening.heightMm - jambMm * 2, 44],
+  studioMesh(room, "window-mullion",
+    easedBox(46, windowOpening.heightMm - jambMm * 2, 44, 3), windowPaint,
     [dividerX, openingBottomY + windowOpening.heightMm / 2, windowCenterZ],
-    windowPaint,
   );
-  addTrim(
-    "table-tilt-studio-window-transom",
-    [45, 40, windowOpening.widthMm - jambMm * 2],
+  studioMesh(room, "window-transom",
+    easedBox(45, 40, windowOpening.widthMm - jambMm * 2, 3), windowPaint,
     [dividerX, openingBottomY + 1090, windowCenterZ],
-    windowPaint,
   );
 
-  addTrim(
-    "table-tilt-studio-window-sill",
-    [230, 38, windowOpening.widthMm + 72],
-    [sideFaceX - 44, floorY + windowOpening.yMm - 19, floor.nearZ + windowOpening.zMm + windowOpening.widthMm / 2],
-    timber,
+  // The reveals run all the way through the wall. The shallow perimeter bead
+  // sits on the frame face outside the clear apertures.
+  const beadWidthMm = 21;
+  const stop = studioMesh(room, "window-frame-stop",
+    panelGeometry(
+      windowOpening.widthMm, windowOpening.heightMm, 8,
+      {
+        x: beadWidthMm, y: beadWidthMm,
+        width: windowOpening.widthMm - beadWidthMm * 2, height: windowOpening.heightMm - beadWidthMm * 2,
+      },
+    ),
+    windowEdge, [sideFaceX - frameInsetMm + 7, openingBottomY, openingStartZ],
   );
-  addTrim(
-    "table-tilt-studio-sill-apron",
-    [22, 58, windowOpening.widthMm],
+  stop.rotation.y = side.rotation.y;
+
+  const casing = studioGroup(room, "window-interior-casing", [sideFaceX, openingBottomY, openingStartZ]);
+  const casingWidthMm = 31;
+  for (const z of [-casingWidthMm / 2, windowOpening.widthMm + casingWidthMm / 2]) {
+    studioMesh(casing, "window-casing-jamb", studioBox(13, windowOpening.heightMm, casingWidthMm), trim,
+      [6.5, windowOpening.heightMm / 2, z]);
+  }
+  studioMesh(casing, "window-casing-head", studioBox(13, casingWidthMm, windowOpening.widthMm + casingWidthMm * 2),
+    trim, [6.5, windowOpening.heightMm + casingWidthMm / 2, windowOpening.widthMm / 2]);
+  batchStudioParts(casing);
+
+  const sill = extrudeProfile([
+    [-159, -38], [50, -38], [63, -34], [71, -25], [71, -9],
+    [67, -3], [60, 0], [-159, 0],
+  ], windowOpening.widthMm + 72);
+  studioMesh(room, "window-sill", sill, timber, [sideFaceX, openingBottomY, openingStartZ - 36]);
+  studioMesh(room, "sill-apron", studioBox(22, 58, windowOpening.widthMm), trim,
     [sideFaceX + 11, openingBottomY - 38 - 29, windowCenterZ],
-    trim,
   );
 
-  const baseboardThicknessMm = 18;
-  const baseboardHeightMm = 88;
+  const baseboardProfile = [
+    [0, 0], [20, 0], [20, 14], [17, 18], [17, 65],
+    [23, 70], [23, 78], [18, 84], [8, 88], [0, 88],
+  ] as const;
   const insideWidth = floor.width - wallThicknessMm;
-  const sideBoardLength = sideDepth - baseboardThicknessMm;
-  addTrim(
-    "table-tilt-studio-rear-baseboard",
-    [insideWidth, baseboardHeightMm, baseboardThicknessMm],
-    [sideFaceX + insideWidth / 2, floorY + baseboardHeightMm / 2, rearFaceZ - baseboardThicknessMm / 2],
-    trim,
-  );
-  addTrim(
-    "table-tilt-studio-side-baseboard",
-    [baseboardThicknessMm, baseboardHeightMm, sideBoardLength],
-    [sideFaceX + baseboardThicknessMm / 2, floorY + baseboardHeightMm / 2, floor.nearZ + sideBoardLength / 2],
-    trim,
-  );
+  const makeBaseboard = (length: number, rear: boolean) => {
+    const mesh = extrudeProfile(baseboardProfile, length);
+    const vertices = mesh.getAttribute("position");
+    for (let index = 0; index < vertices.count; index++) {
+      const z = vertices.getZ(index);
+      // The matching profiles meet on a 45° cut at their inside corner.
+      if (rear && z === 0) vertices.setZ(index, vertices.getX(index));
+      if (!rear && z > 0) vertices.setZ(index, z - vertices.getX(index));
+    }
+    mesh.computeVertexNormals();
+    return mesh;
+  };
+  const rearBoard = studioMesh(room, "rear-baseboard", makeBaseboard(insideWidth, true),
+    trim, [sideFaceX, floorY, rearFaceZ]);
+  rearBoard.rotation.y = Math.PI / 2;
+  studioMesh(room, "side-baseboard", makeBaseboard(sideDepth, false), trim, [sideFaceX, floorY, floor.nearZ]);
 
-  addTableTiltStudioFurnishings(room, floorY, rearFaceZ, timber, hardware);
+  addTableTiltStudioFurnishings(room, floorY, rearFaceZ, timber, hardware, editorial);
+  addTableTiltPaperRack(room, [sideFaceX + 310, floorY, openingStartZ - 665], timber, windowPaint);
   return room;
 }

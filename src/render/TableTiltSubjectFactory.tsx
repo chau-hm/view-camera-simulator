@@ -6,7 +6,10 @@ import type { SceneVariationDescriptor } from "../types/sceneVariation";
 import { toWorld } from "./rttUtils";
 import { createProceduralSurfaceMaterial } from "./ProceduralSurfaceMaterials";
 import { disposeTeachingSubjectResources } from "./TeachingMaterials";
-import { ceramicGlaze, cupShell, easedBox, paperEdges, recessedTray } from "./table-tilt/TableTiltFinishes";
+import { ceramicGlaze, cupShell, easedBox, paperEdges } from "./table-tilt/TableTiltFinishes";
+import { createStudioEditorialMaterial } from "./table-tilt/TableTiltEditorial";
+import { addTableTiltStudioTabletop } from "./table-tilt/TableTiltStudioTabletop";
+import { addTableTiltWorkbench, addTabletopSeams } from "./table-tilt/TableTiltStudioWorkbench";
 import {
   createTableTiltStudioEnvironment,
   createTableTiltStudioFloorMaterial,
@@ -413,175 +416,6 @@ const createSemanticSubject = (
   return surfaceAnchor;
 };
 
-const addTableTiltContext = (
-  root: THREE.Group,
-  presentation: TableTiltPresentation,
-  frameMaterial: THREE.MeshStandardMaterial,
-  woodMaterial: THREE.MeshStandardMaterial,
-  contextAccentMaterial: THREE.MeshStandardMaterial = frameMaterial,
-): void => {
-  const { geometry } = presentation;
-  const context = new THREE.Group();
-  context.name = "table-tilt-context-structure";
-
-  const tableStructure = new THREE.Group();
-  tableStructure.name = "table-tilt-table-structure";
-  tableStructure.position.set(
-    toWorld(geometry.tabletop.center.x),
-    toWorld(geometry.tabletop.center.y),
-    toWorld(geometry.tabletop.center.z),
-  );
-  tableStructure.rotation.x = geometry.tabletop.tiltAngleRad;
-  const [nearSupport, , farSupport] = geometry.tableSupports;
-  const apronGeometry = easedBox(Math.abs(nearSupport.localX) * 2, 135, 76, 6);
-  const railGeometry = easedBox(76, 135, farSupport.localDepth - nearSupport.localDepth, 6);
-  const jointHeight = -geometry.tabletop.thickness / 2 - 65;
-  for (const sign of [-1, 1]) {
-    const apron = new THREE.Mesh(apronGeometry, frameMaterial);
-    apron.name = `table-tilt-apron-${sign < 0 ? "near" : "far"}`;
-    apron.position.set(0, toWorld(jointHeight), toWorld(sign * farSupport.localDepth));
-    tableStructure.add(apron);
-
-    const rail = new THREE.Mesh(railGeometry, frameMaterial);
-    rail.name = `table-tilt-side-rail-${sign < 0 ? "left" : "right"}`;
-    rail.position.set(toWorld(sign * farSupport.localX), toWorld(jointHeight), 0);
-    tableStructure.add(rail);
-  }
-  const crossbar = new THREE.Mesh(easedBox(1900, 80, 76, 5), frameMaterial);
-  crossbar.name = "table-tilt-underframe-crossbar";
-  crossbar.position.set(0, toWorld(jointHeight), 0);
-  tableStructure.add(crossbar);
-
-  const stretcherHeight = toWorld(geometry.floor.center.y + 215 - geometry.tabletop.center.y);
-  const stretcherGeometry = easedBox(
-    62, 84, farSupport.localDepth - nearSupport.localDepth - nearSupport.depth, 4,
-  );
-  for (const support of geometry.tableSupports.slice(0, 2)) {
-    const stretcher = new THREE.Mesh(stretcherGeometry, frameMaterial);
-    stretcher.name = `table-tilt-stretcher-${support.id}`;
-    stretcher.position.set(toWorld(support.localX), stretcherHeight, 0);
-    tableStructure.add(stretcher);
-  }
-  context.add(tableStructure);
-
-  const addLocalBox = ({
-    name,
-    localX,
-    localDepth,
-    width,
-    height,
-    depth,
-    material,
-    createGeometry = easedBox,
-  }: {
-    name: string;
-    localX: number;
-    localDepth: number;
-    width: number;
-    height: number;
-    depth: number;
-    material: THREE.Material;
-    createGeometry?: (width: number, height: number, depth: number, radius: number) => THREE.BufferGeometry;
-  }) => {
-    const position = geometry.tabletopLocalToWorld({
-      localX,
-      localDepth,
-      verticalOffsetMm: height / 2,
-    });
-    const mesh = new THREE.Mesh(
-      createGeometry(width, height, depth, 7),
-      material,
-    );
-    mesh.name = name;
-    mesh.position.set(toWorld(position.x), toWorld(position.y), toWorld(position.z));
-    mesh.rotation.x = geometry.tabletop.tiltAngleRad;
-    context.add(mesh);
-  };
-
-  addLocalBox({
-    name: "table-tilt-context-near-tray",
-    localX: 760,
-    localDepth: -820,
-    width: 360,
-    height: 70,
-    depth: 240,
-    material: woodMaterial,
-    createGeometry: recessedTray,
-  });
-  addLocalBox({
-    name: "table-tilt-context-middle-canister",
-    localX: -720,
-    localDepth: 420,
-    width: 180,
-    height: 97,
-    depth: 180,
-    material: contextAccentMaterial,
-  });
-  addLocalBox({
-    name: "table-tilt-context-far-block",
-    localX: 720,
-    localDepth: 1420,
-    width: 220,
-    height: 44,
-    depth: 180,
-    material: woodMaterial,
-  });
-
-  // Keep supplemental work off the diagonal from cup to notebook to book.
-  const addEditorialGroup = (name: string, localX: number, localDepth: number, yaw = 0) => {
-    const group = new THREE.Group();
-    group.name = `table-tilt-editorial-${name}`;
-    const position = geometry.tabletopLocalToWorld({ localX, localDepth });
-    group.position.set(toWorld(position.x), toWorld(position.y), toWorld(position.z));
-    group.rotation.set(geometry.tabletop.tiltAngleRad, yaw, 0);
-    context.add(group);
-    return group;
-  };
-  const addLayer = (
-    group: THREE.Group, name: string, width: number, height: number, depth: number,
-    bottomMm: number, material: THREE.Material, [x, z] = [0, 0],
-  ) => {
-    const mesh = new THREE.Mesh(
-      new THREE.BoxGeometry(toWorld(width), toWorld(height), toWorld(depth)), material,
-    );
-    mesh.name = `${group.name}-${name}`;
-    mesh.position.set(toWorld(x), toWorld(bottomMm + height / 2), toWorld(z));
-    group.add(mesh);
-  };
-  const paper = standardMaterial("#ded2bf");
-  const ink = standardMaterial("#73746b");
-  const cloth = standardMaterial("#a47059");
-
-  const proofs = addEditorialGroup("near-proofs", 600, -1310, -0.055);
-  addLayer(proofs, "mount", 188, 8, 300, 0, paper);
-  addLayer(proofs, "sheet", 174, 3, 256, 8, paper, [2, -10]);
-  addLayer(proofs, "image", 151, 1, 179, 11, ink, [2, -20]);
-
-  const volume = addEditorialGroup("middle-volume", -600, -120, 0.065);
-  addLayer(volume, "lower-cover", 197, 5, 305, 0, cloth);
-  addLayer(volume, "page-block", 185, 33, 293, 5, paper);
-  addLayer(volume, "upper-cover", 197, 5, 305, 38, cloth);
-
-  const samples = addEditorialGroup("middle-samples", -840, -235, -0.055);
-  addLayer(samples, "board", 174, 6, 188, 0, paper);
-  addLayer(samples, "cloth", 136, 5, 123, 6, cloth, [-10, -19]);
-  addLayer(samples, "stone", 120, 15, 108, 11, ink, [15, 22]);
-
-  const vesselGroup = addEditorialGroup("far-vessel", 840, 1135);
-  const profileMm = [
-    [0, 0], [52, 0], [62, 10], [91, 48], [104, 104], [95, 163],
-    [71, 199], [40, 220], [33, 251], [33, 264], [25, 264], [24, 221], [0, 212],
-  ];
-  const vessel = new THREE.Mesh(
-    new THREE.LatheGeometry(profileMm.map(([r, y]) => new THREE.Vector2(toWorld(r), toWorld(y))), 24),
-    standardMaterial("#cbbbac", 0.76),
-  );
-  vessel.name = "table-tilt-editorial-far-vessel-body";
-  vesselGroup.add(vessel);
-
-  root.add(context);
-};
-
 export type TableTiltAssetRequest = Readonly<{
   presentation: TableTiltPresentation;
   variationDescriptor?: SceneVariationDescriptor;
@@ -608,7 +442,8 @@ export function createTableTiltGroup(
     toWorld(geometry.floor.center.y),
     toWorld(geometry.floor.center.z),
   );
-  root.add(floorMesh, createTableTiltStudioEnvironment(geometry.floor));
+  const editorial = createStudioEditorialMaterial();
+  root.add(floorMesh, createTableTiltStudioEnvironment(geometry.floor, editorial));
 
   const tabletopAssembly = new THREE.Group();
   tabletopAssembly.name = "table-tilt-tabletop-assembly";
@@ -660,30 +495,14 @@ export function createTableTiltGroup(
   tabletopMesh.name = "table-tilt-tabletop";
   tabletopAssembly.add(tabletopMesh);
 
-  const edgeMaterial = standardMaterial("#ba8b5d", 0.77);
-  const guideDefinition = geometry.detailGeometry.tabletopGuides;
-  const guideGeometry = new THREE.BoxGeometry(
-    toWorld(guideDefinition.width), toWorld(guideDefinition.height),
-    toWorld(geometry.tabletop.depth - guideDefinition.edgeMargin * 2),
-  );
-  for (let index = 0; index < guideDefinition.count; index += 1) {
-    const guideMesh = new THREE.Mesh(guideGeometry, edgeMaterial);
-    guideMesh.name = `table-tilt-tabletop-guide-${index + 1}`;
-    guideMesh.position.set(
-      toWorld(
-        -geometry.tabletop.width / 2 +
-          ((index + 1) * geometry.tabletop.width) / (guideDefinition.count + 1),
-      ),
-      toWorld(
-        geometry.tabletop.thickness / 2 + guideDefinition.surfaceGap + guideDefinition.height / 2,
-      ),
-      0,
-    );
-    tabletopAssembly.add(guideMesh);
-  }
+  addTabletopSeams(tabletopAssembly, presentation);
   root.add(tabletopAssembly);
 
-  addTableTiltContext(root, presentation, frameMaterial, contextWoodMaterial, contextAccentMaterial);
+  const context = new THREE.Group();
+  context.name = "table-tilt-context-structure";
+  root.add(context);
+  addTableTiltWorkbench(context, presentation, frameMaterial);
+  addTableTiltStudioTabletop(context, presentation, contextWoodMaterial, contextAccentMaterial, editorial);
 
   const referenceLeg = geometry.tableSupports[0];
   const legGeometry = easedBox(referenceLeg.width, referenceLeg.height, referenceLeg.depth, 7);
