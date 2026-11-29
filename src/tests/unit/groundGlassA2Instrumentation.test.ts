@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
 import {describe,expect,it} from 'vitest';
 import {decodeRgb24,instrumentA2Renderer} from '../../../scripts/ground-glass-a2/instrumentation.mjs';
 
@@ -19,5 +20,19 @@ describe('A2 test-only depth observation',()=>{
     expect(decodeRgb24(0,0,0)).toBe(0);
     expect(decodeRgb24(255,255,255)).toBe(1);
     expect(decodeRgb24(0,0,1)).toBe(1/16777215);
+  });
+  it('fails closed before launching the capture on an invalid or unreviewed source identity',()=>{
+    const script='scripts/ground-glass-a2/capture.mjs';
+    const invalid=spawnSync(process.execPath,[script,process.cwd(),'/tmp/a2-unreviewed','invalid','legacy'],{encoding:'utf8'});
+    expect(invalid.status).not.toBe(0);
+    expect(invalid.stderr).toMatch(/Usage/);
+    const mismatch=spawnSync(process.execPath,[script,process.cwd(),'/tmp/a2-unreviewed','0'.repeat(64),'legacy'],{encoding:'utf8'});
+    expect(mismatch.status).not.toBe(0);
+    expect(mismatch.stderr).toMatch(/renderer source identity mismatch/);
+  });
+  it('refuses to interpret depth witnesses without a capture directory',()=>{
+    const result=spawnSync(process.execPath,['scripts/ground-glass-a2/witnesses.mjs'],{encoding:'utf8'});
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toMatch(/Usage/);
   });
 });
