@@ -77,25 +77,33 @@ const hashBytes = (bytes: Uint8Array): string =>
 
 const hash = (value: string): string => createHash("sha256").update(value).digest("hex");
 
-const SEEDED_MATERIAL_BATCHES = [
+const ARCHITECTURE_SEEDED_MATERIAL_BATCHES = [
   {
     label: "seeds 0–3",
     seeds: FROZEN_FAMILY_COVERAGE_SEEDS.slice(0, 4),
     architectureDigest: "e4dfaf9d0c479bd1d14a49d5bff470f60d89a97fbe0fefa539537e73f0ce96d3",
-    tableDigest: "a086d7888df6c04f7b8af475ca99fa912124fc10a16fc298d3d281f4aa20a436",
   },
   {
     label: "seeds 4–7",
     seeds: FROZEN_FAMILY_COVERAGE_SEEDS.slice(4, 8),
     architectureDigest: "4c2a0fee1262af30407315361a8d2225e2d46ae035603a7466cf1073d7cf4533",
-    tableDigest: "13820c06753c4187ac16eb1d5ddbc8a45c44b0ceaef8fcb754462486ce91ca5c",
   },
   {
     label: "seeds 8–11",
     seeds: FROZEN_FAMILY_COVERAGE_SEEDS.slice(8, 12),
     architectureDigest: "a0fe38f918ffbf5c37f89596d19524e03665e1f25d4d872b668c52c6d4fc2c8b",
-    tableDigest: "7772b26f276c723151ac0de80e168f5546f269897a53dc609591e5344ca805fd",
   },
+] as const;
+
+// Each seed mounts two independent subjects. Keep the Table Tilt replay cases
+// to two seeds each, using the frozen signatures from the reviewed batches.
+const TABLE_TILT_SEEDED_MATERIAL_PAIRS = [
+  ["seeds 0–1", "d9a1b9a272c0bc67cf9553f949a4b634c8144312f0536353814665953466d8ba"],
+  ["seeds 2–3", "3a30f88a9a241952a40ef5f5f8260c4ffcf58643d7678f1ee0ddf65cf845662e"],
+  ["seeds 4–5", "c3132f3f270ab51d91d68e4c539dcc9d7cc7c2a2c1baa67d94929f521d091ab5"],
+  ["seeds 6–7", "7062c69b7f7cf49f9e2955d189fe74bee12decbabad251a167b427d3ea328cce"],
+  ["seeds 8–9", "ef4d2623ef6079fddb316ccf9355bc6516e165d976d40d68de71df3bcfe3872a"],
+  ["seeds 10–11", "1dd9e2460db4d681b475ca176dd22183a2f85caf31f6238b54a9f240e7c43322"],
 ] as const;
 
 const materialFor = (root: THREE.Group, name: string): THREE.Material => {
@@ -231,7 +239,7 @@ const expectSeededTimberPixelReuse = (
 };
 
 const SEEDED_MATERIAL_CASES = [
-  ...SEEDED_MATERIAL_BATCHES.map(({ label, seeds, architectureDigest }) => ({
+  ...ARCHITECTURE_SEEDED_MATERIAL_BATCHES.map(({ label, seeds, architectureDigest }) => ({
     label: `Architecture + Foreground ${label}`,
     sceneId: architectureForegroundScene.id,
     seeds,
@@ -244,11 +252,11 @@ const SEEDED_MATERIAL_CASES = [
     names: architectureRoleNames,
     mapNames: architectureRoleNames,
   })),
-  ...SEEDED_MATERIAL_BATCHES.map(({ label, seeds, tableDigest }) => ({
+  ...TABLE_TILT_SEEDED_MATERIAL_PAIRS.map(([label, digest], index) => ({
     label: `Table Tilt ${label}`,
     sceneId: tableTiltScene.id,
-    seeds,
-    digest: tableDigest,
+    seeds: FROZEN_FAMILY_COVERAGE_SEEDS.slice(index * 2, index * 2 + 2),
+    digest,
     make: (seed: number) => createTableTiltGroup({
       presentation: TABLE_TILT_PRESENTATION,
       variationDescriptor: descriptorFor(tableTiltScene, seed),
