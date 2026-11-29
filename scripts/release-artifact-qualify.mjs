@@ -30,7 +30,7 @@ const RELEASE_B_BLOBS = Object.freeze({
 
 // Compare orchestration to canonical main without embedding this file's own
 // hash. Static Release B pins remain separate and require explicit review.
-const ORCHESTRATION_PATHS = ["scripts/release-candidate.mjs", "scripts/release-artifact-qualify.mjs", "scripts/historical-source-execution.mjs", "scripts/historical-source-pins.mjs", "scripts/historical-production-release.mjs", "scripts/historical-evidence-routing.mjs", "scripts/historical-evidence-manifest.json", "scripts/historical-qualification-baseline.mjs", "scripts/historical-qualification-baseline.json", "scripts/release-candidate-eligibility.mjs"];
+const ORCHESTRATION_PATHS = [".github/workflows/release-preparation.yml", "scripts/release-preparation.mjs", "scripts/release-preparation-request.mjs", "scripts/release-pages-inspect.py", "scripts/release-candidate.mjs", "scripts/release-artifact-qualify.mjs", "scripts/historical-source-execution.mjs", "scripts/historical-source-pins.mjs", "scripts/historical-production-release.mjs", "scripts/historical-evidence-routing.mjs", "scripts/historical-evidence-manifest.json", "scripts/historical-qualification-baseline.mjs", "scripts/historical-qualification-baseline.json", "scripts/release-candidate-eligibility.mjs"];
 
 export async function verifyReleaseBContract({ runGit = git, repositoryRoot = root } = {}) {
   const origin = await runGit(["remote", "get-url", "origin"], repositoryRoot, true);

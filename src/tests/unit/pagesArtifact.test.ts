@@ -1,10 +1,13 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { spawnSync } from "node:child_process";
 import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 // The production helper is JavaScript and has no TypeScript declaration.
 // @ts-expect-error JavaScript helper without declarations
 import { candidateIdentity, contentDigest, inventory, verify, verifyPinned } from "../../../scripts/pages-artifact.mjs";
+// @ts-expect-error JavaScript helper without declarations
+import { rehearsePackage } from "../../../scripts/release-pages-rehearsal.mjs";
 
 const directories: string[] = [];
 const sha = "a".repeat(40), tree = "b".repeat(40);
@@ -94,6 +97,31 @@ describe("Pages artifact integrity", () => {
     unlinkSync(join(f.payload, "credentials.json"));
     symlinkSync("index.html", join(f.payload, "link"));
     expect(() => inventory(f.payload)).toThrow(/Unsupported/);
+  });
+  it("packages and rechecks the pinned public payload including hidden files", () => {
+    const f = fixture();
+    writeFileSync(join(f.candidate, "validation.json"), JSON.stringify({ status: "ARTIFACT_VALIDATED", qualification: "RELEASE_QUALIFICATION_PENDING", deployment: "NOT_DEPLOYED", ...f.pin }));
+    const result = rehearsePackage(f.candidate, f.pin);
+    expect(result).toMatchObject({ status: "LOCAL_PACKAGE_REHEARSAL_VERIFIED", package: { contentDigest: f.pin.contentDigest, fileCount: 4 }, applicationBuilds: 0, deployment: "NOT_DEPLOYED" });
+    writeFileSync(join(f.payload, ".nojekyll"), "changed");
+    expect(() => rehearsePackage(f.candidate, f.pin)).toThrow();
+  });
+  it("does not remove a pre-existing archive path on failed packaging", () => {
+    const f = fixture();
+    const archive = join(f.root, "archive.tar");
+    symlinkSync("missing-target", archive);
+    const result = spawnSync("python3", ["scripts/release-pages-package.py", f.payload, join(f.candidate, "manifest.json"), archive, join(f.root, "extracted")]);
+    expect(result.status).not.toBe(0);
+    expect(() => unlinkSync(archive)).not.toThrow();
+  });
+  it("rejects private and unsupported entries before packaging", () => {
+    const f = fixture();
+    writeFileSync(join(f.candidate, "validation.json"), JSON.stringify({ status: "ARTIFACT_VALIDATED", qualification: "RELEASE_QUALIFICATION_PENDING", deployment: "NOT_DEPLOYED", ...f.pin }));
+    symlinkSync("index.html", join(f.payload, "link"));
+    expect(() => rehearsePackage(f.candidate, f.pin)).toThrow();
+    unlinkSync(join(f.payload, "link"));
+    writeFileSync(join(f.payload, ".env"), "secret");
+    expect(() => rehearsePackage(f.candidate, f.pin)).toThrow();
   });
   it("requires a manual, read-only pilot with pin, complete upload, fresh download and verification", () => {
     const yaml = readFileSync(".github/workflows/pages-artifact-pilot.yml", "utf8");

@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { qualifyCandidate, verifyReleaseBContract } from './release-artifact-qualify.mjs';
@@ -182,7 +183,72 @@ export async function main(args, overrides = {}) {
   if (result.candidate.main !== mainSha) throw new Error('main-moved-during-selection');
   return { selection, result };
 }
+// Formatting is presentation only. The machine-readable evidence and the
+// qualification and authorization checks above are unchanged.
+export function parseOutputOptions(args, isTTY = false) {
+  const positional = [];
+  let format, report;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === '--json' || arg === '--summary') {
+      if (format) throw new Error('output-format-conflict');
+      format = arg.slice(2);
+    } else if (arg === '--report') {
+      if (report || !args[i + 1] || args[i + 1].startsWith('--')) throw new Error('report-path-required');
+      report = args[++i];
+    } else positional.push(arg);
+  }
+  return { positional, format: format ?? (isTTY ? 'summary' : 'json'), report };
+}
+
+const printable = (value) => String(value ?? 'UNAVAILABLE').replace(/[\x00-\x1f\x7f-\x9f]/g, ' ');
+export function formatSummary(output) {
+  if (output?.status === 'CANDIDATE_DISCOVERY') {
+    const candidates = Array.isArray(output.artifacts) ? output.artifacts : [];
+    return `RELEASE CANDIDATES\n\nCurrent main: ${printable(output.main)}\n${candidates.map((candidate) => `${printable(candidate.id)}  ${printable(candidate.source)}  ${candidate.expired ? 'EXPIRED' : 'retained'}`).join('\n')}\n\nDeployment: NOT_DEPLOYED`;
+  }
+  const result = output?.result;
+  const recordsPass = (records) => Array.isArray(records) && records.length > 0 && records.every((entry) => entry?.exitCode === 0 && !entry.signal && !entry.error);
+  if (result?.status !== 'RELEASE_HISTORICALLY_QUALIFIED' || result.candidate?.status !== 'RELEASE_PREFLIGHT_VERIFIED' || result.deploymentAuthorization !== 'NOT_GRANTED' || result.deployment !== 'NOT_DEPLOYED' || !['QUALIFIED', 'QUALIFIED_WITH_LEGACY_ARCHIVAL'].includes(result.historicalDecision) || !recordsPass(result.qualification?.validators) || !recordsPass(result.qualification?.sourceFetches) || result.qualification?.coverage?.unresolvedPaths?.length !== 0) return `RELEASE QUALIFICATION\n\nRESULT: FAILED\nReason: ${printable(output?.reason ?? 'qualification did not complete')}\nDeployment authority: NOT_GRANTED\nDeployment: NOT_DEPLOYED`;
+  const selected = output.selection?.candidate ?? {};
+  const qualification = result.qualification ?? {};
+  const validators = qualification.validators;
+  const pins = qualification.sourceFetches;
+  const count = (records) => Array.isArray(records) ? `${records.filter((entry) => entry?.exitCode === 0 && !entry.signal && !entry.error).length}/${records.length}` : 'UNAVAILABLE';
+  const countPaths = (records) => Array.isArray(records) ? records.length : 'UNAVAILABLE';
+  const fields = [
+    ['Source', selected.source], ['Current main', output.selection?.main],
+    ['Current main tip', output.selection?.isMainTip === true ? 'YES' : 'NO'],
+    ['Artifact', selected.artifactId], ['Producer policy', selected.policy],
+    ['Ordinary CI', `run ${printable(selected.ciId)} / attempt ${printable(selected.ciAttempt)}`],
+    ['Producer', `run ${printable(selected.producerId)} / attempt ${printable(selected.producerAttempt)}`],
+    ['Trusted preflight', result.candidate?.status === 'RELEASE_PREFLIGHT_VERIFIED' ? 'PASS' : 'UNVERIFIED'],
+    ['Artifact integrity', result.candidate?.status === 'RELEASE_PREFLIGHT_VERIFIED' ? 'PASS' : 'UNVERIFIED'],
+    ['Historical validators', count(validators)], ['Source pins', count(pins)],
+    ['Unresolved paths', countPaths(qualification.coverage?.unresolvedPaths)],
+    ['Baseline invalidations', countPaths(qualification.coverage?.invalidatedBaselinePaths)],
+    ['Ordinary CI reruns', result.ordinaryCiReruns], ['Pages rebuilds', result.pagesArtifactBuilds],
+    ['Duration', Number.isFinite(result.timings?.totalMs) ? `${(result.timings.totalMs / 1000).toFixed(2)}s` : 'UNAVAILABLE'],
+    ['Qualification', result.historicalDecision], ['Deployment authority', result.deploymentAuthorization], ['Deployment', result.deployment],
+  ];
+  return `RELEASE QUALIFICATION\n\n${fields.map(([label, value]) => `${label.padEnd(24)}${printable(value)}`).join('\n')}\n\nRESULT: QUALIFICATION PASSED`;
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  try { console.log(JSON.stringify(await main(process.argv.slice(2)), null, 2)); }
-  catch (error) { console.error(`RELEASE_CANDIDATE_FAILED: ${error.message}`); console.log(JSON.stringify({ status: 'RELEASE_CANDIDATE_FAILED', reason: error.message, deployment: 'NOT_DEPLOYED' })); process.exitCode = 1; }
+  let options;
+  try {
+    options = parseOutputOptions(process.argv.slice(2), Boolean(process.stdout.isTTY));
+    if (options.format === 'summary' && process.stderr.isTTY) console.error('Resolving candidate and verifying qualification…');
+    const result = await main(options.positional);
+    const json = JSON.stringify(result, null, 2) + '\n';
+    if (options.report) writeFileSync(options.report, json, { flag: 'wx', mode: 0o600 });
+    process.stdout.write(options.format === 'json' ? json : formatSummary(result) + '\n');
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    const failure = { status: 'RELEASE_CANDIDATE_FAILED', reason, deployment: 'NOT_DEPLOYED' };
+    console.error(`RELEASE_CANDIDATE_FAILED: ${printable(reason)}`);
+    try { if (options?.report) writeFileSync(options.report, JSON.stringify(failure, null, 2) + '\n', { flag: 'wx', mode: 0o600 }); } catch { /* Preserve the original failure and exit status. */ }
+    process.stdout.write(options?.format === 'summary' ? formatSummary(failure) + '\n' : JSON.stringify(failure) + '\n');
+    process.exitCode = 1;
+  }
 }
