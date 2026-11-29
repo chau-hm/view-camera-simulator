@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -13,6 +14,7 @@ const families = HISTORICAL_EVIDENCE_MANIFEST.families.filter(({ alwaysInOrdinar
 const pinInventory = () => expectedSourcePins(sourceSha, families.map(({ id }) => id), process.cwd(), (path: string) => readFileSync(path));
 const validators = families.flatMap((family) => family.commands.map((command) => ({ family: family.id, name: command.name, exitCode: 0 })));
 validators.push({ family: "M7F", name: "standalone versus M7G child replay equivalence", exitCode: 0 });
+const manifestBlob = (blob: string) => JSON.parse(execFileSync("git", ["cat-file", "blob", blob], { encoding: "utf8" }));
 
 describe("exact-source historical validation evidence", () => {
   it("accepts only the reviewed router versions for module-relative loading", () => {
@@ -25,10 +27,8 @@ describe("exact-source historical validation evidence", () => {
   it("accepts only the exact reviewed A1 ordinary-CI additions", () => {
     const previousBlob = "f34f261ff0dd04fa821316df1151e40174dfae90";
     const currentBlob = "c93d370d3a35af868f38976dc50347f8d8b2cf3d";
-    const current = JSON.parse(readFileSync("scripts/historical-evidence-manifest.json", "utf8"));
-    current.sharedQualificationPaths = current.sharedQualificationPaths.filter((p: string) => !["scripts/release-preparation.mjs", "scripts/release-preparation-request.mjs", "scripts/release-pages-inspect.py", "src/tests/unit/releasePreparation.test.ts"].includes(p));
-    const previous = structuredClone(current);
-    previous.ordinaryCiPaths = previous.ordinaryCiPaths.slice(76);
+    const current = manifestBlob(currentBlob);
+    const previous = manifestBlob(previousBlob);
     expect(compatibleA1Manifest(previousBlob, currentBlob, previous, current)).toBe(true);
     expect(compatibleA1Manifest("93eefe0eb920838ee74cf9ee655c514b3761750d", currentBlob, previous, current)).toBe(true);
     expect(compatibleA1Manifest("0".repeat(40), currentBlob, previous, current)).toBe(false);
@@ -40,11 +40,10 @@ describe("exact-source historical validation evidence", () => {
     expect(compatibleA1Manifest(previousBlob, currentBlob, previous, alteredOwner)).toBe(false);
   });
   it("allows only the exact reviewed D1 ownership registrations", () => {
-    const trusted = JSON.parse(readFileSync("scripts/historical-evidence-manifest.json", "utf8"));
-    const a1 = structuredClone(trusted);
-    a1.sharedQualificationPaths = a1.sharedQualificationPaths.filter((p: string) => !["scripts/release-preparation.mjs", "scripts/release-preparation-request.mjs", "scripts/release-pages-inspect.py", "src/tests/unit/releasePreparation.test.ts"].includes(p));
-    const prior = structuredClone(a1); prior.ordinaryCiPaths = prior.ordinaryCiPaths.slice(76);
     const current = "3ab10b1642bd19eab1b44c5f2e1c29e0bb30da92";
+    const trusted = manifestBlob(current);
+    const a1 = manifestBlob("c93d370d3a35af868f38976dc50347f8d8b2cf3d");
+    const prior = manifestBlob("f34f261ff0dd04fa821316df1151e40174dfae90");
     expect(compatibleD1Manifest("c93d370d3a35af868f38976dc50347f8d8b2cf3d", current, prior, a1, trusted)).toBe(true);
     expect(compatibleD1Manifest("f34f261ff0dd04fa821316df1151e40174dfae90", current, prior, a1, trusted)).toBe(true);
     expect(compatibleD1Manifest("93eefe0eb920838ee74cf9ee655c514b3761750d", current, prior, a1, trusted)).toBe(true);
