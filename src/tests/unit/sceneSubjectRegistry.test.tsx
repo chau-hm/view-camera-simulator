@@ -35,9 +35,6 @@ import { CAMERA_MOVEMENT_BASELINE_PRESENTATION } from "../../scenes/presentation
 import { CAMERA_MOVEMENT_LATTICE_GEOMETRY_ID } from "../../render/assets/CameraMovementLatticeAsset";
 import { isGroundGlassRttScene, RTT_SCENES } from "../../render/groundGlassRttScenes";
 import {
-  mirrorShiftGeometry,
-} from "../../scenes/mirrorShiftGeometry";
-import {
   lessonZeroGroundGlassSubjectBoundsMm,
   lessonZeroGroundGlassSubjectGeometry,
 } from "../../scenes/lessonZeroGroundGlassSubject";
@@ -55,10 +52,8 @@ import {
 } from "../../render/worldIlluminationRig";
 import { resolveSceneWorldIllumination } from "../../scenes/illumination/sceneWorldIllumination";
 import {
-  DEFAULT_PRESENTATION_LIGHTING_PLACEMENT,
   TEACHING_PRESENTATION_LIGHTING_PROFILE,
 } from "../../render/presentationLightingContract";
-import { WORLD_SCALE } from "../../render/rttUtils";
 import * as architectureRiseAsset from "../../render/ArchitectureRiseSubjectFactory";
 import * as obliqueArchitectureAsset from "../../render/ObliqueArchitectureSubjectFactory";
 import * as tableTiltAsset from "../../render/TableTiltSubjectFactory";
@@ -1206,23 +1201,28 @@ describe("scene subject registry", () => {
       ...context,
       surface: "ground-glass",
     });
-    const realTargetMm = {
-      x: mirrorShiftGeometry.mirror.center.x,
-      y: mirrorShiftGeometry.mirror.center.y,
-      z: mirrorShiftGeometry.floor.centerZ,
-    };
-
     expect(observer.profile).toBe(groundGlass.profile);
     expect(observer.placement).toEqual(groundGlass.placement);
-    expect(observer.placement.targetWorld).toEqual([
-      realTargetMm.x * WORLD_SCALE,
-      realTargetMm.y * WORLD_SCALE,
-      realTargetMm.z * WORLD_SCALE,
-    ]);
-    expect(observer.placement.keyOffsetWorld).toEqual(
-      DEFAULT_PRESENTATION_LIGHTING_PLACEMENT.keyOffsetWorld,
-    );
-    expect(groundGlass.placement.targetWorld).toEqual(observer.placement.targetWorld);
-    expect(groundGlass.placement.keyOffsetWorld).toEqual(observer.placement.keyOffsetWorld);
+    expect(observer.profile.key.castsShadow).toBe(true);
+
+    const studio = mirrorShiftAsset.createMirrorShiftGroup();
+    try {
+      const rails = studio.children.filter((object) => object.name === "mirror-shift-window-rail");
+      const stiles = studio.children.filter((object) => object.name === "mirror-shift-window-stile");
+      expect(rails).toHaveLength(3);
+      expect(stiles).toHaveLength(3);
+      const target = new THREE.Vector3(...observer.placement.targetWorld);
+      const key = target.clone().add(new THREE.Vector3(...observer.placement.keyOffsetWorld));
+      const windowX = stiles[0]!.position.x;
+      const crossing = key.clone().lerp(target, (windowX - key.x) / (target.x - key.x));
+      expect(key.x).toBeLessThan(windowX);
+      expect(target.x).toBeGreaterThan(windowX);
+      expect(crossing.y).toBeGreaterThan(Math.min(...rails.map((rail) => rail.position.y)));
+      expect(crossing.y).toBeLessThan(Math.max(...rails.map((rail) => rail.position.y)));
+      expect(crossing.z).toBeGreaterThan(Math.min(...stiles.map((stile) => stile.position.z)));
+      expect(crossing.z).toBeLessThan(Math.max(...stiles.map((stile) => stile.position.z)));
+    } finally {
+      mirrorShiftAsset.disposeMirrorShiftGroup(studio);
+    }
   });
 });

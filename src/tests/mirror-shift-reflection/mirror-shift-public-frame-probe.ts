@@ -137,37 +137,70 @@ const readPixel = (
   return [pixels.value(index), pixels.value(index + 1), pixels.value(index + 2), pixels.value(index + 3)];
 };
 
-const analyzeAmberLandmark = (
+const collectReflectedStoolMask = (
+  probe: MirrorShiftPublicFrameProbe,
   pixels: RenderTargetPixels,
-  width: number,
-  height: number,
-): MirrorShiftPublicProbeEvidence["output"] => {
-  let count = 0;
+  primary: RenderTargetPixels,
+): AmberMask => {
+  const { frame, previewMode, scene } = probe;
+  const capture = frame.mirrorShiftReflection;
+  if (!capture) throw new Error("The stool reference requires a completed reflected raster");
+  const { width, height } = frame.targets.composite;
+  const stoolParts: THREE.Mesh[] = [];
+  scene.traverse((object) => {
+    if (object instanceof THREE.Mesh && (object.name === "mirror-shift-real-round-stool" ||
+      object.name === "mirror-shift-stool-leg" || object.name === "mirror-shift-stool-stretcher")) {
+      stoolParts.push(object);
+    }
+  });
+  if (!stoolParts.length) throw new Error("The mounted physical stool is missing");
+
+  const bounds = new THREE.Box2();
+  for (const part of stoolParts) bounds.union(projectRawMeshBounds(part, capture.camera, 1));
+  const ray = new THREE.Raycaster();
+  const uv = new THREE.Vector2();
+  const ndc = new THREE.Vector2();
+  const indices: number[] = [];
+  const sourceWidth = frame.targets.scene.width;
+  const sourceHeight = frame.targets.scene.height;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const u = (x + 0.5) / width;
+      const v = (y + 0.5) / height;
+      // Reflected raster X reverses the photographic source X. Raw then
+      // reverses both axes when displaying that source.
+      uv.set(previewMode === "raw" ? u : 1 - u, previewMode === "raw" ? 1 - v : v);
+      if (!bounds.containsPoint(uv)) continue;
+      const [red, green, blue] = readPixel(pixels, width, x, y);
+      if (red < 0.025 || red <= green * 1.18 || green <= blue * 1.12) continue;
+      const sourceX = Math.floor((1 - uv.x) * sourceWidth);
+      const sourceY = Math.floor(uv.y * sourceHeight);
+      if (readPixel(primary, sourceWidth, sourceX, sourceY)[3] >= 0.5) continue;
+      ray.setFromCamera(ndc.copy(uv).multiplyScalar(2).addScalar(-1), capture.camera);
+      if (ray.intersectObjects(stoolParts, false).length) indices.push(y * width + x);
+    }
+  }
+  return { width, height, pixelIndices: Uint32Array.from(indices) };
+};
+
+const analyzeAmberLandmark = ({ width, height, pixelIndices }: AmberMask): MirrorShiftPublicProbeEvidence["output"] => {
   let sumU = 0;
   let sumV = 0;
   let minU = 1;
   let maxU = 0;
   let minV = 1;
   let maxV = 0;
-
-  for (let yBottom = 0; yBottom < height; yBottom += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const [red, green, blue] = readPixel(pixels, width, x, yBottom);
-      // The Mirror Shift presentation's Round Stool is the only amber source.
-      // Ratios keep the classifier useful across linear/HDR and display targets.
-      if (red < 0.025 || red <= green * 1.18 || green <= blue * 1.12) continue;
-      const u = (x + 0.5) / width;
-      const v = (height - yBottom - 0.5) / height;
-      count += 1;
-      sumU += u;
-      sumV += v;
-      minU = Math.min(minU, u);
-      maxU = Math.max(maxU, u);
-      minV = Math.min(minV, v);
-      maxV = Math.max(maxV, v);
-    }
+  for (const pixel of pixelIndices) {
+    const u = (pixel % width + 0.5) / width;
+    const v = 1 - (Math.floor(pixel / width) + 0.5) / height;
+    sumU += u;
+    sumV += v;
+    minU = Math.min(minU, u);
+    maxU = Math.max(maxU, u);
+    minV = Math.min(minV, v);
+    maxV = Math.max(maxV, v);
   }
-
+  const count = pixelIndices.length;
   return {
     width,
     height,
@@ -175,22 +208,6 @@ const analyzeAmberLandmark = (
     amberCentroid: count > 0 ? { u: sumU / count, v: sumV / count } : null,
     amberBounds: count > 0 ? { minU, maxU, minV, maxV } : null,
   };
-};
-
-const collectAmberPixelIndices = (
-  pixels: RenderTargetPixels,
-  width: number,
-  height: number,
-): Uint32Array => {
-  const indices: number[] = [];
-  for (let yBottom = 0; yBottom < height; yBottom += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const [red, green, blue] = readPixel(pixels, width, x, yBottom);
-      if (red < 0.025 || red <= green * 1.18 || green <= blue * 1.12) continue;
-      indices.push(yBottom * width + x);
-    }
-  }
-  return Uint32Array.from(indices);
 };
 
 const analyzeAmberInRawInspectionCrop = (
@@ -690,19 +707,12 @@ export const installMirrorShiftPublicFrameProbeCollector = (): void => {
       const controls = readPublicControls();
       if (!Number.isFinite(controls.cameraPositionMm) || !Number.isFinite(controls.frontShiftMm)) return;
       if (controls.previewMode !== probe.previewMode) return;
+      const source = probe.frame.targets.scene;
+      const sourcePixels = readTarget(probe.frame.renderer, source);
       const frameOutput = readTarget(probe.frame.renderer, probe.frame.targets.composite);
-      const output = analyzeAmberLandmark(frameOutput, probe.frame.targets.composite.width, probe.frame.targets.composite.height);
-      if (intent.retainAmberPixels) {
-        retainedAmberMasks.set(intent.id, {
-          width: probe.frame.targets.composite.width,
-          height: probe.frame.targets.composite.height,
-          pixelIndices: collectAmberPixelIndices(
-            frameOutput,
-            probe.frame.targets.composite.width,
-            probe.frame.targets.composite.height,
-          ),
-        });
-      }
+      const stoolMask = collectReflectedStoolMask(probe, frameOutput, sourcePixels);
+      const output = analyzeAmberLandmark(stoolMask);
+      if (intent.retainAmberPixels) retainedAmberMasks.set(intent.id, stoolMask);
       let cropCorrespondence: MirrorShiftPublicProbeEvidence["cropCorrespondence"] = null;
       if (intent.compareToIntentId) {
         const retainedMask = retainedAmberMasks.get(intent.compareToIntentId);
@@ -714,10 +724,9 @@ export const installMirrorShiftPublicFrameProbeCollector = (): void => {
         );
       }
       let reflectedCapture: MirrorShiftPublicProbeEvidence["reflectedCapture"] = null;
-      const source = probe.frame.targets.scene;
-      const sourcePixels = intent.cameraSamples || intent.aperture ? readTarget(probe.frame.renderer, source) : null;
-      if (sourcePixels && probe.previewMode !== "raw") throw new Error("The aperture reference uses Raw framing");
-      const aperture = sourcePixels ? rawApertureLandmark(sourcePixels, source.width, source.height) : null;
+      const needsAperture = intent.cameraSamples || intent.aperture;
+      if (needsAperture && probe.previewMode !== "raw") throw new Error("The aperture reference uses Raw framing");
+      const aperture = needsAperture ? rawApertureLandmark(sourcePixels, source.width, source.height) : null;
       const rig = aperture ? probe.body.getObjectByName("camera-rig-placement") : null;
       if (aperture && !rig) throw new Error("The mounted physical rig origin is missing");
       if (intent.cameraSamples) {
@@ -726,7 +735,7 @@ export const installMirrorShiftPublicFrameProbeCollector = (): void => {
           depthReader = createDepthReader(probe.frame.renderer);
           depthReaderRenderer = probe.frame.renderer;
         }
-        if (!depthReader || !sourcePixels || !aperture) throw new Error("Camera source evidence is unavailable");
+        if (!depthReader || !aperture) throw new Error("Camera source evidence is unavailable");
         reflectedCapture = readCameraSourceEvidence(probe, depthReader, sourcePixels, aperture);
       } else if (probe.frame.mirrorShiftReflection) {
         reflectedCapture = {

@@ -75,6 +75,8 @@ const setMirrorShiftPublicProbeIntent = async (page: Page, intent: MirrorShiftPu
   }, intent);
 };
 
+const captureStudioComparisons = process.env.MIRROR_SHIFT_STUDIO_CAPTURE === "1";
+
 const captureMirrorShiftPublicFrameEvidence = async (
   page: Page,
   rtt: Locator,
@@ -101,6 +103,11 @@ const captureMirrorShiftPublicFrameEvidence = async (
   expect(evidence.requestId, "probe output must match a completed accepted public frame")
     .toBe(accepted.completedRequestId);
   await saveJsonEvidence(testInfo, `public-ground-glass-${intent.id}`, evidence);
+  if (captureStudioComparisons) {
+    const stage = page.getByLabel("GroundGlassViewport").locator("[data-zoomed]");
+    await screenshotCanvas(stage, testInfo, `ground-glass-${intent.id}`);
+    await saveJsonEvidence(testInfo, `ground-glass-${intent.id}-capture`, await readGroundGlassReflection(rtt));
+  }
   return evidence;
 };
 
@@ -246,7 +253,7 @@ const orbitObserver = async (page: Page, scene: Locator) => {
   const { x, y } = point;
   await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(x + 72, y - 36, { steps: 6 });
+  await page.mouse.move(x + 24, y - 4, { steps: 6 });
   await page.mouse.up();
 };
 
@@ -296,7 +303,8 @@ test("camera clearance bounds enclose off-axis geometry and reject a near-plane 
 test("Mirror Shift Observer captures the active public viewpoint into its own reflected target", async ({ page }, testInfo) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/simulator/free/mirror-shift");
+  const comparisonQuery = captureStudioComparisons ? "?rttDiagnostics=1&sceneCapacityProfiling=1&dofProfiling=1" : "";
+  await page.goto(`/simulator/free/mirror-shift${comparisonQuery}`);
   await page.getByRole("combobox", { name: "Render quality", exact: true })
     .selectOption({ label: "Low" });
 
@@ -326,7 +334,60 @@ test("Mirror Shift Observer captures the active public viewpoint into its own re
   expect(initial.captureCameraId).not.toBe(initial.sourceCameraId);
   expect(initial.capturePosition).not.toEqual(initial.sourcePosition);
   expectReflectedObserverPosition(initial);
+  // Presentation geometry has its own amber ray lines. Read the reflected
+  // scene from a real Observer frame after switching those overlays off.
+  const overlayMenu = page.getByRole("button", { name: "View overlays", exact: true });
+  for (const label of ["Focus plane", "DOF region", "Optical geometry"]) {
+    if (await overlayMenu.getAttribute("aria-expanded") !== "true") await overlayMenu.click();
+    const hide = page.getByRole("button", { name: `Hide ${label}`, exact: true });
+    if (await hide.isVisible()) await hide.click();
+  }
+  if (await overlayMenu.getAttribute("aria-expanded") === "true") await overlayMenu.click();
+  await expect(scene).toHaveAttribute("data-optical-geometry-visible", "false");
+  await expect(scene).toHaveAttribute("data-focus-overlay-visible", "false");
+  await expect(scene).toHaveAttribute("data-dof-overlay-visible", "false");
   const cleanFrame = await screenshotCanvas(canvas, testInfo, "observer-clean-frame");
+  if (captureStudioComparisons) {
+    await saveJsonEvidence(testInfo, "observer-clean-capture", initial);
+    const capacity = await page.getByTestId("scene-capacity-snapshot").textContent();
+    if (capacity) await saveJsonEvidence(testInfo, "observer-studio-capacity", JSON.parse(capacity));
+    const draws = await canvas.evaluate(async (element: HTMLCanvasElement) => {
+      const gl = element.getContext("webgl2");
+      if (!gl) throw new Error("Observer comparison requires the mounted WebGL2 context");
+      const methods = ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"] as const;
+      const originals = methods.map((method) => ({
+        method, draw: gl[method], descriptor: Object.getOwnPropertyDescriptor(gl, method),
+      }));
+      const nextFrame = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));
+      const samples: { calls: number; elapsedMs: number }[] = [];
+      let calls = 0;
+      try {
+        for (const { method, draw } of originals) {
+          Object.defineProperty(gl, method, {
+            configurable: true,
+            value: (...args: unknown[]) => {
+              calls++;
+              Reflect.apply(draw, gl, args);
+            },
+          });
+        }
+        let time = await nextFrame();
+        for (let frame = 0; frame < 12; frame++) {
+          calls = 0;
+          const next = await nextFrame();
+          samples.push({ calls, elapsedMs: next - time });
+          time = next;
+        }
+      } finally {
+        for (const { method, descriptor } of originals) {
+          if (descriptor) Object.defineProperty(gl, method, descriptor);
+          else Reflect.deleteProperty(gl, method);
+        }
+      }
+      return samples;
+    });
+    await saveJsonEvidence(testInfo, "observer-draw-cadence", draws);
+  }
   const mirrorSample = await readMirrorApertureColorSample(canvas, cleanFrame);
   await saveJsonEvidence(testInfo, "observer-mirror-aperture-color-sample", mirrorSample);
   expect(mirrorSample.orangePixelsLeft).toBeGreaterThan(25);
@@ -348,6 +409,8 @@ test("Mirror Shift Observer captures the active public viewpoint into its own re
     initial.captureCount,
   );
 
+  await expect(canvas).toHaveAttribute("data-mirror-shift-reflection-active", "true");
+  await expect(canvas).toHaveAttribute("data-mirror-shift-reflection-status", "capturing");
   const oblique = await readObserverReflection(canvas, scene);
   expect(oblique.targetId).toBe(initial.targetId);
   expect(oblique.sourceCameraId).toBe(initial.sourceCameraId);
@@ -363,6 +426,18 @@ test("Mirror Shift Observer captures the active public viewpoint into its own re
   expect(Math.abs(viewingDirection[2] / viewingLength)).toBeLessThan(0.98);
   const obliqueFrame = await screenshotCanvas(canvas, testInfo, "observer-oblique-orbit-frame");
   expect(obliqueFrame.equals(cleanFrame)).toBe(false);
+  if (captureStudioComparisons) {
+    await saveJsonEvidence(testInfo, "observer-oblique-capture", oblique);
+    await page.getByRole("button", { name: "Expand 3D Scene", exact: true }).click();
+    const detailCanvas = page.getByTestId("scene-canvas").filter({ visible: true }).locator("canvas");
+    await expect(detailCanvas).toBeVisible();
+    const bounds = await detailCanvas.boundingBox();
+    if (!bounds) throw new Error("Expanded Observer comparison has no viewport bounds");
+    await page.mouse.move(bounds.x + bounds.width * 0.63, bounds.y + bounds.height * 0.53);
+    await page.mouse.wheel(0, -360);
+    await expect(detailCanvas).toHaveAttribute("data-mirror-shift-reflection-active", "true");
+    await screenshotCanvas(detailCanvas, testInfo, "observer-studio-detail");
+  }
 });
 
 test("Mirror Shift lesson renders the public A/B/C composition and disposes over SPA scene replacement", async ({ page }, testInfo) => {
@@ -427,6 +502,9 @@ test("Mirror Shift lesson renders the public A/B/C composition and disposes over
       .toBeLessThan(0.04);
   }
 
+  if (captureStudioComparisons) {
+    await screenshotCanvas(observerScene, testInfo, "observer-teaching");
+  }
   const originalObserver = await readObserverReflection(observerCanvas, observerScene);
   const originalRtt = await readGroundGlassReflection(rtt);
   expect(originalObserver.targetId).toBeTruthy();
