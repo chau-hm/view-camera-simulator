@@ -15,9 +15,11 @@
       "src/render/shelfSwingShowroom.ts",
       "src/render/shelf-swing/BookstoreRoom.ts",
       "src/render/shelf-swing/BookstoreLayout.ts",
+      "src/render/shelf-swing/BookstoreComposition.ts",
       "src/render/shelf-swing/BookstoreLibrary.ts",
       "src/render/shelf-swing/BookstoreBooks.ts",
       "src/tests/unit/shelfSwingSubjectFactory.test.tsx",
+      "src/tests/unit/shelfSwingBookstoreComposition.test.ts",
       "src/tests/unit/shelfSwingSubjectSignature.test.ts",
       ".dream-loop/**"
     ],
