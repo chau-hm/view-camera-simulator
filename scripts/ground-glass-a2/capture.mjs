@@ -7,7 +7,7 @@ import {injectUnique} from '../ground-glass-a1/source-injection.mjs';
 
 // Adapt the tracked A1 orchestration without modifying its source or historical pins.
 const [root,out,expectedSha,policy='legacy']=process.argv.slice(2);
-if(!root||!out||!/^[a-f0-9]{64}$/.test(expectedSha||'')||!['legacy','extended'].includes(policy)) throw Error('Usage: node scripts/ground-glass-a2/capture.mjs <root> <output> <reviewed-renderer-sha256> [legacy|extended]');
+if(!root||!out||!/^[a-f0-9]{64}$/.test(expectedSha||'')||!['legacy','extended','transition'].includes(policy)) throw Error('Usage: node scripts/ground-glass-a2/capture.mjs <root> <output> <reviewed-renderer-sha256> [legacy|extended|transition]');
 const a1=resolve(root,'scripts/ground-glass-a1');const a2=resolve(root,'scripts/ground-glass-a2');
 const a2ProducerDigests=Object.fromEntries(await Promise.all(['capture.mjs','instrumentation.mjs'].map(async name=>[name,createHash('sha256').update(await readFile(resolve(a2,name))).digest('hex')])));
 const renderer=await readFile(resolve(root,'src/render/GroundGlassRTT.tsx'));
@@ -20,7 +20,18 @@ script=injectUnique(script,'code = instrumentRenderer(code, tap);','code = instr
 script=script.replaceAll('new URL("./rtt-tap.txt", import.meta.url)',`new URL(${JSON.stringify(pathToFileURL(resolve(a1,'rtt-tap.txt')).href)})`);
 script=script.replaceAll('new URL("./" + file, import.meta.url)',`new URL("./" + file, ${JSON.stringify(pathToFileURL(resolve(a1,'capture.mjs')).href)})`);
 script=injectUnique(script,'const url="/simulator/free/architecture-foreground?rttDiagnostics=1&dofProfiling=1"',`const url="/simulator/free/architecture-foreground?rttDiagnostics=1&dofProfiling=1${policy==='extended'?'&a2Extent=extended':''}"`);
-script=injectUnique(script,'  await setStep("Rise",20);',`  await probe("reset-1",true);
+const sequence=policy === 'transition' ? `  await probe("legacy-reset",true);
+  const priorId=await rtt.getAttribute("data-frame-request-id");
+  await page.evaluate(()=>{const u=new URL(location.href);u.searchParams.set("a2Extent","extended");history.pushState({},"",u);dispatchEvent(new PopStateEvent("popstate"));});
+  await expect(rtt).toHaveAttribute("data-rtt-render-extent-policy","extended",{timeout:35000});
+  await expect.poll(()=>rtt.getAttribute("data-frame-request-id"),{timeout:35000}).not.toBe(priorId);
+  await probe("extended-reset",true);
+  const extendedId=await rtt.getAttribute("data-frame-request-id");
+  await page.evaluate(()=>{const u=new URL(location.href);u.searchParams.delete("a2Extent");history.pushState({},"",u);dispatchEvent(new PopStateEvent("popstate"));});
+  await expect(rtt).toHaveAttribute("data-rtt-render-extent-policy","legacy",{timeout:35000});
+  await expect.poll(()=>rtt.getAttribute("data-frame-request-id"),{timeout:35000}).not.toBe(extendedId);
+  await probe("legacy-return-reset",true);` : `  await probe("reset-1",true);`;
+script=injectUnique(script,'  await setStep("Rise",20);',`${sequence}
   await setStep("Rise",20);`);
 script=injectUnique(script,'...data,ui,acceptedUi,cameraState,url:page.url(),seed,browser:browser.version(),launchArgs,producerDigests,',`...data,ui,acceptedUi,cameraState,url:page.url(),seed,browser:browser.version(),launchArgs,producerDigests,a2CaptureRendererSha:a2RendererSha,a2Policy:${JSON.stringify(policy)},a2ProducerDigests:${JSON.stringify(a2ProducerDigests)},`);
 const dir=resolve(root,'.dream-loop/research/a2-generated');await mkdir(dir,{recursive:true});const file=resolve(dir,`capture-${process.pid}.mjs`);await writeFile(file,script);

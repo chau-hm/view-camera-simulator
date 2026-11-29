@@ -1,0 +1,23 @@
+import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {join} from 'node:path';
+import {DataUtils} from 'three';
+import {decodeRgb24} from './instrumentation.mjs';
+
+const [root, tag='reset-1']=process.argv.slice(2);
+if(!root)throw Error('Usage: node witnesses.mjs <capture-directory> [tag]');
+const o=JSON.parse(readFileSync(join(root,tag+'.json'),'utf8'));
+if(o.attachmentDepthBits!==24 || o.depthEncoding!=='rgb24-normalized' || o.grid.length!==5120 || o.cocPixelType!=='Uint16Array')throw Error('Unsupported observation representation');
+const depth=readFileSync(join(root,tag+'-depth80x64.rgba'));
+if(depth.length!==80*64*4)throw Error('Malformed depth readback');
+const bytes=gunzipSync(readFileSync(join(root,tag+'-coc.bin.gz')));
+if(bytes.length!==o.cocWidth*o.cocHeight*8)throw Error('Malformed half-float CoC buffer');
+const coc=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+const rows=o.grid.map((entry,index)=>{
+ const row=Math.floor(index/80),col=index%80,di=((63-row)*80+col)*4;
+ const witness=entry[3];if(!witness)throw Error('Missing pixel-centre ray');
+ const ci=(witness.pixelY*o.cocWidth+witness.pixelX)*8;
+ const rgba=[0,1,2,3].map(k=>DataUtils.fromHalfFloat(coc.getUint16(ci+2*k,true)));
+ return {row,col,kind:entry[0],name:entry[2]??null,...witness,normalizedDepth:decodeRgb24(depth[di],depth[di+1],depth[di+2]),cocRgbaHalfFloat:rgba};
+});
+console.log(JSON.stringify({frameId:o.frameId,request:o.request,attachmentDepthBits:o.attachmentDepthBits,depthEncoding:o.depthEncoding,nearM:o.nearM,farM:o.farM,projection:o.projection,projectionInverse:o.projectionInverse,cameraWorld:o.cameraWorld,cocPixelType:o.cocPixelType,cocStorageMaxMm:o.cocStorageMaxMm,footprintStorageMaxMm:o.footprintStorageMaxMm,rows},null,2));

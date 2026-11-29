@@ -16,9 +16,10 @@ try {
     const draw=program('#version 300 es\nprecision highp float; out vec4 outColor; void main(){gl_FragDepth=(floor(gl_FragCoord.x)+0.5)/16.;outColor=vec4(0.);}');
     gl.viewport(0,0,16,1);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.ALWAYS);gl.useProgram(draw);gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.DEPTH_TEST);
     const output=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,output);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,16,1);const outFbo=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,outFbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,output,0);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('incomplete output framebuffer');
-    const pack=program('#version 300 es\nprecision highp float; precision highp int; uniform sampler2D t; out vec4 outColor; void main(){float d=texelFetch(t,ivec2(gl_FragCoord.xy),0).r;uint x=uint(round(d*16777215.));outColor=vec4(float((x>>16u)&255u),float((x>>8u)&255u),float(x&255u),255.)/255.;}');
+    const pack=program('#version 300 es\nprecision highp float; precision highp int; uniform sampler2D t; out vec4 outColor; void main(){float d=floor(texelFetch(t,ivec2(gl_FragCoord.xy),0).r*16777215.+.5);float r=floor(d/65536.);float g=floor(mod(d,65536.)/256.);float b=mod(d,256.);outColor=vec4(r,g,b,255.)/255.;}');
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,depth);gl.useProgram(pack);gl.uniform1i(gl.getUniformLocation(pack,'t'),0);gl.drawArrays(gl.TRIANGLES,0,3);const pixels=new Uint8Array(64);gl.readPixels(0,0,16,1,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
     const samples=Array.from({length:16},(_,i)=>({x:i,expectedDepth:(i+0.5)/16,code:(pixels[4*i]<<16)|(pixels[4*i+1]<<8)|pixels[4*i+2]}));
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(fbo);gl.deleteFramebuffer(outFbo);gl.deleteTexture(depth);gl.deleteTexture(color);gl.deleteTexture(output);gl.deleteProgram(draw);gl.deleteProgram(pack);
     const error=gl.getError();return {api:'webgl2',depthBits,width:16,height:1,origin:'bottom-left',encoding:'rgb24-normalized',samples,error};
   });
   const maxError=Math.max(...result.samples.map(s=>Math.abs(s.code/16777215-s.expectedDepth)));
