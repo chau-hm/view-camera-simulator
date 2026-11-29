@@ -166,6 +166,11 @@ describe('non-publishing release preparation', () => {
       expect(run().status).toBe(0);
       expect(git('remote', 'get-url', 'origin')).toBe('https://github.com/chau-hm/view-camera-simulator.git');
       for (const file of ['scripts/release-artifact-preflight.mjs', 'scripts/release-artifact-qualify.mjs']) expect(readFileSync(file, 'utf8')).toContain(git('remote', 'get-url', 'origin'));
+      const f = fixture();
+      try {
+        f.remote = git('remote', 'get-url', 'origin');
+        expect(runPreflight(f.args, { runCommand: f.command, tempRoot: f.root }).status).toBe('RELEASE_PREFLIGHT_VERIFIED');
+      } finally { f.cleanup(); }
       expect(run().status).toBe(0);
       for (const remote of ['https://github.com/chau-hm/other.git', 'https://github.com/other/view-camera-simulator.git', 'https://github.com.evil.test/chau-hm/view-camera-simulator', 'http://github.com/chau-hm/view-camera-simulator', 'https://user:pass@github.com/chau-hm/view-camera-simulator', 'https://github.com/chau-hm/view-camera-simulator/extra', 'git@github.com:chau-hm/view-camera-simulator.git']) {
         git('remote', 'set-url', 'origin', remote);
