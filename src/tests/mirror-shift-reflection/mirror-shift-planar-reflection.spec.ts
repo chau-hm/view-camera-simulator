@@ -1,5 +1,10 @@
 import { mkdir, writeFile } from "node:fs/promises";
-import type { MirrorShiftPublicProbeEvidence, MirrorShiftPublicProbeIntent } from "./mirror-shift-public-frame-probe";
+import { BoxGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera, Vector2, Vector3 } from "three";
+import {
+  projectRawMeshBounds,
+  type MirrorShiftPublicProbeEvidence,
+  type MirrorShiftPublicProbeIntent,
+} from "./mirror-shift-public-frame-probe";
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import {
   expectLearningFeedbackCompleted,
@@ -261,6 +266,33 @@ const readReflectionDisposals = async (page: Page) =>
     () => (window as WindowWithReflectionDisposals).__mirrorShiftReflectionDisposals ?? [],
   );
 
+test("camera clearance bounds enclose off-axis geometry and reject a near-plane crossing", () => {
+  const camera = new PerspectiveCamera(45, 1.2, 0.1, 20);
+  camera.setViewOffset(1000, 800, 80, 40, 750, 660);
+  camera.updateMatrixWorld();
+  const mesh = new Mesh(new BoxGeometry(0.4, 0.5, 0.3), new MeshBasicMaterial());
+  try {
+    mesh.position.set(0.4, -0.2, -2);
+    mesh.rotation.y = 0.35;
+    mesh.updateMatrixWorld();
+    const bounds = projectRawMeshBounds(mesh, camera, 1);
+    const mirrored = projectRawMeshBounds(mesh, camera, -1);
+    expect(mirrored.min.x).toBeCloseTo(1 - bounds.max.x, 12);
+    expect(mirrored.max.y).toBeCloseTo(bounds.max.y, 12);
+    const center = mesh.position.clone().project(camera);
+    expect(bounds.min.x).toBeLessThan((1 + center.x) / 2);
+    expect(bounds.max.x).toBeGreaterThan((1 + center.x) / 2);
+    const point = new Vector3(0.16, -0.20, 0.1).applyMatrix4(mesh.matrixWorld).project(camera);
+    expect(bounds.containsPoint(new Vector2((1 + point.x) / 2, (1 + point.y) / 2))).toBe(true);
+    mesh.position.z = -0.25;
+    mesh.updateMatrixWorld();
+    expect(() => projectRawMeshBounds(mesh, camera, 1)).toThrow(/near clip boundary/);
+  } finally {
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+  }
+});
+
 test("Mirror Shift Observer captures the active public viewpoint into its own reflected target", async ({ page }, testInfo) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -378,6 +410,7 @@ test("Mirror Shift lesson renders the public A/B/C composition and disposes over
   const stateACamera = publicStateA.reflectedCapture;
   expect(stateACamera).not.toBeNull();
   expect(stateACamera!.candidatePixelCount).toBeGreaterThan(0);
+  expect(stateACamera!.clearance?.overlappingMeshCount).toBeGreaterThan(0);
   expect(stateACamera!.aperturePixelCount, "State A must project camera source samples through the physical mirror aperture")
     .toBeGreaterThan(0);
   expect(stateACamera!.cameraSourceSamples.length, "State A is the positive control for actual camera self-reflection")
@@ -414,6 +447,7 @@ test("Mirror Shift lesson renders the public A/B/C composition and disposes over
   const publicStateB = await captureMirrorShiftPublicFrameEvidence(page, rtt, testInfo, {
     id: "state-b",
     cameraSamples: false,
+    aperture: true,
   });
   expect(publicStateB.controls).toMatchObject({
     cameraPositionMm: 2000,
@@ -472,11 +506,34 @@ test("Mirror Shift lesson renders the public A/B/C composition and disposes over
   expect(stateCCamera!.targetId).toBe(publicStateA.reflectedCapture?.targetId);
   expect(stateCCamera!.candidatePixelCount, "State C must still account for the mounted physical camera")
     .toBeGreaterThan(0);
+  expect(stateCCamera!.clearance?.meshCount).toBe(stateACamera!.clearance?.meshCount);
+  expect(stateCCamera!.clearance?.translucentMeshCount).toBeGreaterThan(0);
+  expect(stateCCamera!.clearance?.translucentMeshCount).toBe(stateACamera!.clearance?.translucentMeshCount);
+  expect(stateCCamera!.clearance?.overlappingMeshCount, "every physical mesh bound must clear the projected aperture")
+    .toBe(0);
+  expect(stateCCamera!.clearance?.clearancePx, "camera clearance must exceed one source texel")
+    .toBeGreaterThan(1);
   expect(stateCCamera!.aperturePixelCount, "the projected camera must miss the mirror in State C")
     .toBe(0);
   expect(stateCCamera!.cameraSourceSamples,
     "State C must not show the physical camera in the final photographic mirror composition")
     .toHaveLength(0);
+  const [apertureA, apertureB, apertureC] = [publicStateA.aperture, publicStateB.aperture, publicStateC.aperture];
+  if (!apertureA || !apertureB || !apertureC) throw new Error("A/B/C aperture landmarks are missing");
+  // Two texels bound the comparison allowance for discretizing both masks.
+  const framingToleranceU = 2 / Math.min(apertureA.width, apertureB.width, apertureC.width);
+  const mirrorDisplacement = Math.abs(apertureB.centroidU - apertureA.centroidU);
+  expect(mirrorDisplacement, "rig translation must displace the visible reflective aperture")
+    .toBeGreaterThan(framingToleranceU);
+  expect(Math.abs(apertureC.centroidU - apertureA.centroidU),
+    "Front Shift must restore the actual reflective aperture toward its initial framing")
+    .toBeLessThan(mirrorDisplacement - framingToleranceU);
+  expect(Math.abs(apertureC.maxU - apertureA.maxU), "the visible mirror edge must also recover")
+    .toBeLessThan(Math.abs(apertureB.maxU - apertureA.maxU) - framingToleranceU);
+  expect(publicStateA.rigOriginM).not.toBeNull();
+  expect(publicStateB.rigOriginM).not.toBeNull();
+  expect(publicStateC.rigOriginM).toEqual(publicStateB.rigOriginM);
+  expect(publicStateC.rigOriginM![0]! - publicStateA.rigOriginM![0]!).toBeCloseTo(2, 5);
   await page.evaluate(() => {
     const probeWindow = window as MirrorShiftPublicProbeWindow;
     probeWindow.__mirrorShiftPublicProbeIntent = null;

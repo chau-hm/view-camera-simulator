@@ -15,7 +15,8 @@ const FOCAL_LENGTH_MM = 300 as const;
 const APERTURE = 1.4 as const;
 const FOCUS_DISTANCE_MM = 5500 as const;
 const CHANNEL = "mirror-shift-ground-glass-gather-depth-reference";
-const TEST_TONE = new URLSearchParams(window.location.search).get("neighborTone") === "control" ? "control" : "base";
+const requestedTone = new URLSearchParams(window.location.search).get("neighborTone");
+const TEST_TONE = requestedTone === "control" || requestedTone === "mixed-control" ? requestedTone : "base";
 const GENERATION = Object.freeze({ generationId: `${CHANNEL}:generation:${TEST_TONE}`, channelId: "default" });
 const REQUEST = Object.freeze({ requestId: `${CHANNEL}:request:${TEST_TONE}`, channelId: "default", sceneId: mirrorShiftScene.id });
 const MIRROR_Z_M = vecToWorld(mirrorShiftGeometry.mirror.plane.point)[2];
@@ -36,7 +37,7 @@ const cameraState = {
 const optics = deriveOpticsState(cameraState, mirrorShiftScene);
 
 type Rgba = readonly [number, number, number, number];
-type LayerId = "far-background" | "far-foreground" | "near-foreground" | "near-background";
+type LayerId = "far-background" | "far-foreground" | "near-foreground" | "near-background" | "mixed-neighbor";
 type LayerSample = Readonly<{
   id: LayerId;
   mesh: string;
@@ -48,6 +49,7 @@ type LayerSample = Readonly<{
   sceneRadiance: Rgba;
   reflectedDepth01: number;
   primaryDepth01: number;
+  primaryViewDepthM: number;
   apparentDepthM: number;
   reflectedDepthReconstructionErrorM: number;
   signedCocMm: number;
@@ -63,6 +65,7 @@ type DirectForegroundSample = Readonly<{
   compositePixel: Readonly<{ x: number; yBottom: number }>;
   sceneRadiance: Rgba;
   primaryDepth01: number;
+  primaryViewDepthM: number;
   reconstructedPointErrorM: number;
   signedCocMm: number;
   farGatherRadiance: Rgba;
@@ -70,7 +73,7 @@ type DirectForegroundSample = Readonly<{
   compositeRadiance: Rgba;
 }>;
 type Proof = Readonly<{
-  tone: "base" | "control";
+  tone: "base" | "control" | "mixed-control";
   sceneId: string;
   optics: Readonly<{ focalLengthMm: number; apertureFNumber: number; focusDistanceMm: number }>;
   projection: Readonly<{ width: number; height: number; reflectedWidth: number; reflectedHeight: number }>;
@@ -81,6 +84,7 @@ type Proof = Readonly<{
   }>;
   samples: readonly LayerSample[];
   directForeground: DirectForegroundSample;
+  mixedBoundary: { foreground: DirectForegroundSample; neighbor: LayerSample };
 }>;
 
 declare global {
@@ -163,10 +167,23 @@ const panels: Array<{ id: LayerId; mesh: THREE.Mesh }> = [];
 let mountedScene: THREE.Scene | null = null;
 let depthReader: DepthReader | null = null;
 let directForegroundMesh: THREE.Mesh | null = null;
+let mixedForegroundMesh: THREE.Mesh | null = null;
 let proofCompleted = false;
 
-const recolorForControl = (color: string): string =>
-  TEST_TONE === "control" ? "#2864ff" : color;
+const disposeFixtureMeshes = () => {
+  for (const mesh of [directForegroundMesh, mixedForegroundMesh, ...panels.map((panel) => panel.mesh)]) {
+    if (!mesh) continue;
+    mesh.removeFromParent();
+    mesh.geometry.dispose();
+    (mesh.material as THREE.Material).dispose();
+  }
+  panels.length = 0;
+  directForegroundMesh = null;
+  mixedForegroundMesh = null;
+};
+
+const recolorForControl = (id: LayerId, color: string): string =>
+  TEST_TONE === (id === "mixed-neighbor" ? "mixed-control" : "control") ? "#2864ff" : color;
 
 const createPanel = (id: LayerId, zM: number, targetNdcX: number, targetNdcY: number, widthMm: number, heightMm: number, color: string) => {
   // For this test-only 300 mm lens, 120 mm film window, the nominal centered
@@ -174,7 +191,7 @@ const createPanel = (id: LayerId, zM: number, targetNdcX: number, targetNdcY: nu
   const distanceM = 2 * MIRROR_Z_M - zM;
   const mesh = new THREE.Mesh(
     new THREE.PlaneGeometry(widthMm / 1000, heightMm / 1000),
-    new THREE.MeshBasicMaterial({ color: recolorForControl(color), side: THREE.DoubleSide, toneMapped: false }),
+    new THREE.MeshBasicMaterial({ color: recolorForControl(id, color), side: THREE.DoubleSide, toneMapped: false }),
   );
   mesh.name = `mirror-shift-gather-reference-${id}`;
   mesh.position.set(
@@ -191,18 +208,7 @@ const createPanel = (id: LayerId, zM: number, targetNdcX: number, targetNdcY: nu
 const prepareScene = (scene: THREE.Scene, renderer: THREE.WebGLRenderer): (() => void) => {
   const subject = scene.getObjectByName("mirror-shift-subject");
   if (!(subject instanceof THREE.Group)) throw new Error("The registered Mirror Shift subject is missing");
-  for (const { mesh } of panels) {
-    mesh.parent?.remove(mesh);
-    mesh.geometry.dispose();
-    (mesh.material as THREE.Material).dispose();
-  }
-  panels.length = 0;
-  if (directForegroundMesh) {
-    directForegroundMesh.parent?.remove(directForegroundMesh);
-    directForegroundMesh.geometry.dispose();
-    (directForegroundMesh.material as THREE.Material).dispose();
-    directForegroundMesh = null;
-  }
+  disposeFixtureMeshes();
   subject.add(
     createPanel("far-background", 0.9, -0.30, -0.20, 12, 500, "#2864ff"),
     createPanel("far-foreground", 1.3, -0.274, -0.20, 12, 500, "#ff4b35"),
@@ -211,6 +217,9 @@ const prepareScene = (scene: THREE.Scene, renderer: THREE.WebGLRenderer): (() =>
     // independently focused footprint covers the center.
     createPanel("near-foreground", 3.72, 0.26894, 0.21707, 4, 4, "#ffe52f"),
     createPanel("near-background", 3.94, 0.2748, 0.20, 4, 4, "#2864ff"),
+    // The capture reverses primary X. Place this tap at (+3,+7) source texels
+    // relative to the direct tile, the first High-quality near proposal.
+    createPanel("mixed-neighbor", 4.02, -0.505859375, 0.44707317, 5, 5, "#ffe52f"),
   );
   directForegroundMesh = new THREE.Mesh(
     new THREE.PlaneGeometry(0.02, 0.02),
@@ -220,7 +229,15 @@ const prepareScene = (scene: THREE.Scene, renderer: THREE.WebGLRenderer): (() =>
   directForegroundMesh.position.set(-0.5, -0.4, 3.9);
   directForegroundMesh.userData.testFixtureOnly = true;
   directForegroundMesh.frustumCulled = false;
-  subject.add(directForegroundMesh);
+  // 30 mm in front of the mirror: strictly closer, but within the ordinary
+  // near-depth tolerance (~63 mm here). Only the mixed guard rejects the tap.
+  mixedForegroundMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.004, 0.004),
+    new THREE.MeshBasicMaterial({ color: "#ff38d3", side: THREE.DoubleSide, toneMapped: false }),
+  );
+  mixedForegroundMesh.name = "mirror-shift-gather-reference-mixed-foreground";
+  mixedForegroundMesh.position.set(-0.50 * 4.17 / 5, 0.43 * 4.17 / 6.25, 4.17);
+  subject.add(directForegroundMesh, mixedForegroundMesh);
   scene.updateMatrixWorld(true);
   depthReader?.dispose();
   depthReader = createDepthReader(renderer);
@@ -228,18 +245,7 @@ const prepareScene = (scene: THREE.Scene, renderer: THREE.WebGLRenderer): (() =>
   return () => {
     depthReader?.dispose();
     depthReader = null;
-    for (const { mesh } of panels) {
-      mesh.parent?.remove(mesh);
-      mesh.geometry.dispose();
-      (mesh.material as THREE.Material).dispose();
-    }
-    panels.length = 0;
-    if (directForegroundMesh) {
-      directForegroundMesh.parent?.remove(directForegroundMesh);
-      directForegroundMesh.geometry.dispose();
-      (directForegroundMesh.material as THREE.Material).dispose();
-      directForegroundMesh = null;
-    }
+    disposeFixtureMeshes();
     mountedScene = null;
   };
 };
@@ -296,7 +302,10 @@ const fail = (error: unknown): void => {
   document.querySelector("#measurements")!.textContent = message;
 };
 
-const readFrameSamples = (frame: GroundGlassDevelopmentProbeFrame): LayerSample[] => {
+const readFrameSamples = (
+  frame: GroundGlassDevelopmentProbeFrame,
+  camera: THREE.PerspectiveCamera,
+): LayerSample[] => {
   const capture = frame.mirrorShiftReflection;
   if (!mountedScene || !depthReader || !capture?.target.depthTexture || !frame.depthTexture) {
     throw new Error("The actual Mirror Shift scene, reflected depth, and primary depth must be mounted");
@@ -350,6 +359,9 @@ const readFrameSamples = (frame: GroundGlassDevelopmentProbeFrame): LayerSample[
       sceneRadiance,
       reflectedDepth01,
       primaryDepth01,
+      primaryViewDepthM: -reconstructWorldPoint(
+        camera, groundGlassPixel.x, groundGlassPixel.yBottom, frame.targets.scene.width, frame.targets.scene.height, primaryDepth01,
+      ).applyMatrix4(camera.matrixWorldInverse).z,
       apparentDepthM: reflectedPoint.distanceTo(capture.camera.getWorldPosition(new THREE.Vector3())),
       reflectedDepthReconstructionErrorM: reflectedPoint.distanceTo(center),
       signedCocMm: decodeGroundGlassSignedCoC(cocValue, frame.cocStorageFormat, frame.cocStorageMaxMm),
@@ -362,18 +374,14 @@ const readFrameSamples = (frame: GroundGlassDevelopmentProbeFrame): LayerSample[
   return samples;
 };
 
-const readDirectForeground = (frame: GroundGlassDevelopmentProbeFrame): DirectForegroundSample => {
-  if (!directForegroundMesh || !frame.depthTexture) throw new Error("The direct foreground sample is not mounted");
-  const camera = new THREE.PerspectiveCamera();
-  camera.near = frame.camera.near;
-  camera.far = frame.camera.far;
-  camera.projectionMatrix.fromArray([...frame.camera.projectionMatrix]);
-  camera.projectionMatrixInverse.fromArray([...frame.camera.projectionMatrixInverse]);
-  camera.matrixWorld.fromArray([...frame.camera.matrixWorld]);
-  camera.matrixWorldInverse.fromArray([...frame.camera.matrixWorldInverse]);
-  camera.matrixAutoUpdate = false;
-  directForegroundMesh.updateWorldMatrix(true, false);
-  const center = directForegroundMesh.getWorldPosition(new THREE.Vector3());
+const readDirectForeground = (
+  frame: GroundGlassDevelopmentProbeFrame,
+  camera: THREE.PerspectiveCamera,
+  mesh: THREE.Mesh | null,
+): DirectForegroundSample => {
+  if (!mesh || !frame.depthTexture) throw new Error("The direct foreground sample is not mounted");
+  mesh.updateWorldMatrix(true, false);
+  const center = mesh.getWorldPosition(new THREE.Vector3());
   const ndc = center.clone().project(camera);
   if (ndc.z < -1 || ndc.z > 1 || Math.abs(ndc.x) >= 0.98 || Math.abs(ndc.y) >= 0.98) {
     throw new Error("The direct foreground fixture is outside the primary Ground Glass frustum");
@@ -398,13 +406,14 @@ const readDirectForeground = (frame: GroundGlassDevelopmentProbeFrame): DirectFo
   );
   const cocValue = readRgba(frame.renderer, frame.cocTarget, pixel.x, pixel.yBottom)[0];
   return {
-    mesh: directForegroundMesh.name,
+    mesh: mesh.name,
     worldCenterM: [center.x, center.y, center.z],
     pixel,
     compositePixel,
     sceneRadiance: readRgba(frame.renderer, frame.targets.scene, pixel.x, pixel.yBottom),
     primaryDepth01,
     reconstructedPointErrorM: reconstructed.distanceTo(center),
+    primaryViewDepthM: -reconstructed.applyMatrix4(camera.matrixWorldInverse).z,
     signedCocMm: decodeGroundGlassSignedCoC(cocValue, frame.cocStorageFormat, frame.cocStorageMaxMm),
     farGatherRadiance: readRgba(frame.renderer, frame.targets.far, pixel.x, pixel.yBottom),
     nearGatherRadiance: readRgba(frame.renderer, frame.targets.near, pixel.x, pixel.yBottom),
@@ -415,7 +424,17 @@ const readDirectForeground = (frame: GroundGlassDevelopmentProbeFrame): DirectFo
 const handleProbeFrame = (frame: GroundGlassDevelopmentProbeFrame): void => {
   if (proofCompleted) return;
   try {
-    const samples = readFrameSamples(frame);
+    const camera = new THREE.PerspectiveCamera();
+    camera.near = frame.camera.near;
+    camera.far = frame.camera.far;
+    camera.projectionMatrix.fromArray([...frame.camera.projectionMatrix]);
+    camera.projectionMatrixInverse.fromArray([...frame.camera.projectionMatrixInverse]);
+    camera.matrixWorld.fromArray([...frame.camera.matrixWorld]);
+    camera.matrixWorldInverse.fromArray([...frame.camera.matrixWorldInverse]);
+    camera.matrixAutoUpdate = false;
+    const samples = readFrameSamples(frame, camera);
+    const mixedNeighbor = samples.find((sample) => sample.id === "mixed-neighbor");
+    if (!mixedNeighbor) throw new Error("The reflected mixed-boundary tap is missing");
     const capture = frame.mirrorShiftReflection;
     if (!capture) throw new Error("The actual Mirror Shift reflection capture is missing");
     const proof: Proof = {
@@ -433,8 +452,12 @@ const handleProbeFrame = (frame: GroundGlassDevelopmentProbeFrame): void => {
         sameSignFarDepths: samples.filter((sample) => sample.id.startsWith("far-")).map((sample) => sample.apparentDepthM) as [number, number],
         sameSignNearDepths: samples.filter((sample) => sample.id.startsWith("near-")).map((sample) => sample.apparentDepthM) as [number, number],
       },
-      samples,
-      directForeground: readDirectForeground(frame),
+      samples: samples.filter((sample) => sample.id !== "mixed-neighbor"),
+      directForeground: readDirectForeground(frame, camera, directForegroundMesh),
+      mixedBoundary: {
+        foreground: readDirectForeground(frame, camera, mixedForegroundMesh),
+        neighbor: mixedNeighbor,
+      },
     };
     window.__mirrorShiftGroundGlassGatherDepthProof = proof;
     document.body.setAttribute("data-proof-ready", "true");

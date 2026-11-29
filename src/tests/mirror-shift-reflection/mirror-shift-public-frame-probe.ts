@@ -4,6 +4,7 @@ import type { MirrorShiftPublicFrameProbe } from "../../render/GroundGlassRTT";
 export type MirrorShiftPublicProbeIntent = Readonly<{
   id: string;
   cameraSamples: boolean;
+  aperture?: boolean;
   /** Retain this completed display frame's amber landmark mask for a later crop comparison. */
   retainAmberPixels?: boolean;
   /** Compare an inspected output against a previously retained display frame. */
@@ -31,6 +32,17 @@ export type MirrorShiftPublicProbeEvidence = Readonly<{
     sourceAmberPixelCount: number;
     expectedAmberCentroid: Readonly<{ u: number; v: number }> | null;
   }> | null;
+  aperture: Readonly<{
+    width: number;
+    height: number;
+    pixelCount: number;
+    centroidU: number;
+    minU: number;
+    maxU: number;
+    minV: number;
+    maxV: number;
+  }> | null;
+  rigOriginM: readonly number[] | null;
   inspectionWindow: Readonly<{
     active: boolean;
     centerU: number;
@@ -46,6 +58,12 @@ export type MirrorShiftPublicProbeEvidence = Readonly<{
     cameraWorld: readonly number[];
     candidatePixelCount: number;
     aperturePixelCount: number;
+    clearance?: Readonly<{
+      meshCount: number;
+      translucentMeshCount: number;
+      overlappingMeshCount: number;
+      clearancePx: number;
+    }>;
     cameraSourceSamples: readonly Readonly<{
       meshName: string;
       capturePixel: Readonly<{ x: number; yBottom: number }>;
@@ -339,6 +357,110 @@ const reconstructWorldPoint = (
   return new THREE.Vector3(point.x, point.y, point.z);
 };
 
+const rawApertureLandmark = (
+  pixels: RenderTargetPixels,
+  width: number,
+  height: number,
+): NonNullable<MirrorShiftPublicProbeEvidence["aperture"]> => {
+  let pixelCount = 0;
+  let sumU = 0;
+  let minU = 1;
+  let maxU = 0;
+  let minV = 1;
+  let maxV = 0;
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if (!(pixels.value((y * width + x) * 4 + 3) < 0.5)) continue;
+      // Raw flips primary X. Use texel centers in the same displayed U as the Stool.
+      const u = (width - x - 0.5) / width;
+      const v = (y + 0.5) / height;
+      pixelCount += 1;
+      sumU += u;
+      minU = Math.min(minU, u);
+      maxU = Math.max(maxU, u);
+      minV = Math.min(minV, v);
+      maxV = Math.max(maxV, v);
+    }
+  }
+  if (pixelCount === 0) throw new Error("The primary frame has no visible reflective aperture tag");
+  return { width, height, pixelCount, centroidU: sumU / pixelCount, minU, maxU, minV, maxV };
+};
+
+export const projectRawMeshBounds = (
+  mesh: THREE.Mesh,
+  camera: THREE.PerspectiveCamera,
+  horizontalSign: number,
+): THREE.Box2 => {
+  if (mesh instanceof THREE.InstancedMesh || mesh instanceof THREE.SkinnedMesh ||
+    Object.keys(mesh.geometry.morphAttributes).length > 0) {
+    throw new Error("The clearance reference requires static geometry bounds");
+  }
+  if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+  const box = mesh.geometry.boundingBox;
+  if (!box || box.isEmpty()) throw new Error("Empty geometry in the clearance reference");
+  const mvp = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    .multiply(mesh.matrixWorld);
+  const bounds = new THREE.Box2();
+  for (const x of [box.min.x, box.max.x]) {
+    for (const y of [box.min.y, box.max.y]) {
+      for (const z of [box.min.z, box.max.z]) {
+        const clip = new THREE.Vector4(x, y, z, 1).applyMatrix4(mvp);
+        // Projection extrema are bounded by corner projections only when the
+        // complete box has positive W. Fail explicitly for a near-plane crossing.
+        if (!(clip.w > 0 && clip.z >= -clip.w) || !clip.toArray().every(Number.isFinite)) {
+          throw new Error("Camera clearance is inconclusive at the near clip boundary");
+        }
+        bounds.expandByPoint(new THREE.Vector2((1 + horizontalSign * clip.x / clip.w) / 2, (1 + clip.y / clip.w) / 2));
+      }
+    }
+  }
+  return bounds;
+};
+
+const readCameraClearance = (
+  body: THREE.Group,
+  mirror: THREE.Mesh,
+  direct: THREE.PerspectiveCamera,
+  reflected: THREE.PerspectiveCamera,
+  aperture: NonNullable<MirrorShiftPublicProbeEvidence["aperture"]>,
+) => {
+  const apertureBounds = projectRawMeshBounds(mirror, direct, -1)
+    .intersect(new THREE.Box2(new THREE.Vector2(0, 0), new THREE.Vector2(1, 1)));
+  if (apertureBounds.isEmpty() ||
+      aperture.minU < apertureBounds.min.x - 1 / aperture.width ||
+      aperture.maxU > apertureBounds.max.x + 1 / aperture.width ||
+      aperture.minV < apertureBounds.min.y - 1 / aperture.height ||
+      aperture.maxV > apertureBounds.max.y + 1 / aperture.height) {
+    throw new Error("The projected receiver does not enclose the rendered aperture landmark");
+  }
+  let meshCount = 0;
+  let translucentMeshCount = 0;
+  let overlappingMeshCount = 0;
+  let clearancePx = Infinity;
+  body.traverse((object) => {
+    // The actual capture excludes teaching ancestors and temporarily shows the
+    // body root. Include even invisible or translucent physical meshes here.
+    for (let ancestor: THREE.Object3D | null = object; ancestor; ancestor = ancestor.parent) {
+      if (ancestor.userData.teachingOverlay === true) return;
+    }
+    if (object instanceof THREE.Line || object instanceof THREE.Points || object instanceof THREE.Sprite) {
+      throw new Error("Unbounded physical renderable in the camera clearance reference");
+    }
+    if (!(object instanceof THREE.Mesh)) return;
+    meshCount += 1;
+    const materials = Array.isArray(object.material) ? object.material : [object.material];
+    if (materials.some((material) => material.transparent || material.opacity < 1)) translucentMeshCount += 1;
+    // Capture X already matches displayed Raw X (raster parity followed by Raw).
+    const projected = projectRawMeshBounds(object, reflected, 1);
+    if (projected.intersectsBox(apertureBounds)) overlappingMeshCount += 1;
+    const horizontalGap = Math.max(apertureBounds.min.x - projected.max.x, projected.min.x - apertureBounds.max.x, 0);
+    const verticalGap = Math.max(apertureBounds.min.y - projected.max.y, projected.min.y - apertureBounds.max.y, 0);
+    clearancePx = Math.min(clearancePx, Math.hypot(horizontalGap * aperture.width, verticalGap * aperture.height));
+  });
+  if (meshCount === 0) throw new Error("The mounted reflection body contains no physical meshes");
+  return { meshCount, translucentMeshCount, overlappingMeshCount, clearancePx };
+};
+
 const getCameraMeshCandidates = (
   scene: THREE.Scene,
   body: THREE.Group,
@@ -422,6 +544,8 @@ const getCameraMeshCandidates = (
 const readCameraSourceEvidence = (
   probe: MirrorShiftPublicFrameProbe,
   depthReader: DepthReader,
+  targetPixels: RenderTargetPixels,
+  aperture: NonNullable<MirrorShiftPublicProbeEvidence["aperture"]>,
 ): NonNullable<MirrorShiftPublicProbeEvidence["reflectedCapture"]> => {
   const { frame, scene, body } = probe;
   const capture = frame.mirrorShiftReflection;
@@ -453,7 +577,6 @@ const readCameraSourceEvidence = (
     .map((bucket) => ({ bucket, radius: Math.max(...bucket.map((candidate) => candidate.projectedRadiusPx)) }))
     .sort((left, right) => right.radius - left.radius)
     .slice(0, MAX_CAMERA_SAMPLE_PIXELS);
-  const targetPixels = readTarget(frame.renderer, frame.targets.scene);
   const reflectionPixels = readTarget(frame.renderer, capture.target);
   const directRaycaster = new THREE.Raycaster();
   let aperturePixelCount = 0;
@@ -520,6 +643,7 @@ const readCameraSourceEvidence = (
     cameraWorld: capture.camera.matrixWorld.toArray(),
     candidatePixelCount: rankedPixels.length,
     aperturePixelCount,
+    clearance: readCameraClearance(body, mirror, directCamera, capture.camera, aperture),
     cameraSourceSamples,
   };
 };
@@ -590,14 +714,20 @@ export const installMirrorShiftPublicFrameProbeCollector = (): void => {
         );
       }
       let reflectedCapture: MirrorShiftPublicProbeEvidence["reflectedCapture"] = null;
+      const source = probe.frame.targets.scene;
+      const sourcePixels = intent.cameraSamples || intent.aperture ? readTarget(probe.frame.renderer, source) : null;
+      if (sourcePixels && probe.previewMode !== "raw") throw new Error("The aperture reference uses Raw framing");
+      const aperture = sourcePixels ? rawApertureLandmark(sourcePixels, source.width, source.height) : null;
+      const rig = aperture ? probe.body.getObjectByName("camera-rig-placement") : null;
+      if (aperture && !rig) throw new Error("The mounted physical rig origin is missing");
       if (intent.cameraSamples) {
         if (depthReaderRenderer !== probe.frame.renderer) {
           dispose();
           depthReader = createDepthReader(probe.frame.renderer);
           depthReaderRenderer = probe.frame.renderer;
         }
-        if (!depthReader) throw new Error("Camera source depth reader was not created");
-        reflectedCapture = readCameraSourceEvidence(probe, depthReader);
+        if (!depthReader || !sourcePixels || !aperture) throw new Error("Camera source evidence is unavailable");
+        reflectedCapture = readCameraSourceEvidence(probe, depthReader, sourcePixels, aperture);
       } else if (probe.frame.mirrorShiftReflection) {
         reflectedCapture = {
           targetId: probe.frame.mirrorShiftReflection.target.texture.uuid,
@@ -618,6 +748,8 @@ export const installMirrorShiftPublicFrameProbeCollector = (): void => {
         controls,
         output,
         cropCorrespondence,
+        aperture,
+        rigOriginM: rig?.getWorldPosition(new THREE.Vector3()).toArray() ?? null,
         inspectionWindow: { ...probe.inspectionWindow },
         reflectedCapture,
       };

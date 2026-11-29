@@ -1,7 +1,7 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 
 type LayerSample = {
-  id: "far-background" | "far-foreground" | "near-foreground" | "near-background";
+  id: "far-background" | "far-foreground" | "near-foreground" | "near-background" | "mixed-neighbor";
   captureNdc: readonly [number, number, number];
   capturePixel: { x: number; yBottom: number };
   groundGlassPixel: { x: number; yBottom: number };
@@ -9,6 +9,7 @@ type LayerSample = {
   sceneRadiance: readonly [number, number, number, number];
   reflectedDepth01: number;
   primaryDepth01: number;
+  primaryViewDepthM: number;
   apparentDepthM: number;
   reflectedDepthReconstructionErrorM: number;
   signedCocMm: number;
@@ -24,6 +25,7 @@ type DirectForegroundSample = {
   compositePixel: { x: number; yBottom: number };
   sceneRadiance: readonly [number, number, number, number];
   primaryDepth01: number;
+  primaryViewDepthM: number;
   reconstructedPointErrorM: number;
   signedCocMm: number;
   farGatherRadiance: readonly [number, number, number, number];
@@ -32,7 +34,7 @@ type DirectForegroundSample = {
 };
 
 type Proof = {
-  tone: "base" | "control";
+  tone: "base" | "control" | "mixed-control";
   sceneId: string;
   optics: { focalLengthMm: number; apertureFNumber: number; focusDistanceMm: number };
   projection: { width: number; height: number; reflectedWidth: number; reflectedHeight: number };
@@ -40,6 +42,7 @@ type Proof = {
   pairs: { sameSignFarDepths: readonly [number, number]; sameSignNearDepths: readonly [number, number] };
   samples: readonly LayerSample[];
   directForeground: DirectForegroundSample;
+  mixedBoundary: { foreground: DirectForegroundSample; neighbor: LayerSample };
 };
 
 const maxRgbDifference = (
@@ -51,7 +54,7 @@ const maxRgbDifference = (
   Math.abs(left[2] - right[2]),
 );
 
-const readProof = async (page: Page, tone: "base" | "control", testInfo: TestInfo): Promise<Proof> => {
+const readProof = async (page: Page, tone: Proof["tone"], testInfo: TestInfo): Promise<Proof> => {
   await page.goto(`/src/tests/mirror-shift-reflection/mirror-shift-ground-glass-gather-depth.html?neighborTone=${tone}`);
   const body = page.locator("body");
   await expect.poll(async () =>
@@ -126,6 +129,7 @@ test("Mirror Shift gathers use reflected window depth for independent same-sign 
   expect(maxRgbDifference(base.directForeground.farGatherRadiance, base.directForeground.sceneRadiance),
     "the direct foreground remains sharp in the far gather")
     .toBeLessThan(0.003);
+
   for (const sample of baseSamples) {
     expect(sample.capturePixel.x).toBeGreaterThanOrEqual(0);
     expect(sample.capturePixel.x).toBeLessThan(base.projection.reflectedWidth);
@@ -205,4 +209,57 @@ test("Mirror Shift gathers use reflected window depth for independent same-sign 
     "the Raw 180-degree composite must preserve the corrected gather output")
       .toBeLessThan(0.003);
   }
+});
+
+test("Mirror Shift rejects a reflected near tap behind a direct foreground texel", async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  const base = await readProof(page, "base", testInfo);
+  const control = await readProof(page, "mixed-control", testInfo);
+  expect(pageErrors).toEqual([]);
+  expect(base.tone).toBe("base");
+  expect(control.tone).toBe("mixed-control");
+  expect(control.optics).toEqual(base.optics);
+  expect(control.projection).toEqual(base.projection);
+  for (const [index, sample] of base.samples.entries()) {
+    expect(maxRgbDifference(sample.capturedRadiance, control.samples[index]!.capturedRadiance)).toBeLessThan(0.003);
+  }
+
+  const { foreground, neighbor } = base.mixedBoundary;
+  const changed = control.mixedBoundary;
+  expect(changed.foreground.pixel).toEqual(foreground.pixel);
+  expect(changed.neighbor.groundGlassPixel).toEqual(neighbor.groundGlassPixel);
+  expect(neighbor.groundGlassPixel.x - foreground.pixel.x).toBe(3);
+  expect(neighbor.groundGlassPixel.yBottom - foreground.pixel.yBottom).toBe(7);
+  for (const proof of [base.mixedBoundary, changed]) {
+    expect(proof.foreground.sceneRadiance[3]).toBeGreaterThan(0.5);
+    expect(proof.neighbor.sceneRadiance[3]).toBeLessThan(0.5);
+    expect(proof.foreground.reconstructedPointErrorM).toBeLessThan(0.005);
+    expect(proof.neighbor.reflectedDepthReconstructionErrorM).toBeLessThan(0.005);
+    expect(proof.foreground.signedCocMm).toBeLessThan(-0.1);
+    expect(proof.neighbor.signedCocMm).toBeLessThan(-0.1);
+    const gapM = proof.neighbor.primaryViewDepthM - proof.foreground.primaryViewDepthM;
+    expect(gapM).toBeGreaterThan(0.015);
+    // The ordinary near-layer depth tolerance is 1.5% here. The mixed guard
+    // must reject the reflected tap even though that tolerance admits it.
+    expect(gapM).toBeLessThan(proof.foreground.primaryViewDepthM * 0.015);
+    expect(maxRgbDifference(proof.neighbor.capturedRadiance, proof.neighbor.sceneRadiance))
+      .toBeLessThan(0.03);
+  }
+  expect(changed.foreground.primaryDepth01).toBeCloseTo(foreground.primaryDepth01, 6);
+  expect(changed.foreground.signedCocMm).toBeCloseTo(foreground.signedCocMm, 2);
+  expect(changed.neighbor.primaryDepth01).toBeCloseTo(neighbor.primaryDepth01, 6);
+  expect(changed.neighbor.reflectedDepth01).toBeCloseTo(neighbor.reflectedDepth01, 6);
+  expect(changed.neighbor.signedCocMm).toBeCloseTo(neighbor.signedCocMm, 2);
+  expect(maxRgbDifference(changed.neighbor.capturedRadiance, neighbor.capturedRadiance)).toBeGreaterThan(0.35);
+  expect(maxRgbDifference(changed.neighbor.sceneRadiance, neighbor.sceneRadiance)).toBeGreaterThan(0.35);
+  expect(maxRgbDifference(changed.foreground.sceneRadiance, foreground.sceneRadiance)).toBeLessThan(0.003);
+  expect(maxRgbDifference(changed.foreground.farGatherRadiance, foreground.farGatherRadiance)).toBeLessThan(0.003);
+  expect(maxRgbDifference(changed.foreground.nearGatherRadiance, foreground.nearGatherRadiance),
+    "the rejected reflected neighbor must not contaminate direct foreground near gather").toBeLessThan(0.003);
+  expect(maxRgbDifference(changed.foreground.compositeRadiance, foreground.compositeRadiance) /
+    Math.max(base.groundGlassIlluminanceGain, 1),
+  "the rejected reflected neighbor must not contaminate the direct foreground composite").toBeLessThan(0.003);
 });
