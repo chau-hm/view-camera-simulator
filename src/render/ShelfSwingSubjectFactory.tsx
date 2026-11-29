@@ -3,20 +3,17 @@ import type { ShelfSwingSubjectDefinition } from "../scenes/shelfSwingGeometry";
 import type { ShelfSwingPresentation } from "../scenes/presentation/shelfSwing";
 import {
   resolveShelfSwingPropVariationPlan,
-  type ShelfSwingPropVariation,
   type ShelfSwingStationVariation,
 } from "../scenes/shelfSwingPropVariation";
 import type { SceneVariationDescriptor } from "../types/sceneVariation";
 import { toWorld } from "./rttUtils";
-import {
-  createFocusFriendlyMaterial,
-  disposeTeachingSubjectResources,
-} from "./TeachingMaterials";
+import { createFocusFriendlyMaterial, disposeTeachingSubjectResources } from "./TeachingMaterials";
+import { createBookstoreLibrary } from "./shelf-swing/BookstoreLibrary";
+import { createBookstoreEditorialMaterial } from "./shelf-swing/BookstoreBooks";
+import { createBookstoreRoom } from "./shelf-swing/BookstoreRoom";
+import { easedBoard, makeDefaultShowroomProp, makeSeededShowroomProp } from "./shelfSwingShowroom";
 
 const degreesToRadians = (degrees: number): number => (degrees * Math.PI) / 180;
-
-const standardMaterial = (color: string, roughness = 0.88, flatShading = false) =>
-  new THREE.MeshStandardMaterial({ color, roughness, metalness: 0, flatShading });
 
 const basicMaterial = (color: string) =>
   new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide });
@@ -127,150 +124,13 @@ const addComparisonMotif = (
   chartGroup.add(motifGroup);
 };
 
-const addStationContext = (
-  station: THREE.Group,
-  subject: ShelfSwingSubjectDefinition,
-  presentation: ShelfSwingPresentation,
-  frameMaterial: THREE.Material,
-): void => {
-  const context = new THREE.Group();
-  context.name = `${subject.semanticName}-context-structure`;
-
-  const { frameThickness, shelfThickness } = presentation.geometry.detailGeometry;
-  const backdrop = new THREE.Mesh(
-    new THREE.BoxGeometry(
-      toWorld(subject.dimensions.width - frameThickness * 2),
-      toWorld(subject.dimensions.height - shelfThickness * 2),
-      toWorld(28),
-    ),
-    frameMaterial,
-  );
-  backdrop.name = `${subject.semanticName}-backdrop-panel`;
-  backdrop.position.set(
-    0,
-    toWorld(subject.dimensions.height / 2),
-    toWorld(subject.dimensions.depth - 14),
-  );
-  context.add(backdrop);
-
-  const bookMaterials = [
-    standardMaterial(subject.materialHints.primary, 0.78),
-    standardMaterial(subject.materialHints.secondary, 0.86),
-    standardMaterial(subject.materialHints.detail, 0.82),
-  ];
-  const bookGeometries = [
-    new THREE.BoxGeometry(toWorld(58), toWorld(230), toWorld(105)),
-    new THREE.BoxGeometry(toWorld(72), toWorld(190), toWorld(112)),
-    new THREE.BoxGeometry(toWorld(48), toWorld(270), toWorld(98)),
-  ];
-  const bookGroup = new THREE.Group();
-  bookGroup.name = `${subject.semanticName}-context-books`;
-
-  const bookRows = [
-    { y: shelfThickness + 115, z: subject.dimensions.depth * 0.68, rotation: 0 },
-    {
-      y: subject.dimensions.height - shelfThickness - 145,
-      z: subject.dimensions.depth * 0.68,
-      rotation: 0.035,
-    },
-  ];
-  bookRows.forEach((row, rowIndex) => {
-    for (let index = 0; index < 4; index += 1) {
-      const book = new THREE.Mesh(
-        bookGeometries[(index + rowIndex) % bookGeometries.length],
-        bookMaterials[(index + rowIndex) % bookMaterials.length],
-      );
-      book.name = `${subject.semanticName}-context-book-${rowIndex + 1}-${index + 1}`;
-      book.position.set(
-        toWorld(-165 + index * 72),
-        toWorld(row.y),
-        toWorld(row.z),
-      );
-      book.rotation.z = row.rotation * (index % 2 === 0 ? 1 : -1);
-      bookGroup.add(book);
-    }
-  });
-  context.add(bookGroup);
-  station.add(context);
-};
-
-const createVariationPropGeometry = (prop: ShelfSwingPropVariation): THREE.BufferGeometry => {
-  const { width, height, depth } = prop.dimensionsMm;
-  if (prop.family === "box") {
-    return new THREE.BoxGeometry(toWorld(width), toWorld(height), toWorld(depth));
-  }
-  if (prop.family === "cylinder") {
-    const radius = toWorld(width / 2);
-    return new THREE.CylinderGeometry(radius, radius, toWorld(height), 16);
-  }
-
-  if (prop.family === "faceted") {
-    const geometry = new THREE.DodecahedronGeometry(0.5, 0);
-    geometry.scale(toWorld(width), toWorld(height), toWorld(depth));
-    geometry.computeBoundingBox();
-    const targetMinY = -toWorld(height / 2);
-    const currentMinY = geometry.boundingBox!.min.y;
-    geometry.translate(0, targetMinY - currentMinY, 0);
-    geometry.computeBoundingBox();
-    return geometry;
-  }
-
-  const radius = Math.min(width, depth) / 2;
-  if (prop.family === "bowl") {
-    const points = [
-      new THREE.Vector2(0, -height / 2),
-      new THREE.Vector2(radius * 0.38, -height / 2),
-      new THREE.Vector2(radius * 0.66, -height * 0.3),
-      new THREE.Vector2(radius * 0.92, -height * 0.02),
-      new THREE.Vector2(radius, height * 0.33),
-      new THREE.Vector2(radius * 0.9, height / 2),
-      new THREE.Vector2(radius * 0.76, height * 0.46),
-      new THREE.Vector2(radius * 0.64, height * 0.2),
-      new THREE.Vector2(radius * 0.38, -height * 0.08),
-      new THREE.Vector2(0, -height * 0.08),
-    ].map((point) => new THREE.Vector2(toWorld(point.x), toWorld(point.y)));
-    return new THREE.LatheGeometry(points, 16);
-  }
-
-  if (prop.family === "necked-vessel") {
-    const points = [
-      new THREE.Vector2(0, -height / 2),
-      new THREE.Vector2(radius * 0.42, -height / 2),
-      new THREE.Vector2(radius * 0.72, -height * 0.34),
-      new THREE.Vector2(radius, -height * 0.08),
-      new THREE.Vector2(radius * 0.94, height * 0.08),
-      new THREE.Vector2(radius * 0.52, height * 0.25),
-      new THREE.Vector2(radius * 0.3, height * 0.3),
-      new THREE.Vector2(radius * 0.3, height * 0.46),
-      new THREE.Vector2(radius * 0.42, height / 2),
-      new THREE.Vector2(radius * 0.36, height * 0.44),
-      new THREE.Vector2(radius * 0.25, height * 0.3),
-      new THREE.Vector2(0, height * 0.27),
-    ].map((point) => new THREE.Vector2(toWorld(point.x), toWorld(point.y)));
-    return new THREE.LatheGeometry(points, 16);
-  }
-
-  const points = [
-    new THREE.Vector2(0, -height / 2),
-    new THREE.Vector2(radius * 0.58, -height / 2),
-    new THREE.Vector2(radius * 0.88, -height * 0.3),
-    new THREE.Vector2(radius * 0.68, height * 0.18),
-    new THREE.Vector2(radius, height * 0.42),
-    new THREE.Vector2(radius * 0.9, height / 2),
-  ].map((point) => new THREE.Vector2(toWorld(point.x), toWorld(point.y)));
-  return new THREE.LatheGeometry(points, 12);
-};
-
 const addVariationProps = (
   station: THREE.Group,
   subject: ShelfSwingSubjectDefinition,
   variation: ShelfSwingStationVariation,
 ): void => {
   variation.props.forEach((prop) => {
-    const displayObject = new THREE.Mesh(
-      createVariationPropGeometry(prop),
-      standardMaterial(prop.palette.body, 0.76, prop.family === "faceted"),
-    );
+    const displayObject = makeSeededShowroomProp(prop);
     displayObject.name = `${subject.semanticName}-variation-object-${prop.id}`;
     displayObject.position.set(
       toWorld(prop.positionMm.x),
@@ -291,6 +151,7 @@ const createStation = (
   subject: ShelfSwingSubjectDefinition,
   presentation: ShelfSwingPresentation,
   variation: ShelfSwingStationVariation | undefined,
+  chartMount: THREE.Material,
 ): THREE.Group => {
   const station = new THREE.Group();
   station.name = subject.semanticName;
@@ -305,24 +166,12 @@ const createStation = (
     focusProbeWorldMm: { ...subject.focusDetailProbeWorld },
   };
 
-  const { frameThickness, backingThickness, chartBackingGap, shelfThickness } =
+  const { backingThickness, chartBackingGap, shelfThickness } =
     presentation.geometry.detailGeometry;
   const chart = subject.focusChart;
-  const frameMaterial = standardMaterial(subject.materialHints.primary, 0.82);
-  const backingMaterial = createFocusFriendlyMaterial({
-    pattern: "fine-grid",
-    primaryColor: subject.materialHints.secondary,
-    secondaryColor: subject.materialHints.detail,
-    repeat: [4, 4],
-    roughness: 0.94,
-  });
   const backing = new THREE.Mesh(
-    new THREE.BoxGeometry(
-      toWorld(chart.width + frameThickness * 2),
-      toWorld(chart.height + frameThickness * 2),
-      toWorld(backingThickness),
-    ),
-    backingMaterial,
+    easedBoard(chart.width, chart.height + 24, backingThickness, 1.5),
+    chartMount,
   );
   backing.name = `${subject.semanticName}-chart-backing`;
   // The chart and semantic samples stay on the canonical subject plane. Only
@@ -334,58 +183,11 @@ const createStation = (
   );
   station.add(backing);
 
-  for (const xSign of [-1, 1]) {
-    const upright = new THREE.Mesh(
-      new THREE.BoxGeometry(
-        toWorld(frameThickness),
-        toWorld(subject.dimensions.height),
-        toWorld(subject.dimensions.depth),
-      ),
-      frameMaterial,
-    );
-    upright.name = `${subject.semanticName}-${xSign < 0 ? "left" : "right"}-frame`;
-    upright.position.set(
-      toWorld((xSign * (subject.dimensions.width - frameThickness)) / 2),
-      toWorld(subject.dimensions.height / 2),
-      toWorld(subject.dimensions.depth / 2),
-    );
-    station.add(upright);
-  }
-
-  for (const y of [shelfThickness / 2, subject.dimensions.height - shelfThickness / 2]) {
-    const shelf = new THREE.Mesh(
-      new THREE.BoxGeometry(
-        toWorld(subject.dimensions.width - frameThickness * 2),
-        toWorld(shelfThickness),
-        toWorld(subject.dimensions.depth),
-      ),
-      frameMaterial,
-    );
-    shelf.name = `${subject.semanticName}-shelf-${y < subject.dimensions.height / 2 ? "lower" : "upper"}`;
-    shelf.position.set(0, toWorld(y), toWorld(subject.dimensions.depth / 2));
-    station.add(shelf);
-  }
-
-  addStationContext(station, subject, presentation, frameMaterial);
-
   if (variation) {
     addVariationProps(station, subject, variation);
   } else {
     subject.displayObjects.forEach((definition) => {
-      const objectGeometry =
-        definition.shape === "cylinder"
-          ? new THREE.CylinderGeometry(
-              toWorld(definition.dimensions.x / 2),
-              toWorld(definition.dimensions.z / 2),
-              toWorld(definition.dimensions.y),
-              24,
-            )
-          : new THREE.BoxGeometry(
-              toWorld(definition.dimensions.x),
-              toWorld(definition.dimensions.y),
-              toWorld(definition.dimensions.z),
-            );
-      const displayObject = new THREE.Mesh(objectGeometry, standardMaterial(definition.color, 0.74));
+      const displayObject = makeDefaultShowroomProp(definition, shelfThickness);
       displayObject.name = `${subject.semanticName}-object-${definition.id}`;
       displayObject.position.set(
         toWorld(definition.localPosition.x),
@@ -462,26 +264,28 @@ export function createShelfSwingGroup(
   const root = new THREE.Group();
   root.name = "shelf-swing-subject";
 
-  const floorMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(toWorld(geometry.floor.width), toWorld(geometry.floor.depth)),
-    standardMaterial(geometry.floor.color, 1),
+  const editorial = createBookstoreEditorialMaterial();
+  root.add(
+    createBookstoreRoom(presentation, editorial),
+    createBookstoreLibrary(presentation, request.variationDescriptor, editorial),
   );
-  floorMesh.name = "shelf-swing-floor";
-  floorMesh.rotation.x = -Math.PI / 2;
-  floorMesh.position.set(
-    toWorld(geometry.floor.center.x),
-    toWorld(geometry.floor.center.y),
-    toWorld(geometry.floor.center.z),
-  );
-  root.add(floorMesh);
-
+  const chartMount = createFocusFriendlyMaterial({
+    pattern: "fine-grid",
+    primaryColor: "#e6decf",
+    secondaryColor: "#d6cbbb",
+    repeat: [4, 4],
+    roughness: 0.9,
+  });
   geometry.subjects.forEach((subject) => {
     const variation = variationPlan?.stations.find((station) => station.stationId === subject.id);
-    root.add(createStation(subject, presentation, variation));
+    root.add(createStation(subject, presentation, variation, chartMount));
   });
   return root;
 }
 
 export function disposeShelfSwingGroup(group: THREE.Group): void {
+  group.traverse((object) => {
+    if (object instanceof THREE.InstancedMesh) object.dispose();
+  });
   disposeTeachingSubjectResources(group);
 }

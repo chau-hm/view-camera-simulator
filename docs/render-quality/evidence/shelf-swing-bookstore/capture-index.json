@@ -1,0 +1,416 @@
+{
+  "targetSha256": "049d4ad2fec8428eabd7c887c49f0352326c57e891a38bd92a1f601a151133a1",
+  "observer": {
+    "reviewedOldPose": {
+      "source": "239d3e630b3398302c46e5ff2c92ad7f1a51d82c",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "position": "4.200000,1.450000,1.400000",
+      "target": "0.000000,-0.040000,3.850000",
+      "shaderOrientation": "raw",
+      "groundGlassCamera": "0,0,0",
+      "quality": "standard",
+      "resolution": [
+        655,
+        524
+      ],
+      "subject": {
+        "objectCount": 334,
+        "meshCount": 293,
+        "renderableMeshCount": 293,
+        "instancedMeshCount": 4,
+        "lightCount": 0,
+        "lineCount": 0,
+        "pointsCount": 0,
+        "uniqueGeometryCount": 245,
+        "uniqueMaterialCount": 109,
+        "uniqueTextureCount": 15,
+        "triangleCount": 34596,
+        "instancedTriangleCount": 15832,
+        "effectiveTriangleCount": 50428,
+        "renderableEffectiveTriangleCount": 50428
+      },
+      "renderer": {
+        "calls": 397,
+        "triangles": 91656,
+        "points": 0,
+        "lines": 0,
+        "geometries": 246,
+        "textures": 23,
+        "sampledAtMs": 41772.10000014305
+      },
+      "timing": {
+        "samples": 60,
+        "cadenceP50Ms": 238.5,
+        "groundGlassCpuSubmitP50Ms": 0.7000000476837158
+      }
+    },
+    "refinedOldPose": {
+      "source": "8d592085056f9cfed35a841102278c41d2e54f0d",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "position": "4.200000,1.450000,1.400000",
+      "target": "0.000000,-0.040000,3.850000",
+      "shaderOrientation": "raw",
+      "groundGlassCamera": "0,0,0",
+      "quality": "standard",
+      "resolution": [
+        655,
+        524
+      ],
+      "subject": {
+        "objectCount": 310,
+        "meshCount": 277,
+        "renderableMeshCount": 277,
+        "instancedMeshCount": 4,
+        "lightCount": 0,
+        "lineCount": 0,
+        "pointsCount": 0,
+        "uniqueGeometryCount": 229,
+        "uniqueMaterialCount": 110,
+        "uniqueTextureCount": 15,
+        "triangleCount": 49354,
+        "instancedTriangleCount": 15832,
+        "effectiveTriangleCount": 65186,
+        "renderableEffectiveTriangleCount": 65186
+      },
+      "renderer": {
+        "calls": 384,
+        "triangles": 117542,
+        "points": 0,
+        "lines": 0,
+        "geometries": 230,
+        "textures": 23,
+        "sampledAtMs": 38124.300000190735
+      },
+      "timing": {
+        "samples": 60,
+        "cadenceP50Ms": 238,
+        "groundGlassCpuSubmitP50Ms": 0.6999998092651367
+      }
+    },
+    "refinedDefault": {
+      "source": "8d592085056f9cfed35a841102278c41d2e54f0d",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "position": "1.219000,0.950000,-2.713000",
+      "target": "0.285000,0.400000,2.888000",
+      "shaderOrientation": "raw",
+      "groundGlassCamera": "0,0,0",
+      "quality": "standard",
+      "resolution": [
+        655,
+        524
+      ],
+      "subject": {
+        "objectCount": 310,
+        "meshCount": 277,
+        "renderableMeshCount": 277,
+        "instancedMeshCount": 4,
+        "lightCount": 0,
+        "lineCount": 0,
+        "pointsCount": 0,
+        "uniqueGeometryCount": 229,
+        "uniqueMaterialCount": 110,
+        "uniqueTextureCount": 15,
+        "triangleCount": 49354,
+        "instancedTriangleCount": 15832,
+        "effectiveTriangleCount": 65186,
+        "renderableEffectiveTriangleCount": 65186
+      },
+      "renderer": {
+        "calls": 384,
+        "triangles": 117542,
+        "points": 0,
+        "lines": 0,
+        "geometries": 230,
+        "textures": 23,
+        "sampledAtMs": 47476.699999809265
+      },
+      "timing": {
+        "samples": 60,
+        "cadenceP50Ms": 243.09999990463257,
+        "groundGlassCpuSubmitP50Ms": 0.7000000476837158
+      }
+    }
+  },
+  "controlledLight": {
+    "before": {
+      "source": "dadee51fcf837b2809d7d00345bbf642fca89cc6",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "position": "1.219000,0.950000,-2.713000",
+      "target": "0.285000,0.400000,2.888000",
+      "shaderOrientation": "raw",
+      "groundGlassCamera": "0,0,0",
+      "quality": "standard",
+      "resolution": [
+        655,
+        524
+      ],
+      "subject": {
+        "objectCount": 310,
+        "meshCount": 277,
+        "renderableMeshCount": 277,
+        "instancedMeshCount": 4,
+        "lightCount": 0,
+        "lineCount": 0,
+        "pointsCount": 0,
+        "uniqueGeometryCount": 229,
+        "uniqueMaterialCount": 110,
+        "uniqueTextureCount": 15,
+        "triangleCount": 49354,
+        "instancedTriangleCount": 15832,
+        "effectiveTriangleCount": 65186,
+        "renderableEffectiveTriangleCount": 65186
+      },
+      "renderer": {
+        "calls": 384,
+        "triangles": 117542,
+        "points": 0,
+        "lines": 0,
+        "geometries": 230,
+        "textures": 23,
+        "sampledAtMs": 46655.200000047684
+      },
+      "timing": {
+        "samples": 60,
+        "cadenceP50Ms": 249.70000004768372,
+        "groundGlassCpuSubmitP50Ms": 0.7000000476837158
+      }
+    },
+    "after": {
+      "source": "8d592085056f9cfed35a841102278c41d2e54f0d",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "position": "1.219000,0.950000,-2.713000",
+      "target": "0.285000,0.400000,2.888000",
+      "shaderOrientation": "raw",
+      "groundGlassCamera": "0,0,0",
+      "quality": "standard",
+      "resolution": [
+        655,
+        524
+      ],
+      "subject": {
+        "objectCount": 310,
+        "meshCount": 277,
+        "renderableMeshCount": 277,
+        "instancedMeshCount": 4,
+        "lightCount": 0,
+        "lineCount": 0,
+        "pointsCount": 0,
+        "uniqueGeometryCount": 229,
+        "uniqueMaterialCount": 110,
+        "uniqueTextureCount": 15,
+        "triangleCount": 49354,
+        "instancedTriangleCount": 15832,
+        "effectiveTriangleCount": 65186,
+        "renderableEffectiveTriangleCount": 65186
+      },
+      "renderer": {
+        "calls": 384,
+        "triangles": 117542,
+        "points": 0,
+        "lines": 0,
+        "geometries": 230,
+        "textures": 23,
+        "sampledAtMs": 47476.699999809265
+      },
+      "timing": {
+        "samples": 60,
+        "cadenceP50Ms": 243.09999990463257,
+        "groundGlassCpuSubmitP50Ms": 0.7000000476837158
+      }
+    }
+  },
+  "imageHashes": {
+    "reviewedClean": "dfc7e98319835a7d371c6afbaee84d5d5cee32526c47283d0c901abf0a0e4011",
+    "refinedMatchedClean": "84edf7cc88a3e865da3a52c24e185db4744307ec687b255237d1dd9eb417face",
+    "refinedDefaultClean": "3999bc8205decc4a966609a36d28656837df7cfeffcd870616d2478b8eb2ec7c",
+    "refinedDefaultTeaching": "663677134d9dda86099a8d5ceee9d1c3c609576c01432bf070a539e5efca15ea",
+    "refinedTabletTeaching": "d96249e61445f82ef755e52eb6a109d4ef442c1b9a066b28cb4b839286025d4d"
+  },
+  "seeds": {
+    "seed-2-v1": {
+      "profile": "art-monographs",
+      "seed": 2,
+      "schema": 1,
+      "source": "8d592085056f9cfed35a841102278c41d2e54f0d",
+      "sha256": "3a3113fc6e58aff6935065904d7b568b93ff1b7f71bfa51bb7847a4f36f80463",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "quality": "standard",
+      "effectiveTriangles": 67742
+    },
+    "seed-284719-v1": {
+      "profile": "contemporary-design",
+      "seed": 284719,
+      "schema": 1,
+      "source": "8d592085056f9cfed35a841102278c41d2e54f0d",
+      "sha256": "9493969964250a67953a1255e6a8029fa12c24b31d81ded29c06739532c1501a",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "quality": "standard",
+      "effectiveTriangles": 65774
+    },
+    "seed-0-v2": {
+      "profile": "photography-collection",
+      "seed": 0,
+      "schema": 2,
+      "source": "8d592085056f9cfed35a841102278c41d2e54f0d",
+      "sha256": "410302dec965726598d661468cb04787a220c0f6d6179e63c8f3518cd357e3fe",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "quality": "standard",
+      "effectiveTriangles": 57998
+    },
+    "seed-1-v2": {
+      "profile": "periodicals",
+      "seed": 1,
+      "schema": 2,
+      "source": "8d592085056f9cfed35a841102278c41d2e54f0d",
+      "sha256": "043b524eec936291191eff3f97ca60c549b800ffa91624dc468c930cb8167a71",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "quality": "standard",
+      "effectiveTriangles": 71474
+    },
+    "seed-83-v2": {
+      "profile": "gallery-archive",
+      "seed": 83,
+      "schema": 2,
+      "source": "8d592085056f9cfed35a841102278c41d2e54f0d",
+      "sha256": "e5b2a3a7969b583d3a90afbb61cd6e797a439d3eddd15911a7c5314d5083741c",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "quality": "standard",
+      "effectiveTriangles": 69306
+    },
+    "seed-238-v1": {
+      "profile": "mixed-collection",
+      "seed": 238,
+      "schema": 1,
+      "source": "8d592085056f9cfed35a841102278c41d2e54f0d",
+      "sha256": "bf074a1c2f743cce7560f4b504209e6c72382accb97101320423477c966635a4",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "quality": "standard",
+      "effectiveTriangles": 66002
+    },
+    "seed-replay": {
+      "profile": "art-monographs",
+      "seed": 2,
+      "schema": 1,
+      "source": "8d592085056f9cfed35a841102278c41d2e54f0d",
+      "sha256": "3a3113fc6e58aff6935065904d7b568b93ff1b7f71bfa51bb7847a4f36f80463",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "quality": "standard",
+      "effectiveTriangles": 67742
+    }
+  },
+  "pixelIdenticalReplay": true,
+  "optics": {
+    "ground-glass-default-raw": {
+      "source": "8d592085056f9cfed35a841102278c41d2e54f0d",
+      "hash": "4b81a87855b2e802015977351d9a47c93a1581dd42af8f1f96531e975fee14a1",
+      "swingDegrees": 0,
+      "focusMm": 3400,
+      "aperture": 11,
+      "orientation": "raw",
+      "requestId": "gg-mx17ej56-q8phj64zl3n-default-request-2",
+      "completedRequestId": "gg-mx17ej56-q8phj64zl3n-default-request-2"
+    },
+    "ground-glass-default-upright": {
+      "source": "8d592085056f9cfed35a841102278c41d2e54f0d",
+      "hash": "c2cc48f04e1c7a3e612a17cf9c13060e58e4d24a8674d516b79dcfede21aed1b",
+      "swingDegrees": 0,
+      "focusMm": 3400,
+      "aperture": 11,
+      "orientation": "upright",
+      "requestId": "gg-mx17ej56-q8phj64zl3n-default-request-3",
+      "completedRequestId": "gg-mx17ej56-q8phj64zl3n-default-request-3"
+    },
+    "ground-glass-guided-solution": {
+      "source": "8d592085056f9cfed35a841102278c41d2e54f0d",
+      "hash": "38636ce45acf6e2d5cd8742b40a4e7ee95c76b8ea37c79fe33f27272ce594ad4",
+      "swingDegrees": -4,
+      "focusMm": 3400,
+      "aperture": 11,
+      "orientation": "raw",
+      "requestId": "gg-mx17fvrn-9sohzazf9b-default-request-4",
+      "completedRequestId": "gg-mx17fvrn-9sohzazf9b-default-request-4"
+    },
+    "ground-glass-guided-opposite": {
+      "source": "8d592085056f9cfed35a841102278c41d2e54f0d",
+      "hash": "d7c809dc5646a88c1ff22707151b3a3a4e4bd021fe89ec2bf1c3e35e56082994",
+      "swingDegrees": 4,
+      "focusMm": 3400,
+      "aperture": 11,
+      "orientation": "raw",
+      "requestId": "gg-mx17fvrn-9sohzazf9b-default-request-5",
+      "completedRequestId": "gg-mx17fvrn-9sohzazf9b-default-request-5"
+    },
+    "seed-2-v1-film": {
+      "source": "8d592085056f9cfed35a841102278c41d2e54f0d",
+      "hash": "3dbc512777591a55b068c404f44a90de73ecd7e9cece654b0b44d920461d39a6",
+      "swingDegrees": 0,
+      "focusMm": 3400,
+      "aperture": 11,
+      "orientation": "raw",
+      "requestId": "gg-mx17hk4e-cxlrxpnpgfw-default-request-3",
+      "completedRequestId": "gg-mx17hk4e-cxlrxpnpgfw-default-request-3"
+    },
+    "seed-1-v2-film": {
+      "source": "8d592085056f9cfed35a841102278c41d2e54f0d",
+      "hash": "702fcf6c021a90696282ae7d9474d5d2da6cb57697cad991b392dc1e71d4d05b",
+      "swingDegrees": 0,
+      "focusMm": 3400,
+      "aperture": 11,
+      "orientation": "raw",
+      "requestId": "gg-mx17hk4e-cxlrxpnpgfw-default-request-6",
+      "completedRequestId": "gg-mx17hk4e-cxlrxpnpgfw-default-request-6"
+    }
+  },
+  "sceneSwitch": {
+    "source": "8d592085056f9cfed35a841102278c41d2e54f0d",
+    "sameBrowserDocument": true,
+    "before": {
+      "geometries": 228,
+      "textures": 23
+    },
+    "duringInteriorCorner": {
+      "geometries": 69,
+      "textures": 33
+    },
+    "restored": {
+      "geometries": 228,
+      "textures": 23
+    }
+  }
+}
