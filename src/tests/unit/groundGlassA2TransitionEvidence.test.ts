@@ -29,7 +29,18 @@ describe('A2 retained transition assessor',()=>{
    const pixels=Buffer.from(readFileSync(join(root,'extended-reset-raw.rgba')));pixels[0]=127;const prov=makePixelProvenance(pixels,32,32,o.frameId);o.pixelProvenance.raw=prov.evidence;writeFileSync(join(root,'extended-reset-raw.rgba'),pixels);writeFileSync(join(root,'extended-reset-raw32.rgba'),prov.sample);writeFileSync(extended,JSON.stringify(o));
    const run=()=>spawnSync(process.execPath,['--experimental-strip-types','scripts/ground-glass-a2/assess-transition.mjs',root],{encoding:'utf8'});
    expect(run().status).toBe(0);
-   o.completion.frameId='stale';writeFileSync(extended,JSON.stringify(o));expect(run().status).not.toBe(0);
+   for(const [i,name] of names.entries()){
+    const path=join(root,`${name}.json`),record=JSON.parse(readFileSync(path,'utf8'));
+    record.depthEncoding='float32-bits-rgba8-le';record.depthSampling='texelFetch-pixel-center';
+    writeFileSync(path,JSON.stringify(record));
+    const bytes=Buffer.alloc(80*64*4);for(let j=0;j<80*64;j++)bytes.writeFloatLE(i===1&&j===0?0.5:1,j*4);
+    writeFileSync(join(root,`${name}-depth80x64.rgba`),bytes);
+   }
+   expect(run().status).toBe(0);
+   const extendedDepth=join(root,'extended-reset-depth80x64.rgba');const bytes=readFileSync(extendedDepth);
+   bytes.writeFloatLE(NaN,0);writeFileSync(extendedDepth,bytes);expect(run().status).not.toBe(0);
+   bytes.writeFloatLE(0.5,0);writeFileSync(extendedDepth,bytes);
+   const current=JSON.parse(readFileSync(extended,'utf8'));current.completion.frameId='stale';writeFileSync(extended,JSON.stringify(current));expect(run().status).not.toBe(0);
   } finally {rmSync(root,{recursive:true,force:true});}
  });
 });
