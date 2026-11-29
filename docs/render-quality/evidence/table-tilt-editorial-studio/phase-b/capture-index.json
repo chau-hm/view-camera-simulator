@@ -1,0 +1,656 @@
+{
+  "sources": {
+    "original": "2379ce51952832c28aa848f013974a2b839ca72a",
+    "phaseA": "0c0fb77b6e12ec9f0b51a3ec4c3b492d969f8b71",
+    "phaseB": "c67b1d80427e15845c15ec452557862b47daa711"
+  },
+  "conditions": {
+    "seed": 3992625827,
+    "viewport": [
+      1440,
+      1000
+    ],
+    "dpr": 1,
+    "quality": "standard",
+    "browser": "149.0.7827.55",
+    "backend": "WebGL2",
+    "matchedPositionMm": [
+      3600,
+      700,
+      1200
+    ],
+    "matchedOrbitTargetMm": [
+      0,
+      -1000,
+      4700
+    ],
+    "reset": {
+      "tiltDeg": 0,
+      "focusDistanceMm": 2000,
+      "aperture": 11
+    }
+  },
+  "dimensions": {
+    "target": [
+      1448,
+      1086
+    ],
+    "atlas": [
+      512,
+      512
+    ],
+    "atlasBaseBytes": 1048576
+  },
+  "match": [
+    {
+      "source": "2379ce51952832c28aa848f013974a2b839ca72a",
+      "subject": {
+        "objectCount": 182,
+        "meshCount": 149,
+        "renderableMeshCount": 149,
+        "instancedMeshCount": 0,
+        "lightCount": 0,
+        "lineCount": 0,
+        "pointsCount": 0,
+        "uniqueGeometryCount": 59,
+        "uniqueMaterialCount": 36,
+        "uniqueTextureCount": 29,
+        "triangleCount": 7412,
+        "instancedTriangleCount": 0,
+        "effectiveTriangleCount": 7412,
+        "renderableEffectiveTriangleCount": 7412
+      },
+      "rttSubject": {
+        "objectCount": 181,
+        "meshCount": 149,
+        "renderableMeshCount": 149,
+        "instancedMeshCount": 0,
+        "lightCount": 0,
+        "lineCount": 0,
+        "pointsCount": 0,
+        "uniqueGeometryCount": 59,
+        "uniqueMaterialCount": 36,
+        "uniqueTextureCount": 29,
+        "triangleCount": 7412,
+        "instancedTriangleCount": 0,
+        "effectiveTriangleCount": 7412,
+        "renderableEffectiveTriangleCount": 7412
+      },
+      "observerRenderer": {
+        "frame": 230,
+        "calls": 208,
+        "triangles": 13648,
+        "points": 0,
+        "lines": 0,
+        "geometries": 66,
+        "textures": 33
+      },
+      "rttRenderer": {
+        "calls": 205,
+        "triangles": 13222,
+        "points": 0,
+        "lines": 0,
+        "geometries": 60,
+        "textures": 40,
+        "sampledAtMs": 58767
+      },
+      "rendererResources": {
+        "geometries": 60,
+        "textures": 40
+      },
+      "cadence": {
+        "p50Ms": 241.5,
+        "p95Ms": 291.5,
+        "approxFps": 4.047408646627025,
+        "count": 60
+      },
+      "timing": {
+        "latestMs": 0.5,
+        "averageMs": 0.4083333452542623,
+        "p50Ms": 0.40000009536743164,
+        "p95Ms": 0.5,
+        "count": 60
+      }
+    },
+    {
+      "source": "0c0fb77b6e12ec9f0b51a3ec4c3b492d969f8b71",
+      "subject": {
+        "objectCount": 214,
+        "meshCount": 174,
+        "renderableMeshCount": 174,
+        "instancedMeshCount": 0,
+        "lightCount": 0,
+        "lineCount": 0,
+        "pointsCount": 0,
+        "uniqueGeometryCount": 83,
+        "uniqueMaterialCount": 42,
+        "uniqueTextureCount": 29,
+        "triangleCount": 8632,
+        "instancedTriangleCount": 0,
+        "effectiveTriangleCount": 8632,
+        "renderableEffectiveTriangleCount": 8632
+      },
+      "rttSubject": {
+        "objectCount": 213,
+        "meshCount": 174,
+        "renderableMeshCount": 174,
+        "instancedMeshCount": 0,
+        "lightCount": 0,
+        "lineCount": 0,
+        "pointsCount": 0,
+        "uniqueGeometryCount": 83,
+        "uniqueMaterialCount": 42,
+        "uniqueTextureCount": 29,
+        "triangleCount": 8632,
+        "instancedTriangleCount": 0,
+        "effectiveTriangleCount": 8632,
+        "renderableEffectiveTriangleCount": 8632
+      },
+      "observerRenderer": {
+        "frame": 233,
+        "calls": 258,
+        "triangles": 16088,
+        "points": 0,
+        "lines": 0,
+        "geometries": 85,
+        "textures": 33
+      },
+      "rttRenderer": {
+        "calls": 254,
+        "triangles": 15650,
+        "points": 0,
+        "lines": 0,
+        "geometries": 84,
+        "textures": 40,
+        "sampledAtMs": 58857.200000047684
+      },
+      "rendererResources": {
+        "geometries": 84,
+        "textures": 40
+      },
+      "cadence": {
+        "p50Ms": 227.39999985694885,
+        "p95Ms": 242.90000009536743,
+        "approxFps": 4.446651301031774,
+        "count": 60
+      },
+      "timing": {
+        "latestMs": 0.5,
+        "averageMs": 0.48999998966852826,
+        "p50Ms": 0.5,
+        "p95Ms": 0.6000001430511475,
+        "count": 60
+      }
+    },
+    {
+      "source": "c67b1d80427e15845c15ec452557862b47daa711",
+      "subject": {
+        "objectCount": 301,
+        "meshCount": 218,
+        "renderableMeshCount": 218,
+        "instancedMeshCount": 0,
+        "lightCount": 0,
+        "lineCount": 0,
+        "pointsCount": 0,
+        "uniqueGeometryCount": 134,
+        "uniqueMaterialCount": 71,
+        "uniqueTextureCount": 29,
+        "triangleCount": 32200,
+        "instancedTriangleCount": 0,
+        "effectiveTriangleCount": 32200,
+        "renderableEffectiveTriangleCount": 32200
+      },
+      "rttSubject": {
+        "objectCount": 300,
+        "meshCount": 218,
+        "renderableMeshCount": 218,
+        "instancedMeshCount": 0,
+        "lightCount": 0,
+        "lineCount": 0,
+        "pointsCount": 0,
+        "uniqueGeometryCount": 134,
+        "uniqueMaterialCount": 71,
+        "uniqueTextureCount": 29,
+        "triangleCount": 32200,
+        "instancedTriangleCount": 0,
+        "effectiveTriangleCount": 32200,
+        "renderableEffectiveTriangleCount": 32200
+      },
+      "observerRenderer": {
+        "frame": 234,
+        "calls": 350,
+        "triangles": 63068,
+        "points": 0,
+        "lines": 0,
+        "geometries": 136,
+        "textures": 33
+      },
+      "rttRenderer": {
+        "calls": 338,
+        "triangles": 60498,
+        "points": 0,
+        "lines": 0,
+        "geometries": 135,
+        "textures": 40,
+        "sampledAtMs": 60426.60000014305
+      },
+      "rendererResources": {
+        "geometries": 135,
+        "textures": 40
+      },
+      "cadence": {
+        "p50Ms": 246.79999995231628,
+        "p95Ms": 323.89999985694885,
+        "approxFps": 3.909406030934663,
+        "count": 60
+      },
+      "timing": {
+        "latestMs": 0.7999999523162842,
+        "averageMs": 0.7116666674613953,
+        "p50Ms": 0.7000000476837158,
+        "p95Ms": 0.9000000953674316,
+        "count": 60
+      }
+    }
+  ],
+  "hashes": {
+    "../baseline/observer-fixed-clean.png": "26b0a7860bc5f303f6aee97666169ac15d45ee6628ed252f36f00754e595f3e6",
+    "phase-a/observer-fixed-clean.png": "48bea2cdd343add25f18fe8feda96764cf21b87735dbbf58f7ab331e07a5b8e7",
+    "round-2/observer-fixed-clean.png": "e07472cf9f7946db442bd90a53f19c71c683fa26d41036bd6f3b82e554a49d31",
+    "../editorial_still_life_photography_studio.png": "a685b8efb8ea101827c49945c124c5afa21be1680f53cd18433b55319f1521f9",
+    "phase-a/observer-fixed-teaching.png": "2240800c3740a022b301af01b81f7026c4de0eef02310b9dc8ae53d8d3105e22",
+    "round-2/observer-fixed-teaching.png": "f66484e9044ff63d88227cfed7c3ef1447b23d6d178e2e74d42e8a32e1d75b44",
+    "round-2/observer-overhead.png": "103853ab43619e20b1d1bb745ffbaaa2eedb12cb71041773d67acda3e3a834da",
+    "round-2/observer-expanded.png": "014a47d18bd225870bcb71718d395f5b15ca25e20bd28a3093d2db977200df74",
+    "round-2/observer-reverse-angle.png": "b592e1e51c5d01d7aa23f5cedce5a98c6ad0eb40393419ff890be7d83fedcc33",
+    "round-2/observer-camera-inspection.png": "e5487636beb2175ab0853cf1ae2a6e5ca5c1802182c280ca11318623eff399aa",
+    "phase-a/film-fixed-reset-processed.png": "9f7d8618e456045e689950a441d74f48b943de92204e6e60deadf4e92df10d48",
+    "round-2/film-zero-processed.png": "3e892614c6a321d9af8120e6ad87f8e21d153cf60dc3832bf520d5959bff44be",
+    "round-2/film-fixed-reset-processed.png": "1bc6f68f36fe6ea4d9f25a3d525f2a773abf273d8775fc0f9a3f91e005f614a7",
+    "round-2/film-guided-processed.png": "6c5acabd03e9bf3abd24689d8c59688ce94cb07626acf8b4f2f77e67bcad004f",
+    "../round-1/film-opposite-processed.png": "3f6af6ff7c9970abcce5219f549ba9af258fad32ac0da7cfe1a3bc82e700c430",
+    "../round-1/film-zero-processed.png": "af88887853c68022898184d9b9e3f3d29a9fdd60137ec8628376c3aeec7b5df3",
+    "../round-1/film-guided-processed.png": "c442e81d474f22532b1d81f43575b549f6b26b35939e840964179157213acb3a",
+    "round-2/film-opposite-processed.png": "17f140d784d6c1a2653c346a803109d13c67c21042fca2ff2aaf6b2e86fc0a55",
+    "../round-1/film-guided-raw.png": "0d6975e71295b15a502c4aeed3bf386383e230f12a7046147e1ec07e2bdfdad6",
+    "round-2/film-guided-raw.png": "c16c17b72b6499166d28c2725f5360df7dc9fd207c690ef66dff87d8df01fd60",
+    "../round-1/film-guided-upright.png": "c14b50ddf330c73f35a7a4ecf648e11e53ffbbc477cfc465293f8f5521f87152",
+    "round-2/film-guided-upright.png": "845aca50da95109fd438b96766c77665ea87e67f0c09456b7e4e7077ce7d0fb0",
+    "round-2/observer-seed-284719.png": "425b7feb57a5d4c01a42994947b06af7b1fd1e9a094bb6e73afc6bffd8691ff5",
+    "round-2/observer-seed-4294967295.png": "daad2ba2f4cef86bad1957a972f030d50a8f8d4d16843a2e3e9fa7fcebedf506",
+    "round-2/observer-seed-0.png": "9b128c2cdf143d0eb5548c192828e65640ea0ade8fadf14e75e7c7cf0f0e072c"
+  },
+  "sheetsSha": {
+    "design-evolution.jpg": "e134b05af9adf1b5a4f3da964c4f54092d21245e8b2d6eb3c779071e263dca24",
+    "matched-observer.jpg": "94cab420a54d160442e28d48cb8930223514a6d440a162887b9aff1ae62bf7b5",
+    "editorial-tabletop.jpg": "330ce5563ff2ff2c200ea1dc745e275fa2b924d36bd83ee0140c866511e26738",
+    "geometry-anatomy.jpg": "cc4993ec184649ce70268650ac0d40db33ac940a76cb8a2412fe9fa58787f2d6",
+    "studio-architecture.jpg": "67279b2029a444e8f761406f47816419c486a8890f135712ca6abc8b8dbfc15a",
+    "ground-glass-regression.jpg": "f3c4c87e93762a5ba4399470f6819df371147b90d7d82ad6ef7ce90ac2b6f239",
+    "technical-comparison.jpg": "09f7c5229f39412ee1ac78537f8ecb073f30ced9b543248a832fbd5a53850302"
+  },
+  "signatures": {
+    "geometry": "a2de7f7b0f6044e9969da2db92334909646f957db38c96099ee927577b447cf0",
+    "fullRenderSubject": "16e29df93abc986ab906ade0cca7f61cd1c9a2997ef5c5e514ea324f540b1b1e",
+    "teachingGeometry": "e962163afcb27300737be2bb7f96106babf5a1ebb43a28106f6aab50a4c1270b",
+    "teachingRenderSubject": "9965446a6f33a094f97754f09176511d2e86fd3d280f34ec64c03c6b5a8a0b63"
+  },
+  "filmInclusion": {
+    "tiltDeg": 9,
+    "focusDistanceMm": 6130,
+    "aperture": 11,
+    "coordinateSystem": "Canonical film-plane UV before displayed Raw or Upright transform",
+    "targets": [
+      {
+        "id": "near-cup",
+        "center": {
+          "insideFilm": true,
+          "u": 0.6329535923739293,
+          "v": 0.0446966322067799
+        },
+        "samples": [
+          {
+            "id": "centre",
+            "insideFilm": true,
+            "u": 0.6329535923739293,
+            "v": 0.0446966322067799
+          },
+          {
+            "id": "near-edge",
+            "insideFilm": true,
+            "u": 0.6349749083917768,
+            "v": 0.037774577872873916
+          },
+          {
+            "id": "far-edge",
+            "insideFilm": true,
+            "u": 0.6309919235246314,
+            "v": 0.05141442311135665
+          },
+          {
+            "id": "left-edge",
+            "insideFilm": true,
+            "u": 0.6560495307063148,
+            "v": 0.0446966322067799
+          },
+          {
+            "id": "right-edge",
+            "insideFilm": true,
+            "u": 0.6098576540415439,
+            "v": 0.04469663220677983
+          }
+        ]
+      },
+      {
+        "id": "mid-notebook",
+        "center": {
+          "insideFilm": true,
+          "u": 0.5,
+          "v": 0.18841413004063975
+        },
+        "samples": [
+          {
+            "id": "centre",
+            "insideFilm": true,
+            "u": 0.5,
+            "v": 0.18841413004063975
+          },
+          {
+            "id": "near-edge",
+            "insideFilm": true,
+            "u": 0.4990396655564183,
+            "v": 0.18555402671898955
+          },
+          {
+            "id": "far-edge",
+            "insideFilm": true,
+            "u": 0.500943022101118,
+            "v": 0.19122267310792554
+          },
+          {
+            "id": "left-edge",
+            "insideFilm": true,
+            "u": 0.5256344400734181,
+            "v": 0.18782976178351446
+          },
+          {
+            "id": "right-edge",
+            "insideFilm": true,
+            "u": 0.4744613535792286,
+            "v": 0.18899631456487762
+          }
+        ]
+      },
+      {
+        "id": "far-book",
+        "center": {
+          "insideFilm": true,
+          "u": 0.42906137139099504,
+          "v": 0.2570686437604988
+        },
+        "samples": [
+          {
+            "id": "centre",
+            "insideFilm": true,
+            "u": 0.42906137139099504,
+            "v": 0.2570686437604988
+          },
+          {
+            "id": "near-edge",
+            "insideFilm": true,
+            "u": 0.429318097181702,
+            "v": 0.25521702558114223
+          },
+          {
+            "id": "far-edge",
+            "insideFilm": true,
+            "u": 0.42880850035672086,
+            "v": 0.2588924597581257
+          },
+          {
+            "id": "left-edge",
+            "insideFilm": true,
+            "u": 0.44851779065722036,
+            "v": 0.2574126634946434
+          },
+          {
+            "id": "right-edge",
+            "insideFilm": true,
+            "u": 0.40954969039641664,
+            "v": 0.2567236469131025
+          }
+        ]
+      }
+    ],
+    "tabletopCorners": [
+      {
+        "localX": -1200,
+        "localDepth": -1700,
+        "insideFilm": false,
+        "u": 0.9948231434007444,
+        "v": -0.04248491227917854
+      },
+      {
+        "localX": -1200,
+        "localDepth": 1700,
+        "insideFilm": true,
+        "u": 0.7277757326765332,
+        "v": 0.25028472291910836
+      },
+      {
+        "localX": 1200,
+        "localDepth": -1700,
+        "insideFilm": false,
+        "u": 0.005176856599255537,
+        "v": -0.04248491227917854
+      },
+      {
+        "localX": 1200,
+        "localDepth": 1700,
+        "insideFilm": true,
+        "u": 0.2722242673234669,
+        "v": 0.25028472291910836
+      }
+    ]
+  },
+  "matchedStateAndSeedReplay": {
+    "matched": {
+      "observer-fixed-clean": {
+        "state": {
+          "Tilt": "0",
+          "Focus distance": "2000",
+          "Rise": "0",
+          "Swing": "0",
+          "Rear rise": null,
+          "Rear shift": null,
+          "Rear tilt": null,
+          "Rear swing": null
+        },
+        "aperture": "11",
+        "focusScores": {
+          "near-cup": "0",
+          "mid-notebook": "0",
+          "far-book": "0"
+        },
+        "rttPreview": "raw",
+        "bypassesDof": false
+      },
+      "observer-fixed-teaching": {
+        "state": {
+          "Tilt": "0",
+          "Focus distance": "2000",
+          "Rise": "0",
+          "Swing": "0",
+          "Rear rise": null,
+          "Rear shift": null,
+          "Rear tilt": null,
+          "Rear swing": null
+        },
+        "aperture": "11",
+        "focusScores": {
+          "near-cup": "0",
+          "mid-notebook": "0",
+          "far-book": "0"
+        },
+        "rttPreview": "raw",
+        "bypassesDof": false
+      },
+      "film-fixed-reset-processed": {
+        "state": {
+          "Tilt": "0",
+          "Focus distance": "2000",
+          "Rise": "0",
+          "Swing": "0",
+          "Rear rise": null,
+          "Rear shift": null,
+          "Rear tilt": null,
+          "Rear swing": null
+        },
+        "aperture": "11",
+        "focusScores": {
+          "near-cup": "0",
+          "mid-notebook": "0",
+          "far-book": "0"
+        },
+        "rttPreview": "raw",
+        "bypassesDof": false
+      },
+      "film-zero-processed": {
+        "state": {
+          "Tilt": "0",
+          "Focus distance": "6130",
+          "Rise": "0",
+          "Swing": "0",
+          "Rear rise": null,
+          "Rear shift": null,
+          "Rear tilt": null,
+          "Rear swing": null
+        },
+        "aperture": "11",
+        "focusScores": {
+          "near-cup": "0",
+          "mid-notebook": "0",
+          "far-book": "84"
+        },
+        "rttPreview": "raw",
+        "bypassesDof": false
+      },
+      "film-guided-processed": {
+        "state": {
+          "Tilt": "9",
+          "Focus distance": "6130",
+          "Rise": "0",
+          "Swing": "0",
+          "Rear rise": null,
+          "Rear shift": null,
+          "Rear tilt": null,
+          "Rear swing": null
+        },
+        "aperture": "11",
+        "focusScores": {
+          "near-cup": "100",
+          "mid-notebook": "100",
+          "far-book": "100"
+        },
+        "rttPreview": "raw",
+        "bypassesDof": false
+      },
+      "film-guided-raw": {
+        "state": {
+          "Tilt": "9",
+          "Focus distance": "6130",
+          "Rise": "0",
+          "Swing": "0",
+          "Rear rise": null,
+          "Rear shift": null,
+          "Rear tilt": null,
+          "Rear swing": null
+        },
+        "aperture": "11",
+        "focusScores": {
+          "near-cup": "100",
+          "mid-notebook": "100",
+          "far-book": "100"
+        },
+        "rttPreview": "raw",
+        "bypassesDof": true
+      },
+      "film-guided-upright": {
+        "state": {
+          "Tilt": "9",
+          "Focus distance": "6130",
+          "Rise": "0",
+          "Swing": "0",
+          "Rear rise": null,
+          "Rear shift": null,
+          "Rear tilt": null,
+          "Rear swing": null
+        },
+        "aperture": "11",
+        "focusScores": {
+          "far-book": "100",
+          "mid-notebook": "100",
+          "near-cup": "100"
+        },
+        "rttPreview": "upright",
+        "bypassesDof": false
+      },
+      "film-opposite-processed": {
+        "state": {
+          "Tilt": "-9",
+          "Focus distance": "6130",
+          "Rise": "0",
+          "Swing": "0",
+          "Rear rise": null,
+          "Rear shift": null,
+          "Rear tilt": null,
+          "Rear swing": null
+        },
+        "aperture": "11",
+        "focusScores": {
+          "near-cup": "0",
+          "mid-notebook": "0",
+          "far-book": "0"
+        },
+        "rttPreview": "raw",
+        "bypassesDof": false
+      }
+    },
+    "seedReplay": {
+      "observer": "425b7feb57a5d4c01a42994947b06af7b1fd1e9a094bb6e73afc6bffd8691ff5",
+      "film": "3d8dc8b6607ae272439a0744ba061be1c727f539dffc2a6f83cb636f2b949291"
+    },
+    "spaRecovery": {
+      "sameDocument": true,
+      "observerCanvasReplaced": true,
+      "beforeOwner": "ground-glass-rtt-owner-_r_0_",
+      "afterOwner": "ground-glass-rtt-owner-_r_2_",
+      "scene": "interior-corner",
+      "seed": 3992625827,
+      "before": {
+        "geometries": 135,
+        "textures": 40
+      },
+      "after": {
+        "geometries": 135,
+        "textures": 40
+      }
+    }
+  },
+  "spaRecovery": {
+    "sameDocument": true,
+    "observerCanvasReplaced": true,
+    "beforeOwner": "ground-glass-rtt-owner-_r_0_",
+    "afterOwner": "ground-glass-rtt-owner-_r_2_",
+    "scene": "interior-corner",
+    "seed": 3992625827,
+    "before": {
+      "geometries": 135,
+      "textures": 40
+    },
+    "after": {
+      "geometries": 135,
+      "textures": 40
+    }
+  }
+}
