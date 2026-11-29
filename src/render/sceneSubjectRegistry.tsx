@@ -208,7 +208,7 @@ const shelfSwingLightingTargetMm = {
 
 // Place the existing shared key on the aisle side near the glazed end.
 // X and Z here start in the same local basis as the bookstore assembly.
-const shelfSwingWindowKeyOffsetWorld = new THREE.Vector3(3.25, 3.5, -2.8).applyAxisAngle(
+const shelfSwingWindowKeyOffsetWorld = new THREE.Vector3(3.45, 3.25, -3.25).applyAxisAngle(
   new THREE.Vector3(0, 1, 0),
   THREE.MathUtils.degToRad(shelfSwingGeometry.middleSubject.yawDeg),
 );
@@ -216,7 +216,8 @@ const shelfSwingWindowKeyOffsetWorld = new THREE.Vector3(3.25, 3.5, -2.8).applyA
 const shelfSwingBookstoreLighting = {
   ...TEACHING_PRESENTATION_LIGHTING_PROFILE,
   id: "shelf-swing-bookstore",
-  fill: { skyColor: "#fff8ee", groundColor: "#908b83", intensity: 0.86 },
+  fill: { skyColor: "#f9fbff", groundColor: "#a39c90", intensity: 1.11 },
+  key: { ...TEACHING_PRESENTATION_LIGHTING_PROFILE.key, color: "#fff3e2", intensity: 1.07 },
 } as const;
 
 const obliqueArchitectureLightingTargetMm = {

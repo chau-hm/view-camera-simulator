@@ -1131,6 +1131,7 @@ describe("scene subject registry", () => {
   it.each([
     "architecture-rise",
     "table-tilt",
+    "shelf-swing",
     "interior-corner",
     "macro-depth-of-field",
     "macro-oblique-plane",
@@ -1166,7 +1167,14 @@ describe("scene subject registry", () => {
   it("places the Shelf Swing key on the aisle side while targeting the middle chart", () => {
     const lighting = getSceneSubjectRegistration("shelf-swing")?.presentationLighting;
     expect(lighting?.targetMm).toEqual(geometry.middleSubject.focusDetailProbeWorld);
-    expect(lighting?.profile?.key).toBe(TEACHING_PRESENTATION_LIGHTING_PROFILE.key);
+    const sharedKey = TEACHING_PRESENTATION_LIGHTING_PROFILE.key;
+    expect(lighting?.profile?.key).toMatchObject({
+      castsShadow: sharedKey.castsShadow,
+      shadowMapSize: sharedKey.shadowMapSize,
+      shadowBias: sharedKey.shadowBias,
+      shadowNormalBias: sharedKey.shadowNormalBias,
+      shadowCamera: sharedKey.shadowCamera,
+    });
 
     const offset = lighting!.keyOffsetWorld;
     const shelfLocalOffset = new THREE.Vector3(offset.x, offset.y, offset.z).applyAxisAngle(
