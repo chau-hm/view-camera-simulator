@@ -14,6 +14,9 @@ describe('A2 test-only depth observation',()=>{
     expect(result).toContain('floatBitsToUint(texelFetch');
     expect(result).toContain('rawContext.disable(rawContext.DITHER)');
     expect(result).toContain('faceIndex:accepted.faceIndex');
+    expect(result).toContain('calculatePhysicalBlurFootprintFromWorldPosition(worldPos)');
+    expect(result).toContain('a2GpuObserver');
+    expect(result).toContain('triangleWorldM:triangleWorld(accepted)');
     expect(()=>instrumentA2Renderer(renderer,'0'.repeat(64),tap)).toThrow(/identity/);
     expect(()=>instrumentA2Renderer(renderer,sha,tap.replace('        let depth = null;',''))).toThrow(/unique source slot/);
   });
