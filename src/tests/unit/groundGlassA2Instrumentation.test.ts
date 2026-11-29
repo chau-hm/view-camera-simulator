@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {describe,expect,it} from 'vitest';
-import {decodeRgb24,instrumentA2Renderer} from '../../../scripts/ground-glass-a2/instrumentation.mjs';
+import {decodeRgb24,decodeFloat32Depth,instrumentA2Renderer} from '../../../scripts/ground-glass-a2/instrumentation.mjs';
 
 describe('A2 test-only depth observation',()=>{
   const renderer=readFileSync('src/render/GroundGlassRTT.tsx','utf8');
@@ -11,7 +11,8 @@ describe('A2 test-only depth observation',()=>{
   it('requires the declared current renderer and unique A1 anchors',()=>{
     const result=instrumentA2Renderer(renderer,sha,tap);
     expect(result).toContain('FRAMEBUFFER_ATTACHMENT_DEPTH_SIZE');
-    expect(result).toContain('16777215.');
+    expect(result).toContain('floatBitsToUint(texelFetch');
+    expect(result).toContain('rawContext.disable(rawContext.DITHER)');
     expect(result).toContain('faceIndex:accepted.faceIndex');
     expect(()=>instrumentA2Renderer(renderer,'0'.repeat(64),tap)).toThrow(/identity/);
     expect(()=>instrumentA2Renderer(renderer,sha,tap.replace('        let depth = null;',''))).toThrow(/unique source slot/);
@@ -20,6 +21,12 @@ describe('A2 test-only depth observation',()=>{
     expect(decodeRgb24(0,0,0)).toBe(0);
     expect(decodeRgb24(255,255,255)).toBe(1);
     expect(decodeRgb24(0,0,1)).toBe(1/16777215);
+  });
+  it('decodes the exact little-endian binary32 representation and rejects truncated input',()=>{
+    const bytes=new Uint8Array(8),view=new DataView(bytes.buffer);view.setFloat32(4,Math.fround(0.9999),true);
+    expect(decodeFloat32Depth(bytes,4)).toEqual({bits:view.getUint32(4,true),depth:Math.fround(0.9999)});
+    expect(decodeFloat32Depth(Uint8Array.from([0,0,128,63])).depth).toBe(1);
+    expect(()=>decodeFloat32Depth(bytes,5)).toThrow(/Malformed/);
   });
   it('fails closed before launching the capture on an invalid or unreviewed source identity',()=>{
     const script='scripts/ground-glass-a2/capture.mjs';
