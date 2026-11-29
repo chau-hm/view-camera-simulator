@@ -1,13 +1,13 @@
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import {join} from 'node:path';
-import {DataUtils} from 'three';
+import {DataUtils,NearestFilter} from 'three';
 import {decodeRgb24} from './instrumentation.mjs';
 
 const [root, tag='reset-1']=process.argv.slice(2);
 if(!root)throw Error('Usage: node witnesses.mjs <capture-directory> [tag]');
 const o=JSON.parse(readFileSync(join(root,tag+'.json'),'utf8'));
-if(o.attachmentDepthBits!==24 || o.depthEncoding!=='rgb24-normalized' || o.grid.length!==5120 || o.cocPixelType!=='Uint16Array')throw Error('Unsupported observation representation');
+if(o.attachmentDepthBits!==24 || o.depthEncoding!=='rgb24-normalized' || o.grid.length!==5120 || o.cocPixelType!=='Uint16Array' || o.depthMinFilter!==NearestFilter || o.depthMagFilter!==NearestFilter || o.depthTextureWidth!==o.width || o.depthTextureHeight!==o.height)throw Error('Unsupported observation representation');
 const depth=readFileSync(join(root,tag+'-depth80x64.rgba'));
 if(depth.length!==80*64*4)throw Error('Malformed depth readback');
 const bytes=gunzipSync(readFileSync(join(root,tag+'-coc.bin.gz')));
