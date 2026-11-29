@@ -1,10 +1,13 @@
 import * as THREE from "three";
+import { computePhysicalBlurFootprint } from "../../core/optics/computePhysicalBlurFootprint";
+import { decodeGroundGlassSignedCoC } from "../../render/groundGlassCocTarget";
 import type { MirrorShiftPublicFrameProbe } from "../../render/GroundGlassRTT";
 
 export type MirrorShiftPublicProbeIntent = Readonly<{
   id: string;
   cameraSamples: boolean;
   aperture?: boolean;
+  distantSources?: boolean;
   /** Retain this completed display frame's amber landmark mask for a later crop comparison. */
   retainAmberPixels?: boolean;
   /** Compare an inspected output against a previously retained display frame. */
@@ -27,6 +30,8 @@ export type MirrorShiftPublicProbeEvidence = Readonly<{
     amberCentroid: Readonly<{ u: number; v: number }> | null;
     amberBounds: Readonly<{ minU: number; maxU: number; minV: number; maxV: number }> | null;
   }>;
+  directCamera: MirrorShiftPublicFrameProbe["frame"]["camera"];
+  distantBackground: ReturnType<typeof readDistantBackground> | null;
   cropCorrespondence: Readonly<{
     sourceIntentId: string;
     sourceAmberPixelCount: number;
@@ -55,6 +60,8 @@ export type MirrorShiftPublicProbeEvidence = Readonly<{
     width: number;
     height: number;
     cameraProjection: readonly number[];
+    cameraNear: number;
+    cameraFar: number;
     cameraWorld: readonly number[];
     candidatePixelCount: number;
     aperturePixelCount: number;
@@ -63,6 +70,7 @@ export type MirrorShiftPublicProbeEvidence = Readonly<{
       translucentMeshCount: number;
       overlappingMeshCount: number;
       clearancePx: number;
+      bodyBoundsMm: Readonly<{ min: number[]; max: number[] }>;
     }>;
     cameraSourceSamples: readonly Readonly<{
       meshName: string;
@@ -138,18 +146,22 @@ const readPixel = (
 };
 
 /** Raycaster applies the selected material's side and geometry draw range. */
-export const nearestOpaqueReflectedSource = (
+const nearestOpaqueReflectedHit = (
   ray: THREE.Raycaster,
   meshes: THREE.Mesh[],
   mirrorPlaneZ: number,
-): THREE.Object3D | undefined => {
+): THREE.Intersection | undefined => {
   return ray.intersectObjects(meshes, false).find(({ object, point, face }) => {
     if (!(object instanceof THREE.Mesh) || point.z > mirrorPlaneZ + 1e-7) return false;
     const material = Array.isArray(object.material) ? object.material[face?.materialIndex ?? 0] : object.material;
     return material?.visible && material.depthWrite && !material.transparent &&
       material.alphaTest === 0 && material.opacity === 1;
-  })?.object;
+  });
 };
+
+export const nearestOpaqueReflectedSource = (
+  ray: THREE.Raycaster, meshes: THREE.Mesh[], mirrorPlaneZ: number,
+): THREE.Object3D | undefined => nearestOpaqueReflectedHit(ray, meshes, mirrorPlaneZ)?.object;
 
 const reflectedOpaqueCandidates = (root: THREE.Object3D, includeHiddenRoot = false): THREE.Mesh[] => {
   const meshes: THREE.Mesh[] = [];
@@ -479,6 +491,7 @@ const readCameraClearance = (
       aperture.maxV > apertureBounds.max.y + 1 / aperture.height) {
     throw new Error("The projected receiver does not enclose the rendered aperture landmark");
   }
+  const bodyBounds = new THREE.Box3();
   let meshCount = 0;
   let translucentMeshCount = 0;
   let overlappingMeshCount = 0;
@@ -494,6 +507,7 @@ const readCameraClearance = (
     }
     if (!(object instanceof THREE.Mesh)) return;
     meshCount += 1;
+    bodyBounds.expandByObject(object, true);
     const materials = Array.isArray(object.material) ? object.material : [object.material];
     if (materials.some((material) => material.transparent || material.opacity < 1)) translucentMeshCount += 1;
     // Capture X already matches displayed Raw X (raster parity followed by Raw).
@@ -504,7 +518,11 @@ const readCameraClearance = (
     clearancePx = Math.min(clearancePx, Math.hypot(horizontalGap * aperture.width, verticalGap * aperture.height));
   });
   if (meshCount === 0) throw new Error("The mounted reflection body contains no physical meshes");
-  return { meshCount, translucentMeshCount, overlappingMeshCount, clearancePx };
+  const bodyBoundsMm = {
+    min: bodyBounds.min.multiplyScalar(1000).toArray(),
+    max: bodyBounds.max.multiplyScalar(1000).toArray(),
+  };
+  return { meshCount, translucentMeshCount, overlappingMeshCount, clearancePx, bodyBoundsMm };
 };
 
 const getCameraMeshCandidates = (
@@ -587,6 +605,204 @@ const getCameraMeshCandidates = (
   return candidates;
 };
 
+const readDirectCamera = (camera: MirrorShiftPublicFrameProbe["frame"]["camera"]) => {
+  const directCamera = new THREE.PerspectiveCamera();
+  directCamera.near = camera.near;
+  directCamera.far = camera.far;
+  directCamera.projectionMatrix.fromArray([...camera.projectionMatrix]);
+  directCamera.projectionMatrixInverse.fromArray([...camera.projectionMatrixInverse]);
+  directCamera.matrixWorld.fromArray([...camera.matrixWorld]);
+  directCamera.matrixWorldInverse.fromArray([...camera.matrixWorldInverse]);
+  directCamera.matrixAutoUpdate = false;
+  return directCamera;
+};
+
+const candidateBackgroundRefs = [
+  { category: "rear-furnishing", names: ["mirror-shift-bookcase-back", "mirror-shift-bookcase-shelf", "mirror-shift-print-matte"] },
+  { category: "rear-wall", names: ["mirror-shift-rear-wall"] },
+] as const;
+
+// Use the mounted mirror plane as the independent reference. Its normal is
+// world Z in this scene, so reflection flips only the relative Z coordinate.
+const reflectedAcrossMountedMirror = (point: THREE.Vector3, planeZ: number) =>
+  new THREE.Vector3(point.x, point.y, 2 * planeZ - point.z);
+
+const readDistantBackground = (
+  probe: MirrorShiftPublicFrameProbe,
+  depthReader: DepthReader,
+  primaryPixels: RenderTargetPixels,
+  compositePixels: RenderTargetPixels,
+) => {
+  const { frame, scene, body, previewMode } = probe;
+  const capture = frame.mirrorShiftReflection;
+  const room = scene.getObjectByName("mirror-shift-subject");
+  const mirror = room?.getObjectByName("mirror-shift-mirror-surface");
+  const dof = frame.physical.dof;
+  if (!capture?.target.depthTexture || !room || !(mirror instanceof THREE.Mesh) || !dof) {
+    throw new Error("Distant source evidence needs the mounted studio, capture depth and physical DOF");
+  }
+  if (capture.target.depthTexture.type !== THREE.UnsignedIntType || frame.depthTexture?.type !== THREE.UnsignedIntType) {
+    throw new Error("The distant-source quantization reference requires 24-bit scene and reflected depth");
+  }
+  const reflectedDepthTexture = capture.target.depthTexture;
+  const { width, height } = frame.targets.scene;
+  if ([capture.target, frame.cocTarget, frame.targets.composite].some(
+    (target) => target.width !== width || target.height !== height,
+  )) throw new Error("Distant correspondence requires matching primary, reflected, CoC and display texel grids");
+  const sources = [...reflectedOpaqueCandidates(room), ...reflectedOpaqueCandidates(body, true)];
+  const planeZ = mirror.getWorldPosition(new THREE.Vector3()).z;
+  const direct = readDirectCamera(frame.camera);
+  const reflected = capture.camera;
+  const directRay = new THREE.Raycaster();
+  const reflectedRay = new THREE.Raycaster();
+  const reflectionPixels = readTarget(frame.renderer, capture.target);
+  const cocPixels = readTarget(frame.renderer, frame.cocTarget);
+  const offsets = [[-2, 0], [2, 0], [0, -2], [0, 2]] as const;
+  const ndcAt = (x: number, y: number) => new THREE.Vector2(
+    (x + 0.5) / width * 2 - 1, (y + 0.5) / height * 2 - 1,
+  );
+  const hitAt = (x: number, y: number) => {
+    reflectedRay.setFromCamera(ndcAt(x, y), reflected);
+    // The reference ray deliberately ignores the camera far plane so the old
+    // range still identifies the same physical source and reports clear depth.
+    return nearestOpaqueReflectedHit(reflectedRay, sources, planeZ);
+  };
+  const primaryAt = (captureX: number, y: number) => readPixel(primaryPixels, width, width - 1 - captureX, y);
+  const asMillimetres = ({ x, y, z }: { x: number; y: number; z: number }) =>
+    ({ x: x * 1000, y: y * 1000, z: z * 1000 });
+  const cocAt = (point: THREE.Vector3) => {
+    const filmPoint = asMillimetres(dof.film.planePointWorldM);
+    return computePhysicalBlurFootprint({
+      objectPoint: asMillimetres(point),
+      lensCenter: asMillimetres(dof.lens.centerWorldM),
+      lensPlaneNormal: dof.lens.planeNormal,
+      lensPlaneBasisX: dof.lens.planeBasisX,
+      lensPlaneBasisY: dof.lens.planeBasisY,
+      filmPlane: {
+        point: filmPoint,
+        normal: dof.film.planeNormal,
+        distance: new THREE.Vector3().copy(dof.film.planeNormal).dot(new THREE.Vector3().copy(filmPoint)),
+      },
+      filmPlaneBasisX: dof.film.planeBasisX,
+      filmPlaneBasisY: dof.film.planeBasisY,
+      focalLengthMm: dof.optics.focalLengthMm,
+      apertureFNumber: dof.optics.apertureFNumber,
+    }).signedCoCDiameterMm;
+  };
+
+  const samples = candidateBackgroundRefs.map(({ category, names }) => {
+    // Sample inside stable patches away from face boundaries. Stop as soon
+    // as each independently identified surface has a representative texel.
+    for (let y = Math.floor(height * 0.7); y > height * 0.23; y -= 5) {
+      for (let x = Math.floor(width * 0.22); x < width * 0.80; x += 5) {
+        const primary = primaryAt(x, y);
+        if (primary[3] >= 0.5) continue;
+        const hit = hitAt(x, y);
+        if (!hit || !names.some((name) => name === hit.object.name)) continue;
+        if (!offsets.every(([dx, dy]) => primaryAt(x + dx, y + dy)[3] < 0.5 &&
+          hitAt(x + dx, y + dy)?.object === hit.object)) continue;
+        const primaryX = width - 1 - x;
+        directRay.setFromCamera(ndcAt(primaryX, y), direct);
+        const mirrorHit = directRay.intersectObject(mirror, false)[0];
+        if (!mirrorHit) continue;
+
+        const apparent = reflectedAcrossMountedMirror(hit.point, planeZ);
+        const reflectedNdc = hit.point.clone().project(reflected);
+        const directNdc = apparent.clone().project(direct);
+        const depth01 = depthReader.sample(reflectedDepthTexture, (x + 0.5) / width, (y + 0.5) / height);
+        const reconstructed = depth01 < 1 ? reconstructWorldPoint(reflected, x, y, width, height, depth01) : null;
+        const reconstructedApparent = reconstructed && reflectedAcrossMountedMirror(reconstructed, planeZ);
+        const directReconstruction = depth01 < 1 ? reconstructWorldPoint(direct, primaryX, y, width, height, depth01) : null;
+        const radiance = readPixel(reflectionPixels, width, x, y);
+        const compositePixel = previewMode === "raw" ? [x, height - 1 - y] as const : [primaryX, y] as const;
+
+        // Two 24-bit depth increments mapped through the actual inverse
+        // projection, plus 1 mm for Float32 matrix and shader arithmetic.
+        const adjacentDepth = Math.min(1, (directNdc.z + 1) / 2 + 2 / (2 ** 24 - 1));
+        const expectedDepthNeighbor = reconstructWorldPoint(reflected, x, y, width, height, adjacentDepth);
+        const depthToleranceM = expectedDepthNeighbor.distanceTo(hit.point) + 0.001;
+        return {
+          category,
+          meshName: hit.object.name,
+          physicalM: hit.point.toArray(),
+          apparentM: apparent.toArray(),
+          reflectedNdc: reflectedNdc.toArray(),
+          directNdc: directNdc.toArray(),
+          reflectedDepthM: -hit.point.clone().applyMatrix4(reflected.matrixWorldInverse).z,
+          directDepthM: -apparent.clone().applyMatrix4(direct.matrixWorldInverse).z,
+          projectedDepth01: (directNdc.z + 1) / 2,
+          capturePixel: [x, y],
+          primaryPixel: [primaryX, y],
+          displayPixel: compositePixel,
+          apertureTagAlpha: primary[3],
+          mirrorHitM: mirrorHit.point.toArray(),
+          depth01,
+          reconstructedM: reconstructed?.toArray() ?? null,
+          reconstructedApparentM: reconstructedApparent?.toArray() ?? null,
+          sourceErrorM: reconstructed?.distanceTo(hit.point) ?? null,
+          apparentErrorM: reconstructedApparent?.distanceTo(apparent) ?? null,
+          directDepthErrorM: directReconstruction?.distanceTo(apparent) ?? null,
+          depthToleranceM,
+          reflectedRadiance: radiance,
+          primaryRadiance: primary,
+          radianceDifference: Math.max(...radiance.slice(0, 3).map((channel, i) => Math.abs(channel - primary[i]!))),
+          display: readPixel(compositePixels, width, ...compositePixel),
+          cpuCocMm: cocAt(apparent),
+          mirrorSurfaceCocMm: cocAt(mirrorHit.point),
+          gpuCocMm: decodeGroundGlassSignedCoC(
+            readPixel(cocPixels, width, primaryX, y)[0], frame.cocStorageFormat, frame.cocStorageMaxMm,
+          ),
+        };
+      }
+    }
+    throw new Error(`No visible physical ${category} reference rays cross the aperture`);
+  });
+  const rearWall = room.getObjectByName("mirror-shift-rear-wall");
+  if (!rearWall) throw new Error("The physical rear wall is missing");
+  const wallBox = new THREE.Box3().setFromObject(rearWall);
+  const rearPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -wallBox.min.z);
+  const readOpenCeiling = () => {
+    for (let y = Math.floor(height * 0.9); y > height * 0.55; y -= 6) {
+      for (let x = Math.floor(width * 0.22); x < width * 0.80; x += 6) {
+        if (primaryAt(x, y)[3] >= 0.5 || hitAt(x, y)) continue;
+        const crossing = reflectedRay.ray.intersectPlane(rearPlane, new THREE.Vector3());
+        if (!crossing || crossing.y <= wallBox.max.y ||
+          crossing.x < wallBox.min.x || crossing.x > wallBox.max.x) continue;
+        return {
+          capturePixel: [x, y],
+          crossingM: crossing.toArray(),
+          wallTopM: wallBox.max.y,
+          depth01: depthReader.sample(reflectedDepthTexture, (x + 0.5) / width, (y + 0.5) / height),
+        };
+      }
+    }
+    return null;
+  };
+  return {
+    quality: frame.renderQuality,
+    width,
+    height,
+    direct: frame.camera,
+    reflected: {
+      near: reflected.near,
+      far: reflected.far,
+      projectionMatrix: reflected.projectionMatrix.toArray(),
+      projectionMatrixInverse: reflected.projectionMatrixInverse.toArray(),
+      matrixWorld: reflected.matrixWorld.toArray(),
+      matrixWorldInverse: reflected.matrixWorldInverse.toArray(),
+    },
+    directDepthType: frame.depthTexture?.type ?? null,
+    reflectedDepthType: capture.target.depthTexture.type,
+    depthSource: frame.depthSource,
+    webgl2: frame.renderer.getContext() instanceof WebGL2RenderingContext,
+    cocStorageFormat: frame.cocStorageFormat,
+    cocToleranceMm: frame.cocStorageFormat === "half-float-mm" ? 0.002 : frame.cocStorageMaxMm / 254,
+    optics: dof.optics,
+    samples,
+    openCeiling: readOpenCeiling(),
+  };
+};
+
 const readCameraSourceEvidence = (
   probe: MirrorShiftPublicFrameProbe,
   depthReader: DepthReader,
@@ -602,14 +818,7 @@ const readCameraSourceEvidence = (
   const mirror = scene.getObjectByName("mirror-shift-mirror-surface");
   if (!(mirror instanceof THREE.Mesh)) throw new Error("The public Mirror Shift subject has no mounted mirror aperture");
 
-  const directCamera = new THREE.PerspectiveCamera();
-  directCamera.near = frame.camera.near;
-  directCamera.far = frame.camera.far;
-  directCamera.projectionMatrix.fromArray([...frame.camera.projectionMatrix]);
-  directCamera.projectionMatrixInverse.fromArray([...frame.camera.projectionMatrixInverse]);
-  directCamera.matrixWorld.fromArray([...frame.camera.matrixWorld]);
-  directCamera.matrixWorldInverse.fromArray([...frame.camera.matrixWorldInverse]);
-  directCamera.matrixAutoUpdate = false;
+  const directCamera = readDirectCamera(frame.camera);
 
   const candidates = getCameraMeshCandidates(scene, body, capture);
   const pixelsByCoordinate = new Map<string, CameraMeshCandidate[]>();
@@ -686,6 +895,8 @@ const readCameraSourceEvidence = (
     width: capture.target.width,
     height: capture.target.height,
     cameraProjection: capture.camera.projectionMatrix.toArray(),
+    cameraNear: capture.camera.near,
+    cameraFar: capture.camera.far,
     cameraWorld: capture.camera.matrixWorld.toArray(),
     candidatePixelCount: rankedPixels.length,
     aperturePixelCount,
@@ -758,12 +969,14 @@ export const installMirrorShiftPublicFrameProbeCollector = (): void => {
       const aperture = needsAperture ? rawApertureLandmark(sourcePixels, source.width, source.height) : null;
       const rig = aperture ? probe.body.getObjectByName("camera-rig-placement") : null;
       if (aperture && !rig) throw new Error("The mounted physical rig origin is missing");
-      if (intent.cameraSamples) {
+      if (intent.cameraSamples || intent.distantSources) {
         if (depthReaderRenderer !== probe.frame.renderer) {
           dispose();
           depthReader = createDepthReader(probe.frame.renderer);
           depthReaderRenderer = probe.frame.renderer;
         }
+      }
+      if (intent.cameraSamples) {
         if (!depthReader || !aperture) throw new Error("Camera source evidence is unavailable");
         reflectedCapture = readCameraSourceEvidence(probe, depthReader, sourcePixels, aperture);
       } else if (probe.frame.mirrorShiftReflection) {
@@ -772,6 +985,8 @@ export const installMirrorShiftPublicFrameProbeCollector = (): void => {
           width: probe.frame.mirrorShiftReflection.target.width,
           height: probe.frame.mirrorShiftReflection.target.height,
           cameraProjection: probe.frame.mirrorShiftReflection.camera.projectionMatrix.toArray(),
+          cameraNear: probe.frame.mirrorShiftReflection.camera.near,
+          cameraFar: probe.frame.mirrorShiftReflection.camera.far,
           cameraWorld: probe.frame.mirrorShiftReflection.camera.matrixWorld.toArray(),
           candidatePixelCount: 0,
           aperturePixelCount: 0,
@@ -785,6 +1000,10 @@ export const installMirrorShiftPublicFrameProbeCollector = (): void => {
         frameId: probe.frame.frameId,
         controls,
         output,
+        directCamera: probe.frame.camera,
+        distantBackground: intent.distantSources && depthReader
+          ? readDistantBackground(probe, depthReader, sourcePixels, frameOutput)
+          : null,
         cropCorrespondence,
         aperture,
         rigOriginM: rig?.getWorldPosition(new THREE.Vector3()).toArray() ?? null,

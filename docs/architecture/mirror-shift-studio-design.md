@@ -101,3 +101,34 @@ Matched Observer counts below use a 1280 × 800 Chromium viewport, WebGL2, Low p
 | Ground Glass capture CPU, A/B/C | 0.7 / 0.6 / 0.4 ms | 1.1 / 0.9 / 0.8 ms | 1.0 / 0.9 / 0.9 ms |
 
 The wall molding batch reduces separate draws. The garden adds one 256 × 192 mipmapped RGBA8 map (about 256 KiB nominal). Reflection uses the same renderer-local targets and invalidation path. The timing samples include browser scheduling and capture CPU submission, with no native GPU time measurement.
+
+## Photographic background coverage
+
+The first studio refinement reused the primitive scene's teaching bounds for Ground Glass. In the published 120 mm, f/11, 6000 mm setup, the direct lens camera and its derived reflection both used a near plane of 0.010 m and a far plane of 10.000 m. The independently identified physical rear-wall ray reaches Z = −3100 mm, which appears at Z = 11500 mm across the Z = 4200 mm mirror. A bookcase ray reaches Z = −3057 mm and appears at Z = 11457 mm. Both were beyond the far plane and returned clear reflected depth. Applying a browser-only far extension through the Ground Glass profile restored the same physical surfaces and their depth, with the room and camera setup held fixed.
+
+| Bounds in world mm | Minimum (X, Y, Z) | Maximum (X, Y, Z) |
+| --- | --- | --- |
+| Canonical teaching bounds and former photographic input | (−3200, −1280, −700) | (3200, 1880, 9000) |
+| Physical studio envelope | (−3225, −1202, −3100) | (2900, 2240, 4480) |
+| Conservative reflected apparent envelope | (−3225, −1202, 3920) | (2900, 2240, 11500) |
+| Effective photographic bounds | (−3225, −1202, −3100) | (2900, 2240, 11500) |
+
+The physical envelope shares the room's rear wall, ceiling height, floor seam, mirror wall thickness and garden backdrop dimensions. It accounts for the public rig travel and Front Shift. A unit test checks actual mounted geometry, including the exterior window panel, and the browser check measures the actual camera body with a conservative allowance for both public rig endpoints and the full shift range. The photographic registration unions the physical bounds with the existing planar transform of all eight corners. Ground Glass reads this through the Mirror Shift `rttBounds` registration. The canonical teaching bounds and Observer preset retain their existing consumers.
+
+The corrected direct and reflected cameras measured 0.010–12.500 m in States A, B and C. The reflection inherits the final direct projection and preserves the depth convention through inspection cropping. Both scene and reflected depth use WebGL `DEPTH_COMPONENT24`. The public probe checks independent nearest eligible source rays, aperture geometry and primary alpha, GPU depth, source radiance correspondence, direct/reflected depth equivalence and independent apparent-position CoC. The existing test-only probe reads the renderer's real frame resources.
+
+| State A source | Actual physical hit (m) | Apparent Z (m) | Old → corrected GPU depth | Physical / apparent reconstruction error | CPU / GPU signed CoC |
+| --- | --- | ---: | --- | ---: | --- |
+| Bookcase back | (−1.0950, 0.6703, −3.0570) | 11.457 | 1 → 0.99992716 | 0.664 mm | +0.106041 / +0.106018 mm |
+| Rear wall | (−2.7274, 1.8962, −3.1000) | 11.500 | 1 → 0.99993044 | 0.857 mm | +0.106477 / +0.106506 mm |
+
+The test uses two 24-bit depth increments and 1 mm of arithmetic allowance, mapped through the exact projection (~2.6 mm for these distant rays). Actual ray and reconstructed positions agree within 0.86 mm at both landmarks. The mirror-surface CoC at the same pixels is about −0.095415 mm. Restoring only the previous bounds makes the new visibility assertion fail at the same bookcase texel with clear depth. The corrected Raw and Upright frames retain both distant sources, with the expected 180° display correspondence. The cropped projection keeps the same direct/reflected depth rows.
+
+- [State A before and after](../render-quality/evidence/mirror-shift-studio/round-2-background-before-after.jpg) with reviewed range on the left and corrected range on the right.
+- [A/B/C comparison](../render-quality/evidence/mirror-shift-studio/round-2-ground-glass-abc.jpg) with reviewed frames above and corrected frames below.
+- [Orientation and inspection](../render-quality/evidence/mirror-shift-studio/round-2-ground-glass-orientation-inspection.jpg) with reviewed and corrected Upright above and corrected Raw and Focus Loupe below.
+- [Observer physical room reference](../render-quality/evidence/mirror-shift-studio/round-1-expanded.jpg) from the accepted Observer presentation.
+
+The corrected photographs show the rear wall, bookcase and framed print. The pale strip above the rear wall in Upright is the opening left by the intentional open ceiling. A tagged aperture ray that crosses the rear plane above the wall's top still returns clear depth. The independent rays, exact matrices and GPU readbacks are retained in the local `.agents/output/ci-local/mirror-shift-studio/review-round-2/` reports.
+
+The matched 1280 × 800 Low WebGL browser samples used the same Observer pose, camera states and 293 × 234 Ground Glass reflection target. Capture counts remained 2, 3 and 4 across A/B/C. CPU submission was 1.0/0.8/0.8 ms before and 1.0/0.9/0.8 ms after. The 60-frame State A browser cadence was 32.95/33.50 ms median/p95 before and 32.45/34.40 ms after. The newly visible surfaces can contribute fragments with the same target size and capture invalidation cadence. The change adds zero production targets, reflection captures, rendering passes or scene copies. These measurements describe browser scheduling and CPU submission.

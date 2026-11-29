@@ -1,5 +1,11 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { createPlanarReflection } from "../core/math/planarReflection";
+import {
+  MIRROR_SHIFT_FRONT_SHIFT_RANGE_MM,
+  MIRROR_SHIFT_RIG_LATERAL_RANGE_MM,
+} from "../scenes/mirrorShiftLessonState";
+import type { Bounds3 } from "../types/optics";
 import type { MirrorShiftPresentation } from "../scenes/presentation/mirrorShift";
 import { createProceduralSurfaceMaterial } from "./ProceduralSurfaceMaterials";
 import { toWorld } from "./rttUtils";
@@ -43,6 +49,53 @@ function addStudioPanel(
 
 const rearWallZ = -3100;
 const ceilingY = 2240;
+const floorSeamDropMm = 2;
+const mirrorWallDepthMm = 280;
+const windowBackdropOffsetMm = 325;
+
+/** Static physical extent, including the window backdrop and the shared rig's lateral travel. */
+export function resolveMirrorShiftStudioPhysicalBounds(geometry: StudioGeometry): Bounds3 {
+  const { floor, mirror, wall, camera } = geometry;
+  const floorHalfWidth = floor.widthMm / 2;
+  const wallHalfWidth = wall.widthMm / 2;
+  const standardHalfWidth = Math.max(camera.frontStandard.widthMm, camera.rearStandard.widthMm) / 2;
+  const frontTravel = Math.max(Math.abs(MIRROR_SHIFT_FRONT_SHIFT_RANGE_MM.min), MIRROR_SHIFT_FRONT_SHIFT_RANGE_MM.max);
+  const cameraHalfWidth = standardHalfWidth + frontTravel;
+  return {
+    min: {
+      x: Math.min(-floorHalfWidth - windowBackdropOffsetMm, -wallHalfWidth,
+        MIRROR_SHIFT_RIG_LATERAL_RANGE_MM.min - cameraHalfWidth),
+      y: floor.y - floorSeamDropMm,
+      z: rearWallZ,
+    },
+    max: {
+      x: Math.max(floorHalfWidth, wallHalfWidth, MIRROR_SHIFT_RIG_LATERAL_RANGE_MM.max + cameraHalfWidth),
+      y: ceilingY,
+      z: mirror.plane.point.z + mirrorWallDepthMm,
+    },
+  };
+}
+
+/** Bound the direct studio and its virtual image before Ground Glass configures either projection. */
+export function resolveMirrorShiftStudioRenderBounds(geometry: StudioGeometry): Bounds3 {
+  const physical = resolveMirrorShiftStudioPhysicalBounds(geometry);
+  const { min, max } = physical;
+  const { point, normal } = geometry.mirror.plane;
+  const reflection = createPlanarReflection({ pointMm: point, normal });
+  const apparent = new THREE.Box3();
+  for (const x of [min.x, max.x]) {
+    for (const y of [min.y, max.y]) {
+      for (const z of [min.z, max.z]) {
+        apparent.expandByPoint(new THREE.Vector3().copy(reflection.reflectPoint({ x, y, z })));
+      }
+    }
+  }
+  const effective = apparent.union(new THREE.Box3(new THREE.Vector3().copy(min), new THREE.Vector3().copy(max)));
+  return {
+    min: { x: effective.min.x, y: effective.min.y, z: effective.min.z },
+    max: { x: effective.max.x, y: effective.max.y, z: effective.max.z },
+  };
+}
 
 function addStudioFloor(root: THREE.Group, geometry: StudioGeometry) {
   const { floor, mirror } = geometry;
@@ -91,20 +144,20 @@ function addStudioFloor(root: THREE.Group, geometry: StudioGeometry) {
   );
   seams.name = "mirror-shift-floor-seams";
   seams.rotation.x = -Math.PI / 2;
-  seams.position.set(0, toWorld(floor.y - 2), toWorld((rearWallZ + frontZ) / 2));
+  seams.position.set(0, toWorld(floor.y - floorSeamDropMm), toWorld((rearWallZ + frontZ) / 2));
   root.add(seams);
 }
 
 function addMirrorWall(root: THREE.Group, geometry: StudioGeometry, plaster: THREE.Material, trim: THREE.Material) {
   const { mirror, floor, wall } = geometry;
-  const z = mirror.plane.point.z + 140;
+  const z = mirror.plane.point.z + mirrorWallDepthMm / 2;
   const sideX = mirror.widthMm / 2 + mirror.frameMm + wall.sidePanelWidthMm / 2;
   const top = mirror.innerBounds.max.y + mirror.frameMm;
   const bottom = mirror.innerBounds.min.y;
   const molding: THREE.Mesh[] = [];
   for (const [name, x] of [["left", -sideX], ["right", sideX]] as const) {
     addStudioBox(root, `mirror-shift-wall-${name}`,
-      [wall.sidePanelWidthMm, ceilingY - floor.y, 280], [x, (ceilingY + floor.y) / 2, z], plaster);
+      [wall.sidePanelWidthMm, ceilingY - floor.y, mirrorWallDepthMm], [x, (ceilingY + floor.y) / 2, z], plaster);
     const width = wall.sidePanelWidthMm - 280;
     const panelBottom = floor.y + 200;
     const panelTop = ceilingY - 310;
@@ -129,9 +182,9 @@ function addMirrorWall(root: THREE.Group, geometry: StudioGeometry, plaster: THR
   wallMolding.name = "mirror-shift-wall-panel-molding";
   root.add(wallMolding);
   const apertureSpan = mirror.widthMm + 2 * mirror.frameMm;
-  addStudioBox(root, "mirror-shift-wall-top", [apertureSpan, ceilingY - top, 280],
+  addStudioBox(root, "mirror-shift-wall-top", [apertureSpan, ceilingY - top, mirrorWallDepthMm],
     [0, (ceilingY + top) / 2, z], plaster);
-  addStudioBox(root, "mirror-shift-wall-bottom", [apertureSpan, bottom - floor.y, 280],
+  addStudioBox(root, "mirror-shift-wall-bottom", [apertureSpan, bottom - floor.y, mirrorWallDepthMm],
     [0, (bottom + floor.y) / 2, z], plaster);
   addStudioBox(root, "mirror-shift-wall-baseboard", [wall.widthMm, 68, 26],
     [0, floor.y + 34, mirror.center.z - 5], trim);
@@ -218,7 +271,7 @@ function addWindowWall(root: THREE.Group, geometry: StudioGeometry, plaster: THR
     [sideX + 16, windowBottom - 68, centerZ], trim);
   const daylight = new THREE.MeshBasicMaterial({ map: createWindowGarden() });
   addStudioPanel(root, "mirror-shift-window-exterior", windowWidth + 620, windowHeight + 430,
-    [sideX - 325, centerY, centerZ], daylight, Math.PI / 2);
+    [sideX - windowBackdropOffsetMm, centerY, centerZ], daylight, Math.PI / 2);
   addStudioBox(root, "mirror-shift-side-wall-baseboard", [28, 68, frontZ - rearWallZ],
     [sideX + 12, floorY + 34, (frontZ + rearWallZ) / 2], trim);
 }
