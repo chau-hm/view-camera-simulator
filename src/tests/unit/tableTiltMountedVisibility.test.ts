@@ -285,9 +285,15 @@ describe("the mounted Table Tilt studio", () => {
       const planes: THREE.Mesh[] = [];
       root.traverse(object => {
         if (!(object instanceof THREE.Mesh) || !(object.geometry instanceof THREE.PlaneGeometry)) return;
-        // The wall print is a vertical plane. Detect only floor-facing planes.
-        const normal = new THREE.Vector3(0, 0, 1).transformDirection(object.matrixWorld);
-        if (Math.abs(normal.y) > 0.99999) planes.push(object);
+        // Count floor-height planes from actual normals. An editorial print
+        // can have a horizontal orientation baked into vertices above the table.
+        const normal = new THREE.Vector3().fromBufferAttribute(object.geometry.attributes.normal, 0)
+          .transformDirection(object.matrixWorld);
+        const point = new THREE.Vector3().fromBufferAttribute(object.geometry.attributes.position, 0)
+          .applyMatrix4(object.matrixWorld);
+        if (Math.abs(normal.y) > 0.99999 && Math.abs(point.y - toWorld(geometry.floor.center.y)) < 1e-6) {
+          planes.push(object);
+        }
       });
       expect(planes).toEqual([floor]);
       const floorBounds = boundsOf(floor);

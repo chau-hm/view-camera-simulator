@@ -331,16 +331,18 @@ describe("Free Mode seeded material subject factories", () => {
         skipSubtreeNames: ["architecture-foreground-courtyard-environment"],
       })).toBe("5eab841a88899a2e6a69fca2ba7c1bac689a23d963560860a0cc2369cf9445c5");
       expect(renderSubjectSignature(table)).toBe(
-        "b5410b39f4d1150e3fe0d4c9daaae90f658689d3ec0305b5004e38e38a273e04",
+        "c1b423e60835489daf61940d7f1a3332a8020eefa9147ddab3daaaa4f4853651",
       );
       expect(geometrySignature(table)).toBe(
-        "c5b8121950e7ad66f6f6b662c95eed1130687dc3950a233c75cd1561a6f9abef",
+        "8ce518947bf6cda18340236b3fcb423e06b2a061dfb004ad212db94719abc967",
       );
-      // Retain the pre-blockout teaching render signature while allowing the
-      // two historical appearance subtrees to evolve.
+      // Expect the original slab, supports and semantic render parts. The
+      // flush seam artwork replaces the raised decorative tabletop guides.
       expect(renderSubjectSignature(table, {
-        skipSubtreeNames: ["table-tilt-studio-environment", "table-tilt-context-structure"],
-      })).toBe("e565777f8211622ddf02c16fa4ce3aae9b86b147108ad94596c8b6b0c67f0f5a");
+        skipSubtreeNames: [
+          "table-tilt-studio-environment", "table-tilt-context-structure", "table-tilt-tabletop-seams",
+        ],
+      })).toBe("9965446a6f33a094f97754f09176511d2e86fd3d280f34ec64c03c6b5a8a0b63");
       expect(architectureForegroundScene.sceneVariation).toEqual({ enabled: true, schemaVersion: 1 });
       expect(tableTiltScene.sceneVariation).toEqual({ enabled: true, schemaVersion: 1 });
     } finally {
@@ -610,7 +612,7 @@ describe("Free Mode seeded material subject factories", () => {
       scene: tableTiltScene,
       make: (seed: number) => createTableTiltGroup({ presentation: TABLE_TILT_PRESENTATION, variationDescriptor: descriptorFor(tableTiltScene, seed) }),
       dispose: disposeTableTiltGroup,
-      protectedNames: ["table-tilt-tabletop-guide-1", "table-tilt-near-cup-focus-card-surface", "table-tilt-near-cup-focus-card-band-1", "table-tilt-mid-notebook-pages", "table-tilt-mid-notebook-line-pattern-surface", "table-tilt-mid-notebook-line-1", "table-tilt-far-book-focus-chart-surface", "table-tilt-far-book-chart-1-1", "table-tilt-far-book-fine-grid-1-1"],
+      protectedNames: ["table-tilt-tabletop-seams", "table-tilt-near-cup-focus-card-surface", "table-tilt-near-cup-focus-card-band-1", "table-tilt-mid-notebook-pages", "table-tilt-mid-notebook-line-pattern-surface", "table-tilt-mid-notebook-line-1", "table-tilt-far-book-focus-chart-surface", "table-tilt-far-book-chart-1-1", "table-tilt-far-book-fine-grid-1-1"],
     },
   ])("leaves $scene.id canonical geometry and focus-critical materials unchanged", ({ scene, make, dispose, protectedNames }) => {
     const canonical = scene.id === "architecture-foreground"
