@@ -124,3 +124,50 @@ An independent aperture review checked the actual public options `[5.6, 8, 11, 1
 The A2 test-owned wrapper captured the original A1 420 × 320 mm multi-depth plane geometry under both legacy (0.01–13.53 m) and extended (0.01–18 m) camera clips. Actual WebGL2 depth attachments reported 16-bit DEPTH_COMPONENT16; camera projection/inverse and production CoC/gather clip uniforms were checked against each policy. Both candidates passed the shared A1 optical-response evaluator, and actual test-owned GPU wrong-sign, zero-blur, excessive-footprint and legacy depth-rejection faults were rejected under the same evaluator. The primary fixture and historical evaluator files and pins are unchanged.
 
 **Reset optical pilot: BLOCKED.** The original geometry covers the view; it does not provide a sensitive clear-depth edge witness. An earlier supplemental discovery capture shortened the plane to expose clear pixels and found a saturated clear-depth CoC even where final RGB was preserved, but it changed the fixture geometry and did not establish a sensitive clear-specific fault. It is retained as historical discovery, not qualification. A later original-geometry pair preserves the required fixture and explicitly reports `clear-depth-edge-sensitivity-unqualified`. The executable aggregate rechecks actual application and fixture evidence and does not infer a pass from stored decision flags. A separate clear-edge sensitivity proof is still required; this does not invalidate the already qualified f/11 application foreground witness, preserved extent recovery, rollback or request integrity. Native WebGPU, broad E2E, tilted configurations, movement extrema, scene compatibility and default activation remain outside this pilot.
+# A2 clear-depth edge contract (pre-confirmatory)
+
+Prepared from the current Ground Glass shader and test-owned clip fixture before the new GPU observation. Scope is one fixed WebGL2 fixture with D16 depth under the two accepted clip policies. This is an engineering contract for this fixture, not a general sky or infinite-background model.
+
+## Source semantics and expected optics
+
+`groundGlassPhysicalCocFragmentShader` samples the depth texture and reconstructs a world point; it has no special `depth == 1` branch. The reconstruction maps depth 1 exactly to the camera far plane. `depthDistanceMm` and the far-gather evaluator also accept the closed [0,1] interval. Thus clear depth is treated as a finite far-plane optical sample in this implementation; it is not automatically neutral CoC and does not mean an object at infinity. A nonfinite depth is rejected by the gather distance helper; nonfinite reconstructed world data makes the physical footprint invalid and the CoC shader writes its neutral invalid-footprint encoding. These are distinct states.
+
+For this axial, parallel lens/film reference, with focal length `f=150 mm`, f-number `N=2.8`, focus `U_f=400 mm`, film distance `F=f U_f/(U_f-f)=240 mm`, and sample distance `U`, the independent expectation is:
+
+- `V=f U/(U-f)`
+- signed CoC diameter `C=(f/N) * (F/V - 1)`; positive is far/background here because `U > U_f` and `V < F`.
+- circular major/minor radii `R=C/2` for this neutral on-axis point; render conversion is `512/127 = 4.031496 px/mm`.
+
+At the finite plane `U=410 mm`, `C=+0.783972 mm`, each radius is `0.391986 mm` (`3.16058 px` diameter, `1.58029 px` radius). The expected sign is positive and the two axes equal within the independently derived D16 plus RGBA8 storage error. The fixture must verify the finite surface depth against the D16 projection code interval, not just its requested distance.
+
+At clear depth 1, `U=far` exactly: physical CoC is about `+31.192588 mm` for legacy far 13.53 m and `+31.428571 mm` for extended far 18 m. The fixture's byte CoC range is fixed at 12 mm and footprint radius range at 6 mm, so both clear values intentionally saturate to positive CoC code 255 and both radii to code 255 (6 mm decoded). The far gather then caps the ellipse to 16 source pixels. Saturation and the different physical values between policies are expected representation behavior, not failures.
+
+The production far gather accepts only finite depth/CoC data and rejects negative-CoC samples plus any sample nearer than `centerDistance - tolerance`. Its D16 two-code tolerance at the clear centers is approximately 558 mm (legacy) and 988 mm (extended); the finite surface is respectively 13,120 mm and 17,590 mm nearer. Therefore the candidate must reject that finite surface when the clear sample is the center. A clear/finite edge is one-way: the near-side sample may legitimately scatter outward under the near gather, so acceptance must not require blanket rejection in both directions.
+
+## Fixed fixture and preselected samples
+
+Use one separately identified A2 case; do not edit the original 420 x 320 mm A1 geometry or its evaluator. Keep the existing 512 x 384 target, 127 mm film width, axial camera and `f=150 mm`, focus 400 mm, f/2.8 state. Use one centered-in-Y plane `200 x 120 mm` at `z=410 mm`, with the existing high-contrast blue/cyan stripe material; translate its world center to `x=+33.333 mm`.
+
+This camera's Three.js `fov` is vertical. `lookAt((0,0,0),(0,0,1),+Y)` makes camera-right world `−X`; the projected horizontal view at 410 mm is 289.277778 mm. The plane projects to 353.985 px wide and 212.391 px high. The explicit projection is `pixelX = 256 - worldX * 1.769925` at the plane, so `x=+33.333 mm` places its left edge at raster `x≈20.01` and right edge at `x≈373.99`; its bottom and top edges are `y≈85.80` and `y≈298.20` (bottom-origin raster). The plane center and all chosen samples are away from silhouettes except the nominated edge sample.
+
+Record these fixed bottom-origin pixel centers before capture:
+
+- Clear edge: `(19,192)`. Its pixel center is `x=19.5`, just outside the left edge; raw source must be clear RGBA zero and actual depth must be 1.
+- Clear interior: `(256,50)`. It is about 35.3 px below the finite plane, beyond the 16 px gather cap; raw source is clear RGBA zero and depth is 1.
+- Finite interior: `(256,192)`. It lies well inside the plane; source color must be distinguishable from clear and depth must match 410 mm under the actual clip.
+
+The 32-sample golden-angle far gather has radius 16 px for the clear sample. At `(19,192)`, 15 of its precomputed proposals have `dx >= 0.5 px`, so nearest-filter sampling reaches the plane beginning at raster x=20; all proposed y positions remain inside the plane's vertical span. The plane material's two colors have a blue component of at least 168/255. A 33-term far average (center plus 32 proposals) receives more than 10 byte codes from just two valid plane hits. Set the predeclared fault-detection floor to an 8-code max-channel increase over that clear edge source. This is conservative with respect to the deterministic geometry and input colors and is specified without candidate-output measurements. Capture and retain the actual source buffer so the test also verifies the nominated color samples.
+
+## Per-policy acceptance and controls
+
+Run the identical fixed scene and material under actual WebGL2 with camera, inverse projection, CoC uniforms and gather uniforms all matching `(near=.01 m, far=13.53 m)` and `(near=.01 m, far=18 m)`. Verify actual `FRAMEBUFFER_ATTACHMENT_DEPTH_SIZE=16`, clear value/depth 1, D16 finite-plane witness, byte CoC/footprint targets and their declared 12/6 mm ranges, 16 px gather cap, 32 sample count, and raw source/final readbacks. No policy may be represented by metadata alone.
+
+For each policy, execute and pass the same evaluator over:
+
+1. **Candidate production shader:** edge and interior clear RGB remain within 1 byte code of their clear source; clear depths are 1; clear CoC/axes match the expected positive saturated storage (not neutral); finite interior has the expected positive CoC/radii within D16 plus the existing storage quantization bound.
+2. **One test-owned GPU fault:** keep the finite checks and negative-CoC check, but remove only `sampleUmm < centerUmm - toleranceMm` from `calculateFarSampleWeight`. This deliberately lets the positive-CoC 410 mm plane leak into a far-plane clear center. The same `(19,192)` edge witness must increase by at least 8 codes in its maximum RGB channel. This is a fixture-only mutation, not production injection.
+3. **Restored production shader:** repeat the candidate checks; restore output must byte-match candidate for the fixed pixels/ROI (prefer whole final buffer where already captured).
+
+The edge contract concerns clear-center rejection of a much nearer finite surface. It does not require suppressing legitimate near-side scatter from the plane into clear pixels. Clear-interior and finite-interior samples prevent a test from passing merely because the fixture has no clear or no valid surface. Preserve separate clear-versus-finite state in the observation and do not infer clear state from CoC bytes alone.
+
+No GPU experiment was run while preparing this specification. If the fixed source colors, actual edge coverage, depth attachment or deterministic fault sensitivity differ from these predeclared premises, retain the observation as failed/incomplete and correct the fixture contract before a new confirmatory run; do not tune acceptance to candidate output.
