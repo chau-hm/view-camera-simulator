@@ -48,8 +48,10 @@ export const shelfSwingScene: SceneDefinition = {
     filmDepthReference: "optical-axis-conjugate",
   },
   cameraPlacement: {
-    position: geometry.observerCamera.position,
-    target: geometry.observerCamera.target,
+    // Observer presentation from the open end of the browsing aisle. The
+    // seven bays, near camera and storefront fit together at this elevation.
+    position: { x: 1219, y: 950, z: -2713 },
+    target: { x: 285, y: 400, z: 2888 },
   },
   bounds: {
     min: geometry.sceneBounds.min,
