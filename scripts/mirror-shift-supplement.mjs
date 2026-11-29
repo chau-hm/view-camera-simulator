@@ -14,7 +14,10 @@ export function executeMirrorShiftSupplement({ source, tree }, { repositoryRoot 
   let added = false;
   const call = (command, args, cwd, env) => {
     const r = run(command, args, { cwd, env, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, timeout: 600_000 });
-    if (r.error || r.status !== 0 || r.signal) throw new Error(`mirror-supplement-command-failed:${command}:${r.error?.message ?? r.signal ?? r.status}`);
+    if (r.error || r.status !== 0 || r.signal) {
+      const detail = `${r.stdout ?? ''}\n${r.stderr ?? ''}`.slice(-6000);
+      throw new Error(`mirror-supplement-command-failed:${command}:${r.error?.message ?? r.signal ?? r.status}\n${detail}`);
+    }
     return (r.stdout ?? '').trim();
   };
   const git = (args, cwd = root) => call('git', args, cwd, environment);

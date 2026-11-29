@@ -19,7 +19,7 @@ const digest = (data) => createHash('sha256').update(data).digest('hex');
 export const REVIEWED_ISSUER_BLOBS = Object.freeze({
   '.github/workflows/qualified-artifact.yml': 'a96e4488a35ea3b6c50a7d1acfe99b2d1165c0b6',
   'scripts/qualified-artifact-issuer.mjs': '2397a39ccabab525cacb5adf1ee8a3f0141bfea2',
-  'scripts/mirror-shift-supplement.mjs': '12217c29b62ef4fd0d26fee60f4f803979cdfa8e',
+  'scripts/mirror-shift-supplement.mjs': '5769f38c38a431d969712c896d3d2a1d196c836a',
   'scripts/release-artifact-qualify.mjs': 'd5931250ef5e7db1ab394a2e2a060e523f78c9c1',
   'scripts/release-artifact-preflight.mjs': '74c832a71972bbf6b49847df287c930f15e5dd3f',
   'scripts/release-candidate-eligibility.mjs': 'a0d3720414a52591e86567a7dc935f0388f3c0df',

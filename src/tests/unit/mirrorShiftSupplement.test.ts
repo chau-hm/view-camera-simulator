@@ -30,10 +30,10 @@ describe("selected-source Mirror Shift supplemental evidence", () => {
   });
   it("fails closed on a failed browser run and still cleans up", () => {
     const tempRoot = mkdtempSync(join(tmpdir(), "vcs-mirror-test-"));
-    const run = (command: string, args: string[]) => ({ status: command === "npm" && args.includes("mirror-shift-reflection") ? 1 : 0,
+    const run = (command: string, args: string[]) => ({ status: command === "npm" && args.includes("mirror-shift-reflection") ? 1 : 0, stderr: command === "npm" && args.includes("mirror-shift-reflection") ? "browser diagnostic" : "",
       stdout: args.join(" ") === `rev-parse ${source}^{tree}` || args.join(" ") === "rev-parse HEAD^{tree}" ? tree : args.join(" ") === "rev-parse HEAD" ? source : "" });
     try {
-      expect(() => executeMirrorShiftSupplement({ source, tree }, { run, tempRoot })).toThrow("mirror-supplement-command-failed:npm");
+      expect(() => executeMirrorShiftSupplement({ source, tree }, { run, tempRoot })).toThrow(/mirror-supplement-command-failed:npm[\s\S]*browser diagnostic/);
       expect(readdirSync(tempRoot)).toEqual([]);
     } finally { rmSync(tempRoot, { recursive: true, force: true }); }
   });
