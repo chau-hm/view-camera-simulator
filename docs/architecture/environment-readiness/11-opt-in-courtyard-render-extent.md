@@ -128,6 +128,8 @@ The A2 test-owned wrapper captured the original A1 420 × 320 mm multi-depth pla
 
 Prepared from the current Ground Glass shader and test-owned clip fixture before the new GPU observation. Scope is one fixed WebGL2 fixture with D16 depth under the two accepted clip policies. This is an engineering contract for this fixture, not a general sky or infinite-background model.
 
+Reviewed implementation: `src/render/groundGlassDofShaders.ts` (physical footprint, depth distance, tolerance and far-sample weight), `src/render/groundGlassDofShaderSources.ts` (CoC and gather passes), `src/tests/e2e/fixtures/ground-glass-dof-edge-harness.ts` (camera, materials, geometry, target formats and sample pattern), and `scripts/ground-glass-a2/clip-fixture-assessment.ts` (policy clips and D16 evidence contract). The fixed A1 fixture and evaluator remain unchanged.
+
 ## Source semantics and expected optics
 
 `groundGlassPhysicalCocFragmentShader` samples the depth texture and reconstructs a world point; it has no special `depth == 1` branch. The reconstruction maps depth 1 exactly to the camera far plane. `depthDistanceMm` and the far-gather evaluator also accept the closed [0,1] interval. Thus clear depth is treated as a finite far-plane optical sample in this implementation; it is not automatically neutral CoC and does not mean an object at infinity. A nonfinite depth is rejected by the gather distance helper; nonfinite reconstructed world data makes the physical footprint invalid and the CoC shader writes its neutral invalid-footprint encoding. These are distinct states.
@@ -136,9 +138,9 @@ For this axial, parallel lens/film reference, with focal length `f=150 mm`, f-nu
 
 - `V=f U/(U-f)`
 - signed CoC diameter `C=(f/N) * (F/V - 1)`; positive is far/background here because `U > U_f` and `V < F`.
-- circular major/minor radii `R=C/2` for this neutral on-axis point; render conversion is `512/127 = 4.031496 px/mm`.
+- circular major/minor radii `R=C/2` for this neutral on-axis point; this 4:3 fixture uses a physical film window `169.333333 x 127 mm`, so render conversion is `512/169.333333 = 384/127 = 3.023622 px/mm` on both axes.
 
-At the finite plane `U=410 mm`, `C=+0.783972 mm`, each radius is `0.391986 mm` (`3.16058 px` diameter, `1.58029 px` radius). The expected sign is positive and the two axes equal within the independently derived D16 plus RGBA8 storage error. The fixture must verify the finite surface depth against the D16 projection code interval, not just its requested distance.
+At the finite plane `U=410 mm`, `C=+0.783972 mm`, each radius is `0.391986 mm` (`2.37044 px` diameter, `1.18522 px` radius). The expected sign is positive and the two axes equal within the independently derived D16 plus RGBA8 storage error. The fixture must verify the finite surface depth against the D16 projection code interval, not just its requested distance.
 
 At clear depth 1, `U=far` exactly: physical CoC is about `+31.192588 mm` for legacy far 13.53 m and `+31.428571 mm` for extended far 18 m. The fixture's byte CoC range is fixed at 12 mm and footprint radius range at 6 mm, so both clear values intentionally saturate to positive CoC code 255 and both radii to code 255 (6 mm decoded). The far gather then caps the ellipse to 16 source pixels. Saturation and the different physical values between policies are expected representation behavior, not failures.
 
@@ -146,9 +148,9 @@ The production far gather accepts only finite depth/CoC data and rejects negativ
 
 ## Fixed fixture and preselected samples
 
-Use one separately identified A2 case; do not edit the original 420 x 320 mm A1 geometry or its evaluator. Keep the existing 512 x 384 target, 127 mm film width, axial camera and `f=150 mm`, focus 400 mm, f/2.8 state. Use one centered-in-Y plane `200 x 120 mm` at `z=410 mm`, with the existing high-contrast blue/cyan stripe material; translate its world center to `x=+33.333 mm`.
+Use one separately identified A2 case; do not edit the original 420 x 320 mm A1 geometry or its evaluator. Keep the existing 512 x 384 target, axial camera, and `f=150 mm`, focus 400 mm, f/2.8 state. For this A2 case, set the physical/sample film dimensions to `169.333333 x 127 mm` to match the 4:3 camera frustum. Derive the vertical camera FOV from the 127 mm film height at `F=240 mm`; do not feed the 169.333 mm width to Three.js's vertical-FOV parameter. This preserves the existing projection while making physical mm-to-pixel scaling consistent in x and y. Use one centered-in-Y plane `200 x 120 mm` at `z=410 mm`, with the existing high-contrast blue/cyan stripe material; translate its world center to `x=+33.333 mm`.
 
-This camera's Three.js `fov` is vertical. `lookAt((0,0,0),(0,0,1),+Y)` makes camera-right world `−X`; the projected horizontal view at 410 mm is 289.277778 mm. The plane projects to 353.985 px wide and 212.391 px high. The explicit projection is `pixelX = 256 - worldX * 1.769925` at the plane, so `x=+33.333 mm` places its left edge at raster `x≈20.01` and right edge at `x≈373.99`; its bottom and top edges are `y≈85.80` and `y≈298.20` (bottom-origin raster). The plane center and all chosen samples are away from silhouettes except the nominated edge sample.
+This camera's Three.js `fov` is vertical. `lookAt((0,0,0),(0,0,1),+Y)` makes camera-right world `−X`; the projected horizontal view at 410 mm is 289.277778 mm. The plane projects to 353.985 px wide and 212.391 px high. The explicit projection is `pixelX = 256 - worldX * 1.769925` at the plane, so `x=+33.333 mm` places its left edge at raster `x≈20.01` and right edge at `x≈373.99`; its bottom and top edges are `y≈85.80` and `y≈298.20` (bottom-origin raster). The corrected film window gives equal raster scales of 3.023622 px/mm on both axes. The plane center and all chosen samples are away from silhouettes except the nominated edge sample.
 
 Record these fixed bottom-origin pixel centers before capture:
 
@@ -160,7 +162,7 @@ The 32-sample golden-angle far gather has radius 16 px for the clear sample. At 
 
 ## Per-policy acceptance and controls
 
-Run the identical fixed scene and material under actual WebGL2 with camera, inverse projection, CoC uniforms and gather uniforms all matching `(near=.01 m, far=13.53 m)` and `(near=.01 m, far=18 m)`. Verify actual `FRAMEBUFFER_ATTACHMENT_DEPTH_SIZE=16`, clear value/depth 1, D16 finite-plane witness, byte CoC/footprint targets and their declared 12/6 mm ranges, 16 px gather cap, 32 sample count, and raw source/final readbacks. No policy may be represented by metadata alone.
+Run the identical fixed scene and material under actual WebGL2 with camera, inverse projection, CoC uniforms and gather uniforms all matching `(near=.01 m, far=13.53 m)` and `(near=.01 m, far=18 m)`. Verify actual `FRAMEBUFFER_ATTACHMENT_DEPTH_SIZE=16`, clear value/depth 1, D16 finite-plane witness, byte CoC/footprint targets and their declared 12/6 mm ranges, 16 px gather cap, 32 sample count, and raw source/final readbacks. Under the corrected film window, a stored 6 mm clear radius maps to 18.142 px and therefore still reaches the 16 px cap. No policy may be represented by metadata alone.
 
 For each policy, execute and pass the same evaluator over:
 
