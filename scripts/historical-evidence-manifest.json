@@ -322,6 +322,22 @@
       "owner": "ordinary-ci:unit-tests"
     },
     {
+      "path": "scripts/ground-glass-a2/clear-edge-assessment.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/e2e/fixtures/ground-glass-a2-clear-edge.html",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/e2e/fixtures/ground-glass-a2-clear-edge-harness.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/render-quality/e2e/ground-glass-a2-clear-edge.spec.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
       "path": "scripts/ground-glass-a2/clip-fixture-assessment.ts",
       "owner": "ordinary-ci:unit-tests"
     },

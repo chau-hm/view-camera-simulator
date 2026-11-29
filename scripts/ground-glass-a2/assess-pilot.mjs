@@ -38,6 +38,25 @@ const read=(root,name)=>readFileSync(join(root,name));
 const readJson=(root,name)=>JSON.parse(read(root,name));
 const close=(a,b)=>Number.isFinite(a)&&Math.abs(a-b)<1e-8;
 const issue=(ok,text,issues)=>{if(!ok)issues.push(text);};
+const CLEAR_DEPTH_BLOCKER='clear-depth-edge-sensitivity-unqualified';
+const CLEAR_EDGE_SPEC_PATH='docs/architecture/environment-readiness/11-opt-in-courtyard-render-extent.md';
+const CLEAR_EDGE_SPEC_SHA256='5e778fae7c21c6c471e5d178a4d8fe788cea91a57ddf07be8cb5e33bfeabbfde';
+const CLEAR_EDGE_SPEC_START='# A2 clear-depth edge contract (pre-confirmatory)\n';
+const CLEAR_EDGE_SPEC_END='No GPU experiment was run while preparing this specification. If the fixed source colors, actual edge coverage, depth attachment or deterministic fault sensitivity differ from these predeclared premises, retain the observation as failed/incomplete and correct the fixture contract before a new confirmatory run; do not tune acceptance to candidate output.\n';
+const CLEAR_EDGE_SOURCE_PATHS=Object.freeze({
+ fixtureHtml:'src/tests/e2e/fixtures/ground-glass-a2-clear-edge.html',
+ fixtureHarness:'src/tests/e2e/fixtures/ground-glass-a2-clear-edge-harness.ts',
+ playwrightSpec:'src/tests/render-quality/e2e/ground-glass-a2-clear-edge.spec.ts',
+ assessment:'scripts/ground-glass-a2/clear-edge-assessment.ts',
+ shaderSource:'src/render/groundGlassDofShaderSources.ts',
+ shaderMath:'src/render/groundGlassDofShaders.ts',
+ shaderBinding:'src/render/groundGlassShaderBindings.ts',
+ packageManifest:'package.json',
+ dependencyLock:'package-lock.json',
+ basePlaywrightConfig:'playwright.config.ts',
+ renderQualityPlaywrightConfig:'playwright.rq3a.config.ts',
+ viteConfig:'vite.config.ts',
+});
 
 // Capture 8dd19fdc was independently audited against the Mirror Shift studio
 // merge. The registry adds only a Mirror Shift bounds import and rttBounds
@@ -133,14 +152,84 @@ export function evaluatePilotApplicationEvidence(root){
  } catch(e){issues.push(`evidence-error:${e.message}`);return {accepted:false,issues,witnesses:results};}
 }
 
+function splitFixtureInput(input){
+ if(!input||typeof input!=='object')return {clipObservation:input,clearObservation:null};
+ const hasEnvelope=Object.hasOwn(input,'clipFixtureObservation')||Object.hasOwn(input,'clearEdgeObservation')||Object.hasOwn(input,'observation');
+ if(hasEnvelope)return {clipObservation:input.clipFixtureObservation??input.observation??null,clearObservation:input.clearEdgeObservation??null};
+ return {clipObservation:input,clearObservation:null};
+}
+
+function assertMappedProducerSource(producer,sourcePaths,label){
+ const source=producer?.sourceCommit,hashes=producer?.currentSourceSha256;
+ if(typeof source!=='string'||!/^[a-f0-9]{40}$/.test(source))throw Error(`${label}:invalid-source-commit`);
+ if(!sourcePaths||typeof sourcePaths!=='object'||Array.isArray(sourcePaths))throw Error(`${label}:missing-source-map`);
+ const entries=Object.entries(sourcePaths),names=entries.map(([name])=>name).sort();
+ const expectedEntries=Object.entries(CLEAR_EDGE_SOURCE_PATHS).sort(([a],[b])=>a.localeCompare(b));
+ const actualEntries=[...entries].sort(([a],[b])=>a.localeCompare(b));
+ if(actualEntries.length!==expectedEntries.length||actualEntries.some(([name,path],index)=>
+    name!==expectedEntries[index]?.[0]||path!==expectedEntries[index]?.[1]))throw Error(`${label}:unexpected-source-map`);
+ if(new Set(names).size!==names.length)throw Error(`${label}:duplicate-source-map-name`);
+ if(!hashes||typeof hashes!=='object'||Array.isArray(hashes)||Object.keys(hashes).sort().join('\0')!==names.join('\0'))throw Error(`${label}:source-hash-set-mismatch`);
+ execFileSync('git',['merge-base','--is-ancestor',source,'HEAD']);
+ const paths=[];
+ for(const [name,path] of entries){
+  if(typeof path!=='string'||path.length===0||path.startsWith('/')||path.split('/').includes('..'))throw Error(`${label}:invalid-source-path:${name}`);
+  if(typeof hashes[name]!=='string'||!/^[a-f0-9]{64}$/.test(hashes[name]))throw Error(`${label}:invalid-source-hash:${name}`);
+  const bytes=execFileSync('git',['show',`${source}:${path}`],{maxBuffer:4*1024*1024});
+  if(digest(bytes)!==hashes[name])throw Error(`${label}:producer-source-mismatch:${name}`);
+  paths.push(path);
+ }
+ execFileSync('git',['diff','--quiet',source,'HEAD','--',...paths]);
+ execFileSync('git',['diff','--quiet','HEAD','--',...paths]);
+ return {source,paths};
+}
+
+function extractClearEdgeContract(text){
+ if(typeof text!=='string')return null;
+ const start=text.indexOf(CLEAR_EDGE_SPEC_START);
+ if(start<0)return null;
+ const contentStart=start;
+ const end=text.indexOf(CLEAR_EDGE_SPEC_END,contentStart+CLEAR_EDGE_SPEC_START.length);
+ if(end<0)return null;
+ return text.slice(contentStart,end+CLEAR_EDGE_SPEC_END.length);
+}
+
+function assertClearEdgeContract(producer){
+ const contract=producer?.contract;
+ if(contract?.path!==CLEAR_EDGE_SPEC_PATH||contract?.sectionSha256!==CLEAR_EDGE_SPEC_SHA256||
+    typeof contract?.sourceCommit!=='string'||!/^[a-f0-9]{40}$/.test(contract.sourceCommit)){
+  throw Error('clear-edge:invalid-preconfirmatory-contract-identity');
+ }
+ execFileSync('git',['merge-base','--is-ancestor',contract.sourceCommit,'HEAD']);
+ const committed=execFileSync('git',['show',`${contract.sourceCommit}:${CLEAR_EDGE_SPEC_PATH}`],{encoding:'utf8',maxBuffer:4*1024*1024});
+ const current=readFileSync(CLEAR_EDGE_SPEC_PATH,'utf8');
+ if(digest(Buffer.from(extractClearEdgeContract(committed)??''))!==CLEAR_EDGE_SPEC_SHA256||
+    digest(Buffer.from(extractClearEdgeContract(current)??''))!==CLEAR_EDGE_SPEC_SHA256){
+  throw Error('clear-edge:preconfirmatory-contract-content-mismatch');
+ }
+}
+
+function composeClipFixtureDecision(decision){
+ const sourceIssues=Array.isArray(decision?.issues)?decision.issues:[];
+ const issues=sourceIssues.filter(reason=>reason!==CLEAR_DEPTH_BLOCKER);
+ const policies=decision?.policyDecisions;
+ const policiesAccepted=['legacy','extended'].every(key=>policies?.[key]?.accepted===true&&
+  Array.isArray(policies[key].issues)&&policies[key].issues.length===0);
+ if(!Array.isArray(decision?.issues))issues.push('missing-clip-fixture-issues');
+ if(!policiesAccepted)issues.push('clip-policy-observations-unqualified');
+ return {accepted:issues.length===0,issues,decision};
+}
+
 /** Derive an aggregate only by re-evaluating raw retained application and fixture observations. */
-export async function evaluatePilotAggregate(root,fixtureObservation){
- const application=typeof root==='string' ? evaluatePilotApplicationEvidence(root) : {accepted:false,issues:['missing-application-capture']};
- let fixture={accepted:false,issues:['missing-controlled-clip-fixture']};
- if(fixtureObservation && typeof fixtureObservation==='object'){
+export async function evaluatePilotAggregate(root,fixtureInput){
+ const application=typeof root==='string' ? evaluatePilotApplicationEvidence(root) : {accepted:false,issues:['missing-application-capture'],witnesses:{}};
+ const {clipObservation,clearObservation}=splitFixtureInput(fixtureInput);
+ let clipFixture={accepted:false,issues:['missing-controlled-clip-fixture'],decision:null};
+ let clearEdge={accepted:false,issues:['missing-clear-edge-observation'],decision:null};
+ if(clipObservation && typeof clipObservation==='object'){
   try {
    const module=await import(/* @vite-ignore */ new URL('./clip-fixture-assessment.ts',import.meta.url).href);
-   const source=fixtureObservation?.producer?.sourceCommit, hashes=fixtureObservation?.producer?.currentSourceSha256;
+   const source=clipObservation?.producer?.sourceCommit, hashes=clipObservation?.producer?.currentSourceSha256;
    if(typeof source!=='string'||!/^[a-f0-9]{40}$/.test(source)||!hashes||!module.A2_GROUND_GLASS_CLIP_FIXTURE_SOURCE_PATHS)throw Error('missing fixture source identity');
    execFileSync('git',['merge-base','--is-ancestor',source,'HEAD']);
    const entries=Object.entries(module.A2_GROUND_GLASS_CLIP_FIXTURE_SOURCE_PATHS);
@@ -151,9 +240,27 @@ export async function evaluatePilotAggregate(root,fixtureObservation){
    const paths=entries.map(([,path])=>path);
    execFileSync('git',['diff','--quiet',source,'HEAD','--',...paths]);
    execFileSync('git',['diff','--quiet','HEAD','--',...paths]);
-   fixture=module.evaluateA2GroundGlassClipFixtureObservation(fixtureObservation);
-  } catch(e){fixture={accepted:false,issues:[`fixture-evaluation-error:${e.message}`]};}
+   clipFixture=composeClipFixtureDecision(module.evaluateA2GroundGlassClipFixtureObservation(clipObservation));
+  } catch(e){clipFixture={accepted:false,issues:[`clip-fixture-evaluation-error:${e.message}`],decision:null};}
  }
+ if(clearObservation && typeof clearObservation==='object'){
+  try {
+   const module=await import(/* @vite-ignore */ new URL('./clear-edge-assessment.ts',import.meta.url).href);
+   assertMappedProducerSource(clearObservation?.producer,module.A2_GROUND_GLASS_CLEAR_EDGE_SOURCE_PATHS,'clear-edge');
+   assertClearEdgeContract(clearObservation?.producer);
+   clearEdge={accepted:false,issues:[],decision:module.evaluateA2GroundGlassClearEdgeObservation(clearObservation)};
+   clearEdge.accepted=clearEdge.decision?.accepted===true&&Array.isArray(clearEdge.decision?.issues)&&clearEdge.decision.issues.length===0;
+   if(!clearEdge.accepted)clearEdge.issues.push(...(Array.isArray(clearEdge.decision?.issues)?clearEdge.decision.issues:['clear-edge-evaluator-returned-no-decision']));
+  } catch(e){clearEdge={accepted:false,issues:[`clear-edge-evaluation-error:${e.message}`],decision:null};}
+ }
+ const clearAccepted=clearEdge.accepted===true&&clearEdge.issues.length===0;
+ const fixtureIssues=[...clipFixture.issues];
+ if(!clearAccepted){
+  if(!fixtureIssues.includes(CLEAR_DEPTH_BLOCKER))fixtureIssues.push(CLEAR_DEPTH_BLOCKER);
+  fixtureIssues.push('clear-edge-evidence-unqualified');
+  fixtureIssues.push(...clearEdge.issues.map(reason=>`clear-edge:${reason}`));
+ }
+ const fixture={accepted:clipFixture.accepted&&clearAccepted,issues:fixtureIssues,clip:clipFixture,clearEdge};
  const issues=[];
  if(application?.accepted!==true||!Array.isArray(application.issues)||application.issues.length)issues.push('application-evidence-unqualified');
  if(fixture?.accepted!==true||!Array.isArray(fixture.issues)||fixture.issues.length)issues.push('controlled-clip-fixture-unqualified');
@@ -162,8 +269,18 @@ export async function evaluatePilotAggregate(root,fixtureObservation){
 }
 
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
- const [root,fixturePath]=process.argv.slice(2);if(!root)throw Error('Usage: node --experimental-strip-types assess-pilot.mjs <application-capture-dir> [fixture-observation.json]');
+ const [root,fixturePath,clearEdgePath]=process.argv.slice(2);if(!root)throw Error('Usage: node --experimental-strip-types assess-pilot.mjs <application-capture-dir> [clip-fixture-observation.json] [clear-edge-observation.json]');
  let fixture=null;
- if(fixturePath){try{const parsed=JSON.parse(readFileSync(resolve(fixturePath),'utf8'));fixture=parsed?.observation??parsed;}catch(e){fixture={invalidInput:e.message};}}
+ if(fixturePath){
+  try {
+   const parsed=JSON.parse(readFileSync(resolve(fixturePath),'utf8'));
+   if(clearEdgePath){
+    const clip=parsed?.clipFixtureObservation??parsed?.observation??parsed;
+    const clearParsed=JSON.parse(readFileSync(resolve(clearEdgePath),'utf8'));
+    const clear=clearParsed?.clearEdgeObservation??clearParsed?.observation??clearParsed;
+    fixture={clipFixtureObservation:clip,clearEdgeObservation:clear};
+   }else fixture=parsed;
+  }catch(e){fixture={invalidInput:e.message};}
+ }
  const result=await evaluatePilotAggregate(root,fixture);console.log(JSON.stringify(result,null,2));if(!result.accepted)process.exitCode=1;
 }
