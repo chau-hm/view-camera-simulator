@@ -5,8 +5,12 @@ import { toWorld } from "../rttUtils";
 import { addTableTiltPaperRack } from "./TableTiltStudioArchive";
 import { batchStudioParts } from "./TableTiltStudioBatch";
 import { easedBox } from "./TableTiltFinishes";
+import { addTableTiltStudioCourtyard, addTableTiltStudioSillDressing } from "./TableTiltStudioExterior";
 import { addTableTiltStudioFurnishings } from "./TableTiltStudioFurnishings";
 import { studioBox, studioGroup, studioMesh } from "./TableTiltStudioParts";
+import { addTableTiltStudioRunner, createTableTiltStudioPlaster } from "./TableTiltStudioSurfaces";
+
+export { createTableTiltStudioFloorMaterial } from "./TableTiltStudioSurfaces";
 
 type Floor = TableTiltPresentation["geometry"]["floor"];
 
@@ -48,15 +52,6 @@ function extrudeProfile(points: readonly (readonly [number, number])[], depth: n
   return new THREE.ExtrudeGeometry(profile, { depth: toWorld(depth), bevelEnabled: false });
 }
 
-export const createTableTiltStudioFloorMaterial = (floor: Floor) =>
-  createProceduralSurfaceMaterial({
-    pattern: "concrete",
-    color: "#c4bcb0",
-    repeat: [floor.width / 2400, floor.depth / 2400],
-    roughness: 0.84,
-    normalStrength: 0.12,
-  });
-
 export function createTableTiltStudioEnvironment(
   floor: Floor,
   editorial: THREE.MeshStandardMaterial,
@@ -70,14 +65,8 @@ export function createTableTiltStudioEnvironment(
   const sideDepth = rearFaceZ - floor.nearZ;
   const floorY = floor.center.y;
 
-  const plaster = createProceduralSurfaceMaterial({
-    pattern: "plaster",
-    color: "#eee1d1",
-    repeat: [0.95, 0.95],
-    roughness: 0.92,
-    normalStrength: 0.11,
-  });
-  const trim = new THREE.MeshStandardMaterial({ color: "#d0c5b6", roughness: 0.74 });
+  const plaster = createTableTiltStudioPlaster();
+  const trim = new THREE.MeshStandardMaterial({ color: "#cec3af", roughness: 0.83 });
   const windowPaint = new THREE.MeshStandardMaterial({ color: "#5e5548", roughness: 0.68 });
   const windowEdge = new THREE.MeshStandardMaterial({ color: "#7e6d55", roughness: 0.58 });
   const hardware = new THREE.MeshStandardMaterial({ color: "#423c36", roughness: 0.71 });
@@ -199,5 +188,8 @@ export function createTableTiltStudioEnvironment(
 
   addTableTiltStudioFurnishings(room, floorY, rearFaceZ, timber, hardware, editorial);
   addTableTiltPaperRack(room, [sideFaceX + 310, floorY, openingStartZ - 665], timber, windowPaint);
+  addTableTiltStudioRunner(room, floorY);
+  addTableTiltStudioCourtyard(room, startX, floorY, windowCenterZ);
+  addTableTiltStudioSillDressing(room, [sideFaceX + 6, openingBottomY, openingStartZ], editorial);
   return room;
 }

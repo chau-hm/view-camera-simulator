@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { toWorld } from "../rttUtils";
 import { easedBox } from "./TableTiltFinishes";
 import { addTableTiltArchiveDisplay } from "./TableTiltStudioArchive";
 import { batchStudioParts } from "./TableTiltStudioBatch";
@@ -7,6 +8,25 @@ import { studioBox, studioGroup, studioMesh } from "./TableTiltStudioParts";
 
 const centerX = -2160;
 const sideboardTopHeightMm = 836;
+
+function mapCabinetTimber(parts: THREE.Group, timber: THREE.Material, vertical = false) {
+  for (const part of parts.children) {
+    if (!(part instanceof THREE.Mesh) || part.material !== timber) continue;
+    const { position, normal, uv } = (part.geometry as THREE.BufferGeometry).attributes;
+    const upright = vertical && (part.name.endsWith("door-front") || part.name.endsWith("face-stile"));
+    for (let i = 0; i < position.count; i++) {
+      const y = position.getY(i);
+      const x = position.getX(i);
+      const side = Math.abs(normal.getX(i)) > 0.65;
+      const horizontal = side ? position.getZ(i) : x;
+      const isFlat = Math.abs(normal.getY(i)) > 0.65;
+      const across = isFlat ? position.getZ(i) : y;
+      // Phase the different cabinet boards within one continuous material.
+      uv.setXY(i, (upright ? y : horizontal) / toWorld(1040) + part.position.x * 0.31,
+        (upright ? x : across) / toWorld(192) + part.position.y * 1.19 + part.position.z * 0.56);
+    }
+  }
+}
 
 function addCabinetStructure(cabinet: THREE.Group, timber: THREE.Material, hardware: THREE.Material) {
   const plinth = studioGroup(cabinet, "sideboard-plinth", [0, 0, 0]);
@@ -32,11 +52,13 @@ function addCabinetStructure(cabinet: THREE.Group, timber: THREE.Material, hardw
     studioMesh(body, "carcass-partition", studioBox(20, 650, 499), timber, [x, 449, 253.5]);
   }
   studioMesh(body, "carcass-back", studioBox(2058, 650, 14), timber, [0, 449, 510]);
+  mapCabinetTimber(body, timber);
   batchStudioParts(body);
 
   const cap = studioGroup(cabinet, "sideboard-top", [0, 0, 0]);
   studioMesh(cap, "sideboard-cap-shadow-line", studioBox(2097, 3, 510), timber, [0, 799.5, 260]);
   studioMesh(cap, "sideboard-cap-slab", easedBox(2150, 35, 542, 5), timber, [0, 818.5, 258]);
+  mapCabinetTimber(cap, timber);
   batchStudioParts(cap);
 }
 
@@ -75,6 +97,7 @@ function addCabinetFronts(
   for (const x of [-466, 276]) {
     studioMesh(fronts, "sideboard-face-stile", studioBox(7, 650, 18), timber, [x, 449, 12]);
   }
+  mapCabinetTimber(fronts, timber, true);
   batchStudioParts(fronts);
   batchStudioParts(pulls);
 }

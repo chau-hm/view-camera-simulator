@@ -9,6 +9,7 @@ import { disposeTeachingSubjectResources } from "./TeachingMaterials";
 import { ceramicGlaze, cupShell, easedBox, paperEdges } from "./table-tilt/TableTiltFinishes";
 import { createStudioEditorialMaterial } from "./table-tilt/TableTiltEditorial";
 import { addTableTiltStudioTabletop } from "./table-tilt/TableTiltStudioTabletop";
+import { createStudioTimberMaterial, mapStudioSlabTimber } from "./table-tilt/TableTiltStudioTimber";
 import { addTableTiltWorkbench, addTabletopSeams } from "./table-tilt/TableTiltStudioWorkbench";
 import {
   createTableTiltStudioEnvironment,
@@ -454,27 +455,10 @@ export function createTableTiltGroup(
   );
   tabletopAssembly.rotation.x = geometry.tabletop.tiltAngleRad;
 
-  const tabletopWoodMaterial = variations
-    ? createProceduralSurfaceMaterial({
-        color: variations.tabletopWood.color,
-        pattern: "wood",
-        repeat: variations.tabletopWood.repeat,
-        roughness: variations.tabletopWood.roughness,
-        normalStrength: variations.tabletopWood.normalStrength,
-        variationSeed: variations.tabletopWood.variationSeed,
-      })
-    : createProceduralSurfaceMaterial({
-        pattern: "wood", color: "#c09264", repeat: [2, 4], roughness: 0.72, normalStrength: 0.37,
-      });
+  const plankCount = geometry.detailGeometry.tabletopGuides.count + 1;
+  const tabletopWoodMaterial = createStudioTimberMaterial(plankCount, variations?.tabletopWood);
   const contextWoodMaterial = variations
-    ? createProceduralSurfaceMaterial({
-        color: variations.contextWood.color,
-        pattern: "wood",
-        repeat: variations.contextWood.repeat,
-        roughness: variations.contextWood.roughness,
-        normalStrength: variations.contextWood.normalStrength,
-        variationSeed: variations.contextWood.variationSeed,
-      })
+    ? createStudioTimberMaterial(plankCount, variations.contextWood)
     : tabletopWoodMaterial;
   const frameMaterial = variations
     ? standardMaterial(variations.tableFrame.color, variations.tableFrame.roughness)
@@ -485,12 +469,7 @@ export function createTableTiltGroup(
   const tabletopGeometry = easedBox(
     geometry.tabletop.width, geometry.tabletop.thickness, geometry.tabletop.depth, 9,
   );
-  // Longitudinal grain across the top, matching the existing guide direction.
-  const normals = tabletopGeometry.attributes.normal;
-  const uv = tabletopGeometry.attributes.uv;
-  for (let i = 0; i < uv.count; i++) {
-    if (Math.abs(normals.getY(i)) > 0.5) uv.setXY(i, uv.getY(i), uv.getX(i));
-  }
+  mapStudioSlabTimber(tabletopGeometry, geometry.tabletop);
   const tabletopMesh = new THREE.Mesh(tabletopGeometry, tabletopWoodMaterial);
   tabletopMesh.name = "table-tilt-tabletop";
   tabletopAssembly.add(tabletopMesh);
@@ -501,7 +480,7 @@ export function createTableTiltGroup(
   const context = new THREE.Group();
   context.name = "table-tilt-context-structure";
   root.add(context);
-  addTableTiltWorkbench(context, presentation, frameMaterial);
+  addTableTiltWorkbench(context, presentation, frameMaterial, tabletopWoodMaterial);
   addTableTiltStudioTabletop(context, presentation, contextWoodMaterial, contextAccentMaterial, editorial);
 
   const referenceLeg = geometry.tableSupports[0];

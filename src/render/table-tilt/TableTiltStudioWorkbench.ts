@@ -4,11 +4,13 @@ import type { TableTiltPresentation } from "../../scenes/presentation/tableTilt"
 import { toWorld } from "../rttUtils";
 import { easedBox } from "./TableTiltFinishes";
 import { batchStudioParts } from "./TableTiltStudioBatch";
+import { mapStudioJoineryTimber } from "./TableTiltStudioTimber";
 
 export function addTableTiltWorkbench(
   context: THREE.Group,
   { geometry }: TableTiltPresentation,
   frame: THREE.MeshStandardMaterial,
+  timber: THREE.MeshStandardMaterial,
 ): void {
   const assembly = new THREE.Group();
   assembly.name = "table-tilt-table-structure";
@@ -59,19 +61,21 @@ export function addTableTiltWorkbench(
   const details = new THREE.Group();
   details.name = "table-tilt-workbench-joinery";
   assembly.add(details);
-  const wedge = new THREE.MeshStandardMaterial({ color: "#a77e56", roughness: 0.84 });
+  const wedge = timber.clone();
+  wedge.color.set("#f4d8b9");
+  wedge.roughness = 0.89;
   for (const support of geometry.tableSupports) {
     const zSign = Math.sign(support.localDepth);
     const xSign = Math.sign(support.localX);
     // End grain on the visible through-tenons is recessed from the table's
     // overall silhouette and set into the outside faces of the legs.
-    add(details, `through-tenon-${support.id}`, easedBox(43, 47, 5, 1), wedge,
+    add(details, `through-tenon-${support.id}`, mapStudioJoineryTimber(easedBox(43, 47, 5, 1)), wedge,
       [support.localX, stretcherHeight, support.localDepth + zSign * support.depth / 2]);
-    add(details, `cross-tenon-${support.id}`, easedBox(5, 36, 40, 1), wedge,
+    add(details, `cross-tenon-${support.id}`, mapStudioJoineryTimber(easedBox(5, 36, 40, 1)), wedge,
       [support.localX + xSign * support.width / 2, stretcherHeight + 12, support.localDepth]);
     for (const dx of [-24, 24]) {
       const pin = new THREE.CylinderGeometry(toWorld(7), toWorld(7), toWorld(4), 12).rotateX(Math.PI / 2);
-      add(details, `apron-pin-${support.id}-${dx}`, pin, wedge,
+      add(details, `apron-pin-${support.id}-${dx}`, mapStudioJoineryTimber(pin), wedge,
         [support.localX + dx, slabBottom - 48, support.localDepth + zSign * support.depth / 2]);
     }
   }

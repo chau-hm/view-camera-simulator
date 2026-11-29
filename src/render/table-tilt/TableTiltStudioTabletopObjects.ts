@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { toWorld } from "../rttUtils";
-import { easedBox } from "./TableTiltFinishes";
+import { easedBox, tintStonewareProfile } from "./TableTiltFinishes";
 import { batchStudioParts } from "./TableTiltStudioBatch";
 
 export type TabletopPointMm = readonly [number, number, number];
@@ -70,6 +70,7 @@ export function addStudioFilmCamera(
   camera: THREE.Group,
   housing: TabletopMaterial,
   alloy: TabletopMaterial,
+  rubber: TabletopMaterial,
   opticalGlass: TabletopMaterial,
 ) {
   addBoxLayer(camera, "body", [223, 108, 97], housing, [0, 6, 0], 8);
@@ -77,7 +78,7 @@ export function addStudioFilmCamera(
   addBoxLayer(camera, "top-deck", [218, 24, 94], alloy, [0, 110, 0], 5);
   addBoxLayer(camera, "finder-window", [37, 20, 6], opticalGlass, [67, 102, -48], 3);
   addBoxLayer(camera, "exposure-window", [18, 21, 5], opticalGlass, [-73, 99, -48], 2);
-  addBoxLayer(camera, "grip", [28, 82, 12], housing, [-91, 14, -47], 5);
+  addBoxLayer(camera, "grip", [28, 82, 12], rubber, [-91, 14, -47], 5);
   addTabletopPart(camera, "advance-dial", new THREE.CylinderGeometry(toWorld(22), toWorld(22), toWorld(13), 20), housing, [-70, 140.5, 7]);
   addTabletopPart(camera, "shutter-button", new THREE.CylinderGeometry(toWorld(10), toWorld(11), toWorld(8), 16), alloy, [73, 138, 7]);
   addTabletopPart(camera, "rewind-dial", new THREE.CylinderGeometry(toWorld(15), toWorld(15), toWorld(9), 16), housing, [45, 138.5, -22]);
@@ -91,7 +92,7 @@ export function addStudioFilmCamera(
   };
   section("mount", 51, 12, -51, alloy);
   section("barrel", 44, 42, -77, housing);
-  section("focus-grip", 49, 21, -82, housing, 32);
+  section("focus-grip", 49, 21, -82, rubber, 32);
   section("recessed-glass", 42, 6, -98, opticalGlass);
   addTabletopPart(camera, "front-ring", new THREE.TorusGeometry(toWorld(45), toWorld(4), 7, 28), alloy, [barrelX, barrelY, -104]);
   batchStudioParts(camera);
@@ -101,6 +102,7 @@ export function addStudioSpareLens(
   lens: THREE.Group,
   housing: TabletopMaterial,
   alloy: TabletopMaterial,
+  rubber: TabletopMaterial,
   opticalGlass: TabletopMaterial,
 ) {
   // The rear cap is the contact surface. Successive sleeves widen toward the
@@ -112,7 +114,7 @@ export function addStudioSpareLens(
   section("rear-cap", 52, 14, 0, housing);
   section("mount", 48, 6, 14, alloy);
   section("barrel", 53, 83, 20, housing);
-  section("focus-ring", 58, 26, 46, housing, 28);
+  section("focus-ring", 58, 26, 46, rubber, 28);
   section("markings-ring", 54, 4, 75, alloy);
   section("recessed-glass", 50, 5, 103, opticalGlass);
   const lip = new THREE.TorusGeometry(toWorld(53), toWorld(4), 7, 28);
@@ -172,6 +174,7 @@ export function addStudioVase(
   seedHead: TabletopMaterial,
 ) {
   const shell = new THREE.LatheGeometry(ceramicsProfile.map(([r, y]) => new THREE.Vector2(toWorld(r), toWorld(y))), 36);
+  tintStonewareProfile(shell, 300, "#dfcfb6", "#ab8d72", "#eadbc0", "#c6ae91", 16 / 26);
   addTabletopPart(vase, "body", shell, glaze, [0, 0, 0]);
 
   const branches = addTabletopGroup(vase, `${vase.name}-dried-branches`, [0, 0, 0]);

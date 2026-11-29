@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { toWorld } from "../rttUtils";
+import { createProceduralSurfaceMaterial } from "../ProceduralSurfaceMaterials";
 import { createStudioPublication, type StudioArtwork } from "./TableTiltEditorial";
-import { easedBox } from "./TableTiltFinishes";
+import { ceramicGlaze, easedBox, tintStonewareProfile } from "./TableTiltFinishes";
 import { batchStudioParts } from "./TableTiltStudioBatch";
 import { studioGroup, studioLathe, studioMesh } from "./TableTiltStudioParts";
 
@@ -89,8 +90,13 @@ function addCameraAndCase(
   hardware: THREE.Material,
   brass: THREE.Material,
 ) {
-  const caseCloth = new THREE.MeshStandardMaterial({ color: "#51463c", roughness: 0.93 });
-  const cap = new THREE.MeshStandardMaterial({ color: "#716451", roughness: 0.75 });
+  const caseCloth = createProceduralSurfaceMaterial({
+    pattern: "fabric", color: "#a99c87", repeat: [3, 2], roughness: 0.96, normalStrength: 0.24,
+  });
+  caseCloth.color.set("#827568");
+  const cap = caseCloth.clone();
+  cap.color.set("#a09787");
+  cap.roughness = 0.8;
   const equipment = studioGroup(top, "archive-case", [732, 0, 351]);
   studioMesh(equipment, "case-shell", easedBox(328, 84, 213, 8), caseCloth, [0, 42, 0]);
   studioMesh(equipment, "case-rim", easedBox(327, 6, 212, 2), hardware, [0, 86, 0]);
@@ -142,12 +148,15 @@ export function addTableTiltArchiveDisplay(
   addWorkingBooks(top, editorial, hardware);
   addCameraAndCase(top, hardware, brass);
   addArchiveLamp(top, hardware, brass);
-  const glaze = new THREE.MeshStandardMaterial({ color: "#ddba95", roughness: 0.76 });
-  studioMesh(top, "ceramic-storage", studioLathe([
+  const glaze = ceramicGlaze();
+  glaze.roughness = 0.68;
+  const bowl = studioLathe([
     [0, 4], [52, 4], [54, 0], [62, 0], [65, 4], [65, 11], [70, 15],
     [88, 27], [104, 46], [114, 69], [118, 89], [118, 95], [114, 99],
     [109, 97], [108, 91], [103, 63], [95, 46], [81, 32], [65, 25], [52, 24], [0, 24],
-  ], 28), glaze, [-931, 0, 247]);
+  ], 28);
+  tintStonewareProfile(bowl, 99, "#d3b798", "#a17d5b", "#e1c9aa", "#ad8b67", 13 / 20);
+  studioMesh(top, "ceramic-storage", bowl, glaze, [-931, 0, 247]);
 }
 
 function rackBar(

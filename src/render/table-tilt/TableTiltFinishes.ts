@@ -67,6 +67,36 @@ export const ceramicGlaze = () => {
   return new THREE.MeshStandardMaterial({ map, roughness: 0.62, vertexColors: true });
 };
 
+/** Unglazed foot, rolled lip and darker interior on an existing lathe profile. */
+export function tintStonewareProfile(
+  geometry: THREE.LatheGeometry,
+  heightMm: number,
+  outerGlaze: string,
+  clayFoot: string,
+  lipGlaze: string,
+  innerGlaze: string,
+  interiorStartsAt: number,
+): void {
+  const { position, uv } = geometry.attributes;
+  const colors = new Float32Array(position.count * 3);
+  const foot = new THREE.Color(clayFoot);
+  const glaze = new THREE.Color(outerGlaze);
+  const lip = new THREE.Color(lipGlaze);
+  const inner = new THREE.Color(innerGlaze);
+  const color = new THREE.Color();
+  for (let i = 0; i < position.count; i++) {
+    const height = position.getY(i) / toWorld(heightMm);
+    const profile = uv.getY(i);
+    color.copy(glaze)
+      .lerp(lip, THREE.MathUtils.smoothstep(height, 0.83, 0.99))
+      .lerp(inner, THREE.MathUtils.smoothstep(profile, interiorStartsAt, interiorStartsAt + 0.13))
+      .lerp(foot, (1 - THREE.MathUtils.smoothstep(height, 0.025, 0.11)) *
+        (1 - THREE.MathUtils.smoothstep(profile, interiorStartsAt - 0.13, interiorStartsAt)));
+    colors.set([color.r, color.g, color.b], i * 3);
+  }
+  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+}
+
 export const paperEdges = (
   width: number,
   height: number,

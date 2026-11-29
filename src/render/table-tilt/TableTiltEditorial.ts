@@ -39,10 +39,13 @@ const glyphs: Record<string, readonly number[]> = {
 
 const tileSize = 128;
 const atlasSize = tileSize * 4;
+const clothTile = 13;
+const coatedStockTile = 14;
 const whiteTile = 15;
 const spineOffset = 8;
 const inset = 4;
 let atlasPixels: Uint8Array<ArrayBuffer> | undefined;
+let atlasRoughness: Uint8Array<ArrayBuffer> | undefined;
 
 function createAtlasPixels(): Uint8Array<ArrayBuffer> {
   const pixels = new Uint8Array(atlasSize * atlasSize * 4).fill(255);
@@ -132,6 +135,29 @@ function createAtlasPixels(): Uint8Array<ArrayBuffer> {
   return pixels;
 }
 
+const roughnessTileSize = 32;
+const roughnessAtlasSize = roughnessTileSize * 4;
+
+function createEditorialRoughnessPixels(): Uint8Array<ArrayBuffer> {
+  // Matte clothbound editions, coated proofs and page stock have their own
+  // finish while using the same authored RGB art and UV layout.
+  const stockValues = [
+    236, 222, 232, 212, 183, 207, 242, 236,
+    242, 226, 237, 212, 215, 243, 196, 250,
+  ];
+  const pixels = new Uint8Array(roughnessAtlasSize * roughnessAtlasSize * 4);
+  for (let y = 0; y < roughnessAtlasSize; y++) {
+    for (let x = 0; x < roughnessAtlasSize; x++) {
+      const tile = Math.floor(y / roughnessTileSize) * 4 + Math.floor(x / roughnessTileSize);
+      const cloth = tile === 0 || tile === 2 || tile === 8 || tile === 10 || tile === clothTile;
+      const tooth = cloth ? ((x % 4 === 0 ? -3 : 2) + (y % 4 === 0 ? -3 : 2)) : 0;
+      const roughness = stockValues[tile] + tooth;
+      pixels.set([roughness, roughness, roughness, 255], (y * roughnessAtlasSize + x) * 4);
+    }
+  }
+  return pixels;
+}
+
 export function createStudioEditorialMaterial(): THREE.MeshStandardMaterial {
   // Each subject owns its own texture wrapper and material. Only the immutable
   // authored pixels are reused across mounts.
@@ -142,7 +168,15 @@ export function createStudioEditorialMaterial(): THREE.MeshStandardMaterial {
   map.magFilter = THREE.LinearFilter;
   map.generateMipmaps = true;
   map.needsUpdate = true;
-  return new THREE.MeshStandardMaterial({ map, roughness: 0.81, vertexColors: true });
+  const roughnessMap = new THREE.DataTexture(
+    atlasRoughness ??= createEditorialRoughnessPixels(), roughnessAtlasSize, roughnessAtlasSize,
+  );
+  roughnessMap.name = "table-tilt-editorial-stock-roughness";
+  roughnessMap.minFilter = THREE.LinearMipmapLinearFilter;
+  roughnessMap.magFilter = THREE.LinearFilter;
+  roughnessMap.generateMipmaps = true;
+  roughnessMap.needsUpdate = true;
+  return new THREE.MeshStandardMaterial({ map, roughnessMap, roughness: 0.93, vertexColors: true });
 }
 
 function tileUv(uv: THREE.BufferAttribute, index: number, tile: number, u: number, v: number) {
@@ -200,6 +234,7 @@ export function createStudioPublication(
     selectedTile: number | undefined,
     face: "top" | "spine" | "plain",
     tint: THREE.Color,
+    unprintedTile = whiteTile,
   ) {
     const uv = geometry.attributes.uv as THREE.BufferAttribute;
     const normal = geometry.attributes.normal;
@@ -212,7 +247,7 @@ export function createStudioPublication(
       const shade = printed ? 1 : previousColor?.getX(i) ?? 1;
       colors.set(printed ? [1, 1, 1] : [tint.r * shade, tint.g * shade, tint.b * shade], i * 3);
       const atlasU = face === "spine" ? positions.getZ(i) / depth + 0.5 : uv.getX(i);
-      tileUv(uv, i, printed ? selectedTile : whiteTile, printed ? atlasU : 0.5, printed ? uv.getY(i) : 0.5);
+      tileUv(uv, i, printed ? selectedTile : unprintedTile, printed ? atlasU : 0.5, printed ? uv.getY(i) : 0.5);
     }
     geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
     const part = new THREE.Mesh(geometry, editorial);
@@ -224,14 +259,15 @@ export function createStudioPublication(
   const pageHeight = thicknessMm - 2 * cover;
   const pageWidth = widthMm - 2 * overhang - 3;
   const coverGeometry = () => new THREE.BoxGeometry(width, toWorld(cover), depth);
-  addPart("back-cover", coverGeometry(), cover / 2, 0, undefined, "plain", stock);
+  const bindingStock = binding === "hardback" ? clothTile : coatedStockTile;
+  addPart("back-cover", coverGeometry(), cover / 2, 0, undefined, "plain", stock, bindingStock);
   addPart("page-block", paperEdges(pageWidth, pageHeight, depthMm - 2 * overhang, 10),
     thicknessMm / 2, 1.5, undefined, "plain", paper);
-  addPart("front-cover", coverGeometry(), thicknessMm - cover / 2, 0, edition.tile, "top", stock);
+  addPart("front-cover", coverGeometry(), thicknessMm - cover / 2, 0, edition.tile, "top", stock, bindingStock);
   const spineWidth = overhang + 3;
   const spineTile = edition.tile <= 4 ? edition.tile + spineOffset : undefined;
   addPart("bound-spine", new THREE.BoxGeometry(toWorld(spineWidth), toWorld(pageHeight), depth),
-    thicknessMm / 2, (spineWidth - widthMm) / 2, spineTile, "spine", stock);
+    thicknessMm / 2, (spineWidth - widthMm) / 2, spineTile, "spine", stock, bindingStock);
 
   return group;
 }
