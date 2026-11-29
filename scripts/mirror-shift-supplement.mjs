@@ -34,11 +34,11 @@ export function executeMirrorShiftSupplement({ source, tree }, { repositoryRoot 
     const env = { PATH: environment.PATH ?? '', HOME: temp, CI: 'true', npm_config_userconfig: join(temp, 'npmrc') };
     for (const key of ['PLAYWRIGHT_BROWSERS_PATH', 'LANG', 'LC_ALL', 'TMPDIR']) if (environment[key]) env[key] = environment[key];
     call('npm', ['ci', '--no-audit', '--no-fund'], checkout, env);
-    const reflectionLog = call('npm', ['run', 'ci:local:focused', '--', '--owner', 'mirror-shift-reflection',
+    const reflectionLog = call('npm', ['run', 'ci:local:focused', '--', '--verbose', '--owner', 'mirror-shift-reflection',
       '--e2e-spec', 'src/tests/mirror-shift-reflection/mirror-shift-ground-glass-gather-depth.spec.ts',
       '--e2e-spec', 'src/tests/mirror-shift-reflection/mirror-shift-ground-glass-reflection-focus.spec.ts',
       '--e2e-spec', 'src/tests/mirror-shift-reflection/mirror-shift-planar-reflection.spec.ts'], checkout, env);
-    const gatherLog = call('npm', ['run', 'ci:local:focused', '--', '--e2e-spec', 'src/tests/e2e/ground-glass-dof-stability.spec.ts'], checkout,
+    const gatherLog = call('npm', ['run', 'ci:local:focused', '--', '--verbose', '--e2e-spec', 'src/tests/e2e/ground-glass-dof-stability.spec.ts'], checkout,
       { ...env, PLAYWRIGHT_SOFTWARE_RENDERER_STANDARD: '1' });
     verify();
     return { status: 'MIRROR_SHIFT_SUPPLEMENT_EXECUTED', source, tree, reflection: 'EXECUTED', sharedGather: 'EXECUTED', worktrees: 1, dependencyInstallations: 1, executionMs: Date.now() - startedAt, cleanup: 'REMOVED_ON_SUCCESS', details: { source, tree, reflectionLog, gatherLog } };

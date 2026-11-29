@@ -23,7 +23,9 @@ describe("selected-source Mirror Shift supplemental evidence", () => {
       expect(npm).toHaveLength(3);
       expect(npm.every((c) => !("GH_TOKEN" in c.env) && !("GITHUB_OUTPUT" in c.env))).toBe(true);
       expect(npm[1].args).toContain("mirror-shift-reflection");
+      expect(npm[1].args).toContain("--verbose");
       expect(npm[2].args).toContain("src/tests/e2e/ground-glass-dof-stability.spec.ts");
+      expect(npm[2].args).toContain("--verbose");
       expect(calls.at(-1)?.args.slice(0, 3)).toEqual(["worktree", "remove", "--force"]);
       expect(readdirSync(tempRoot)).toEqual([]);
     } finally { rmSync(tempRoot, { recursive: true, force: true }); }
