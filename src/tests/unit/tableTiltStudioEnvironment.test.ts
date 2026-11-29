@@ -1,13 +1,17 @@
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
+import { deriveOpticsState } from "../../core/optics/deriveOpticsState";
 import {
   createRegisteredSceneAsset,
   disposeRegisteredSceneAsset,
   TABLE_TILT_ASSET_KEY,
 } from "../../render/assets/sceneAssetRegistry";
 import { toWorld } from "../../render/rttUtils";
+import { resolveSceneViewportFraming } from "../../render/sceneViewFraming";
+import { tableTiltScene } from "../../scenes/definitions/table-tilt";
 import { TABLE_TILT_PRESENTATION } from "../../scenes/presentation/tableTilt";
 import geometry from "../../scenes/tableTiltGeometry";
+import { DEFAULT_CAMERA_STATE } from "../../utils/constants";
 
 type Resource = THREE.BufferGeometry | THREE.Material | THREE.Texture;
 
@@ -62,7 +66,30 @@ function surfaceMaterial(mesh: THREE.Object3D): THREE.MeshStandardMaterial {
   return mesh.material;
 }
 
-const observer = new THREE.Vector3(
+const productionObserver = () => {
+  const cameraState = {
+    ...DEFAULT_CAMERA_STATE,
+    ...tableTiltScene.cameraPreset,
+    activeSceneId: tableTiltScene.id,
+  };
+  const optics = deriveOpticsState(cameraState, tableTiltScene);
+  const view = resolveSceneViewportFraming({
+    scene: tableTiltScene,
+    focalLengthMm: cameraState.focalLengthMm,
+    cameraRigTransform: optics.cameraRigTransform,
+  }).scene;
+  // SceneRenderer's perspective at the selected desktop capture's 5:4 aspect.
+  const camera = new THREE.PerspectiveCamera(45, 5 / 4, 0.01, 200);
+  camera.position.fromArray(view.position);
+  camera.lookAt(new THREE.Vector3().fromArray(view.target));
+  camera.updateMatrixWorld(true);
+  return camera;
+};
+
+const inObserverFrame = (camera: THREE.PerspectiveCamera, point: THREE.Vector3) =>
+  point.clone().project(camera).toArray().every(coordinate => Math.abs(coordinate) < 1);
+
+const legacyObserver = new THREE.Vector3(
   toWorld(geometry.observerCamera.position.x),
   toWorld(geometry.observerCamera.position.y),
   toWorld(geometry.observerCamera.position.z),
@@ -120,6 +147,7 @@ describe("the mounted Table Tilt environment", () => {
       const sillBounds = bounds(sill);
       const vase = studio(subject, "sill-vase");
       const publications = studio(subject, "sill-publications");
+      const observer = productionObserver();
       const frameDividers = ["window-mullion", "window-transom"].map(part => bounds(studio(subject, part)));
       for (const prop of [vase, publications]) {
         const propBounds = bounds(prop);
@@ -130,8 +158,11 @@ describe("the mounted Table Tilt environment", () => {
         expect(propBounds.max.z, prop.name).toBeLessThan(sillBounds.max.z);
         expect(supportAt(sill, probe, propBounds.min.y + 0.01), prop.name).toBeCloseTo(propBounds.min.y, 6);
         for (const divider of frameDividers) expect(propBounds.intersectsBox(divider), prop.name).toBe(false);
-        const hit = firstVisibleMesh(subject, observer, probe);
-        expect(hit && prop.getObjectById(hit.object.id), prop.name).toBeDefined();
+        expect(inObserverFrame(observer, probe), prop.name).toBe(true);
+        for (const [label, origin] of [["production", observer.position], ["legacy", legacyObserver]] as const) {
+          const hit = firstVisibleMesh(subject, origin, probe);
+          expect(hit && prop.getObjectById(hit.object.id), `${label}: ${prop.name}`).toBeDefined();
+        }
       }
       expect(bounds(vase).intersectsBox(bounds(publications))).toBe(false);
     } finally {
@@ -165,7 +196,7 @@ describe("the mounted Table Tilt environment", () => {
 
       const foreground: number[] = [];
       const background: number[] = [];
-      // Cast from the canonical interior vantage through the actual window
+      // Cast from the historical interior vantage through the actual window
       // extent. First hits on the frame, walls or sill props cannot count.
       const samples = 12;
       for (let row = 0; row < samples; row++) {
@@ -175,7 +206,7 @@ describe("the mounted Table Tilt environment", () => {
             THREE.MathUtils.lerp(frame.min.y, frame.max.y, (row + 0.5) / samples),
             THREE.MathUtils.lerp(frame.min.z, frame.max.z, (column + 0.5) / samples),
           );
-          const hit = firstVisibleMesh(subject, observer, point);
+          const hit = firstVisibleMesh(subject, legacyObserver, point);
           if (!hit || !courtyard.getObjectById(hit.object.id)) continue;
           const isForeground = planter.getObjectById(hit.object.id) || foliage.getObjectById(hit.object.id);
           (isForeground ? foreground : background).push(hit.point.x);
@@ -185,6 +216,154 @@ describe("the mounted Table Tilt environment", () => {
       expect(background.length).toBeGreaterThan(0);
       const revealDepth = sideWall.max.x - sideWall.min.x;
       expect(Math.min(...background)).toBeLessThan(Math.max(...foreground) - revealDepth);
+    } finally {
+      release(subject);
+    }
+  });
+
+  it("seats the added planting in the planter and the paved courtyard border", () => {
+    const subject = mount();
+    try {
+      const courtyard = studio(subject, "courtyard");
+      const paving = studio(courtyard, "courtyard-paving");
+      const planter = studio(courtyard, "courtyard-planter");
+      const border = studio(courtyard, "courtyard-border-edging");
+      const borderBounds = bounds(border);
+      const pavingBounds = bounds(paving);
+      expect(supportAt(paving, center(borderBounds), borderBounds.min.y + 0.01))
+        .toBeCloseTo(borderBounds.min.y, 6);
+      expect(borderBounds.min.x).toBeGreaterThan(pavingBounds.min.x);
+      expect(borderBounds.max.x).toBeLessThan(pavingBounds.max.x);
+      expect(borderBounds.min.z).toBeGreaterThan(pavingBounds.min.z);
+      expect(borderBounds.max.z).toBeLessThan(pavingBounds.max.z);
+      expect(borderBounds.intersectsBox(bounds(planter))).toBe(false);
+
+      const wood = studio(courtyard, "courtyard-olive-branches");
+      if (!(wood instanceof THREE.Mesh)) throw new Error("Missing the mounted courtyard stems");
+      const backdrop = bounds(studio(courtyard, "courtyard-boundary-wall"));
+      const returnWall = bounds(studio(courtyard, "courtyard-return-wall"));
+      for (const part of [planter, border, wood, studio(courtyard, "courtyard-foliage")]) {
+        const partBounds = bounds(part);
+        expect(partBounds.min.x, part.name).toBeGreaterThan(backdrop.max.x);
+        expect(partBounds.max.z, part.name).toBeLessThan(returnWall.min.z);
+      }
+      const vertices = wood.geometry.getAttribute("position");
+      const point = new THREE.Vector3();
+      for (const [bed, soilName] of [
+        [planter, "courtyard-planter-soil"],
+        [border, "courtyard-border-soil"],
+      ] as const) {
+        const soil = studio(courtyard, soilName);
+        const soilBounds = bounds(soil);
+        const bedBounds = bounds(bed);
+        expect(bedBounds.containsBox(soilBounds), soil.name).toBe(true);
+        expect(soilBounds.max.y, soil.name).toBeLessThan(bedBounds.max.y);
+
+        // Locate the lowest stem vertices over the actual soil footprint.
+        // The roots must reach the soil without passing through its bottom.
+        const root = new THREE.Vector3(0, Infinity, 0);
+        for (let index = 0; index < vertices.count; index++) {
+          point.fromBufferAttribute(vertices, index).applyMatrix4(wood.matrixWorld);
+          if (
+            point.x > soilBounds.min.x && point.x < soilBounds.max.x &&
+            point.z > soilBounds.min.z && point.z < soilBounds.max.z &&
+            point.y < root.y
+          ) root.copy(point);
+        }
+        expect(root.y, soil.name).toBeGreaterThanOrEqual(soilBounds.min.y - 1e-6);
+        expect(root.y, soil.name).toBeLessThan(soilBounds.max.y);
+        expect(supportAt(soil, root, soilBounds.max.y + 0.01), soil.name)
+          .toBeCloseTo(soilBounds.max.y, 6);
+      }
+
+      const borderSoil = bounds(studio(courtyard, "courtyard-border-soil"));
+      expect(supportAt(border, center(borderSoil), borderSoil.min.y + 0.01))
+        .toBeCloseTo(borderSoil.min.y, 6);
+    } finally {
+      release(subject);
+    }
+  });
+
+  it("sees four courtyard openings and foreground and background depth in the production Observer frame", () => {
+    const subject = mount();
+    try {
+      const observer = productionObserver();
+      const courtyard = studio(subject, "courtyard");
+      const frame = bounds(studio(subject, "window-frame"));
+      const mullion = studio(subject, "window-mullion");
+      const transom = studio(subject, "window-transom");
+      const mullionBounds = bounds(mullion);
+      const transomBounds = bounds(transom);
+      const sideWall = bounds(studio(subject, "side-wall"));
+      const foreground = studio(courtyard, "courtyard-foliage");
+      const background = ["courtyard-boundary-wall", "courtyard-boundary-coping"]
+        .map(name => studio(courtyard, name));
+      const foregroundDepths: number[] = [];
+      const backgroundDepths: number[] = [];
+
+      const paneHeights = [[frame.min.y, transomBounds.min.y], [transomBounds.max.y, frame.max.y]];
+      const paneWidths = [[frame.min.z, mullionBounds.min.z], [mullionBounds.max.z, frame.max.z]];
+      const samples = 8;
+      for (const [rowIndex, [minY, maxY]] of paneHeights.entries()) {
+        for (const [columnIndex, [minZ, maxZ]] of paneWidths.entries()) {
+          let clearRays = 0;
+          let exteriorHits = 0;
+          for (let row = 0; row < samples; row++) {
+            for (let column = 0; column < samples; column++) {
+              const point = new THREE.Vector3(
+                frame.max.x,
+                THREE.MathUtils.lerp(minY, maxY, (row + 0.5) / samples),
+                THREE.MathUtils.lerp(minZ, maxZ, (column + 0.5) / samples),
+              );
+              if (!inObserverFrame(observer, point)) continue;
+              const hit = firstVisibleMesh(subject, observer.position, point);
+              if (!hit) {
+                clearRays++;
+                continue;
+              }
+              if (!courtyard.getObjectById(hit.object.id) || hit.point.x >= sideWall.min.x) continue;
+              clearRays++;
+              exteriorHits++;
+              if (foreground.getObjectById(hit.object.id)) foregroundDepths.push(hit.point.x);
+              if (background.some(part => part.getObjectById(hit.object.id))) backgroundDepths.push(hit.point.x);
+            }
+          }
+          const pane = `pane ${rowIndex + 1}, ${columnIndex + 1}`;
+          expect(clearRays, pane).toBeGreaterThan(samples * samples / 2);
+          expect(exteriorHits, pane).toBeGreaterThan(0);
+        }
+      }
+      expect(foregroundDepths.length).toBeGreaterThanOrEqual(samples);
+      expect(backgroundDepths.length).toBeGreaterThanOrEqual(samples);
+      const revealDepth = sideWall.max.x - sideWall.min.x;
+      expect(Math.min(...backgroundDepths)).toBeLessThan(Math.max(...foregroundDepths) - revealDepth);
+
+      const transomProbe = center(transomBounds);
+      transomProbe.z = (transomBounds.min.z + mullionBounds.min.z) / 2;
+      for (const [divider, point] of [[mullion, center(mullionBounds)], [transom, transomProbe]] as const) {
+        expect(inObserverFrame(observer, point), divider.name).toBe(true);
+        expect(firstVisibleMesh(subject, observer.position, point)?.object.name).toBe(divider.name);
+      }
+    } finally {
+      release(subject);
+    }
+  });
+
+  it("keeps each primary diagnostic visible in the production Observer frame", () => {
+    const subject = mount();
+    try {
+      const observer = productionObserver();
+      const diagnosticNames = [/-focus-card-/, /-line-/, /-chart-/];
+      for (const [index, assembly] of geometry.subjects.entries()) {
+        const { x, y, z } = assembly.focusDetailProbeWorld;
+        const sample = new THREE.Vector3(toWorld(x), toWorld(y), toWorld(z));
+        const diagnostic = new THREE.Raycaster(sample, down, 0, toWorld(10))
+          .intersectObject(named(subject, assembly.semanticName + "-anchor"), true)[0];
+        expect(diagnostic?.object.name, assembly.semanticName).toMatch(diagnosticNames[index]);
+        expect(inObserverFrame(observer, diagnostic.point), assembly.semanticName).toBe(true);
+        expect(firstVisibleMesh(subject, observer.position, diagnostic.point)?.object.name)
+          .toBe(diagnostic.object.name);
+      }
     } finally {
       release(subject);
     }

@@ -116,10 +116,10 @@ const mapBytesSignature = (root: THREE.Group, names: readonly string[]): string 
     })];
   }));
 
-const disposalSpiesFor = (root: THREE.Group) => {
-  const geometries = new Set<THREE.BufferGeometry>();
-  const materials = new Set<THREE.Material>();
-  const textures = new Set<THREE.Texture>();
+type SubjectResource = THREE.BufferGeometry | THREE.Material | THREE.Texture;
+
+const resourcesFor = (root: THREE.Group) => {
+  const resources = new Set<SubjectResource>();
   const textureSlots = [
     "alphaMap",
     "aoMap",
@@ -135,24 +135,35 @@ const disposalSpiesFor = (root: THREE.Group) => {
 
   root.traverse((object) => {
     if (!(object instanceof THREE.Mesh)) return;
-    geometries.add(object.geometry);
+    resources.add(object.geometry);
     const meshMaterials = Array.isArray(object.material) ? object.material : [object.material];
     meshMaterials.forEach((material) => {
-      materials.add(material);
+      resources.add(material);
       const withTextures = material as THREE.Material &
         Partial<Record<(typeof textureSlots)[number], THREE.Texture | null>>;
       textureSlots.forEach((slot) => {
         const texture = withTextures[slot];
-        if (texture instanceof THREE.Texture) textures.add(texture);
+        if (texture instanceof THREE.Texture) resources.add(texture);
       });
     });
   });
 
-  return [
-    ...[...geometries].map((resource) => vi.spyOn(resource, "dispose")),
-    ...[...materials].map((resource) => vi.spyOn(resource, "dispose")),
-    ...[...textures].map((resource) => vi.spyOn(resource, "dispose")),
-  ];
+  return resources;
+};
+
+const disposalSpiesFor = (root: THREE.Group) =>
+  [...resourcesFor(root)].map((resource) => vi.spyOn(resource, "dispose"));
+
+const watchDisposals = (resources: Set<SubjectResource>) => [...resources].map((resource) => {
+  const observation = { resource, count: 0 };
+  resource.addEventListener("dispose", () => observation.count++);
+  return observation;
+});
+
+const expectDisposalCounts = (observations: ReturnType<typeof watchDisposals>, count: number) => {
+  for (const { resource, count: actual } of observations) {
+    expect(actual, `${resource.type} ${resource.name || resource.uuid}`).toBe(count);
+  }
 };
 
 const architectureRoleNames = [
@@ -176,6 +187,48 @@ const tableRoleNames = [
   "table-tilt-context-near-tray",
   "table-tilt-context-middle-canister",
 ] as const;
+
+const expectSeededTimberPixelReuse = (
+  observer: THREE.Group,
+  rtt: THREE.Group,
+  descriptor: SceneVariationDescriptor,
+) => {
+  const replay = createTableTiltGroup({
+    presentation: TABLE_TILT_PRESENTATION,
+    variationDescriptor: descriptorFor(tableTiltScene, descriptor.identity.seed),
+  });
+  try {
+    expect(surfaceMapSignature(replay, tableRoleNames)).toBe(surfaceMapSignature(observer, tableRoleNames));
+    for (const name of ["table-tilt-tabletop", "table-tilt-context-near-tray"]) {
+      const [observerMaterial, rttMaterial, replayMaterial] = [observer, rtt, replay]
+        .map(group => materialFor(group, name));
+      if (
+        !(observerMaterial instanceof THREE.MeshStandardMaterial) ||
+        !(rttMaterial instanceof THREE.MeshStandardMaterial) ||
+        !(replayMaterial instanceof THREE.MeshStandardMaterial)
+      ) throw new Error(`Expected seeded timber materials on ${name}`);
+
+      for (const slot of ["map", "roughnessMap", "normalMap"] as const) {
+        const [observerMap, rttMap, replayMap] = [
+          observerMaterial[slot], rttMaterial[slot], replayMaterial[slot],
+        ];
+        const label = `${name} ${slot}`;
+        if (
+          !(observerMap instanceof THREE.DataTexture) ||
+          !(rttMap instanceof THREE.DataTexture) ||
+          !(replayMap instanceof THREE.DataTexture)
+        ) throw new Error(`Expected a seeded pixel map on ${label}`);
+        expect(observerMap.source === rttMap.source, label).toBe(false);
+        expect(replayMap.source === observerMap.source, label).toBe(false);
+        expect(replayMap.source === rttMap.source, label).toBe(false);
+        expect(observerMap.image.data === rttMap.image.data, label).toBe(true);
+        expect(replayMap.image.data === observerMap.image.data, label).toBe(false);
+      }
+    }
+  } finally {
+    disposeTableTiltGroup(replay);
+  }
+};
 
 const SEEDED_MATERIAL_CASES = [
   ...SEEDED_MATERIAL_BATCHES.map(({ label, seeds, architectureDigest }) => ({
@@ -331,10 +384,10 @@ describe("Free Mode seeded material subject factories", () => {
         skipSubtreeNames: ["architecture-foreground-courtyard-environment"],
       })).toBe("5eab841a88899a2e6a69fca2ba7c1bac689a23d963560860a0cc2369cf9445c5");
       expect(renderSubjectSignature(table)).toBe(
-        "716ba17bd117d49eae0ae89f27c212590b1606268a976d5e666fea319bca93b8",
+        "041171c6171937ff9fe68d1e66123eda4db8915f526822885f4cda8f2b524467",
       );
       expect(geometrySignature(table)).toBe(
-        "de0ff6e1f751e9ee03578e92e7b8a535780bc48c3e55a2db3ad74fec64374d50",
+        "dc0370cbac7c6f9c7c1dad15cbb3e11c2e132e73a584b7c87c32d08520c6ad56",
       );
       // Compare against the reviewed Phase B subject. Only UVs and materials
       // on the two named surfaces are appearance-only. Structural geometry,
@@ -566,45 +619,42 @@ describe("Free Mode seeded material subject factories", () => {
       variationDescriptor: descriptor,
     });
     if (!observer || !rtt) throw new Error("Expected both Table Tilt subjects");
-    const observerSpies = disposalSpiesFor(observer);
-    const rttSpies = disposalSpiesFor(rtt);
+    const observerResources = resourcesFor(observer);
+    const rttResources = resourcesFor(rtt);
+    const observerDisposals = watchDisposals(observerResources);
+    const rttDisposals = watchDisposals(rttResources);
 
     try {
-      expect(factory).toHaveBeenCalledTimes(2);
-      expect(factory.mock.calls.map(([request]) => request.variationDescriptor?.identity)).toEqual([
-        descriptor.identity,
-        descriptor.identity,
-      ]);
-      expect(surfaceMapSignature(observer, tableRoleNames)).toBe(
-        surfaceMapSignature(rtt, tableRoleNames),
-      );
-      for (const name of tableRoleNames) {
-        const observerMesh = observer.getObjectByName(name) as THREE.Mesh;
-        const rttMesh = rtt.getObjectByName(name) as THREE.Mesh;
-        expect(observerMesh.geometry).not.toBe(rttMesh.geometry);
-        expect(observerMesh.material).not.toBe(rttMesh.material);
-        const observerMaterial = observerMesh.material as THREE.MeshStandardMaterial;
-        const rttMaterial = rttMesh.material as THREE.MeshStandardMaterial;
-        [observerMaterial.map, observerMaterial.roughnessMap, observerMaterial.normalMap]
-          .forEach((texture, index) => {
-            if (texture) {
-              expect(texture).not.toBe([
-                rttMaterial.map,
-                rttMaterial.roughnessMap,
-                rttMaterial.normalMap,
-              ][index]);
-            }
-          });
+      try {
+        expect(factory).toHaveBeenCalledTimes(2);
+        expect(factory.mock.calls.map(([request]) => request.variationDescriptor?.identity)).toEqual([
+          descriptor.identity,
+          descriptor.identity,
+        ]);
+        expect(surfaceMapSignature(observer, tableRoleNames)).toBe(
+          surfaceMapSignature(rtt, tableRoleNames),
+        );
+        // Set membership compares resource identity without deep comparisons of map pixels.
+        const sharedResources = [...observerResources]
+          .filter((resource) => rttResources.has(resource))
+          .map((resource) => resource.name || resource.uuid);
+        expect(sharedResources).toEqual([]);
+        const observerFrame = materialFor(observer, "table-tilt-apron-near");
+        const observerSupport = materialFor(observer, "table-tilt-support-near-left");
+        expect(observerFrame).toBe(observerSupport);
+        expectSeededTimberPixelReuse(observer, rtt, descriptor);
+        expectDisposalCounts(observerDisposals, 0);
+        expectDisposalCounts(rttDisposals, 0);
+      } finally {
+        view.unmount();
       }
-      const observerFrame = materialFor(observer, "table-tilt-apron-near");
-      const observerSupport = materialFor(observer, "table-tilt-support-near-left");
-      expect(observerFrame).toBe(observerSupport);
+      expectDisposalCounts(observerDisposals, 1);
+      expectDisposalCounts(rttDisposals, 0);
     } finally {
-      view.unmount();
       disposeRegisteredRttSubject("table-tilt", rtt);
-      observerSpies.forEach((spy) => expect(spy).toHaveBeenCalledTimes(1));
-      rttSpies.forEach((spy) => expect(spy).toHaveBeenCalledTimes(1));
     }
+    expectDisposalCounts(observerDisposals, 1);
+    expectDisposalCounts(rttDisposals, 1);
   }, 15_000);
 
   it.each([
