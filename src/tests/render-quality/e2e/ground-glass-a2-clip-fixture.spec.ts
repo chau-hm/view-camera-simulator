@@ -65,11 +65,11 @@ type BrowserRuntime = Readonly<{
     samplePixelY: number;
     backgroundPlaneWidthMm: number;
     backgroundPlaneHeightMm: number;
-    openPixelX: number;
-    openPixelY: number;
+    cornerPixelX: number;
+    cornerPixelY: number;
   }>;
-  depthSamples: Readonly<{ open: BrowserDepthSample; background: BrowserDepthSample; foreground: BrowserDepthSample }>;
-  openSample: Readonly<{
+  depthSamples: Readonly<{ corner: BrowserDepthSample; background: BrowserDepthSample; foreground: BrowserDepthSample }>;
+  cornerSample: Readonly<{
     sourceRgba: readonly number[];
     candidateRgba: readonly number[];
     candidateCocRgba: readonly number[];
@@ -84,12 +84,7 @@ const transformFixtureSource = (
   let transformed = source;
   transformed = replaceSingleAnchor(transformed, "const NEAR_M = .01;", `const NEAR_M = ${policy.nearM};`, "near clip");
   transformed = replaceSingleAnchor(transformed, "const FAR_M = 4;", `const FAR_M = ${policy.farM};`, "far clip");
-  transformed = replaceSingleAnchor(
-    transformed,
-    "new THREE.PlaneGeometry(.42, .32)",
-    "new THREE.PlaneGeometry(0.16, 0.12)",
-    "bounded background extent",
-  );
+  requireSingleAnchor(transformed, "new THREE.PlaneGeometry(.42, .32)", "original A1 background geometry");
   transformed = replaceSingleAnchor(
     transformed,
     "\t\tconst majorRadiusMm = decodeRadius(cocPixels, sampleX, sampleY);",
@@ -176,7 +171,7 @@ const a2Runtime = (() => {
     return Array.from(rgba);
   };
   const a2DepthSamples = {
-    open: { pixelX: 0, pixelY: 0, rgba: a2ProbeRead(0, 0) },
+    corner: { pixelX: 0, pixelY: 0, rgba: a2ProbeRead(0, 0) },
     background: { pixelX: 232, pixelY: 192, rgba: a2ProbeRead(232, 192) },
     foreground: { pixelX: 288, pixelY: 192, rgba: a2ProbeRead(288, 192) },
   };
@@ -213,11 +208,11 @@ const a2Runtime = (() => {
       focalLengthMm: FOCAL_LENGTH_MM, focusDistanceMm: 400, fNumber: 2.8,
       frontDistanceMm: FRONT_DISTANCE_MM, backDistanceMm: BACK_DISTANCE_MM,
       samplePixelX: 232, samplePixelY: 192,
-      backgroundPlaneWidthMm: 160, backgroundPlaneHeightMm: 120,
-      openPixelX: 0, openPixelY: 0,
+      backgroundPlaneWidthMm: 420, backgroundPlaneHeightMm: 320,
+      cornerPixelX: 0, cornerPixelY: 0,
     },
     depthSamples: a2DepthSamples,
-    openSample: {
+    cornerSample: {
       sourceRgba: pixelRgbaAt(raw.source, 0, 0),
       candidateRgba: pixelRgbaAt(raw.finalByVariant.candidate, 0, 0),
       candidateCocRgba: pixelRgbaAt(raw.cocByVariant.candidate, 0, 0),
@@ -296,7 +291,7 @@ const capturePolicy = async (
         finalByVariant,
         cocByVariant,
         depthSamples: result.a2Runtime.depthSamples,
-        openSample: result.a2Runtime.openSample,
+        cornerSample: result.a2Runtime.cornerSample,
       },
     };
   });
@@ -324,7 +319,7 @@ const capturePolicy = async (
   };
 };
 
-test("A2 controlled depth-edge optics remain valid under matched legacy and extended clips", async ({ page }, testInfo) => {
+test("A2 primary A1 geometry passes matched clip controls while clear-edge sensitivity stays unqualified", async ({ page }, testInfo) => {
   const sourcePathHashes = Object.fromEntries(
     Object.entries(A2_GROUND_GLASS_CLIP_FIXTURE_SOURCE_PATHS).map(([key, path]) => [key, hashSourcePath(path)]),
   ) as Record<keyof typeof A2_GROUND_GLASS_CLIP_FIXTURE_SOURCE_PATHS, string>;
@@ -350,7 +345,7 @@ test("A2 controlled depth-edge optics remain valid under matched legacy and exte
     producer: {
       sourceCommit: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
       fixturePath: A2_GROUND_GLASS_CLIP_FIXTURE_SOURCE_PATHS.fixture,
-      transformVersion: "a2-clip-policy-transform/v2",
+      transformVersion: "a2-clip-policy-transform/v3",
       currentSourceSha256: sourcePathHashes,
       historicalA1SourcePins: A2_GROUND_GLASS_A1_HISTORICAL_SOURCE_PINS,
     },
@@ -360,7 +355,8 @@ test("A2 controlled depth-edge optics remain valid under matched legacy and exte
   const decision = evaluateA2GroundGlassClipFixtureObservation(observation);
   console.info("A2 clip fixture raw GPU observation:", JSON.stringify({ observation, decision }));
   writeFileSync(testInfo.outputPath("a2-clip-fixture-observation.json"), JSON.stringify({ observation, decision }, null, 2));
-  expect(decision.accepted, JSON.stringify(decision.issues)).toBe(true);
+  expect(decision.accepted).toBe(false);
+  expect(decision.issues).toContain("clear-depth-edge-sensitivity-unqualified");
   expect(decision.policyDecisions.legacy.accepted).toBe(true);
   expect(decision.policyDecisions.extended.accepted).toBe(true);
 });

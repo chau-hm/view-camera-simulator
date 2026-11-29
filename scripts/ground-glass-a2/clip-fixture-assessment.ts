@@ -5,7 +5,7 @@ import {
 import { Buffer } from "node:buffer";
 import { gunzipSync } from "node:zlib";
 
-export const A2_GROUND_GLASS_CLIP_FIXTURE_SCHEMA = "a2-ground-glass-clip-fixture/v1" as const;
+export const A2_GROUND_GLASS_CLIP_FIXTURE_SCHEMA = "a2-ground-glass-clip-fixture/v2" as const;
 
 export const A2_GROUND_GLASS_CLIP_POLICIES = Object.freeze({
   legacy: Object.freeze({ id: "legacy-0.01-13.53m", nearM: 0.01, farM: 13.53 }),
@@ -69,8 +69,8 @@ export type A2GroundGlassClipPolicyObservation = Readonly<{
     samplePixelY: number;
     backgroundPlaneWidthMm: number;
     backgroundPlaneHeightMm: number;
-    openPixelX: number;
-    openPixelY: number;
+    cornerPixelX: number;
+    cornerPixelY: number;
   }>;
   opticalSourceLuminanceRow: readonly number[];
   pixelReadbacks: Readonly<{
@@ -88,11 +88,11 @@ export type A2GroundGlassClipPolicyObservation = Readonly<{
       string
     >>;
     depthSamples: Readonly<{
-      open: Readonly<{ pixelX: number; pixelY: number; rgba: readonly number[] }>;
+      corner: Readonly<{ pixelX: number; pixelY: number; rgba: readonly number[] }>;
       background: Readonly<{ pixelX: number; pixelY: number; rgba: readonly number[] }>;
       foreground: Readonly<{ pixelX: number; pixelY: number; rgba: readonly number[] }>;
     }>;
-    openSample: Readonly<{
+    cornerSample: Readonly<{
       sourceRgba: readonly number[];
       candidateRgba: readonly number[];
       candidateCocRgba: readonly number[];
@@ -261,7 +261,7 @@ const validateProducer = (
   if (producer.fixturePath !== "src/tests/e2e/fixtures/ground-glass-dof-edge-harness.ts") {
     addIssue(issues, "unexpected-fixture-source-path");
   }
-  if (producer.transformVersion !== "a2-clip-policy-transform/v2") {
+  if (producer.transformVersion !== "a2-clip-policy-transform/v3") {
     addIssue(issues, "unsupported-fixture-transform-version");
   }
   for (const [name, value] of Object.entries(producer.currentSourceSha256)) {
@@ -341,8 +341,8 @@ const validatePolicyRecord = (
       optics.focalLengthMm !== 150 || optics.focusDistanceMm !== 400 || optics.fNumber !== 2.8 ||
       optics.frontDistanceMm !== scene.frontDistanceMm || optics.backDistanceMm !== scene.backDistanceMm ||
       optics.samplePixelX !== 232 || optics.samplePixelY !== 192 ||
-      optics.backgroundPlaneWidthMm !== 160 || optics.backgroundPlaneHeightMm !== 120 ||
-      optics.openPixelX !== 0 || optics.openPixelY !== 0) {
+      optics.backgroundPlaneWidthMm !== 420 || optics.backgroundPlaneHeightMm !== 320 ||
+      optics.cornerPixelX !== 0 || optics.cornerPixelY !== 0) {
     addIssue(issues, "fixture-optics-or-sample-metadata-mismatch");
   }
   const expectedFaultSettings = {
@@ -380,14 +380,14 @@ const validatePolicyRecord = (
       addIssue(issues, "invalid-raw-depth-probe-bytes");
     }
   }
-  if (pixels.depthSamples.open.pixelX !== 0 || pixels.depthSamples.open.pixelY !== 0 ||
+  if (pixels.depthSamples.corner.pixelX !== 0 || pixels.depthSamples.corner.pixelY !== 0 ||
       pixels.depthSamples.background.pixelX !== 232 || pixels.depthSamples.background.pixelY !== 192 ||
       pixels.depthSamples.foreground.pixelX !== 288 || pixels.depthSamples.foreground.pixelY !== 192) {
     addIssue(issues, "unexpected-depth-probe-pixel-coordinates");
   }
-  if (pixels.openSample.sourceRgba.length !== 4 || pixels.openSample.candidateRgba.length !== 4 ||
-      pixels.openSample.candidateCocRgba.length !== 4) {
-    addIssue(issues, "invalid-clear-depth-pixel-witness");
+  if (pixels.cornerSample.sourceRgba.length !== 4 || pixels.cornerSample.candidateRgba.length !== 4 ||
+      pixels.cornerSample.candidateCocRgba.length !== 4) {
+    addIssue(issues, "invalid-corner-pixel-witness");
   }
   return issues;
 };
@@ -544,27 +544,6 @@ const evaluatePolicy = (
   }
   if (!faultDecisions.restored.accepted) addIssue(issues, "restored-production-gpu-control-failed");
   if (sourcePixels && finalPixels && cocPixels) {
-    const open = policy.pixelReadbacks.depthSamples.open;
-    if (open.rgba[0] !== 255 || open.rgba[1] !== 0 || open.rgba[2] !== 0 || open.rgba[3] !== 255) {
-      addIssue(issues, "open-pixel-depth-probe-is-not-clear-depth-one");
-    }
-    const openOffset = pixelOffset(open.pixelX, open.pixelY);
-    const rawSourceOpen = Array.from(sourcePixels.slice(openOffset, openOffset + 4));
-    const rawCandidateOpen = Array.from(finalPixels.candidate.slice(openOffset, openOffset + 4));
-    const rawCandidateCocOpen = Array.from(cocPixels.candidate.slice(openOffset, openOffset + 4));
-    if (rawSourceOpen.slice(0, 3).some((value, index) => value !== rawCandidateOpen[index])) {
-      addIssue(issues, "clear-depth-pixel-output-does-not-preserve-source-color");
-    }
-    if (rawSourceOpen.some((value, index) => value !== policy.pixelReadbacks.openSample.sourceRgba[index]) ||
-        rawCandidateOpen.some((value, index) => value !== policy.pixelReadbacks.openSample.candidateRgba[index]) ||
-        rawCandidateCocOpen.some((value, index) => value !== policy.pixelReadbacks.openSample.candidateCocRgba[index])) {
-      addIssue(issues, "reported-clear-depth-pixels-disagree-with-raw-buffer");
-    }
-    if (decodeCoc(cocPixels.candidate, open.pixelX, open.pixelY) !== 0 ||
-        decodeRadius(cocPixels.candidate, 1, open.pixelX, open.pixelY) !== 0 ||
-        decodeRadius(cocPixels.candidate, 2, open.pixelX, open.pixelY) !== 0) {
-      addIssue(issues, "production-coc-does-not-neutralize-clear-depth");
-    }
     const depthCodeCount = (2 ** policy.depthAttachment.bits) - 1;
     const depthPackTolerance = 1 / depthCodeCount + 1 / (2 ** 24);
     for (const sample of [
@@ -631,6 +610,7 @@ export const evaluateA2GroundGlassClipFixtureObservation = (
         observation.policies.extended.camera.projectionMatrixElements[5]!, 1e-10)) {
     addIssue(issues, "clip-policy-change-altered-canonical-field-of-view");
   }
+  addIssue(issues, "clear-depth-edge-sensitivity-unqualified");
   const finalIssues = Object.freeze([...issues]);
   return Object.freeze({
     accepted: finalIssues.length === 0 && legacy.accepted && extended.accepted,

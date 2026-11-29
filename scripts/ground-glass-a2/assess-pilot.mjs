@@ -130,6 +130,6 @@ export async function evaluatePilotAggregate(root,fixtureObservation){
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
  const [root,fixturePath]=process.argv.slice(2);if(!root)throw Error('Usage: node --experimental-strip-types assess-pilot.mjs <application-capture-dir> [fixture-observation.json]');
  let fixture=null;
- if(fixturePath){try{fixture=JSON.parse(readFileSync(resolve(fixturePath),'utf8'));}catch(e){fixture={invalidInput:e.message};}}
+ if(fixturePath){try{const parsed=JSON.parse(readFileSync(resolve(fixturePath),'utf8'));fixture=parsed?.observation??parsed;}catch(e){fixture={invalidInput:e.message};}}
  const result=await evaluatePilotAggregate(root,fixture);console.log(JSON.stringify(result,null,2));if(!result.accepted)process.exitCode=1;
 }
