@@ -65,7 +65,7 @@ function addWorkingBooks(
   let edgeX = 0;
   for (const [artwork, width, height, thickness] of standingVolumes) {
     const volume = createStudioPublication(editorial, artwork, width, height, thickness);
-    volume.position.set(toWorld(edgeX + thickness / 2), toWorld(height / 2), toWorld(-2));
+    volume.position.set(toWorld(edgeX + thickness), toWorld(height / 2), toWorld(-2));
     volume.rotation.set(Math.PI / 2, -Math.PI / 2, 0, "YXZ");
     bookRun.add(volume);
     batchStudioParts(volume);
