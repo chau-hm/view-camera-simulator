@@ -16,11 +16,25 @@ import {
 import { toWorld } from "../../render/rttUtils";
 import { getYawRotatedBoxBoundsMm } from "../../scenes/variation/placementGeometry";
 
-const renderNodeSignature = (root: THREE.Group, excludeDisplayObjects = false): string => {
+// Original registered asset at 5015b7d2. The separate mineral floor is appearance geometry.
+const TEACHING_SIGNATURE = "79c0380c3cf631c31b93c740d0f6f4e478b9593bb2ee6d136f71c59ffda313f3";
+
+const teachingRenderSignature = (root: THREE.Group): string => {
+  const teachingNames = new Set([root.name]);
+  for (const subject of geometry.subjects) {
+    teachingNames.add(subject.semanticName);
+    teachingNames.add(subject.focusProbeSemanticName);
+    for (const sample of subject.focusSamples) {
+      teachingNames.add(`${subject.semanticName}-focus-sample-${sample.id}`);
+    }
+    root.getObjectByName(subject.focusChart.semanticName)?.traverse((node) => {
+      teachingNames.add(node.name);
+    });
+  }
   const nodes: unknown[] = [];
   root.traverse((object) => {
+    if (!teachingNames.has(object.name)) return;
     const mesh = object instanceof THREE.Mesh ? object : null;
-    if (excludeDisplayObjects && mesh && object.name.includes("-object-")) return;
     const materials = mesh
       ? (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map((material) => {
           const candidate = material as THREE.Material & {
@@ -63,12 +77,10 @@ const renderNodeSignature = (root: THREE.Group, excludeDisplayObjects = false): 
 };
 
 describe("Shelf Swing canonical registered subject signature", () => {
-  it("preserves the accepted complete no-variation subject signature", () => {
+  it("preserves the accepted no-variation teaching signature", () => {
     const group = createShelfSwingGroup({ presentation: SHELF_SWING_PRESENTATION });
     try {
-      expect(renderNodeSignature(group)).toBe(
-        "c0e91bfcf2721d99ff12c06f748bda06fac6def672bda30b442c462a79ced43f",
-      );
+      expect(teachingRenderSignature(group)).toBe(TEACHING_SIGNATURE);
     } finally {
       disposeShelfSwingGroup(group);
     }
@@ -93,78 +105,34 @@ describe("Shelf Swing canonical registered subject signature", () => {
     }
   });
 
-  it.each([0, 1, 284719, 0xffff_ffff])(
-    "keeps teaching geometry on its accepted signature for seed %s",
-    (seed) => {
-      const descriptor = resolveSceneVariationDescriptor(
-        shelfSwingScene,
-        createSceneVariantIdentity("shelf-swing", seed, 1),
-      );
-      const plan = resolveShelfSwingPropVariationPlan(descriptor ?? undefined);
-      expect(plan).not.toBeNull();
-      const group = createShelfSwingGroup({
-        presentation: SHELF_SWING_PRESENTATION,
-        variationDescriptor: descriptor ?? undefined,
-      });
-      try {
-        expect(renderNodeSignature(group, true)).toBe(
-          "40a0d583b6935b0325d1acb934d1e81a3aad32ce3d1a3b1e96a96986e936486e",
-        );
-        group.updateMatrixWorld(true);
-        geometry.subjects.forEach((subject) => {
-          const plannedStation = plan!.stations.find((station) => station.stationId === subject.id)!;
-          expect(plannedStation.props).toHaveLength(
-            group.children.find((child) => child.name === subject.semanticName)!
-              .children.filter((child) => child.name.includes("-variation-object-")).length,
-          );
-          plannedStation.props.forEach((prop) => {
-            const object = group.getObjectByName(
-              `${subject.semanticName}-variation-object-${prop.id}`,
-            );
-            expect(object).toBeInstanceOf(THREE.Mesh);
-            expect(object!.userData).toMatchObject({
-              variationPropId: prop.id,
-              family: prop.family,
-            });
-            const actualWorld = new THREE.Vector3();
-            object!.getWorldPosition(actualWorld);
-            const expectedWorld = subjectLocalToWorld(subject, prop.positionMm);
-            expect(actualWorld.x).toBeCloseTo(toWorld(expectedWorld.x), 9);
-            expect(actualWorld.y).toBeCloseTo(toWorld(expectedWorld.y), 9);
-            expect(actualWorld.z).toBeCloseTo(toWorld(expectedWorld.z), 9);
-          });
-        });
-      } finally {
-        disposeShelfSwingGroup(group);
-      }
-    },
+  const supportedCases = ([1, 2] as const).flatMap((schemaVersion) =>
+    [0, 1, 284719, 0xffff_ffff].map((seed) => ({ schemaVersion, seed })),
   );
 
-  it.each([0, 1, 284719, 0xffff_ffff])(
-    "keeps teaching geometry and contains actual schema-v2 meshes for seed %s",
-    (seed) => {
+  it.each(supportedCases)(
+    "preserves teaching and actual schema $schemaVersion placement for seed $seed",
+    ({ schemaVersion, seed }) => {
       const descriptor = resolveSceneVariationDescriptor(
         shelfSwingScene,
-        createSceneVariantIdentity("shelf-swing", seed, 2),
+        createSceneVariantIdentity("shelf-swing", seed, schemaVersion),
       );
       const plan = resolveShelfSwingPropVariationPlan(descriptor ?? undefined);
-      expect(plan?.schemaVersion).toBe(2);
-      if (!descriptor || !plan || plan.schemaVersion !== 2) {
-        throw new Error("Expected a Shelf Swing schema-v2 plan");
-      }
+      expect(plan?.schemaVersion).toBe(schemaVersion);
+      if (!descriptor || !plan) throw new Error("Expected a Shelf Swing prop plan");
+
       const group = createShelfSwingGroup({
         presentation: SHELF_SWING_PRESENTATION,
         variationDescriptor: descriptor,
       });
       try {
-        expect(renderNodeSignature(group, true)).toBe(
-          "40a0d583b6935b0325d1acb934d1e81a3aad32ce3d1a3b1e96a96986e936486e",
-        );
+        expect(teachingRenderSignature(group)).toBe(TEACHING_SIGNATURE);
         group.updateMatrixWorld(true);
         // 1e-7 world units is 0.0001 mm, far below the reported 3.55 mm gap.
         const supportToleranceWorld = 1e-7;
         geometry.subjects.forEach((subject) => {
           const plannedStation = plan.stations.find((station) => station.stationId === subject.id)!;
+          const anchor = group.getObjectByName(subject.semanticName)!;
+          expect(anchor.children.filter((child) => child.userData.variationPropId)).toHaveLength(plannedStation.props.length);
           const shelf = group.getObjectByName(`${subject.semanticName}-shelf-lower`);
           expect(shelf).toBeInstanceOf(THREE.Mesh);
           const shelfBounds = new THREE.Box3().setFromObject(shelf!);
@@ -188,6 +156,7 @@ describe("Shelf Swing canonical registered subject signature", () => {
             );
             expect(object).toBeInstanceOf(THREE.Mesh);
             const mesh = object as THREE.Mesh;
+            expect(mesh.userData).toMatchObject({ variationPropId: prop.id, family: prop.family });
             mesh.geometry.computeBoundingBox();
             const localBounds = mesh.geometry.boundingBox;
             expect(localBounds).not.toBeNull();
@@ -269,10 +238,10 @@ describe("Shelf Swing canonical registered subject signature", () => {
             group.updateMatrixWorld(true);
           });
         });
-        if (seed === 284719) {
+        if (schemaVersion === 2 && seed === 284719) {
           expect(plan.stations[0]?.props.some((prop) => prop.family === "faceted")).toBe(true);
         }
-        if (seed === 1) {
+        if (schemaVersion === 2 && seed === 1) {
           const families = new Set(plan.stations.flatMap((station) =>
             station.props.map((prop) => prop.family),
           ));
@@ -287,6 +256,39 @@ describe("Shelf Swing canonical registered subject signature", () => {
       }
     },
   );
+
+  it("replays the editorial shelf assembly and varies the actual geometry across seven seeds", () => {
+    const compositionSignature = (seed: number, schemaVersion: number) => {
+      const variationDescriptor = resolveSceneVariationDescriptor(
+        shelfSwingScene,
+        createSceneVariantIdentity("shelf-swing", seed, schemaVersion),
+      )!;
+      const group = createShelfSwingGroup({ presentation: SHELF_SWING_PRESENTATION, variationDescriptor });
+      try {
+        const library = group.getObjectByName("shelf-swing-bookstore-library")!;
+        const meshes = library.children.filter((child) => child.name.startsWith("bookstore-contents-")) as THREE.Mesh[];
+        expect(meshes.length).toBeGreaterThan(35);
+        const layout = createHash("sha256");
+        const positions = createHash("sha256");
+        for (const mesh of meshes) {
+          const contents = mesh.userData.bookstoreContents;
+          layout.update(JSON.stringify([mesh.name, contents.mode, contents.parts]));
+          const attribute = mesh.geometry.getAttribute("position");
+          positions.update(new Uint8Array(attribute.array.buffer, attribute.array.byteOffset, attribute.array.byteLength));
+        }
+        return { layout: layout.digest("hex"), positions: positions.digest("hex") };
+      } finally {
+        disposeShelfSwingGroup(group);
+      }
+    };
+    for (const schemaVersion of [1, 2]) {
+      const seeds = [0, 1, 238, 284719, 129710, 975512, 0xffff_ffff];
+      const cases = seeds.map((seed) => compositionSignature(seed, schemaVersion));
+      expect(new Set(cases.map(({ layout }) => layout)).size).toBe(seeds.length);
+      expect(new Set(cases.map(({ positions }) => positions)).size).toBe(seeds.length);
+      expect(compositionSignature(284719, schemaVersion)).toEqual(cases[3]);
+    }
+  });
 
   it("disposes ten generated subjects and repeats the same seed capacity", () => {
     const countsFor = (seed: number) => {

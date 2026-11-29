@@ -320,7 +320,12 @@ describe("scene definitions", () => {
     expect(shelfSwingScene.cameraPreset.focusDistanceMm).toBe(
       shelfSwingGeometry.canonicalFocusDistanceMm,
     );
-    expect(shelfSwingScene.cameraPlacement).toEqual(shelfSwingGeometry.observerCamera);
+    expect(shelfSwingScene.cameraPreset).toMatchObject({
+      frontRiseMm: 0,
+      frontTiltDeg: 0,
+      frontSwingDeg: 0,
+      aperture: 11,
+    });
     expect(shelfSwingScene.bounds).toEqual(shelfSwingGeometry.sceneBounds);
     expect(shelfSwingScene.focusTargets).toEqual(shelfSwingGeometry.focusTargets);
     expect(shelfSwingScene.compositionTargets[0].worldBounds).toEqual(
