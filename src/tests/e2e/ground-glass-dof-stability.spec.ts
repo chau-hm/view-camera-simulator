@@ -1,11 +1,20 @@
 import { isKnownFiberClockDeprecation } from "./helpers/threeCompatibility";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { readFocusDistributionScores } from "./helpers/focusDistribution";
 import { setRangeDirect, setRangeDirectOnGrid } from "./helpers/rangeInput";
 import { setStepRangeInput } from "./helpers/stepRangeInput";
 
 const isAllowedEnvironmentConsoleMessage = (message: string) =>
   /GL Driver Message .*GPU stall due to ReadPixels/.test(message);
+
+const softwareRenderer = process.env.PLAYWRIGHT_SOFTWARE_RENDERER_STANDARD === "1";
+if (softwareRenderer) test.use({ viewport: { width: 1100, height: 740 } });
+
+const selectSoftwareRendererQuality = async (page: Page) => {
+  if (softwareRenderer) {
+    await page.getByRole("combobox", { name: "Render quality", exact: true }).selectOption("standard");
+  }
+};
 
 const numericAttribute = async (
   locator: import("@playwright/test").Locator,
@@ -30,7 +39,7 @@ const expectFiniteFocusDiagnostics = async (
 };
 
 test("Architecture + Foreground DOF regression stays finite across Raw RTT toggles", async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(softwareRenderer ? 360_000 : 120_000);
   const pageErrors: string[] = [];
   const consoleProblems: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -45,8 +54,10 @@ test("Architecture + Foreground DOF regression stays finite across Raw RTT toggl
   });
 
   await page.goto("/simulator/free/architecture-foreground?rttDiagnostics=1");
-  await setStepRangeInput(page, "Rise", 20);
-  await setStepRangeInput(page, "Tilt", 6.6);
+  await selectSoftwareRendererQuality(page);
+  const setMovement = softwareRenderer ? setRangeDirectOnGrid : setStepRangeInput;
+  await setMovement(page, "Rise", 20);
+  await setMovement(page, "Tilt", 6.6);
   await setRangeDirect(page, "Focus distance", 7750);
   await expect(page.getByLabel("Focus distance")).toHaveValue("7750");
   await page.getByRole("radiogroup", { name: "Aperture" }).getByRole("radio", { name: "f/11" }).check();
@@ -90,7 +101,7 @@ test("Architecture + Foreground DOF regression stays finite across Raw RTT toggl
 });
 
 test("Architecture + Foreground DOF remains finite through a transition sequence", async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(softwareRenderer ? 360_000 : 120_000);
   const timed = async (label: string, action: () => Promise<unknown>) => {
     const start = Date.now();
     try {
@@ -100,6 +111,7 @@ test("Architecture + Foreground DOF remains finite through a transition sequence
     }
   };
   await timed("route", () => page.goto("/simulator/free/architecture-foreground?rttDiagnostics=1"));
+  await selectSoftwareRendererQuality(page);
   const rtt = page.getByTestId("ground-glass-rtt");
   const checkpoints = [
     { tilt: 2, focus: 6830, aperture: "11" },

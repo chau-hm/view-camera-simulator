@@ -3,9 +3,6 @@ import type { CameraMovementPresentationRegion } from "../scenes/cameraMovementS
 import type { DerivedOpticsState, Bounds3 } from "../types/optics";
 import type { SceneDefinition } from "../types/scene";
 import type { SceneVariationDescriptor } from "../types/sceneVariation";
-import {
-  updateMirrorShiftCameraReflection,
-} from "./MirrorShiftSubjectFactory";
 import type { CameraMovementLatticePresentation } from "../scenes/presentation/understandingCameraMovements";
 import {
   mountCameraMovementRttSubject,
@@ -20,7 +17,6 @@ import {
   type SceneSubjectRttOptions,
 } from "./sceneSubjectRegistry";
 import { configureTeachingShadowParticipation } from "./TeachingLighting";
-import { configureMirrorShiftRttShadowParticipation } from "./mirrorShiftShadowParticipation";
 
 export type GroundGlassSceneProfileContext = Readonly<{
   scene: SceneDefinition;
@@ -62,7 +58,6 @@ type GroundGlassSceneProfileDefinition = Readonly<{
     context: GroundGlassSceneProfileContext,
     options: SceneSubjectRttOptions | undefined,
   ) => MountedGroundGlassSceneSubject | null;
-  configureRttShadowParticipation?: (group: THREE.Group) => void;
   resolveRenderBounds?: (context: GroundGlassSceneProfileContext) => Bounds3;
 }>;
 
@@ -87,10 +82,7 @@ const mountRegisteredSubject = (
 const createProfile = (
   definition: GroundGlassSceneProfileDefinition = {},
 ): GroundGlassSceneProfile => ({
-  configureRttShadowParticipation: (group) => {
-    configureTeachingShadowParticipation(group);
-    definition.configureRttShadowParticipation?.(group);
-  },
+  configureRttShadowParticipation: configureTeachingShadowParticipation,
   mountSubject: (scene, context) => {
     const resolvedOptions = definition.resolveSubjectOptions?.(context);
     const options = context.variationDescriptor
@@ -137,30 +129,10 @@ const cameraMovementSceneProfile = createProfile({
     cameraMovementPresentation.subjectBoundsWorldMm,
 });
 
-const mirrorShiftSceneProfile = createProfile({
-  configureRttShadowParticipation: configureMirrorShiftRttShadowParticipation,
-  mountSubject: (scene, context, options) => {
-    const mounted = mountRegisteredSubject(scene, context, options);
-    if (!mounted) return null;
-
-    return {
-      ...mounted,
-      update: ({ opticsState }) => {
-        updateMirrorShiftCameraReflection(
-          mounted.group,
-          opticsState.cameraRigTransform.rigOriginWorld,
-          opticsState.cameraBodyLocalGeometry.lensCenterLocal.x,
-        );
-      },
-    };
-  },
-});
-
 const groundGlassSceneProfiles: Readonly<
   Partial<Record<string, GroundGlassSceneProfile>>
 > = {
   "understanding-camera-movements": cameraMovementSceneProfile,
-  "mirror-shift": mirrorShiftSceneProfile,
 };
 
 export const getGroundGlassSceneProfile = (

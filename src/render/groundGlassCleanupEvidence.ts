@@ -2,6 +2,7 @@ export type GroundGlassCleanupOutcome = "confirmed" | "failed" | "uncertain";
 
 export type GroundGlassCleanupOwner =
   | "scene-subject"
+  | "mirror-reflection"
   | "rtt-targets"
   | "post-processing"
   | "profiler"
@@ -16,6 +17,7 @@ type OwnerState = Readonly<{
 
 const owners: readonly GroundGlassCleanupOwner[] = [
   "scene-subject",
+  "mirror-reflection",
   "rtt-targets",
   "post-processing",
   "profiler",

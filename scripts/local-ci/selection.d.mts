@@ -16,6 +16,7 @@ export interface TestOwner {
   id: string;
   label?: string;
   paths: string[];
+  excludePaths?: string[];
   tests?: string[];
   e2eSpecs?: string[];
   reason: string;

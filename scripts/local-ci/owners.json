@@ -64,6 +64,98 @@
       "reason": "Renderer and film-plane changes can affect asymmetric physical-side and Raw/Upright output contracts."
     },
     {
+      "id": "mirror-shift-reflection",
+      "label": "Mirror Shift WebGL planar capture, optics, and public lesson",
+      "paths": [
+        "src/core/math/planarReflection.ts",
+        "src/core/optics/reflectedProjection.ts",
+        "src/render/ConceptualViewCamera.tsx",
+        "src/render/GroundGlassRTT.tsx",
+        "src/render/MirrorShiftObserverPlanarCapture.tsx",
+        "src/render/MirrorShiftSubjectFactory.tsx",
+        "src/render/SceneAssetSubjects.tsx",
+        "src/render/SceneRenderer.tsx",
+        "src/render/configureGroundGlassCamera.ts",
+        "src/render/groundGlassCleanupEvidence.ts",
+        "src/render/groundGlassDofRenderState.ts",
+        "src/render/groundGlassDofShaders.ts",
+        "src/render/groundGlassDofShaderSources.ts",
+        "src/render/groundGlassRadianceContribution.ts",
+        "src/render/groundGlassRttResources.ts",
+        "src/render/groundGlassSceneProfiles.ts",
+        "src/render/groundGlassShaderBindings.ts",
+        "src/render/mirrorShiftGroundGlassFocus.ts",
+        "src/render/mirrorShiftLighting.ts",
+        "src/render/mirrorShiftPlanarCapture.ts",
+        "src/render/mirrorShiftShadowParticipation.ts",
+        "src/render/planarReflectionCamera.ts",
+        "src/render/rttUtils.ts",
+        "src/render/sceneSubjectRegistry.tsx",
+        "src/scenes/definitions/mirror-shift.ts",
+        "src/scenes/presentation/mirrorShift.ts",
+        "src/scenes/mirrorShiftGeometry.ts",
+        "src/tests/mirror-shift-reflection/**",
+        "playwright.config.ts",
+        "playwright.mirror-shift-reflection.config.ts",
+        ".github/workflows/mirror-shift-qualification.yml",
+        "scripts/ci-local.mjs",
+        "scripts/local-ci/**"
+      ],
+      "tests": [
+        "src/tests/unit/conceptualViewCamera.test.tsx",
+        "src/tests/unit/groundGlassCleanupEvidence.test.ts",
+        "src/tests/unit/groundGlassSceneProfiles.test.ts",
+        "src/tests/unit/mirrorShiftGeometry.test.ts",
+        "src/tests/unit/mirrorShiftPlanarCapture.test.ts",
+        "src/tests/unit/planarReflection.test.ts",
+        "src/tests/unit/planarReflectionFocus.test.ts",
+        "src/tests/unit/reflectedProjection.test.ts",
+        "src/tests/unit/sceneAssetMigration.test.ts",
+        "src/tests/unit/sceneSubjectRegistry.test.tsx"
+      ],
+      "e2eSpecs": [
+        "src/tests/mirror-shift-reflection/mirror-shift-ground-glass-gather-depth.spec.ts",
+        "src/tests/mirror-shift-reflection/mirror-shift-ground-glass-reflection-focus.spec.ts",
+        "src/tests/mirror-shift-reflection/mirror-shift-planar-reflection.spec.ts",
+        "src/tests/e2e/mirror-shift-guided-lesson.spec.ts",
+        "src/tests/e2e/mirror-shift-rig-lateral.spec.ts",
+        "src/tests/e2e/mirror-shift-teaching-geometry.spec.ts"
+      ],
+      "requiresE2E": true,
+      "reason": "Exercise optical projection and ownership at the physical scene boundary, then verify WebGL selection, reflected radiance, focus, and the public guided and SPA lifecycle paths."
+    },
+    {
+      "id": "ground-glass-aperture-gather",
+      "label": "Shared WebGL physical CoC and aperture gather",
+      "paths": [
+        "src/render/GroundGlassRTT.tsx",
+        "src/render/configureGroundGlassCamera.ts",
+        "src/render/groundGlassDofRenderState.ts",
+        "src/render/groundGlassDofShaders.ts",
+        "src/render/groundGlassDofShaderSources.ts",
+        "src/render/groundGlassRadianceContribution.ts",
+        "src/render/groundGlassShaderBindings.ts",
+        "src/tests/e2e/ground-glass-dof-stability.spec.ts"
+      ],
+      "tests": [
+        "src/tests/unit/GroundGlassRTT.test.ts",
+        "src/tests/unit/groundGlassApertureGatherPolicy.test.ts",
+        "src/tests/unit/groundGlassApertureGatherQuality.test.ts",
+        "src/tests/unit/groundGlassApertureGatherReference.test.ts",
+        "src/tests/unit/groundGlassDofRenderState.test.ts",
+        "src/tests/unit/groundGlassDofStability.test.ts",
+        "src/tests/unit/groundGlassRadianceContribution.test.ts",
+        "src/tests/unit/groundGlassRadianceContributionOptics.test.ts"
+      ],
+      "e2eSpecs": [
+        "src/tests/e2e/ground-glass-dof-stability.spec.ts",
+        "src/tests/e2e/groundglass-interaction.spec.ts",
+        "src/tests/e2e/physical-image-circle.spec.ts"
+      ],
+      "requiresE2E": true,
+      "reason": "Shared shader and render-source changes need direct, ordinary-scene depth, blur, orientation, and physical coverage regression evidence in addition to Mirror Shift."
+    },
+    {
       "id": "render-source-supplement",
       "label": "Broad renderer source with provisional coordinate coverage",
       "paths": ["src/render/**"],
@@ -84,6 +176,8 @@
       "paths": [
         "src/render/GroundGlassRenderHost.tsx",
         "src/render/GroundGlassRTT.tsx",
+        "src/render/groundGlassCleanupEvidence.ts",
+        "src/render/groundGlassRttResources.ts",
         "src/render/SceneRenderer.tsx",
         "src/render/SceneRenderer.ts",
         "src/render/groundGlassFrameRequest.ts",
@@ -111,6 +205,7 @@
       "label": "Scene subject registration and shared asset/resource ownership",
       "paths": [
         "src/render/sceneSubjectRegistry.tsx",
+        "src/render/SceneAssetSubjects.tsx",
         "src/render/assets/sceneAssetRegistry.ts"
       ],
       "tests": [
@@ -243,6 +338,7 @@
       "id": "scene-implementation-incomplete",
       "label": "Scene implementation with incomplete dependency ownership",
       "paths": ["src/scenes/**"],
+      "excludePaths": ["src/scenes/definitions/mirror-shift.ts", "src/scenes/presentation/mirrorShift.ts", "src/scenes/mirrorShiftGeometry.ts"],
       "tests": [
         "src/tests/unit/publicScenes.test.ts",
         "src/tests/unit/sceneDefinitions.test.ts",
@@ -381,9 +477,26 @@
       "reason": "Direct tests cover trace identity, ordering, bounded retention, immutable snapshots, and state gating. They establish the trace-buffer Unit contract only, not browser lifecycle qualification."
     },
     {
+      "id": "ground-glass-a1-retained-evidence",
+      "label": "A1 retained Ground Glass source and evidence integrity",
+      "paths": [
+        "docs/architecture/environment-readiness/a1-evidence/current/capture-source/GroundGlassRTT.tsx.gz",
+        "docs/architecture/environment-readiness/a1-evidence/current/capture-source/groundGlassDofShaderSources.ts.gz",
+        "scripts/validate-a1-retained-evidence.mjs",
+        "scripts/validate-a1-retained-evidence.d.mts"
+      ],
+      "tests": [
+        "src/tests/unit/a1RetainedEvidence.test.ts",
+        "src/tests/unit/a1IntegratedEvidence.test.ts",
+        "src/tests/unit/a1IntegratedFullEvidence.test.ts",
+        "src/tests/unit/groundGlassA1SourceInjection.test.ts"
+      ],
+      "reason": "Offline validation verifies unchanged producer pins, the retained renderer source bytes, and rejection of source or observation tampering."
+    },
+    {
       "id": "historical-evidence-routing",
       "label": "Historical qualification change-routing contract",
-      "paths": ["scripts/historical-evidence-routing.mjs"],
+      "paths": ["scripts/historical-evidence-routing.mjs", "scripts/historical-evidence-manifest.json"],
       "coverage": "complete",
       "tests": ["src/tests/unit/historicalEvidenceRouting.test.ts"],
       "reason": "The direct routing tests cover family dependency closure, exact source identity, changed-file discovery, pagination/staleness, renames, and fail-closed outcomes. Archive replay and provenance validation remain separate checks."
@@ -435,6 +548,19 @@
       "tests": [],
       "fullLocalCi": true,
       "reason": "Shared validation infrastructure changes require full local checks and the full Vitest suite."
+    },
+    {
+      "id": "mirror-shift-architecture",
+      "label": "Mirror Shift reflection architecture and qualification documentation",
+      "paths": [
+        "docs/architecture/mirror-shift-planar-reflection.md",
+        "docs/architecture/planar-reflection-infrastructure.md",
+        "docs/testing/CI_COMMANDS.md",
+        "docs/testing/LOCAL_CI_ARCHITECTURE.md",
+        "docs/testing/HISTORICAL_EVIDENCE_QUALIFICATION.md"
+      ],
+      "tests": ["src/tests/unit/historicalEvidenceRouting.test.ts", "src/tests/unit/localCiContracts.test.ts"],
+      "reason": "Check the documented routing and invocation contracts without requiring a renderer run for documentation-only changes."
     },
     {
       "id": "local-ci-runner-contracts",

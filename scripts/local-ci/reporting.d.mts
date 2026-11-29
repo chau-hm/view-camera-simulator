@@ -47,6 +47,7 @@ export function aggregateLocalCiEvidence(input: {
 }): {
   qualifications: {
     ordinaryChromium: "NOT_RUN" | "PASS" | "FAIL" | "INCOMPLETE";
+    mirrorShiftReflection: "NOT_RUN" | "PASS" | "FAIL" | "INCOMPLETE";
     productionPreview: "NOT_RUN" | "PASS" | "FAIL" | "INCOMPLETE";
     nativeWebGpu: "NOT_RUN" | "PASS" | "FAIL" | "INCOMPLETE";
     visualEvidence: "NOT_RUN";

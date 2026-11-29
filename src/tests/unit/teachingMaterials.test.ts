@@ -26,7 +26,7 @@ import {
   disposeInteriorCornerGroup,
 } from "../../render/InteriorCornerSubjectFactory";
 import {
-  createMirrorShiftRttGroup,
+  createMirrorShiftGroup,
   disposeMirrorShiftGroup,
 } from "../../render/MirrorShiftSubjectFactory";
 import { TABLE_TILT_PRESENTATION } from "../../scenes/presentation/tableTilt";
@@ -84,7 +84,7 @@ describe("focus-friendly teaching materials", () => {
     const interior = createInteriorCornerGroup({
       presentation: INTERIOR_CORNER_PRESENTATION,
     });
-    const mirror = createMirrorShiftRttGroup();
+    const mirror = createMirrorShiftGroup();
 
     try {
       expectMappedStandardMaterial(
@@ -100,10 +100,10 @@ describe("focus-friendly teaching materials", () => {
       );
       expectMappedStandardMaterial(interior.getObjectByName("interior-corner-back-wall"));
 
-      const mirroredProp = mirror
+      const mirrorShiftProp = mirror
         .getObjectByName("mirror-shift-real-props")
         ?.children.find((child) => child instanceof THREE.Mesh);
-      expectMappedStandardMaterial(mirroredProp);
+      expectMappedStandardMaterial(mirrorShiftProp);
     } finally {
       disposeArchitectureForegroundGroup(architecture);
       disposeTableTiltGroup(tableTilt);

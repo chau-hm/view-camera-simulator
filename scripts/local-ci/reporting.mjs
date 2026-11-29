@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { mirrorShiftReflectionConfig } from "./mirror-shift-browser.mjs";
 
 export function evaluateEnvironmentRequirements(input) {
   const checks = [];
@@ -47,6 +48,7 @@ export function applyRunnerEvidenceStatus(commandStatus, runner, counts) {
 
 const qualificationContracts = {
   ordinaryChromium: { mode: "ordinary-chromium", configuration: "playwright.config.ts", projects: ["chromium", "chromium-renderer-serial"] },
+  mirrorShiftReflection: { mode: "mirror-shift-reflection", configuration: mirrorShiftReflectionConfig, projects: ["chromium"] },
   productionPreview: { mode: "production-preview", configuration: "playwright.production.config.ts", projects: ["chromium-production-preview"] },
   nativeWebGpu: { mode: "native-webgpu", configuration: "playwright.config.ts", projects: ["chrome-native-webgpu"] },
 };
@@ -140,6 +142,7 @@ export function aggregateLocalCiEvidence(input) {
   const requests = input.qualificationRequests ?? {};
   const qualifications = {
     ordinaryChromium: aggregateQualification(requests.ordinaryChromium, "ordinaryChromium", steps, sourceStable),
+    mirrorShiftReflection: aggregateQualification(requests.mirrorShiftReflection, "mirrorShiftReflection", steps, sourceStable),
     productionPreview: aggregateQualification(requests.productionPreview, "productionPreview", steps, sourceStable),
     nativeWebGpu: aggregateQualification(requests.nativeWebGpu, "nativeWebGpu", steps, sourceStable),
     visualEvidence: "NOT_RUN",

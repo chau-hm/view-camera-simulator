@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mirror Shift reflected focus reference</title>
+    <style>
+      :root { color-scheme: light dark; font: 14px system-ui, sans-serif; }
+      body { margin: 20px; background: #181a1c; color: #f4f5f6; }
+      h1 { margin: 0 0 8px; font-size: 20px; }
+      p { max-width: 900px; color: #c2c7cb; line-height: 1.45; }
+      #ground-glass { width: min(768px, 90vw); height: min(614px, 72vh); min-height: 360px; border: 1px solid #646b71; }
+      pre { max-height: 360px; padding: 10px; background: #222629; overflow: auto; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body data-proof-ready="false">
+    <h1>Mirror Shift GPU reflected-focus reference</h1>
+    <p>This fixture mounts the production Ground Glass renderer and Mirror Shift subject. It reads the actual reflected color/depth and production CoC attachments, then compares them with ray intersections against the mounted physical marker, stool, and mirror aperture.</p>
+    <div id="ground-glass" aria-label="Production Ground Glass reference renderer"></div>
+    <pre id="measurements" aria-live="polite">Waiting for actual Mirror Shift GPU readback…</pre>
+    <script type="module" src="./mirror-shift-ground-glass-reflection-focus.fixture.tsx"></script>
+  </body>
+</html>

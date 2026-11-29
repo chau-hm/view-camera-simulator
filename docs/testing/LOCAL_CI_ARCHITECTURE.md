@@ -11,7 +11,7 @@ The compatibility reference is the repository's Node 24 GitHub setup in `.github
 | Command | Runs | Scope statement |
 |---|---|---|
 | `npm run ci:local` | CSS structure, ESLint, TypeScript, configured full Vitest suite, production build | Full local application CI. Does not imply E2E, production-preview, visual, or native GPU qualification. |
-| `npm run ci:local:e2e` | The same full local sequence, then each top-level development Playwright spec serially with one worker | Retains the previous extended development E2E route. Production-preview `*-production.spec.ts` files remain excluded by `scripts/e2e-spec-policy.mjs`. |
+| `npm run ci:local:e2e` | The same full local sequence, then each top-level development Playwright spec and registered Mirror Shift reflection spec serially with one worker | Production-preview `*-production.spec.ts` files remain excluded by `scripts/e2e-spec-policy.mjs`. Mirror Shift WebGL has its own config identity and report status. |
 | `npm run ci:local:focused -- --tests <path>` | Explicit Vitest files | Fast selected feedback. It cannot claim full repository validation. |
 | `npm run ci:local:focused -- --owner <id>` | The selected owner group's Vitest tests | Owner IDs and tests are in `scripts/local-ci/owners.json`. Add `--with-e2e` to execute that owner's mapped browser specs. |
 | `npm run ci:local:affected -- --base origin/main` | Tests mapped to changed source contracts | Uses the explicit owner map and includes changed files from the base-to-HEAD diff and the current worktree. Add `--with-e2e` to run owner-required browser checks; explicit `--e2e-spec` targets are additive and cannot replace them. |
