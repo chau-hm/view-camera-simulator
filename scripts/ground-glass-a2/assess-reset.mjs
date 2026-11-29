@@ -12,6 +12,21 @@ export function evaluateCapturedResetCell(observation, cell) {
  if(!s||!p?.lens||!p?.optics||[s.frontTiltDeg,s.frontSwingDeg,s.rearTiltDeg,s.rearSwingDeg,s.cameraBodyPitchDeg].some(x=>x!==0)||s.focusMode!=='finite')throw Error('Parallel reset reference required');
  if(observation.attachmentDepthBits!==24||!['rgb24-normalized','float32-bits-rgba8-le'].includes(observation.depthEncoding)||!cell?.hitWorldM||cell.kind==='clipped'||cell.kind==='open'||cell.normalizedDepth>=1||(observation.depthEncoding==='float32-bits-rgba8-le'&&(!Array.isArray(cell.triangleWorldM)||cell.triangleWorldM.length!==3)))throw Error('Invalid interior depth witness');
  const n=p.lens.planeNormal,l=p.lens.centerWorldM;
+ // New sampled-float qualification requires the actual conjugate film geometry.
+ // Historical RGB24 comparisons retain their original, narrower evidence contract.
+ if(observation.depthEncoding==='float32-bits-rgba8-le'){
+  const f=p.film, fn=f?.planeNormal, point=f?.planePointWorldM;
+  const finite3=v=>v&&[v.x,v.y,v.z].every(Number.isFinite);
+  if(!finite3(n)||!finite3(l)||!finite3(fn)||!finite3(point))throw Error('Missing finite lens and film geometry');
+  const nl=Math.hypot(n.x,n.y,n.z),fl=Math.hypot(fn.x,fn.y,fn.z);
+  if(!(nl>0&&fl>0))throw Error('Invalid film or lens normal');
+  const normalDot=(n.x*fn.x+n.y*fn.y+n.z*fn.z)/(nl*fl);
+  if(normalDot<1-1e-8)throw Error('Film normal contradicts parallel lens reference');
+  if(!Number.isFinite(s.focalLengthMm)||!Number.isFinite(s.focusDistanceMm)||s.focalLengthMm<=0||s.focusDistanceMm<=s.focalLengthMm)throw Error('Invalid parallel lens conjugate');
+  const expectedImageMm=s.focalLengthMm*s.focusDistanceMm/(s.focusDistanceMm-s.focalLengthMm);
+  const actualImageMm=1000*((l.x-point.x)*n.x+(l.y-point.y)*n.y+(l.z-point.z)*n.z)/nl;
+  if(!Number.isFinite(p.optics.imageDistanceMm)||Math.abs(p.optics.imageDistanceMm-expectedImageMm)>1e-5||Math.abs(actualImageMm-expectedImageMm)>1e-5)throw Error('Film position contradicts focused thin-lens conjugate');
+ }
  const gpuObserver=observation.a2GpuObserver?decodeA2GpuPrecisionObserverCell(observation.a2GpuObserver,cell.row,cell.col):null;
  return evaluateA2ParallelResetWitness({
   depth01:cell.normalizedDepth,sampledDepthBits:cell.sampledDepthBits,depthEncoding:observation.depthEncoding,depthBits:24,nearMm:observation.nearM*1000,farMm:observation.farM*1000,
