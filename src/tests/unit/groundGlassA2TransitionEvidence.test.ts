@@ -3,6 +3,8 @@ import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {describe,expect,it} from 'vitest';
+// Historical test-owned helper has no TypeScript declaration.
+// @ts-expect-error JavaScript evidence helper
 import {makePixelProvenance} from '../../../scripts/ground-glass-a1/pixel-provenance.mjs';
 
 describe('A2 retained transition assessor',()=>{
@@ -17,7 +19,7 @@ describe('A2 retained transition assessor',()=>{
     for(const kind of ['raw','final']){writeFileSync(join(root,`${name}-${kind}.rgba`),pixels);writeFileSync(join(root,`${name}-${kind}32.rgba`),prov.sample);}
     const depths=Buffer.alloc(80*64*4,255);if(i===1){depths[0]=0;depths[1]=0;depths[2]=0;}
     writeFileSync(join(root,`${name}-depth80x64.rgba`),depths);
-    const grid=Array.from({length:5120},()=>['open']);grid[63*80]=i===1?['architecture',15,'wall',{pixelX:0,pixelY:0}]:['clipped',15,'wall',{pixelX:0,pixelY:0}];
+    const grid: unknown[][]=Array.from({length:5120},()=>['open']);grid[63*80]=i===1?['architecture',15,'wall',{pixelX:0,pixelY:0}]:['clipped',15,'wall',{pixelX:0,pixelY:0}];
     const request={requestId:id,sceneId:'architecture-foreground',channelId:'default'};
     const o={frameId:frame,request,completion:{status:'completed',request,generation:{generationId:generation},frameId:frame,requiredOperations:'all-completed'},expectedSubjectGeneration:1,subjectGeneration:1,width:32,height:32,preparation:{optics:{focalLengthMm:150,apertureFNumber:11,imageDistanceMm:152},film:{widthMm:127,heightMm:101.6},render:{widthPx:32,heightPx:32}},passes:['sceneRender','cocFootprint','farGather','nearGather','composite','display'],pixelProvenance:{raw:prov.evidence,final:prov.evidence},attachmentDepthBits:24,depthEncoding:'rgb24-normalized',acceptedUi:{'data-rtt-render-extent-policy':i===1?'extended':'legacy','data-actual-execution-api':'webgl2','data-frame-request-id':id,'data-last-completed-request-id':id,'data-renderer-generation':generation},nearM:.01,farM:i===1?18:13.53,cameraState:{same:true},grid};
     writeFileSync(join(root,`${name}.json`),JSON.stringify(o));
