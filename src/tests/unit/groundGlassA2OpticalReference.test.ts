@@ -2,10 +2,14 @@ import { describe, expect, it } from "vitest";
 import {
   binary16UlpMm,
   conservativeDepthCodeIntervalMm,
+  decodeFloat32DepthBits,
   decodeRgb24Depth,
   depth01FromViewDepthMm,
   evaluateA2ParallelResetWitness,
+  float32MultiplyAddCandidates,
+  inferD24CodeCandidatesFromSampledFloat32,
   parallelThinLensSignedCoCDiameterMm,
+  reconstructResetPositionFloat32Candidates,
   viewDepthMmFromDepth01,
 } from "../../../scripts/ground-glass-a2/optical-reference.mjs";
 
@@ -83,6 +87,106 @@ describe("A2 independent neutral-reset depth and CoC reference", () => {
       depth01: code / D24_MAX,
     });
     expect(decodeRgb24Depth([255, 255, 255]).depth01).toBe(1);
+  });
+
+  it("keeps sampled float depth distinct from conditionally inferred D24 codes", () => {
+    const sampledDepthBits = 0x3f7fec01;
+    const depth01 = decodeFloat32DepthBits(sampledDepthBits);
+    expect(depth01).toBe(0.9996948838233948);
+    expect(inferD24CodeCandidatesFromSampledFloat32(depth01)).toEqual([16772096]);
+    expect(() => decodeFloat32DepthBits(0x7fc00000)).toThrow(/finite normalized/);
+    expect(() => decodeFloat32DepthBits(-1)).toThrow(/unsigned 32-bit/);
+  });
+
+  it("includes both separate and contracted binary32 multiply-add outcomes", () => {
+    const a = 1 + 2 ** -23;
+    const b = 1 - 2 ** -23;
+    const candidates = float32MultiplyAddCandidates(a, b, -1);
+    expect(candidates.separate).toBe(0);
+    expect(candidates.contracted).toBe(-(2 ** -46));
+    expect(candidates.contracted).not.toBe(candidates.separate);
+    expect(() => float32MultiplyAddCandidates(1, Number.NaN, 0)).toThrow(/finite/);
+  });
+
+  it("rejects nonpositive optical distances and malformed homogeneous reconstruction", () => {
+    expect(() => depth01FromViewDepthMm(10, 0, 17_400)).toThrow(/nearMm/);
+    expect(() => viewDepthMmFromDepth01(0.5, 10, 0)).toThrow(/farMm/);
+    expect(() => parallelThinLensSignedCoCDiameterMm({
+      focalLengthMm: 150,
+      apertureFNumber: 11,
+      objectDistanceMm: 0,
+      focusDistanceMm: 9500,
+    })).toThrow(/objectDistanceMm/);
+    expect(() => reconstructResetPositionFloat32Candidates({
+      depth01: 0.5,
+      pixelX: 0,
+      pixelY: 0,
+      width: 1,
+      height: 1,
+      inverseProjectionMatrixElements: Array(16).fill(0),
+      cameraWorldMatrixElements: Array(16).fill(0),
+    })).toThrow(/homogeneous divisor/);
+  });
+
+  it("reports captured float depth, separate FMA reconstruction, measured CoC residual, and storage without claiming Stage 3", () => {
+    const depth01 = 0.9996948838233948;
+    const projection = [
+      2.40014163111838, 0, 0, 0, 0, 3.0001770388979754, 0, 0,
+      0, 0, -1.0014792899408285, -1, 0, 0, -0.020014792899408284, 0,
+    ];
+    const inverse = [
+      0.4166420793818055, 0, 0, 0, 0, 0.3333136635054443, 0, 0,
+      0, 0, 0, -49.96304508499631, 0, 0, -1, 50.0369549150037,
+    ];
+    const cameraWorld = [-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1];
+    const hitWorldMm = { x: -48.74266957597602, y: -54.83550327297251, z: 9578.499794006348 };
+    const result = evaluateA2ParallelResetWitness({
+      depth01,
+      sampledDepthBits: 0x3f7fec01,
+      depthEncoding: "float32-bits-rgba8-le",
+      depthBits: 24,
+      nearMm: 10,
+      farMm: 13_530,
+      cameraOriginWorldMm: { x: 0, y: 0, z: 0 },
+      cameraForwardWorldUnit: { x: 0, y: 0, z: 1 },
+      pixelRayDirectionWorldUnit: { x: -0.005088608950824257, y: -0.0057246850696772355, z: 0.9999706665896748 },
+      hitWorldMm,
+      triangleWorldMm: [
+        { x: -14.000002294778824, y: -77.00000703334808, z: hitWorldMm.z },
+        { x: -231.99999332427979, y: -77.00000703334808, z: hitWorldMm.z },
+        { x: -231.99999332427979, y: 345.49999237060547, z: hitWorldMm.z },
+      ],
+      lensCenterWorldMm: { x: 0, y: 0, z: 0 },
+      lensNormalWorldUnit: { x: 0, y: 0, z: 1 },
+      focalLengthMm: 150,
+      apertureFNumber: 11,
+      focusDistanceMm: 9490,
+      actualSignedCoCDiameterMm: 0.0020160675048828125,
+      cocStorageFormat: "half-float-mm",
+      projectionMatrixElements: projection,
+      inverseProjectionMatrixElements: inverse,
+      cameraWorldMatrixElements: cameraWorld,
+      pixelX: 331,
+      pixelY: 257,
+      renderWidthPx: 655,
+      renderHeightPx: 524,
+      gpuObserver: {
+        worldPositionM: { x: -0.04874167963862419, y: -0.05483436957001686, z: 9.578302383422852 },
+        signedCoCDiameterMm: 0.002017346443608403,
+      },
+    });
+    expect(result.sampleDepth01).toBe(depth01);
+    expect(result.attachmentIntegerCodeDirectlyObserved).toBe(false);
+    expect(result.inferredD24SourceCodeCandidates).toEqual([16772096]);
+    expect(result.stage1Accepted).toBe(true);
+    expect(result.projectionInversePairResidual).toBeLessThan(1e-8);
+    expect(result.stage2CandidateCompatible).toBe(true);
+    expect(result.stage3MeasuredResidualMm).toBeCloseTo(-0.0000016094869, 12);
+    expect(result.stage3Accepted).toBeNull();
+    expect(result.stage4StorageAccepted).toBe(true);
+    expect(result.preStage3ChecksAccepted).toBe(true);
+    expect(result.completeGpuChainAccepted).toBe(false);
+    expect(result.accepted).toBe(false);
   });
 
   it("accepts an off-axis interior hit when the captured D24 code and neutral CoC agree", () => {
