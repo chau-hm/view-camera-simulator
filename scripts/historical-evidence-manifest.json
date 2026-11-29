@@ -282,6 +282,18 @@
       "owner": "ordinary-ci:unit-tests"
     },
     {
+      "path": "scripts/ground-glass-a2/capture.mjs",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/unit/groundGlassA2CaptureOracle.test.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/unit/groundGlassA2TransitionEvidence.test.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
       "path": "scripts/ground-glass-a1/assess.mjs",
       "owner": "ordinary-ci:unit-tests"
     },

@@ -377,6 +377,15 @@ describe("historical evidence change routing", () => {
     }
   });
 
+  it("routes the tested A2 capture and oracle only by exact path", () => {
+    for (const path of ["scripts/ground-glass-a2/capture.mjs", "src/tests/unit/groundGlassA2CaptureOracle.test.ts"]) {
+      const result = classifyChangedPaths([path]);
+      expect(result.decision).toBe("NOT_APPLICABLE");
+      expect(result.currentOwners).toContain("ordinary-ci:unit-tests");
+    }
+    expect(classifyChangedPaths(["scripts/ground-glass-a2/unknown-capture.mjs"]).decision).toBe("UNVERIFIED");
+  });
+
   it("routes multiple report families and closes shared report dependencies", () => {
     expect(classifyChangedPaths([
       "docs/architecture/GROUND_GLASS_M7H_BROAD_E2E_TRIAGE_REPORT.json",
