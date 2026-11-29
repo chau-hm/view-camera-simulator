@@ -555,6 +555,8 @@
       "label": "Mirror Shift reflection architecture and qualification documentation",
       "paths": [
         "docs/architecture/mirror-shift-planar-reflection.md",
+        "docs/architecture/mirror-shift-studio-design.md",
+        "docs/render-quality/evidence/mirror-shift-studio/**",
         "docs/architecture/planar-reflection-infrastructure.md",
         "docs/testing/CI_COMMANDS.md",
         "docs/testing/LOCAL_CI_ARCHITECTURE.md",
