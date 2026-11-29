@@ -182,6 +182,16 @@ deployment authorization remain future work before Release D.
 
 Cumulative classification uses current reviewed ownership policy and raw Git blob bytes from the selected source for content-sensitive capture audits; missing or unreadable blobs fail closed. Source execution and the composed qualification both require the complete manifest-derived source-pin inventory, including exact commits, retained refs, verification paths and counts. M7W dynamic paths come from the selected source’s reconciliation document. Legacy archival dispositions remain unverified and qualification grants no deployment authority.
 
+Mirror Shift added an independently routed browser qualification owner. For
+older reviewed source policies, release qualification reclassifies affected
+paths with the selected source's exact router and manifest and records those
+source-era decisions separately from current-policy planning labels. It does
+not claim the later browser workflow ran for an older source. Sources containing
+the Mirror Shift workflow or newer ownership policy fail closed until a reviewed
+source-bound browser evidence contract is implemented; workflow success alone
+is not proof that conditional browser steps ran. The exact reviewed router and
+31 ownership additions are the only accepted compatibility transition.
+
 The exact accepted pre-consolidation source and the integrated command-consolidation contract have explicitly pinned manifest and package blobs. The historical checkout executes its own commands; the consolidation maps those commands to the same validator targets. This is a bounded compatibility decision, not a general workflow-version policy.
 
 The release candidate selector resolves the newest retained candidate in main's
