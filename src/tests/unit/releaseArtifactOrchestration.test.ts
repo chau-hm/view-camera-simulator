@@ -18,7 +18,7 @@ function assertNoSideEffects(f: Fixture) {
   const gitCalls = f.calls.filter(([bin]: string[]) => bin === "git").map((call: string[]) => call[1]);
   expect(gitCalls.every((command: string) => ["remote", "ls-remote", "rev-parse", "merge-base", "show"].includes(command))).toBe(true);
   const ghCalls = f.calls.filter(([bin]: string[]) => bin === "gh");
-  expect(ghCalls.every((call: string[]) => (call[1] === "api" && call.length === 3) || (call[1] === "run" && call[2] === "view" && call.length === 9))).toBe(true);
+  expect(ghCalls.every((call: string[]) => (call[1] === "api" && (call.length === 3 || (call[2] === "--allow-escape-sequences" && call.length === 6))))).toBe(true);
 }
 function checkRejected(change: (f: Fixture) => void, message?: RegExp) {
   const f = fixture();
@@ -39,6 +39,24 @@ describe("complete release preflight orchestration", () => {
       expect(f.calls.some(([bin]: string[]) => bin === "python3")).toBe(true);
       expect(f.calls.some((call: string[]) => call.join(" ").includes("attempts/2/jobs"))).toBe(true);
       assertNoSideEffects(f);
+    } finally { f.cleanup(); }
+  });
+  it("retrieves only the four numbered steps from the verified producer job", () => {
+    const f = fixture();
+    try {
+      execute(f);
+      const requests = f.calls.filter((call: string[]) => call[2] === "--allow-escape-sequences");
+      expect(requests.map((call: string[]) => call.at(-1))).toEqual([3, 6, 7, 8].map((n) => `repos/chau-hm/view-camera-simulator/actions/jobs/999/steps/${n}/logs`));
+    } finally { f.cleanup(); }
+  });
+  it.each(["missing", "duplicate", "retrieval"])('rejects %s step identity or logs before archive extraction', (mode) => {
+    const f = fixture();
+    try {
+      if (mode === "missing") delete f.producerJobs[0].steps[2].number;
+      if (mode === "duplicate") f.producerJobs[0].steps[2].number = f.producerJobs[0].steps[1].number;
+      if (mode === "retrieval") { const command = f.command; f.command = (bin: string, args: string[], options: unknown) => { if (bin === "gh" && args[1] === "--allow-escape-sequences") throw new Error("not available"); return command(bin, args, options); }; }
+      expect(() => execute(f)).toThrow(/step numbers|step log unavailable/i);
+      expect(f.calls.some(([bin]: string[]) => bin === "python3")).toBe(false);
     } finally { f.cleanup(); }
   });
   it.each([
@@ -92,7 +110,7 @@ function integratedFixture() {
   f.artifact.name = "pages-candidate-123-2"; f.artifact.workflow_run.id = 123;
   f.args = [f.source, "123", "2", "123", "2", "789"];
   const names = ["Build and identify candidate", "Pin original identity outside the candidate", "Test prebuilt candidate", "Verify unchanged payload", "Retain candidate and identity", "Retrieve retained candidate into a fresh directory", "Verify retained candidate"];
-  f.ciJobs[2].steps.push(...names.map((name: string) => ({ name, status: "completed", conclusion: "success" })));
+  f.ciJobs[2].steps.push(...names.map((name: string, index: number) => ({ name, number: f.ciJobs[2].steps.length + index + 1, status: "completed", conclusion: "success" })));
   f.log = `ci\tPin original identity outside the candidate\t2026 ${JSON.stringify(f.pin)}\nci\tRetain candidate and identity\t2026 Artifact ID 789\nci\tRetrieve retained candidate into a fresh directory\t2026 (ID: 789, Size: 1)\nci\tVerify retained candidate\t2026 ${JSON.stringify(f.pin)}\n`;
   f.pack(); return f;
 }

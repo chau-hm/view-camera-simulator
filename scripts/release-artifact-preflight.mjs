@@ -70,7 +70,18 @@ export function runPreflight(args, { runCommand = execFileSync, tempRoot = tmpdi
   const metadata = assessCandidateMetadata({ source, ciId, ciAttempt, producerId, producerAttempt, artifactId, blobs, ciRun, ciJobs, producerRun, producerJobs, artifact });
   if (metadata.state !== 'ELIGIBLE_FOR_PREFLIGHT') fail(`Metadata ${metadata.state}: ${metadata.reason}`);
   const { policy, producerJob } = metadata;
-  const log = gh('run', 'view', producerId, '--repo', REPO, '--job', String(producerJob.id), '--log').toString('utf8');
+  // GitHub's job-log rendering can lose step attribution (UNKNOWN STEP). Fetch
+  // each reviewed step by its number from the already verified attempt's job.
+  const evidenceSteps = ['Pin original identity outside the candidate', 'Retain candidate and identity', 'Retrieve retained candidate into a fresh directory', 'Verify retained candidate'];
+  const numbers = producerJob.steps.map((step) => step.number);
+  if (numbers.some((number) => !Number.isSafeInteger(number) || number < 1) || new Set(numbers).size !== numbers.length) fail('Producer step numbers missing or ambiguous');
+  const log = evidenceSteps.map((name) => {
+    const step = producerJob.steps.find((entry) => entry.name === name);
+    try {
+      const response = gh('api', '--allow-escape-sequences', '-H', 'X-GitHub-Api-Version: 2026-03-10', `repos/${REPO}/actions/jobs/${producerJob.id}/steps/${step.number}/logs`).toString('utf8');
+      return response.split(/\r?\n/).map((line) => `${producerJob.name}\t${name}\t${line}`).join('\n');
+    } catch { fail(`Producer step log unavailable: ${name}`); }
+  }).join('\n');
   const pin = producerPin(log, artifactId);
   if (pin.sourceCommit !== source || pin.sourceTree !== tree) fail('Producer pin source or tree mismatch');
   const archive = gh('api', `repos/${REPO}/actions/artifacts/${artifactId}/zip`);

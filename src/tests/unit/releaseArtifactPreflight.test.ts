@@ -4,6 +4,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import hostedEvidence from "./helpers/hosted-producer-step-evidence.json";
 // @ts-expect-error JavaScript helper without declarations
 import { checkArchive, producerPin, requireJob, verifyArtifactMetadata, verifyRun } from "../../../scripts/release-artifact-preflight.mjs";
 
@@ -17,6 +18,30 @@ const artifact = { id: 789, name: "pages-candidate-456-1", expired: false, size_
 const artifactExpected = { artifactId: "789", producerId: "456", attempt: "1", source };
 
 describe("trusted release artifact preflight", () => {
+  it("uses exact step responses when the hosted job log has UNKNOWN STEP", () => {
+    // Minimal excerpts from run 46158070844, job 141019937512, REST step
+    // logs 25/28/29/30. Other output and environment details were removed;
+    // timestamps and evidence bytes are unchanged. Fresh gh 2.105 output
+    // labels these same lines UNKNOWN STEP and the original parser rejects it.
+    const entries = [["25", "Pin original identity outside the candidate"], ["28", "Retain candidate and identity"], ["29", "Retrieve retained candidate into a fresh directory"], ["30", "Verify retained candidate"]] as const;
+    const unknown = entries.map(([number]) => hostedEvidence[number].trim().split("\n").map((line) => `ci\tUNKNOWN STEP\t${line}`).join("\n")).join("\n");
+    expect(() => producerPin(unknown, "15268254453")).toThrow();
+    const attributed = entries.map(([number, name]) => hostedEvidence[number].trim().split("\n").map((line) => `ci\t${name}\t${line}`).join("\n")).join("\n");
+    expect(producerPin(attributed, "15268254453")).toMatchObject({ sourceCommit: "5015b7d239cb0be8d2767e187d03718209c59ab4", contentDigest: "ee3e7fd3d847484e3134d13324b30ec1ff262cd44817def8510672a76e166a07" });
+  });
+  it.each(["missing original", "missing retained", "duplicate original", "duplicate retained", "unrelated step", "wrong upload", "wrong retrieval", "malformed", "truncated"])('rejects %s producer evidence', (kind) => {
+    const lines = producerLog.trim().split("\n");
+    if (kind === "missing original") lines.shift();
+    if (kind === "missing retained") lines.pop();
+    if (kind === "duplicate original") lines.push(lines[0]);
+    if (kind === "duplicate retained") lines.push(lines[3]);
+    if (kind === "unrelated step") lines[0] = lines[0].replace("Pin original identity outside the candidate", "other step");
+    if (kind === "wrong upload") lines[1] = lines[1].replace("789", "790");
+    if (kind === "wrong retrieval") lines[2] = lines[2].replace("789", "790");
+    if (kind === "malformed") lines[0] = lines[0].replace('"identityVersion":1,', '"identityVersion":1,broken,');
+    if (kind === "truncated") lines[3] = lines[3].slice(0, -1);
+    expect(() => producerPin(lines.join("\n"), "789")).toThrow();
+  });
   it("accepts only the exact completed main run and attempt", () => {
     expect(() => verifyRun(run, runExpected)).not.toThrow();
     for (const changed of [{ run_attempt: 1 }, { conclusion: "failure" }, { head_sha: tree }, { head_branch: "feature" }, { path: "other" }, { workflow_id: 1 }, { event: "pull_request" }, { head_repository: { full_name: "fork/repo" } }]) {

@@ -27,7 +27,7 @@ function fixture() {
 describe("release artifact historical qualification", () => {
   it("requires the reviewed Release B implementation to be tracked and unchanged", async () => {
     const reviewed: Record<string, string> = {
-      "scripts/release-artifact-preflight.mjs": "2d1e8c14258b5cf0d330dbdc96f9af7661ba2421",
+      "scripts/release-artifact-preflight.mjs": "74c832a71972bbf6b49847df287c930f15e5dd3f",
       "scripts/extract-pages-artifact.py": "716bdcc4e0f5ee7d74dbe68faf702672b9919914",
       "scripts/pages-artifact.mjs": "2e5268c81b9ee0cc6ed9fe2b677b82aa1770667d",
     };
