@@ -1,0 +1,38 @@
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {evaluatePixelProvenance} from '../ground-glass-a1/pixel-provenance.mjs';
+import {evaluateGroundGlassA1Frame} from '../../src/tests/e2e/helpers/groundGlassA1Frame.ts';
+const [root]=process.argv.slice(2);if(!root)throw Error('Usage: node --experimental-strip-types assess-transition.mjs <capture-directory>');
+const names=['legacy-reset','extended-reset','legacy-return-reset'];
+const frames=names.map(tag=>{
+ const o=JSON.parse(readFileSync(join(root,tag+'.json'),'utf8'));
+ const samples=Object.fromEntries(['raw','final'].map(kind=>{
+   const source=readFileSync(join(root,tag+'-'+kind+'.rgba')),sample=readFileSync(join(root,tag+'-'+kind+'32.rgba'));
+   return [kind,{source,sample,issues:evaluatePixelProvenance(source,sample,o.pixelProvenance[kind],o.frameId)}];
+ }));
+ const c=o.completion,p=o.preparation,gen=c.generation.generationId,subject=o.subjectGeneration;
+ const frame={request:{...o.request,rendererGeneration:gen,subjectGeneration:subject},completed:{...c.request,rendererGeneration:gen,subjectGeneration:subject,frameId:c.frameId,requiredOperations:c.requiredOperations},capture:{requestId:o.request.requestId,rendererGeneration:gen,subjectGeneration:subject,frameId:c.frameId,width:32,height:32,format:'rgba8',pixels:samples.final.sample},preparation:p&&{requestId:o.request.requestId,rendererGeneration:gen,subjectGeneration:subject,frameId:c.frameId,focalLengthMm:p.optics?.focalLengthMm,apertureFNumber:p.optics?.apertureFNumber,imageDistanceMm:p.optics?.imageDistanceMm,filmWidthMm:p.film?.widthMm,filmHeightMm:p.film?.heightMm,renderWidthPx:p.render?.widthPx,renderHeightPx:p.render?.heightPx},executedPasses:o.passes};
+ const frameIssues=evaluateGroundGlassA1Frame(frame,'processed');
+ if(o.frameId!==c.frameId)frameIssues.push('capture-transaction-mismatch');
+ return {tag,o,samples,frame,frameIssues};
+});
+const checks=frames.map(({tag,o,samples,frameIssues})=>({tag,frameId:o.frameId,requestId:o.request.requestId,near:o.nearM,far:o.farM,policy:o.acceptedUi['data-rtt-render-extent-policy'],frameIssues,rawIssues:samples.raw.issues,finalIssues:samples.final.issues}));
+const stale=[[0,1],[1,2]].map(([a,b])=>({old:names[a],current:names[b],issues:evaluateGroundGlassA1Frame({...frames[b].frame,capture:frames[a].frame.capture},'processed')}));
+const ledger={};let unchangedMismatches=0,rasterRecovered=0,clearToDepth=0;const example=[];
+const depthBuffers=names.map(tag=>readFileSync(join(root,tag+'-depth80x64.rgba')));
+if(depthBuffers.some(bytes=>bytes.length!==80*64*4)||frames.some(({o})=>o.grid?.length!==5120||o.attachmentDepthBits!==24||o.depthEncoding!=='rgb24-normalized'||o.acceptedUi?.['data-actual-execution-api']!=='webgl2'))throw Error('Invalid A2 depth observation');
+for(let i=0;i<5120;i++){
+ const a=frames[0].o.grid[i],b=frames[1].o.grid[i],key=a[0]+'→'+b[0];ledger[key]=(ledger[key]??0)+1;
+ if(a[0]!=='clipped'&&(a[0]!==b[0]||a[2]!==b[2]||(typeof a[1]==='number'&&Math.abs(a[1]-b[1])>1e-7)))unchangedMismatches++;
+ if(a[0]==='clipped'&&['architecture','added-ground'].includes(b[0])){
+  const row=Math.floor(i/80),col=i%80,{pixelX:x,pixelY:y}=b[3],offset=(y*frames[0].o.width+x)*4,depthOffset=((63-row)*80+col)*4;
+  const raw0=frames[0].samples.raw.source.subarray(offset,offset+4),raw1=frames[1].samples.raw.source.subarray(offset,offset+4);
+  const depth0=depthBuffers[0].subarray(depthOffset,depthOffset+3),depth1=depthBuffers[1].subarray(depthOffset,depthOffset+3);
+  const colorChanged=!raw0.subarray(0,3).equals(raw1.subarray(0,3)),clear=depth0.equals(Buffer.from([255,255,255]))&&!depth1.equals(Buffer.from([255,255,255]));
+  if(colorChanged)rasterRecovered++;if(clear)clearToDepth++;
+  if(example.length<3&&colorChanged&&clear)example.push({row,col,pixelX:x,pixelY:y,name:b[2],depthM:b[1],legacyRgba:[...raw0],extendedRgba:[...raw1],legacyDepthRgb:[...depth0],extendedDepthRgb:[...depth1]});
+ }
+}
+const result={checks,stale,ledger,unchangedMismatches,rasterRecovered,clearToDepth,example,canonicalStateEqual:JSON.stringify(frames[0].o.cameraState)===JSON.stringify(frames[1].o.cameraState)&&JSON.stringify(frames[0].o.cameraState)===JSON.stringify(frames[2].o.cameraState)};
+console.log(JSON.stringify(result,null,2));
+if(checks.some(c=>c.frameIssues.length||c.rawIssues.length||c.finalIssues.length)||checks.map(c=>c.policy).join(',')!=='legacy,extended,legacy'||new Set(checks.map(c=>c.requestId)).size!==3||checks[0].near!==checks[1].near||checks[0].near!==checks[2].near||checks[1].far<=checks[0].far||checks[0].far!==checks[2].far||stale.some(x=>!x.issues.includes('capture-transaction-mismatch'))||unchangedMismatches||!result.canonicalStateEqual||!rasterRecovered)process.exitCode=1;

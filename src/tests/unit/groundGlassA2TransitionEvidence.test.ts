@@ -1,0 +1,33 @@
+import {spawnSync} from 'node:child_process';
+import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {describe,expect,it} from 'vitest';
+import {makePixelProvenance} from '../../../scripts/ground-glass-a1/pixel-provenance.mjs';
+
+describe('A2 retained transition assessor',()=>{
+ it('accepts current synthetic transactions and rejects a substituted stale frame',()=>{
+  const root=mkdtempSync(join(tmpdir(),'a2-transition-'));
+  try {
+   const names=['legacy-reset','extended-reset','legacy-return-reset'];
+   for(const [i,name] of names.entries()){
+    const id=`request-${i}`,frame=`frame-${i}`,generation='renderer-1';
+    const pixels=Buffer.alloc(32*32*4);for(let x=0;x<1024;x++){pixels[4*x]=x%256;pixels[4*x+3]=255;}
+    const prov=makePixelProvenance(pixels,32,32,frame);
+    for(const kind of ['raw','final']){writeFileSync(join(root,`${name}-${kind}.rgba`),pixels);writeFileSync(join(root,`${name}-${kind}32.rgba`),prov.sample);}
+    const depths=Buffer.alloc(80*64*4,255);if(i===1){depths[0]=0;depths[1]=0;depths[2]=0;}
+    writeFileSync(join(root,`${name}-depth80x64.rgba`),depths);
+    const grid=Array.from({length:5120},()=>['open']);grid[63*80]=i===1?['architecture',15,'wall',{pixelX:0,pixelY:0}]:['clipped',15,'wall',{pixelX:0,pixelY:0}];
+    const request={requestId:id,sceneId:'architecture-foreground',channelId:'default'};
+    const o={frameId:frame,request,completion:{request,generation:{generationId:generation},frameId:frame,requiredOperations:'all-completed'},subjectGeneration:1,width:32,height:32,preparation:{optics:{focalLengthMm:150,apertureFNumber:11,imageDistanceMm:152},film:{widthMm:127,heightMm:101.6},render:{widthPx:32,heightPx:32}},passes:['sceneRender','cocFootprint','farGather','nearGather','composite','display'],pixelProvenance:{raw:prov.evidence,final:prov.evidence},attachmentDepthBits:24,depthEncoding:'rgb24-normalized',acceptedUi:{'data-rtt-render-extent-policy':i===1?'extended':'legacy','data-actual-execution-api':'webgl2'},nearM:.01,farM:i===1?18:13.53,cameraState:{same:true},grid};
+    writeFileSync(join(root,`${name}.json`),JSON.stringify(o));
+   }
+   // Make the recovered RGB pixel observably different and update its valid provenance.
+   const extended=join(root,'extended-reset.json');const o=JSON.parse(readFileSync(extended,'utf8'));
+   const pixels=Buffer.from(readFileSync(join(root,'extended-reset-raw.rgba')));pixels[0]=127;const prov=makePixelProvenance(pixels,32,32,o.frameId);o.pixelProvenance.raw=prov.evidence;writeFileSync(join(root,'extended-reset-raw.rgba'),pixels);writeFileSync(join(root,'extended-reset-raw32.rgba'),prov.sample);writeFileSync(extended,JSON.stringify(o));
+   const run=()=>spawnSync(process.execPath,['--experimental-strip-types','scripts/ground-glass-a2/assess-transition.mjs',root],{encoding:'utf8'});
+   expect(run().status).toBe(0);
+   o.completion.frameId='stale';writeFileSync(extended,JSON.stringify(o));expect(run().status).not.toBe(0);
+  } finally {rmSync(root,{recursive:true,force:true});}
+ });
+});
