@@ -239,6 +239,10 @@ Use for:
 - public control reachability;
 - cross-component UI/task state.
 
+### `$vcs-dream-loop-visual-quality`
+
+Use for authorized scene appearance work. Start with the [design assessment in the Dream Loop workflow](DREAM_LOOP_VISUAL_WORKFLOW.md#design-intent--concept-assessment-gate) to choose between Incremental Refinement and Design Reset. The [project-local visual skill](../.agents/skills/vcs-dream-loop-visual-quality/SKILL.md) governs scope and evidence.
+
 ### `vcs_test_worker`
 
 Use for an independent bounded testing role when fresh context adds value.
