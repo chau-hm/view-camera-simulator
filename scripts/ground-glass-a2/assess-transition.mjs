@@ -13,7 +13,7 @@ const frames=names.map(tag=>{
  const c=o.completion,p=o.preparation,gen=c.generation.generationId,subject=o.subjectGeneration;
  const frame={request:{...o.request,rendererGeneration:gen,subjectGeneration:subject},completed:{...c.request,rendererGeneration:gen,subjectGeneration:subject,frameId:c.frameId,requiredOperations:c.requiredOperations},capture:{requestId:o.request.requestId,rendererGeneration:gen,subjectGeneration:subject,frameId:c.frameId,width:32,height:32,format:'rgba8',pixels:samples.final.sample},preparation:p&&{requestId:o.request.requestId,rendererGeneration:gen,subjectGeneration:subject,frameId:c.frameId,focalLengthMm:p.optics?.focalLengthMm,apertureFNumber:p.optics?.apertureFNumber,imageDistanceMm:p.optics?.imageDistanceMm,filmWidthMm:p.film?.widthMm,filmHeightMm:p.film?.heightMm,renderWidthPx:p.render?.widthPx,renderHeightPx:p.render?.heightPx},executedPasses:o.passes};
  const frameIssues=evaluateGroundGlassA1Frame(frame,'processed');
- if(o.frameId!==c.frameId)frameIssues.push('capture-transaction-mismatch');
+ if(o.frameId!==c.frameId||c.status!=='completed'||o.expectedSubjectGeneration!==subject||o.acceptedUi?.['data-frame-request-id']!==o.request.requestId||o.acceptedUi?.['data-last-completed-request-id']!==o.request.requestId||o.acceptedUi?.['data-renderer-generation']!==gen)frameIssues.push('capture-transaction-mismatch');
  return {tag,o,samples,frame,frameIssues};
 });
 const checks=frames.map(({tag,o,samples,frameIssues})=>({tag,frameId:o.frameId,requestId:o.request.requestId,near:o.nearM,far:o.farM,policy:o.acceptedUi['data-rtt-render-extent-policy'],frameIssues,rawIssues:samples.raw.issues,finalIssues:samples.final.issues}));
