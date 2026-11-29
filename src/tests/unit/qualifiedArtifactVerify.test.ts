@@ -111,6 +111,19 @@ describe("qualified-only selection", () => {
 });
 
 describe("qualification issuer sequencing", () => {
+  it("keeps the hosted issuer manual, canonical, read-only and non-publishing", () => {
+    const workflow = readFileSync(".github/workflows/qualified-artifact.yml", "utf8");
+    expect(workflow).toMatch(/workflow_dispatch:/);
+    expect(workflow).toMatch(/actions: read/);
+    expect(workflow).toMatch(/contents: read/);
+    expect(workflow).toMatch(/persist-credentials: false/);
+    expect(workflow).toMatch(/include-hidden-files: true/);
+    expect(workflow).not.toMatch(/pages:\s*write|id-token:\s*write|contents:\s*write|deploy-pages|environment:\s*github-pages|git push/);
+    expect(workflow.indexOf("Require canonical manual invocation")).toBeLessThan(workflow.indexOf("actions/checkout@v4"));
+    expect(workflow.indexOf("actions/checkout@v4")).toBeLessThan(workflow.indexOf("Validate and normalize origin"));
+    expect(workflow.indexOf("Qualify exact candidate")).toBeLessThan(workflow.indexOf("Retain qualified candidate and evidence"));
+    expect(workflow.indexOf("Retain qualified candidate and evidence")).toBeLessThan(workflow.indexOf("Clean qualification staging"));
+  });
   it("pins the real candidate bytes and issues only after browser and historical evidence", async () => {
     // @ts-expect-error JavaScript issuer has no declarations
     const { issueQualifiedArtifact } = await import("../../../scripts/qualified-artifact-issuer.mjs");
