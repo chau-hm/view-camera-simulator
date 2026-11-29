@@ -13,10 +13,13 @@ const parseVector = (value: string | null): number[] => {
   return parsed;
 };
 
-const readViewState = async (scene: Locator): Promise<ViewState> => ({
-  position: parseVector(await scene.getAttribute("data-observer-camera-position")),
-  target: parseVector(await scene.getAttribute("data-orbit-target")),
-});
+const readViewState = async (scene: Locator): Promise<ViewState> => {
+  const [position, target] = await scene.evaluate((element) => [
+    element.getAttribute("data-observer-camera-position"),
+    element.getAttribute("data-orbit-target"),
+  ]);
+  return { position: parseVector(position ?? null), target: parseVector(target ?? null) };
+};
 
 const readStableViewState = async (scene: Locator): Promise<ViewState> => {
   let previous = "";
@@ -78,6 +81,7 @@ test("Mirror Shift moves the canonical rig while keeping its RTT mounted", async
   const position = page.getByRole("slider", { name: "Camera Position" });
   const frontShift = page.getByRole("slider", { name: "Front Shift" });
 
+  await expect(scene).toHaveAttribute("data-observer-renderer-status", "active", { timeout: 30_000 });
   await expect(position).toHaveValue("0");
   await expect(frontShift).toHaveValue("0");
   await expect(page.getByRole("slider", { name: "Rise" })).toHaveCount(0);
@@ -143,6 +147,7 @@ test("Mirror Shift Camera focus follows the rig while Scene focus stays fixed", 
   const cameraButton = page.getByRole("button", { name: "Camera", exact: true });
   const sceneButton = page.getByRole("button", { name: "Scene", exact: true });
 
+  await expect(scene).toHaveAttribute("data-observer-renderer-status", "active", { timeout: 30_000 });
   await expect(scene.locator("canvas")).toHaveCount(1);
   await cameraButton.click();
   await expect(scene).toHaveAttribute("data-view-focus", "camera");
