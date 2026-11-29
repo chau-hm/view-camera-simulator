@@ -99,16 +99,58 @@ describe("Ground Glass scene profiles", () => {
     };
     const rttScene = new THREE.Scene();
     const profile = getGroundGlassSceneProfile(architectureForegroundScene);
-    const first = profile.mountSubject(rttScene, requested)!;
+    const ownerSlot = {};
+    const first = profile.mountSubject(rttScene, requested, ownerSlot)!;
     const firstWitness = first.renderExtentWitness!;
-    const second = profile.mountSubject(rttScene, requested)!;
+    const second = profile.mountSubject(rttScene, requested, ownerSlot)!;
 
     expect(firstWitness.subjectGeneration).not.toBe(second.renderExtentWitness?.subjectGeneration);
-    expect(resolveCourtyardRenderExtent({ ...requested, renderExtent: createGroundGlassRenderExtentSnapshotFromWitness(firstWitness) }, firstWitness).policy).toBe("legacy");
-    expect(resolveCourtyardRenderExtent({ ...requested, renderExtent: createGroundGlassRenderExtentSnapshotFromWitness(second.renderExtentWitness!) }, second.renderExtentWitness).policy).toBe("extended");
+    expect(resolveCourtyardRenderExtent({ ...requested, renderExtent: createGroundGlassRenderExtentSnapshotFromWitness(firstWitness) }, firstWitness, ownerSlot).policy).toBe("legacy");
+    expect(resolveCourtyardRenderExtent({ ...requested, renderExtent: createGroundGlassRenderExtentSnapshotFromWitness(second.renderExtentWitness!) }, second.renderExtentWitness, ownerSlot).policy).toBe("extended");
     first.dispose();
-    expect(resolveCourtyardRenderExtent({ ...requested, renderExtent: createGroundGlassRenderExtentSnapshotFromWitness(second.renderExtentWitness!) }, second.renderExtentWitness).policy).toBe("extended");
+    expect(resolveCourtyardRenderExtent({ ...requested, renderExtent: createGroundGlassRenderExtentSnapshotFromWitness(second.renderExtentWitness!) }, second.renderExtentWitness, ownerSlot).policy).toBe("extended");
     second.dispose();
+  });
+
+  it("isolates independent same-scene owner slots and rejects copied or foreign witnesses", () => {
+    const variationDescriptor = resolveSceneVariationDescriptor(
+      architectureForegroundScene,
+      createSceneVariantIdentity("architecture-foreground", 284719, 1),
+    )!;
+    const requested = {
+      ...contextFor(architectureForegroundScene),
+      variationDescriptor,
+      courtyardExtent: { enabled: true, version: 1 },
+    };
+    const rttScene = new THREE.Scene();
+    const profile = getGroundGlassSceneProfile(architectureForegroundScene);
+    const ownerA = {};
+    const ownerB = {};
+    const mountedA = profile.mountSubject(rttScene, requested, ownerA)!;
+    const mountedB = profile.mountSubject(rttScene, requested, ownerB)!;
+    const witnessA = mountedA.renderExtentWitness!;
+    const witnessB = mountedB.renderExtentWitness!;
+    const snapshotA = createGroundGlassRenderExtentSnapshotFromWitness(witnessA);
+    const snapshotB = createGroundGlassRenderExtentSnapshotFromWitness(witnessB);
+
+    expect(resolveCourtyardRenderExtent({ ...requested, renderExtent: snapshotA }, witnessA, ownerA).policy).toBe("extended");
+    expect(resolveCourtyardRenderExtent({ ...requested, renderExtent: snapshotB }, witnessB, ownerB).policy).toBe("extended");
+    expect(resolveCourtyardRenderExtent({ ...requested, renderExtent: snapshotA }, witnessB, ownerB).policy).toBe("legacy");
+    expect(resolveCourtyardRenderExtent({ ...requested, renderExtent: snapshotB }, witnessB, ownerA).policy).toBe("legacy");
+    expect(resolveCourtyardRenderExtent({ ...requested, renderExtent: snapshotA }, { ...witnessA }, ownerA).reason)
+      .toBe("mounted-subject-unqualified");
+    expect(resolveCourtyardRenderExtent({
+      ...requested,
+      variationDescriptor: resolveSceneVariationDescriptor(
+        architectureForegroundScene,
+        createSceneVariantIdentity("architecture-foreground", 284720, 1),
+      )!,
+      renderExtent: snapshotA,
+    }, witnessA, ownerA).reason).toBe("mounted-subject-unqualified");
+
+    mountedA.dispose();
+    expect(resolveCourtyardRenderExtent({ ...requested, renderExtent: snapshotB }, witnessB, ownerB).policy).toBe("extended");
+    mountedB.dispose();
   });
 
   it("uses the Lesson 0 subject bounds for RTT clipping without changing inspection bounds", () => {

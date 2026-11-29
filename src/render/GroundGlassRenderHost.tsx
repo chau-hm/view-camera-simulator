@@ -193,6 +193,25 @@ export const GroundGlassRenderHost = ({
         : { sourceRequestFingerprint: baseRequestFingerprint, snapshot });
   }, [baseRequestFingerprint, channel, hostId, owner, request.renderExtentIntent]);
 
+  const handleRenderExtentWitnessRevoked = useCallback((
+    extentIdentity: string,
+    sourceRequestIdentity: GroundGlassFrameRequest["identity"],
+  ) => {
+    const current = owner.getSnapshot(channel);
+    if (
+      !extentIdentity ||
+      current.activeHostId !== hostId ||
+      current.activeRequest?.identity.requestId !== sourceRequestIdentity.requestId ||
+      current.activeRequest.renderExtent?.policy !== "extended" ||
+      current.activeRequest.renderExtent.identity !== extentIdentity
+    ) return;
+    setOwnerIssuedRenderExtent((previous) =>
+      previous?.sourceRequestFingerprint === baseRequestFingerprint && previous.snapshot.identity === extentIdentity
+        ? null
+        : previous,
+    );
+  }, [baseRequestFingerprint, channel, hostId, owner]);
+
   const policyInput = useMemo(
     () => createGroundGlassRawWebGpuPolicyInput(semanticRequest, state.retryState),
     [semanticRequest, state.retryState],
@@ -717,6 +736,7 @@ export const GroundGlassRenderHost = ({
         request={acceptedRequest}
         generation={generation}
         onRenderExtentWitness={handleRenderExtentWitness}
+          onRenderExtentWitnessRevoked={handleRenderExtentWitnessRevoked}
         onAdapterStarted={handleAdapterStarted}
         onRendererMounted={handleRendererMounted}
         onFrameResult={handleFrameResult}

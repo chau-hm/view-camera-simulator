@@ -30,6 +30,7 @@ export type GroundGlassRenderExtentSnapshot = Readonly<{
   assetId?: string;
   assetImplementationId?: string;
   subjectGeneration?: number;
+  ownerSlotIdentity?: string;
   variationIdentity?: string;
   resolvedMaterialIdentity?: string;
   photographicMeshCount?: number;
@@ -53,6 +54,7 @@ export const createGroundGlassRenderExtentSnapshotFromWitness = (
   assetId: witness.assetId,
   assetImplementationId: witness.assetImplementationId,
   subjectGeneration: witness.subjectGeneration,
+  ownerSlotIdentity: witness.ownerSlotIdentity,
   variationIdentity: witness.variationIdentity,
   resolvedMaterialIdentity: witness.resolvedMaterialIdentity,
   photographicMeshCount: witness.photographicMeshCount,
@@ -84,6 +86,7 @@ export const isGroundGlassRenderExtentSnapshotWellFormed = (
     typeof candidate.assetId !== "string" || candidate.assetId.length === 0 ||
     typeof candidate.assetImplementationId !== "string" || candidate.assetImplementationId.length === 0 ||
     typeof candidate.subjectGeneration !== "number" || !Number.isSafeInteger(candidate.subjectGeneration) || candidate.subjectGeneration < 1 ||
+    typeof candidate.ownerSlotIdentity !== "string" || candidate.ownerSlotIdentity.length === 0 || candidate.ownerSlotIdentity.length > 128 ||
     typeof candidate.variationIdentity !== "string" || candidate.variationIdentity.length === 0 ||
     typeof candidate.resolvedMaterialIdentity !== "string" || candidate.resolvedMaterialIdentity.length === 0 ||
     typeof candidate.photographicMeshCount !== "number" || !Number.isSafeInteger(candidate.photographicMeshCount) || candidate.photographicMeshCount < 1 ||
@@ -212,6 +215,7 @@ export const createGroundGlassFrameRequestFingerprint = (
           assetId: input.renderExtent.assetId,
           assetImplementationId: input.renderExtent.assetImplementationId,
           subjectGeneration: input.renderExtent.subjectGeneration,
+          ownerSlotIdentity: input.renderExtent.ownerSlotIdentity,
           variationIdentity: input.renderExtent.variationIdentity,
           resolvedMaterialIdentity: input.renderExtent.resolvedMaterialIdentity,
           photographicMeshCount: input.renderExtent.photographicMeshCount,
@@ -225,6 +229,34 @@ export const createGroundGlassFrameRequestFingerprint = (
     // silently bypass request freshness. No optical calculation is duplicated here.
     serializeSemanticValue(input.opticsState),
   ]);
+};
+
+/** Identity of the effective clipping policy expected for a request/completion pair. */
+export const createGroundGlassRenderExtentPolicyIdentity = (
+  sceneId: string,
+  policy: "legacy" | "extended",
+  extentIdentity?: string,
+): string => JSON.stringify([
+  "ground-glass-render-extent-policy-v1",
+  sceneId,
+  policy,
+  policy === "extended" ? extentIdentity ?? null : null,
+]);
+
+/** Requests without an A2 opt-in do not need the extra completion policy field. */
+export const getGroundGlassRequestRenderExtentPolicyIdentity = (
+  input: GroundGlassFrameRequestInput,
+): string | undefined => {
+  if (input.renderExtentIntent?.enabled !== true && input.renderExtent === undefined) return undefined;
+  const extendedSnapshot = isGroundGlassRenderExtentSnapshotWellFormed(input.renderExtent) &&
+    input.renderExtent.policy === "extended"
+    ? input.renderExtent
+    : undefined;
+  return createGroundGlassRenderExtentPolicyIdentity(
+    input.scene.id,
+    extendedSnapshot ? "extended" : "legacy",
+    extendedSnapshot?.identity,
+  );
 };
 
 export const normalizeGroundGlassFrameRequestInput = (

@@ -33,6 +33,7 @@ import {
   createGroundGlassFrameRequest,
   createGroundGlassFrameRequestFingerprint,
   createGroundGlassSceneFingerprint,
+  getGroundGlassRequestRenderExtentPolicyIdentity,
 } from "./groundGlassFrameRequest";
 import type { GroundGlassRttChannel } from "./groundGlassRttDimensions";
 import type { GroundGlassCleanupOutcome } from "./groundGlassCleanupEvidence";
@@ -128,7 +129,9 @@ const sameRequestResult = (left: GroundGlassFrameResult, right: GroundGlassFrame
   left.status === right.status &&
   left.generation.generationId === right.generation.generationId &&
   left.request.requestId === right.request.requestId &&
-  (left.status !== "completed" || (right.status === "completed" && left.frameId === right.frameId));
+  (left.status !== "completed" || (right.status === "completed" &&
+    left.frameId === right.frameId &&
+    left.request.effectiveRenderExtentPolicyIdentity === right.request.effectiveRenderExtentPolicyIdentity));
 
 const createDefaultWebGlSelection = (
   channelId: GroundGlassRttChannel,
@@ -364,10 +367,14 @@ export class GroundGlassRenderHostState {
         ? priorRequest
         : (() => {
             this.requestSequence += 1;
+            const extentPolicyIdentity = getGroundGlassRequestRenderExtentPolicyIdentity(input);
             const identity = Object.freeze({
               requestId: `gg-${this.instanceId}-${channel}-request-${this.requestSequence}`,
               channelId: channel,
               sceneId: input.scene.id,
+              ...(extentPolicyIdentity
+                ? { effectiveRenderExtentPolicyIdentity: extentPolicyIdentity }
+                : {}),
             });
             const sceneFingerprint = createGroundGlassSceneFingerprint(input.scene);
             // Frame updates reuse the stable scene snapshot while its Ground Glass identity/bounds

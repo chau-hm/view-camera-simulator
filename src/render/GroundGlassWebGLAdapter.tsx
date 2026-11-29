@@ -13,11 +13,16 @@ type RenderExtentWitnessHandler = (
   witness: RegisteredCourtyardSubjectWitness,
   sourceRequestIdentity: GroundGlassFrameRequest["identity"],
 ) => void;
+type RenderExtentWitnessRevokedHandler = (
+  extentIdentity: string,
+  sourceRequestIdentity: GroundGlassFrameRequest["identity"],
+) => void;
 
 export type GroundGlassWebGLAdapterProps = Readonly<{
   request: GroundGlassFrameRequest;
   generation: GroundGlassRendererGenerationIdentity;
   onRenderExtentWitness: RenderExtentWitnessHandler;
+  onRenderExtentWitnessRevoked: RenderExtentWitnessRevokedHandler;
   onAdapterStarted: (generation: GroundGlassRendererGenerationIdentity) => void;
   onRendererMounted: (
     generation: GroundGlassRendererGenerationIdentity,
@@ -37,6 +42,7 @@ export const GroundGlassWebGLAdapter = ({
   request,
   generation,
   onRenderExtentWitness,
+  onRenderExtentWitnessRevoked,
   onAdapterStarted,
   onRendererMounted,
   onFrameResult,
@@ -63,6 +69,7 @@ export const GroundGlassWebGLAdapter = ({
     courtyardExtentIntent={request.renderExtentIntent}
     renderExtent={request.renderExtent}
     onRenderExtentWitness={onRenderExtentWitness}
+    onRenderExtentWitnessRevoked={onRenderExtentWitnessRevoked}
     rendererGeneration={generation}
     acceptedRequestIdentity={request.identity}
     onAdapterStarted={onAdapterStarted}

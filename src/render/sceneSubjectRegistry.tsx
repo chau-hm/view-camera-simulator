@@ -144,6 +144,7 @@ export type RegisteredCourtyardSubjectWitness = Readonly<{
   assetImplementationId: string;
   declarationVersion: number;
   subjectGeneration: number;
+  ownerSlotIdentity: string;
   variationIdentity: string;
   resolvedMaterialIdentity: string;
   photographicMeshCount: number;
@@ -157,20 +158,36 @@ export type RegisteredCourtyardSubjectWitness = Readonly<{
 type RegisteredRttSubjectOwnerRecord = Readonly<{
   sceneId: string;
   group: THREE.Group;
+  ownerSlot: RegisteredRttSubjectOwnerSlot;
+  ownerSlotIdentity: string;
   assetId: string;
   assetImplementationId: string;
   subjectGeneration: number;
   variationIdentity: string;
 }>;
 
+/** Stable per-renderer subject slot. Replacements in the same slot revoke the prior subject. */
+export type RegisteredRttSubjectOwnerSlot = object;
+
 const registeredRttSubjectOwnerByGroup = new WeakMap<THREE.Group, RegisteredRttSubjectOwnerRecord>();
-const activeRegisteredRttSubjectByScene = new Map<string, RegisteredRttSubjectOwnerRecord>();
+const registeredRttSubjectOwnerBySlot = new WeakMap<RegisteredRttSubjectOwnerSlot, RegisteredRttSubjectOwnerRecord>();
+const registeredRttSubjectOwnerSlotIdentity = new WeakMap<RegisteredRttSubjectOwnerSlot, string>();
 const courtyardWitnessOwner = new WeakMap<object, Readonly<{
   scene: THREE.Scene;
   group: THREE.Group;
   owner: RegisteredRttSubjectOwnerRecord;
 }>>();
 let registeredRttSubjectGeneration = 0;
+let registeredRttSubjectOwnerSlotSequence = 0;
+
+const getOwnerSlotIdentity = (ownerSlot: RegisteredRttSubjectOwnerSlot): string => {
+  const existing = registeredRttSubjectOwnerSlotIdentity.get(ownerSlot);
+  if (existing) return existing;
+  registeredRttSubjectOwnerSlotSequence += 1;
+  const identity = `registered-rtt-owner-slot-${registeredRttSubjectOwnerSlotSequence}`;
+  registeredRttSubjectOwnerSlotIdentity.set(ownerSlot, identity);
+  return identity;
+};
 
 const variationIdentityOf = (options?: SceneSubjectRttOptions): string =>
   options?.variationDescriptor ? JSON.stringify(options.variationDescriptor.identity) : "canonical";
@@ -223,7 +240,7 @@ export const validateMountedCourtyardSubject = (
   if (!owner || owner.sceneId !== "architecture-foreground" || owner.assetId !== ARCHITECTURE_FOREGROUND_ASSET_KEY) {
     return { witness: null, reason: "registered-asset-identity-mismatch" };
   }
-  if (owner.group !== group || activeRegisteredRttSubjectByScene.get(owner.sceneId) !== owner || group.parent !== scene) {
+  if (owner.group !== group || registeredRttSubjectOwnerBySlot.get(owner.ownerSlot) !== owner || group.parent !== scene) {
     return { witness: null, reason: "mounted-subject-lifetime-unqualified" };
   }
   if (owner.variationIdentity !== variationIdentity) {
@@ -266,18 +283,20 @@ export const validateMountedCourtyardSubject = (
     return { witness: null, reason: "courtyard-has-no-photographic-meshes" };
   }
 
+  const resolvedMaterialIdentity = materialIdentityOf(group);
   const witness: RegisteredCourtyardSubjectWitness = Object.freeze({
     sceneId: "architecture-foreground",
     assetId: owner.assetId,
     assetImplementationId: owner.assetImplementationId,
     declarationVersion: COURTYARD_RENDER_EXTENT_V1.version,
     subjectGeneration: owner.subjectGeneration,
+    ownerSlotIdentity: owner.ownerSlotIdentity,
     variationIdentity: owner.variationIdentity,
-    resolvedMaterialIdentity: materialIdentityOf(group),
+    resolvedMaterialIdentity,
     photographicMeshCount: photographicMeshes.length,
     measuredBoundsMm,
-    identity: [owner.assetId, owner.assetImplementationId, owner.subjectGeneration, owner.variationIdentity,
-      materialIdentityOf(group)].join(":"),
+    identity: [owner.assetId, owner.assetImplementationId, owner.subjectGeneration, owner.ownerSlotIdentity,
+      owner.variationIdentity, resolvedMaterialIdentity].join(":"),
   });
   courtyardWitnessOwner.set(witness, { scene, group, owner });
   return { witness, reason: "mounted-ownership-qualified" };
@@ -287,13 +306,16 @@ export const isCurrentMountedCourtyardWitness = (
   witness: RegisteredCourtyardSubjectWitness | undefined,
   sceneId: string,
   variationIdentity: string,
+  expectedOwnerSlot?: RegisteredRttSubjectOwnerSlot,
 ): boolean => {
   if (!witness) return false;
   const owner = courtyardWitnessOwner.get(witness);
   return Boolean(
     owner && sceneId === witness.sceneId && owner.scene === owner.group.parent &&
-    owner.owner === activeRegisteredRttSubjectByScene.get(owner.owner.sceneId) &&
+    owner.owner === registeredRttSubjectOwnerBySlot.get(owner.owner.ownerSlot) &&
+    (!expectedOwnerSlot || owner.owner.ownerSlot === expectedOwnerSlot) &&
     owner.owner.group === owner.group && owner.owner.subjectGeneration === witness.subjectGeneration &&
+    owner.owner.ownerSlotIdentity === witness.ownerSlotIdentity &&
     owner.owner.variationIdentity === variationIdentity && witness.variationIdentity === variationIdentity &&
     witness.declarationVersion === COURTYARD_RENDER_EXTENT_V1.version,
   );
@@ -678,6 +700,7 @@ export const getRegisteredSceneSubject = (sceneId: string) =>
 export const createRegisteredRttSubject = (
   sceneId: string,
   options?: SceneSubjectRttOptions,
+  ownerSlot: RegisteredRttSubjectOwnerSlot = {},
 ): THREE.Group | null => {
   const registration = getSceneSubjectRegistration(sceneId);
   const group = registration?.createRttGroup(options) ?? null;
@@ -686,6 +709,8 @@ export const createRegisteredRttSubject = (
   const owner: RegisteredRttSubjectOwnerRecord = Object.freeze({
     sceneId,
     group,
+    ownerSlot,
+    ownerSlotIdentity: getOwnerSlotIdentity(ownerSlot),
     assetId,
     assetImplementationId: typeof group.userData.assetImplementationId === "string"
       ? group.userData.assetImplementationId
@@ -694,7 +719,7 @@ export const createRegisteredRttSubject = (
     variationIdentity: variationIdentityOf(options),
   });
   registeredRttSubjectOwnerByGroup.set(group, owner);
-  activeRegisteredRttSubjectByScene.set(sceneId, owner);
+  registeredRttSubjectOwnerBySlot.set(ownerSlot, owner);
   return group;
 };
 
@@ -703,8 +728,8 @@ export const disposeRegisteredRttSubject = (
   group: THREE.Group,
 ): void => {
   const owner = registeredRttSubjectOwnerByGroup.get(group);
-  if (owner && activeRegisteredRttSubjectByScene.get(sceneId) === owner) {
-    activeRegisteredRttSubjectByScene.delete(sceneId);
+  if (owner && registeredRttSubjectOwnerBySlot.get(owner.ownerSlot) === owner) {
+    registeredRttSubjectOwnerBySlot.delete(owner.ownerSlot);
   }
   registeredRttSubjectOwnerByGroup.delete(group);
   getSceneSubjectRegistration(sceneId)?.disposeRttGroup(group);

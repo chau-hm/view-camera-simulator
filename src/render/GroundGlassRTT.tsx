@@ -143,8 +143,15 @@ import type {
   GroundGlassRttRuntimeInfoChangeHandler,
 } from "./groundGlassRttDimensions";
 import type { CameraMovementPresentationRegion } from "../scenes/cameraMovementSceneCalibration";
-import type { GroundGlassRenderExtentIntent, GroundGlassRenderExtentSnapshot } from "./groundGlassFrameRequest";
-import type { RegisteredCourtyardSubjectWitness } from "./sceneSubjectRegistry";
+import {
+  createGroundGlassRenderExtentPolicyIdentity,
+  type GroundGlassRenderExtentIntent,
+  type GroundGlassRenderExtentSnapshot,
+} from "./groundGlassFrameRequest";
+import type {
+  RegisteredCourtyardSubjectWitness,
+  RegisteredRttSubjectOwnerSlot,
+} from "./sceneSubjectRegistry";
 
 let latestGroundGlassSubjectGeneration = 0;
 
@@ -236,6 +243,10 @@ export type GroundGlassRTTProps = {
     witness: RegisteredCourtyardSubjectWitness,
     sourceRequestIdentity: GroundGlassAcceptedRequestIdentity,
   ) => void;
+  onRenderExtentWitnessRevoked?: (
+    extentIdentity: string,
+    sourceRequestIdentity: GroundGlassAcceptedRequestIdentity,
+  ) => void;
   /** Application-owned diagnostics adapter. */
   onRuntimeInfoChange?: GroundGlassRttRuntimeInfoChangeHandler;
   /** Internal request/generation attribution used only by the M2 host. */
@@ -304,6 +315,7 @@ function OffscreenRenderer({
   courtyardExtentIntent,
   renderExtent,
   onRenderExtentWitness,
+  onRenderExtentWitnessRevoked,
   effectiveCameraMovementCalibration,
   onRuntimeInfoChange,
   onRuntimeObservation,
@@ -324,6 +336,7 @@ function OffscreenRenderer({
   // mutable registry. It survives ordinary prop changes and is replaced only
   // when this OffscreenRenderer instance is actually remounted.
   const runtimeOwnerId = `ground-glass-rtt-owner-${useId()}`;
+  const subjectOwnerSlotRef = useRef<RegisteredRttSubjectOwnerSlot>({});
   // single-frame flag to avoid repeating uniform-preparation warnings every frame
   const reportedUniformPreparationErrorRef = React.useRef<string | null>(null);
   const reportedCameraConfigurationErrorRef = React.useRef<string | null>(null);
@@ -357,6 +370,8 @@ function OffscreenRenderer({
   const onRendererMountedRef = useRef(onRendererMounted);
   const onFrameResultRef = useRef(onFrameResult);
   const onRenderExtentWitnessRef = useRef(onRenderExtentWitness);
+  const onRenderExtentWitnessRevokedRef = useRef(onRenderExtentWitnessRevoked);
+  const lastRevokedExtentKeyRef = useRef<string | null>(null);
   const onCleanupOwnerAcquiredRef = useRef(onCleanupOwnerAcquired);
   const onCleanupOwnerCompletedRef = useRef(onCleanupOwnerCompleted);
   const rendererGenerationRef = useRef(rendererGeneration);
@@ -369,6 +384,7 @@ function OffscreenRenderer({
   onRendererMountedRef.current = onRendererMounted;
   onFrameResultRef.current = onFrameResult;
   onRenderExtentWitnessRef.current = onRenderExtentWitness;
+  onRenderExtentWitnessRevokedRef.current = onRenderExtentWitnessRevoked;
   onCleanupOwnerAcquiredRef.current = onCleanupOwnerAcquired;
   onCleanupOwnerCompletedRef.current = onCleanupOwnerCompleted;
   rendererGenerationRef.current = rendererGeneration;
@@ -1247,7 +1263,7 @@ function OffscreenRenderer({
 
     let mounted: MountedGroundGlassSceneSubject | null;
     try {
-      mounted = sceneProfile.mountSubject(scene, profileContext);
+      mounted = sceneProfile.mountSubject(scene, profileContext, subjectOwnerSlotRef.current);
     } catch (error) {
       reportCleanupOwnerAcquired("scene-subject");
       reportCleanupOwnerCompleted(
@@ -1648,6 +1664,7 @@ function OffscreenRenderer({
     if (mountedSceneVariationIdentityRef.current !== variationIdentityKey) return;
     const frameGeneration = rendererGeneration;
     const frameRequest = acceptedRequestIdentity;
+    let completedRequestIdentity: GroundGlassAcceptedRequestIdentity | null = frameRequest ?? null;
     const renderer = gl as WebGLRenderer;
     if (webglContextLostRef.current || renderer.getContext().isContextLost()) {
       reportWebGlContextLost();
@@ -1699,9 +1716,38 @@ function OffscreenRenderer({
       renderExtent,
     };
     const mountedExtentWitness = mountedSceneSubjectRef.current?.renderExtentWitness;
-    const effectiveBounds = sceneProfile.resolveRenderBounds(profileContext, mountedExtentWitness);
-    const extentResolution = resolveCourtyardRenderExtent(profileContext, mountedExtentWitness);
+    const effectiveBounds = sceneProfile.resolveRenderBounds(
+      profileContext,
+      mountedExtentWitness,
+      subjectOwnerSlotRef.current,
+    );
+    const extentResolution = resolveCourtyardRenderExtent(
+      profileContext,
+      mountedExtentWitness,
+      subjectOwnerSlotRef.current,
+    );
     const extentIdentity = extentResolution.policy === "extended" ? renderExtent?.identity : undefined;
+    if (frameRequest?.effectiveRenderExtentPolicyIdentity !== undefined) {
+      const effectivePolicyIdentity = createGroundGlassRenderExtentPolicyIdentity(
+        sceneDefinition.id,
+        extentResolution.policy,
+        extentIdentity,
+      );
+      completedRequestIdentity = {
+        ...frameRequest,
+        effectiveRenderExtentPolicyIdentity: effectivePolicyIdentity,
+      };
+    }
+    const invalidatedExtendedRequest = renderExtent?.policy === "extended" && extentResolution.policy !== "extended";
+    if (invalidatedExtendedRequest && frameRequest) {
+      const revocationKey = `${frameRequest.requestId}:${renderExtent.identity}`;
+      if (lastRevokedExtentKeyRef.current !== revocationKey) {
+        lastRevokedExtentKeyRef.current = revocationKey;
+        onRenderExtentWitnessRevokedRef.current?.(renderExtent.identity, frameRequest);
+      }
+    } else {
+      lastRevokedExtentKeyRef.current = null;
+    }
     const extentInfo = readRuntimeInfo();
     if (extentInfo && (
       extentInfo.renderExtentPolicy !== extentResolution.policy ||
@@ -2541,7 +2587,7 @@ function OffscreenRenderer({
         onFrameResultRef.current?.({
           status: "completed",
           generation: frameGeneration,
-          request: frameRequest,
+          request: completedRequestIdentity ?? frameRequest,
           frameId: `${frameGeneration.generationId}:frame:${frameSequenceRef.current}`,
           requiredOperations: "all-completed",
         });
@@ -2593,6 +2639,7 @@ export const GroundGlassRTT: React.FC<GroundGlassRTTProps> = ({
   courtyardExtentIntent,
   renderExtent,
   onRenderExtentWitness,
+  onRenderExtentWitnessRevoked,
   effectiveCameraMovementCalibration,
   onRuntimeInfoChange,
   onRuntimeObservation,
@@ -2680,6 +2727,7 @@ export const GroundGlassRTT: React.FC<GroundGlassRTTProps> = ({
           courtyardExtentIntent={courtyardExtentIntent}
           renderExtent={renderExtent}
           onRenderExtentWitness={onRenderExtentWitness}
+          onRenderExtentWitnessRevoked={onRenderExtentWitnessRevoked}
           effectiveCameraMovementCalibration={effectiveCameraMovementCalibration}
           rendererGeneration={rendererGeneration}
           acceptedRequestIdentity={acceptedRequestIdentity}

@@ -8,6 +8,7 @@ import type { SceneDefinition } from "../../types/scene";
 import {
   createGroundGlassFrameRequest,
   createGroundGlassFrameRequestFingerprint,
+  getGroundGlassRequestRenderExtentPolicyIdentity,
   isGroundGlassRenderExtentSnapshotWellFormed,
 } from "../../render/groundGlassFrameRequest";
 import { createGroundGlassRequestInput } from "./groundGlassFrameRequestFixtures";
@@ -76,6 +77,7 @@ describe("Ground Glass accepted frame requests", () => {
       assetId: "architecture-foreground-subject",
       assetImplementationId: "architecture-foreground-v1",
       subjectGeneration: 1,
+      ownerSlotIdentity: "registered-rtt-owner-slot-test",
       variationIdentity: "seed-284719-schema-1",
       resolvedMaterialIdentity: "materials-v1:2:abcdef01",
       photographicMeshCount: 2,
@@ -102,6 +104,15 @@ describe("Ground Glass accepted frame requests", () => {
       ...base,
       renderExtent: { ...renderExtent, bounds: { ...renderExtent.bounds, max: { ...renderExtent.bounds.max, z: 600 } } },
     })).not.toBe(createGroundGlassFrameRequestFingerprint(input));
+    expect(getGroundGlassRequestRenderExtentPolicyIdentity({ ...base, renderExtentIntent: { enabled: true, version: 1 } }))
+      .toContain('"legacy"');
+    expect(getGroundGlassRequestRenderExtentPolicyIdentity({ ...base, renderExtent: request.renderExtent }))
+      .toContain('"extended"');
+    const acceptedInput = { ...base, renderExtent: request.renderExtent };
+    expect(createGroundGlassFrameRequestFingerprint({
+      ...base,
+      renderExtent: { ...request.renderExtent!, ownerSlotIdentity: "different-owner-slot" },
+    })).not.toBe(createGroundGlassFrameRequestFingerprint(acceptedInput));
   });
 
   it("fails closed on malformed, nonfinite, inverted, or unbounded render extents", () => {
@@ -114,12 +125,14 @@ describe("Ground Glass accepted frame requests", () => {
       assetId: "architecture-foreground-subject",
       assetImplementationId: "architecture-foreground-v1",
       subjectGeneration: 1,
+      ownerSlotIdentity: "registered-rtt-owner-slot-test",
       variationIdentity: "seed-284719-schema-1",
       resolvedMaterialIdentity: "materials-v1:2:abcdef01",
       photographicMeshCount: 2,
       measuredBoundsMm: { min: { x: -90, y: -10, z: 0 }, max: { x: 90, y: 20, z: 450 } },
     };
     const invalidExtents = [
+      { ...validFields, ownerSlotIdentity: undefined },
       { ...validFields, bounds: null },
       { ...validFields, bounds: { min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: Infinity, z: 1 } } },
       { ...validFields, bounds: { min: { x: 2, y: 0, z: 0 }, max: { x: 1, y: 1, z: 1 } } },
