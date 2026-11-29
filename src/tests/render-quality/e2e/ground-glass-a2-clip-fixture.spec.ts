@@ -117,7 +117,11 @@ const transformFixtureSource = (
       "      cocByVariant: { candidate: cocPixelsByVariant.candidate, wrongCoc: cocPixelsByVariant.wrongCoc, " +
       "excessiveBlur: cocPixelsByVariant.excessiveBlur, zeroBlur: cocPixelsByVariant.candidate, " +
       "legacy: cocPixelsByVariant.candidate, restored: cocPixelsByVariant.restored },\n" +
-      "    },",
+      "    },\n" +
+      "    candidatePixels: candidate,\n" +
+      "    legacyPixels: legacy,\n" +
+      "    sourcePixels,\n" +
+      "    cocPixels: candidateCocPixels,",
     "actual source/final/CoC pixel readbacks",
   );
 
