@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 // @ts-expect-error JavaScript dependency without declarations
 import { load } from 'js-yaml';
 // @ts-expect-error JavaScript test fixture
@@ -151,6 +152,31 @@ describe('non-publishing release preparation', () => {
     expect(entry.indexOf('await verifyReleaseBContract()')).toBeLessThan(entry.indexOf('await finalize('));
     expect(entry.indexOf('await verifyReleaseBContract()')).toBeLessThan(entry.indexOf("await import('./release-artifact-preflight.mjs')"));
   });
+  it('normalizes only the two exact hosted HTTPS origins in a real Git checkout', () => {
+    const workflow = load(readFileSync('.github/workflows/release-preparation.yml', 'utf8')) as { jobs: { prepare: { steps: Array<{ name?: string; run?: string }> } } };
+    const script = workflow.jobs.prepare.steps.find((step) => step.name === 'Validate and normalize canonical origin')?.run;
+    expect(script).toBeTruthy();
+    const root = mkdtempSync(join(tmpdir(), 'vcs-origin-test-'));
+    try {
+      execFileSync('git', ['init', '-q', root]);
+      const git = (...args: string[]) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+      const run = () => spawnSync('bash', ['-c', script!], { cwd: root, encoding: 'utf8' });
+      expect(run().status).not.toBe(0);
+      git('remote', 'add', 'origin', 'https://github.com/chau-hm/view-camera-simulator');
+      expect(run().status).toBe(0);
+      expect(git('remote', 'get-url', 'origin')).toBe('https://github.com/chau-hm/view-camera-simulator.git');
+      for (const file of ['scripts/release-artifact-preflight.mjs', 'scripts/release-artifact-qualify.mjs']) expect(readFileSync(file, 'utf8')).toContain(git('remote', 'get-url', 'origin'));
+      expect(run().status).toBe(0);
+      for (const remote of ['https://github.com/chau-hm/other.git', 'https://github.com/other/view-camera-simulator.git', 'https://github.com.evil.test/chau-hm/view-camera-simulator', 'http://github.com/chau-hm/view-camera-simulator', 'https://user:pass@github.com/chau-hm/view-camera-simulator', 'https://github.com/chau-hm/view-camera-simulator/extra', 'git@github.com:chau-hm/view-camera-simulator.git']) {
+        git('remote', 'set-url', 'origin', remote);
+        expect(run().status, remote).not.toBe(0);
+        expect(git('remote', 'get-url', 'origin')).toBe(remote);
+      }
+      const failed = spawnSync('/bin/bash', ['-c', script!], { cwd: root, encoding: 'utf8', env: { ...process.env, PATH: '/nonexistent' } });
+      expect(failed.status).not.toBe(0);
+      expect(git('remote', 'get-url', 'origin')).toBe('git@github.com:chau-hm/view-camera-simulator.git');
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
   it('keeps the workflow manually triggered, read-only and non-publishing', () => {
     const workflow = load(readFileSync('.github/workflows/release-preparation.yml', 'utf8')) as { on: Record<string, unknown>; permissions: Record<string, string>; jobs: { prepare: { environment?: unknown; steps: Array<{ name?: string; uses?: string; env?: Record<string, string> }> } } };
     expect(Object.keys(workflow.on)).toEqual(['workflow_dispatch']);
@@ -161,6 +187,8 @@ describe('non-publishing release preparation', () => {
     expect(steps.map((step) => step.uses).filter(Boolean)).toContain('actions/upload-pages-artifact@v3');
     expect(steps.some((step) => /deploy-pages|release-action/.test(step.uses ?? ''))).toBe(false);
     const names = steps.map((step) => step.name);
+    expect(steps.findIndex((step) => step.uses === 'actions/checkout@v4')).toBeLessThan(names.indexOf('Validate and normalize canonical origin'));
+    expect(names.indexOf('Validate and normalize canonical origin')).toBeLessThan(names.indexOf('Qualify and retain verified candidate'));
     expect(names.indexOf('Qualify and retain verified candidate')).toBeLessThan(names.indexOf('Upload actual Pages package'));
     expect(names.indexOf('Upload actual Pages package')).toBeLessThan(names.indexOf('Retrieve and verify actual Pages package'));
     expect(names.indexOf('Retrieve and verify actual Pages package')).toBeLessThan(names.indexOf('Retain preparation evidence'));

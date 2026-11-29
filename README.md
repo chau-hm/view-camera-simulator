@@ -431,6 +431,20 @@ node scripts/release-candidate.mjs qualify --source <full-source-sha> --json --r
 node scripts/release-preparation-request.mjs /tmp/release-candidate.json
 ```
 
+For the already accepted integrated candidate, the first post-merge acceptance
+can instead dispatch its exact identifiers without repeating local qualification:
+
+```bash
+gh workflow run release-preparation.yml --repo chau-hm/view-camera-simulator --ref main \
+  -f source_sha=5015b7d239cb0be8d2767e187d03718209c59ab4 \
+  -f ci_run=46158070844 -f ci_attempt=1 -f producer_run=46158070844 \
+  -f producer_attempt=1 -f artifact_id=15268254453
+```
+
+This request is not qualification or deployment authorization. The workflow
+independently verifies all evidence. Its checkout accepts only the canonical
+HTTPS origin and normalizes it to the reviewed `.git` form before verification.
+
 Run the printed command to dispatch `release-preparation.yml` from main. The
 report is only a request; hosted preparation independently verifies its six
 identifiers and does not trust the caller’s qualification. Check the workflow

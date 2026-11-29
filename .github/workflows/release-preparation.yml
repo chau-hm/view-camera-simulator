@@ -46,6 +46,18 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Validate and normalize canonical origin
+        shell: bash
+        run: |
+          set -euo pipefail
+          origin="$(git remote get-url origin)"
+          case "$origin" in
+            https://github.com/chau-hm/view-camera-simulator|https://github.com/chau-hm/view-camera-simulator.git)
+              git remote set-url origin https://github.com/chau-hm/view-camera-simulator.git
+              ;;
+            *) echo "Unexpected canonical checkout remote" >&2; exit 1 ;;
+          esac
+          test "$(git remote get-url origin)" = 'https://github.com/chau-hm/view-camera-simulator.git'
       - uses: actions/setup-node@v4
         with:
           node-version: 24
