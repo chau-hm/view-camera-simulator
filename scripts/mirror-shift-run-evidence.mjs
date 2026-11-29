@@ -36,6 +36,8 @@ export function assessMirrorShiftRun({ source, workflowBlob, run, attempt, jobs,
         !Number.isSafeInteger(entries[0].number) || entries[0].number < 1) fail(`step:${name}`);
     return entries[0];
   };
+  step('Checkout reviewed head', 'success');
+  step('Set up Node.js', 'success');
   const routeStep = step(ROUTE, 'success');
   if (typeof routeLog !== 'string') fail('route-log');
   const decisions = [...routeLog.matchAll(/(?:^|\n)[^\n]*?Inspected ([0-9]+) changed paths\. Mirror Shift reflection: (true|false)\. Shared gather: (true|false)\.(?:\r?$)/gm)];

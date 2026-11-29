@@ -7,8 +7,8 @@ const route = "Select current-head browser contracts";
 const setup = "Install dependencies and Chromium";
 const reflection = "Run Mirror Shift WebGL reflection qualification";
 const gather = "Run ordinary Ground Glass gather qualification";
-const steps = [route, setup, reflection, gather].map((name, i) => ({
-  name, number: i + 1, status: "completed", conclusion: i === 0 ? "success" : "skipped",
+const steps = ["Checkout reviewed head", "Set up Node.js", route, setup, reflection, gather].map((name, i) => ({
+  name, number: i + 1, status: "completed", conclusion: i < 3 ? "success" : "skipped",
 }));
 const log = (r: boolean, g: boolean) => `2026-11-29T11:52:50.3857589Z Inspected 10 changed paths. Mirror Shift reflection: ${r}. Shared gather: ${g}.\n`;
 function fixture() {
@@ -27,7 +27,7 @@ describe("source-bound Mirror Shift push evidence", () => {
     expect(assessMirrorShiftRun(x)).toMatchObject({ reflection: "EXECUTED", sharedGather: "EXECUTED" });
   });
   it.each(["failure", "skipped"])("rejects a required reflection step with %s conclusion", (conclusion) => {
-    const x = fixture(); x.routeLog = log(true, false); x.jobs.jobs[0].steps[1].conclusion = "success"; x.jobs.jobs[0].steps[2].conclusion = conclusion;
+    const x = fixture(); x.routeLog = log(true, false); x.jobs.jobs[0].steps[3].conclusion = "success"; x.jobs.jobs[0].steps[4].conclusion = conclusion;
     expect(() => assessMirrorShiftRun(x)).toThrow();
   });
   it("rejects the wrong source, unreviewed workflow, and missing routing evidence", () => {
@@ -38,13 +38,14 @@ describe("source-bound Mirror Shift push evidence", () => {
       (x: ReturnType<typeof fixture>) => { x.jobs.total_count = 2; },
       (x: ReturnType<typeof fixture>) => { x.routeLog += x.routeLog; },
       (x: ReturnType<typeof fixture>) => { x.jobs.jobs[0].id = 0; },
+      (x: ReturnType<typeof fixture>) => { x.jobs.jobs[0].steps[0].conclusion = "skipped"; },
       (x: ReturnType<typeof fixture>) => { x.jobs.jobs[0].steps[1].number = x.jobs.jobs[0].steps[0].number; },
       (x: ReturnType<typeof fixture>) => { x.jobs.jobs.push(structuredClone(x.jobs.jobs[0])); x.jobs.total_count = 2; },
     ]) { const x = fixture(); mutate(x); expect(() => assessMirrorShiftRun(x)).toThrow(); }
   });
   it("rejects inconsistent routing and skipped required gather", () => {
     const x = fixture(); x.routeLog = log(false, true); expect(() => assessMirrorShiftRun(x)).toThrow();
-    x.routeLog = log(true, true); x.jobs.jobs[0].steps[1].conclusion = "success"; x.jobs.jobs[0].steps[2].conclusion = "success";
+    x.routeLog = log(true, true); x.jobs.jobs[0].steps[3].conclusion = "success"; x.jobs.jobs[0].steps[4].conclusion = "success";
     expect(() => assessMirrorShiftRun(x)).toThrow();
   });
 });
@@ -59,7 +60,7 @@ describe("reuse of exact-source browser runs", () => {
       const endpoint = args.at(-1) ?? ""; calls.push(endpoint);
       if (args.includes("--slurp")) return Buffer.from(JSON.stringify([{ total_count: 1, workflow_runs: [x.run] }]));
       if (endpoint.includes("/jobs?")) return Buffer.from(JSON.stringify(x.jobs));
-      if (endpoint.endsWith("/logs")) return Buffer.from(endpoint.includes("/steps/1/") ? x.routeLog : "browser output");
+      if (endpoint.endsWith("/logs")) return Buffer.from(endpoint.includes("/steps/3/") ? x.routeLog : "browser output");
       return Buffer.from(JSON.stringify(x.run));
     };
     return { x, calls, runCommand };
@@ -80,7 +81,7 @@ describe("reuse of exact-source browser runs", () => {
     expect(findExecutedMirrorShiftRun({ source, tree: "b".repeat(40), workflowBlob: blob }, { runCommand: f.runCommand })).toBeNull();
   });
   it("retains an executed reflection lane while leaving a skipped gather lane for supplementation", () => {
-    const f = evidence(true); f.x.routeLog = log(true, false); f.x.jobs.jobs[0].steps[3].conclusion = "skipped";
+    const f = evidence(true); f.x.routeLog = log(true, false); f.x.jobs.jobs[0].steps[5].conclusion = "skipped";
     const result = findExecutedMirrorShiftRun({ source, tree: "b".repeat(40), workflowBlob: blob }, { runCommand: f.runCommand });
     expect(result).toMatchObject({ reflection: "EXECUTED", sharedGather: "NOT_APPLICABLE_TO_PUSH" });
     expect(f.calls.filter((call) => call.endsWith("/logs"))).toHaveLength(2);

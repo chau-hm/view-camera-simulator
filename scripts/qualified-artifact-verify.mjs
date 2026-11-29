@@ -20,7 +20,7 @@ export const REVIEWED_ISSUER_BLOBS = Object.freeze({
   '.github/workflows/qualified-artifact.yml': 'a96e4488a35ea3b6c50a7d1acfe99b2d1165c0b6',
   'scripts/qualified-artifact-issuer.mjs': '7ae1e7968042b034fd686f449d7063e851cfa48b',
   'scripts/mirror-shift-supplement.mjs': 'a38f57a5b5daca0229d3fbb37d2b31b8d269bb39',
-  'scripts/mirror-shift-run-evidence.mjs': 'd25b4bd039f05495ccbf09618ab231ab725b6d4b',
+  'scripts/mirror-shift-run-evidence.mjs': 'cfb1d1cbf666e36621e13db3e070a552cca3dcd6',
   'scripts/release-artifact-qualify.mjs': 'a36bc3eaac61dd7b4cbc4aa0ab4e85544f51d96d',
   'scripts/release-artifact-preflight.mjs': '74c832a71972bbf6b49847df287c930f15e5dd3f',
   'scripts/release-candidate-eligibility.mjs': 'a0d3720414a52591e86567a7dc935f0388f3c0df',
