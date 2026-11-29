@@ -26,6 +26,7 @@ function withMountedTableTilt(assert: (group: THREE.Group) => void, seed?: numbe
   const variationDescriptor = seed === undefined ? undefined : resolveSceneVariationDescriptor(
     tableTiltScene, createSceneVariantIdentity(tableTiltScene.id, seed, 1),
   );
+  if (variationDescriptor === null) throw new Error(`Missing Table Tilt schema-v1 seed ${seed}`);
   const subject = createRegisteredSceneAsset(TABLE_TILT_ASSET_KEY, { ...registration, variationDescriptor });
   scene.add(subject);
   scene.updateMatrixWorld(true);
