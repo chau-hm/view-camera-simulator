@@ -30,14 +30,11 @@ function addLoosePrint(
   [width, thickness, depth]: TabletopPointMm,
   offset: TabletopPointMm,
   yaw: number,
-  stock: EditorialMaterial,
   editorial: EditorialMaterial,
 ) {
   const print = addTabletopGroup(group, `${group.name}-${name}`, offset, yaw);
-  addBoxLayer(print, "stock", [width, thickness, depth], stock, [0, 0, 0]);
-  const image = createStudioPrintGeometry(width - 0.5, depth - 0.5, artwork);
-  image.rotateX(-Math.PI / 2);
-  addTabletopPart(print, "ink", image, editorial, [0, thickness + 0.06, 0]);
+  const stock = createStudioPrintGeometry(width, depth, artwork, thickness).rotateX(-Math.PI / 2);
+  addTabletopPart(print, "stock", stock, editorial, [0, thickness / 2, 0]);
   return print;
 }
 
@@ -53,7 +50,7 @@ function addEdition(
   const edition = createStudioPublication(editorial, artwork, width, depth, height, binding);
   edition.name = `${group.name}-${artwork}`;
   edition.position.set(toWorld(x), toWorld(bottom), toWorld(z));
-  edition.rotation.y = yaw;
+  edition.rotation.y = yaw + Math.PI;
   group.add(edition);
   batchStudioParts(edition);
 }
@@ -66,8 +63,8 @@ function addProofingStation(place: PlaceEditorial, wood: EditorialMaterial, edit
   const proofs = place("near-proofs", 575, -1330, -0.11);
   addBoxLayer(proofs, "mount-board", [404, 8, 360], warmBoard, [0, 0, 0], 2.5);
   addBoxLayer(proofs, "offset-paper-stack", [370, 13, 319], ivory, [-12, 8, -12]);
-  addLoosePrint(proofs, "first-proof", "contact", [340, 3, 288], [16, 21, 4], -0.065, ivory, editorial);
-  const selection = addLoosePrint(proofs, "marked-proof", "shore", [301, 3, 255], [-5, 24, -11], 0.14, ivory, editorial);
+  addLoosePrint(proofs, "first-proof", "contact", [340, 3, 288], [16, 21, 4], -0.065, editorial);
+  const selection = addLoosePrint(proofs, "marked-proof", "shore", [301, 3, 255], [-5, 24, -11], 0.14, editorial);
   const pencil = addTabletopGroup(selection, `${proofs.name}-pencil`, [26, 3, -52], -0.24);
   addStudioPencil(pencil, brass, warmBoard, pencilInk);
 
@@ -78,8 +75,8 @@ function addProofingStation(place: PlaceEditorial, wood: EditorialMaterial, edit
   // Short proof cards sit inside the sides, against a removable cork liner.
   const cork = surface("#a78c67", 0.98);
   addBoxLayer(tray, "cork-liner", [326, 2, 207], cork, [0, 15, 0]);
-  addLoosePrint(tray, "index-cards", "forms", [166, 11, 176], [-62, 17, 2], 0.04, ivory, editorial);
-  addLoosePrint(tray, "contact-index", "contact", [101, 7, 145], [82, 17, -4], -0.04, ivory, editorial);
+  addLoosePrint(tray, "index-cards", "forms", [166, 11, 176], [-62, 17, 2], 0.04, editorial);
+  addLoosePrint(tray, "contact-index", "contact", [101, 7, 145], [82, 17, -4], -0.04, editorial);
   addBoxLayer(tray, "label-pull", [62, 18, 4], brass, [0, 30, -120], 2);
 }
 
@@ -148,8 +145,7 @@ function addFarStillLife(place: PlaceEditorial, wood: EditorialMaterial, editori
   const plates = place("far-print-editions", -699, 1222, -0.11);
   addEdition(plates, "volumes", [464, 39, 372], [0, 0, 0], 0, editorial);
   addEdition(plates, "field", [414, 35, 315], [-8, 39, 14], 0.13, editorial);
-  const ivory = surface("#e4d8c0");
-  addLoosePrint(plates, "loose-study", "botany", [281, 3, 201], [-25, 74, -6], -0.2, ivory, editorial);
+  addLoosePrint(plates, "loose-study", "botany", [281, 3, 201], [-25, 74, -6], -0.2, editorial);
 }
 
 /** An authored working sequence along two sides of the protected diagnostic lane. */

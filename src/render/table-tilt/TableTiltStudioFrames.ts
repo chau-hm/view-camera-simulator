@@ -69,8 +69,10 @@ function mountFrame(
   studioMesh(frame, "frame-bevel-cut-mount",
     openFrame(frameOpeningWidth + 2, frameOpeningHeight + 2, openingWidth, openingHeight, 3, 2.5),
     mount, [0, 0, -22]);
+  // The mounted print is 2 mm thick. Its rear face seats on the backing at
+  // −17.5 mm and its printed face remains recessed behind the mat opening.
   const print = studioMesh(frame, "frame-print",
-    createStudioPrintGeometry(openingWidth + 10, openingHeight + 10, artwork), editorial, [0, 0, -17.55]);
+    createStudioPrintGeometry(openingWidth + 10, openingHeight + 10, artwork, 2), editorial, [0, 0, -18.5]);
   print.rotation.y = Math.PI;
 }
 

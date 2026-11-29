@@ -153,12 +153,22 @@ function tileUv(uv: THREE.BufferAttribute, index: number, tile: number, u: numbe
   );
 }
 
-export function createStudioPrintGeometry(widthMm: number, heightMm: number, artwork: StudioArtwork): THREE.PlaneGeometry {
-  const geometry = new THREE.PlaneGeometry(toWorld(widthMm), toWorld(heightMm));
+export function createStudioPrintGeometry(
+  widthMm: number, heightMm: number, artwork: StudioArtwork, stockMm: number,
+): THREE.BoxGeometry {
+  const geometry = new THREE.BoxGeometry(toWorld(widthMm), toWorld(heightMm), toWorld(stockMm));
   const uv = geometry.attributes.uv as THREE.BufferAttribute;
-  const color = new Float32Array(uv.count * 3).fill(1);
+  const normals = geometry.attributes.normal;
+  const color = new Float32Array(uv.count * 3);
+  const paper = new THREE.Color("#e8dbc0");
   for (let index = 0; index < uv.count; index++) {
-    tileUv(uv, index, editions[artwork].tile, uv.getX(index), uv.getY(index));
+    if (normals.getZ(index) > 0.5) {
+      tileUv(uv, index, editions[artwork].tile, uv.getX(index), uv.getY(index));
+      color.set([1, 1, 1], index * 3);
+    } else {
+      tileUv(uv, index, whiteTile, 0.5, 0.5);
+      color.set([paper.r, paper.g, paper.b], index * 3);
+    }
   }
   geometry.setAttribute("color", new THREE.BufferAttribute(color, 3));
   return geometry;
