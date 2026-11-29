@@ -5,8 +5,8 @@ import type { ScenePresentationLightingIntent } from "./presentationLighting";
 const studioProfile = {
   ...TEACHING_PRESENTATION_LIGHTING_PROFILE,
   id: "mirror-shift-window-daylight",
-  fill: { skyColor: "#f2f5ff", groundColor: "#bdb8ad", intensity: 0.87 },
-  key: { ...TEACHING_PRESENTATION_LIGHTING_PROFILE.key, color: "#fff7eb", intensity: 1.28 },
+  fill: { skyColor: "#f3f6ff", groundColor: "#c6ad93", intensity: 1.09 },
+  key: { ...TEACHING_PRESENTATION_LIGHTING_PROFILE.key, color: "#fff1db", intensity: 1.58 },
 } as const;
 
 export const resolveMirrorShiftPresentationLighting = (): ScenePresentationLightingIntent => ({

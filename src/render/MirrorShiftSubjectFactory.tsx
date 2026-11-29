@@ -41,20 +41,20 @@ function addMirrorAssembly(root: THREE.Group, { mirror }: MirrorShiftGeometry) {
   mirrorApertures.set(root, { receiver: surface, material: surface.material });
   root.add(surface);
 
-  const bronze = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.20, roughness: 0.43 });
+  const bronze = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.28, roughness: 0.34 });
   // Each cross-section interpolates both miter corners together. All offsets
   // grow outwards from the unchanged opening, including the inner return.
   const profile = [
-    [0, 6, "#9b8d76"],
-    [0, -73, "#9c8c6c"],
-    [0.10, -87, "#c0ad87"],
-    [0.21, -82, "#796f60"],
-    [0.32, -112, "#ad9979"],
-    [0.52, -112, "#bcb09a"],
-    [0.69, -92, "#857969"],
-    [0.85, -98, "#ad9979"],
-    [1, -77, "#8b7d69"],
-    [1, 6, "#796f60"],
+    [0, 6, "#ae9370"],
+    [0, -73, "#a78a55"],
+    [0.10, -87, "#e0bf81"],
+    [0.21, -82, "#755a3c"],
+    [0.32, -112, "#af874a"],
+    [0.52, -112, "#d4b07a"],
+    [0.69, -92, "#826548"],
+    [0.85, -98, "#af874a"],
+    [1, -77, "#96784c"],
+    [1, 6, "#755a3c"],
   ] as const;
   const cornerSigns = [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const;
   const bars = ["bottom", "right", "top", "left"] as const;
@@ -100,11 +100,11 @@ function addMirrorAssembly(root: THREE.Group, { mirror }: MirrorShiftGeometry) {
 function addTallMarker(parent: THREE.Group, prop: MirrorShiftProp) {
   const { x, y, z } = prop.position;
   const { x: width, y: height, z: depth } = prop.dimensions;
-  const blue = new THREE.MeshStandardMaterial({ color: "#23589a", roughness: 0.55 });
+  const blue = new THREE.MeshStandardMaterial({ color: "#2f5983", roughness: 0.51 });
   const paintedFace = createFocusFriendlyMaterial({
     pattern: "bands",
     primaryColor: prop.color,
-    secondaryColor: "#5384c0",
+    secondaryColor: "#4b72a2",
     repeat: [2, 3],
     roughness: 0.64,
     metalness: 0.04,
@@ -182,10 +182,10 @@ function addRoundStool(parent: THREE.Group, prop: MirrorShiftProp) {
 
 function addEquipmentBench(parent: THREE.Group, floorY: number) {
   const timber = createProceduralSurfaceMaterial({
-    pattern: "wood", color: "#918479", repeat: [1.0, 0.65], roughness: 0.74, normalStrength: 0.18,
+    pattern: "wood", color: "#987256", repeat: [1.0, 0.65], roughness: 0.59, normalStrength: 0.18,
   });
-  const darkWood = new THREE.MeshStandardMaterial({ color: "#514b45", roughness: 0.82 });
-  const metal = new THREE.MeshStandardMaterial({ color: "#777a76", roughness: 0.5, metalness: 0.35 });
+  const darkWood = new THREE.MeshStandardMaterial({ color: "#66503f", roughness: 0.68 });
+  const metal = new THREE.MeshStandardMaterial({ color: "#a28a63", roughness: 0.43, metalness: 0.36 });
   const casework = new THREE.MeshStandardMaterial({ color: "#434951", roughness: 0.76 });
   const z = 1700;
   const plinth = addStudioBox(parent, "mirror-shift-real-context-plinth", [1500, 357, 480], [0, floorY + 260, z], timber);

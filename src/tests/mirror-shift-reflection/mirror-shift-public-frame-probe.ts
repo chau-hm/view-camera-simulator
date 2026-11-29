@@ -137,6 +137,33 @@ const readPixel = (
   return [pixels.value(index), pixels.value(index + 1), pixels.value(index + 2), pixels.value(index + 3)];
 };
 
+/** Raycaster applies the selected material's side and geometry draw range. */
+export const nearestOpaqueReflectedSource = (
+  ray: THREE.Raycaster,
+  meshes: THREE.Mesh[],
+  mirrorPlaneZ: number,
+): THREE.Object3D | undefined => {
+  return ray.intersectObjects(meshes, false).find(({ object, point, face }) => {
+    if (!(object instanceof THREE.Mesh) || point.z > mirrorPlaneZ + 1e-7) return false;
+    const material = Array.isArray(object.material) ? object.material[face?.materialIndex ?? 0] : object.material;
+    return material?.visible && material.depthWrite && !material.transparent &&
+      material.alphaTest === 0 && material.opacity === 1;
+  })?.object;
+};
+
+const reflectedOpaqueCandidates = (root: THREE.Object3D, includeHiddenRoot = false): THREE.Mesh[] => {
+  const meshes: THREE.Mesh[] = [];
+  root.traverse((object) => {
+    if (!(object instanceof THREE.Mesh) || object.name === "mirror-shift-mirror-surface") return;
+    for (let node: THREE.Object3D | null = object; node; node = node.parent) {
+      if (node.userData.teachingOverlay === true || (!node.visible && (node !== root || !includeHiddenRoot))) return;
+      if (node === root) break;
+    }
+    meshes.push(object);
+  });
+  return meshes;
+};
+
 const collectReflectedStoolMask = (
   probe: MirrorShiftPublicFrameProbe,
   pixels: RenderTargetPixels,
@@ -146,14 +173,15 @@ const collectReflectedStoolMask = (
   const capture = frame.mirrorShiftReflection;
   if (!capture) throw new Error("The stool reference requires a completed reflected raster");
   const { width, height } = frame.targets.composite;
-  const stoolParts: THREE.Mesh[] = [];
-  scene.traverse((object) => {
-    if (object instanceof THREE.Mesh && (object.name === "mirror-shift-real-round-stool" ||
-      object.name === "mirror-shift-stool-leg" || object.name === "mirror-shift-stool-stretcher")) {
-      stoolParts.push(object);
-    }
-  });
+  const room = scene.getObjectByName("mirror-shift-subject");
+  const receiver = room?.getObjectByName("mirror-shift-mirror-surface");
+  if (!room || !receiver) throw new Error("The mounted room and mirror aperture are required");
+  const sources = [...reflectedOpaqueCandidates(room), ...reflectedOpaqueCandidates(probe.body, true)];
+  const stoolParts = sources.filter(({ name }) => name === "mirror-shift-real-round-stool" ||
+    name === "mirror-shift-stool-leg" || name === "mirror-shift-stool-stretcher");
+  const stoolSet = new Set<THREE.Object3D>(stoolParts);
   if (!stoolParts.length) throw new Error("The mounted physical stool is missing");
+  const mirrorPlaneZ = receiver.getWorldPosition(new THREE.Vector3()).z;
 
   const bounds = new THREE.Box2();
   for (const part of stoolParts) bounds.union(projectRawMeshBounds(part, capture.camera, 1));
@@ -177,7 +205,8 @@ const collectReflectedStoolMask = (
       const sourceY = Math.floor(uv.y * sourceHeight);
       if (readPixel(primary, sourceWidth, sourceX, sourceY)[3] >= 0.5) continue;
       ray.setFromCamera(ndc.copy(uv).multiplyScalar(2).addScalar(-1), capture.camera);
-      if (ray.intersectObjects(stoolParts, false).length) indices.push(y * width + x);
+      const nearest = nearestOpaqueReflectedSource(ray, sources, mirrorPlaneZ);
+      if (nearest && stoolSet.has(nearest)) indices.push(y * width + x);
     }
   }
   return { width, height, pixelIndices: Uint32Array.from(indices) };

@@ -54,3 +54,50 @@ The refined subject uses fifteen 128 × 128 procedural RGBA8 maps and one 64 × 
 The dedicated GPU probe follows actual reflected rays to the marker and stool seat. The measured source depths are 2559.999996 and 3380.443 mm, while the teaching anchors remain 2400 and 3100 mm. GPU signed CoCs were −0.006092 and −0.043457 mm, against independent apparent-position values of −0.006100 and −0.043486 mm. The direct mirror-frame texel reconstructs to the mounted lip within 0.28 mm and retains the original neighboring aperture, depth and gather checks. Mixed-boundary and same-sign reflected gather checks keep their original tests.
 
 The public aperture centroid moves from 0.520 to 0.207 to 0.483 across A/B/C. State A contains 12 depth-matched samples from the real camera. State C has zero overlapping physical camera bounds and 19.78 source texels of minimum projected clearance. The stool landmark now pairs rendered amber pixels with an actual ray hit on the mounted seat or support and the production primary aperture tag. It measures horizontal centroids of 0.651, 0.290 and 0.734. Raw and Upright each identify 479 Stool pixels, with their centroids rotating by 180°. The off-center Focus Loupe matches the projected Raw crop centroid to within 0.008 of the normalized image height.
+
+## Visual refinement round 1
+
+The new public Scene focus starts at (1.53, 0.73, −2.33) m and looks toward (0.26, 0.04, 1.67) m. It keeps the physical camera, the aperture and the teaching props in view at the normal split-pane size. The pose changes only the Observer presentation. Camera focus still follows the camera, Scene focus restores the room target, and Reset returns to the selected preset.
+
+| Candidate | Position → target (m) | Browser observation |
+| --- | --- | --- |
+| Wide room | (2.20, 1.15, −3.65) → (0.16, −0.18, 1.89) | Shows the architecture, with a small foreground camera. |
+| Interior | (1.58, 0.76, −2.43) → (0.22, −0.12, 1.68) | Gives the camera and mirror more space. The final pose raises the aim and leaves more separation from the teaching controls. |
+| Camera and mirror | (1.08, 0.44, −1.65) → (0.16, −0.17, 1.35) | Gives the camera more prominence and clips the mirror. |
+
+The open-side regression gesture moves 24 px left and 8 px up from the default. It crosses to the other side of the Scene focus axis, moves the Observer 3.0 m to approximately (−1.31, −0.25, −2.36) m, and retains a non-normal incidence of about 22° from the plane normal. The earlier large gesture passed out of the supported reflecting half-space from the original wider starting pose. Moving further toward the closed side from the closer preset can also send the mirror landmarks off-screen. The supported alternate view retains the reflected stool and blue cabinet. The test matches the captured source pose to the active Observer and verifies target reuse.
+
+The layered brass finish has dark grooves and burnished edges within the existing frame profile. Softer wood grain and fitted bench and cabinet faces distinguish the furniture from the floor and wall. The sash has an apron and an authored garden texture behind it. The raised wall finish reduces the bright top edge visible in the mirror, while the rear bookcase remains physical room geometry. The shared presentation light uses softer warm daylight and a quieter sky fill. The composition keeps the open-sided view, the small canonical monorail camera, and the simplified procedural exterior. These are the main visual differences from the target image.
+
+### Browser captures
+
+The candidates and the previous/final comparison use High at a 1280 × 800 browser viewport with the teaching overlays hidden. The default capture uses the same browser viewport and the public teaching overlays. The expanded inspection is High at 1660 × 1000 with the overlays hidden, using the default Scene pose. The alternate orbit and the Low Ground Glass regression views are separate from these visual inspections.
+
+- [Original primitive baseline](../render-quality/evidence/mirror-shift-studio/observer-baseline.jpg)
+- [Reviewed and final visual presentation](../render-quality/evidence/mirror-shift-studio/round-1-before-after.jpg) (reviewed left, final right)
+- [Observer candidates](../render-quality/evidence/mirror-shift-studio/round-1-candidates.jpg) (wide and interior above, close and selected below)
+- [Final normal public view](../render-quality/evidence/mirror-shift-studio/round-1-default.jpg)
+- [Final expanded studio and furniture detail](../render-quality/evidence/mirror-shift-studio/round-1-expanded.jpg)
+- [Final Camera focus](../render-quality/evidence/mirror-shift-studio/round-1-camera-focus.jpg)
+- [Final alternate Observer](../render-quality/evidence/mirror-shift-studio/round-1-alternate.jpg)
+- [Ground Glass comparison](../render-quality/evidence/mirror-shift-studio/round-1-ground-glass.jpg) (A/B/C above, Raw/Upright/Focus Loupe below)
+
+The local `.agents/output/ci-local/mirror-shift-studio/review-round-1/visual-comparison.html` pairs the supplied target with the actual final expanded view. It also includes the composition candidates and intermediate materials pass.
+
+### Optical regression and cost
+
+The public stool mask combines rendered amber pixels, the primary aperture tag and the nearest opaque hit in the reflected room and camera meshes. The check covers face-side rules, mirror clipping and teaching-overlay exclusion. A same-color occluder in the test fixture intersects the ray first even though it still intersects the stool. Moving the occluder behind the reflective half-space restores the stool hit.
+
+On the public 120 mm, f/11, 6000 mm path, aperture horizontal centroids remain 0.520, 0.207 and 0.483 across A/B/C. Visible stool centroids are 0.651, 0.290 and 0.734. Twelve depth-matched samples identify the actual camera in A. State C clears the full camera with 19.78 source texels of minimum projected clearance. The independent apparent-position and GPU marker/stool signed CoC pairs are −0.006100/−0.006092 mm and −0.043486/−0.043457 mm. Raw/Upright, Focus Loupe, reflected gather and mixed-boundary checks retain their optical assertions.
+
+Matched Observer counts below use a 1280 × 800 Chromium viewport, WebGL2, Low preset and State A at (7.6, 4.2, −8.2) m → (0, −0.1, 3) m, with both public viewports mounted. The final pose is temporarily overridden for this comparison. The cadence quantiles are from 72 steady frames per revision. Prior exact-source Ground Glass CPU submissions are shown alongside the new samples at the same settings.
+
+| Local Chromium measurement | Primitive baseline | Reviewed studio | Final studio |
+| --- | ---: | ---: | ---: |
+| Subject meshes / triangles | 16 / 288 | 92 / 2,448 | 87 / 2,472 |
+| Subject materials / textures | 9 / 2 | 28 / 16 | 28 / 17 |
+| Steady Observer draws per frame | 92 | 257 | 247 |
+| Displayed frame interval, median / p95 | 16.7 / 17.5 ms | 16.7 / 33.6 ms | 16.8 / 33.6 ms |
+| Ground Glass capture CPU, A/B/C | 0.7 / 0.6 / 0.4 ms | 1.1 / 0.9 / 0.8 ms | 1.0 / 0.9 / 0.9 ms |
+
+The wall molding batch reduces separate draws. The garden adds one 256 × 192 mipmapped RGBA8 map (about 256 KiB nominal). Reflection uses the same renderer-local targets and invalidation path. The timing samples include browser scheduling and capture CPU submission, with no native GPU time measurement.
