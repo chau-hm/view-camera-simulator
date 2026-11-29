@@ -36,6 +36,7 @@ function addRepeatedPart(
 export function createBookstoreLibrary(
   presentation: ShelfSwingPresentation,
   variationDescriptor?: SceneVariationDescriptor,
+  editorial?: THREE.MeshStandardMaterial,
 ): THREE.Group {
   const library = createBookstoreFrame(presentation);
   library.name = "shelf-swing-bookstore-library";
@@ -50,9 +51,9 @@ export function createBookstoreLibrary(
   const bronze = showroomFinish("#625e53", 0.72);
   const ply = createProceduralSurfaceMaterial({
     pattern: "wood",
-    color: "#e6ddc8",
+    color: "#e7dbc4",
     repeat: [1.7, 0.95],
-    roughness: 0.79,
+    roughness: 0.76,
     normalStrength: 0.085,
   });
 
@@ -94,6 +95,6 @@ export function createBookstoreLibrary(
   bolt.rotateX(Math.PI / 2);
   addRepeatedPart(library, "bookstore-recessed-fasteners", bolt, bronze, boltLocations);
 
-  addBookstoreContents(library, presentation, variationDescriptor);
+  addBookstoreContents(library, presentation, variationDescriptor, undefined, editorial);
   return library;
 }

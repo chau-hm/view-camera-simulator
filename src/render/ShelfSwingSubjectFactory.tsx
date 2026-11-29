@@ -9,6 +9,7 @@ import type { SceneVariationDescriptor } from "../types/sceneVariation";
 import { toWorld } from "./rttUtils";
 import { createFocusFriendlyMaterial, disposeTeachingSubjectResources } from "./TeachingMaterials";
 import { createBookstoreLibrary } from "./shelf-swing/BookstoreLibrary";
+import { createBookstoreEditorialMaterial } from "./shelf-swing/BookstoreBooks";
 import { createBookstoreRoom } from "./shelf-swing/BookstoreRoom";
 import { easedBoard, makeDefaultShowroomProp, makeSeededShowroomProp } from "./shelfSwingShowroom";
 
@@ -263,9 +264,10 @@ export function createShelfSwingGroup(
   const root = new THREE.Group();
   root.name = "shelf-swing-subject";
 
+  const editorial = createBookstoreEditorialMaterial();
   root.add(
-    createBookstoreRoom(presentation),
-    createBookstoreLibrary(presentation, request.variationDescriptor),
+    createBookstoreRoom(presentation, editorial),
+    createBookstoreLibrary(presentation, request.variationDescriptor, editorial),
   );
   const chartMount = createFocusFriendlyMaterial({
     pattern: "fine-grid",

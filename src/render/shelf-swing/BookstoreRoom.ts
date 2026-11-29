@@ -4,6 +4,7 @@ import type { ShelfSwingPresentation } from "../../scenes/presentation/shelfSwin
 import { createProceduralSurfaceMaterial } from "../ProceduralSurfaceMaterials";
 import { toWorld } from "../rttUtils";
 import { easedBoard, makeSeededShowroomProp, showroomFinish } from "../shelfSwingShowroom";
+import { makeBookstoreDisplayBook } from "./BookstoreBooks";
 import { bookstoreRoom, createBookstoreFrame, displayTables } from "./BookstoreLayout";
 
 type Dimensions = readonly [number, number, number];
@@ -43,21 +44,84 @@ function addBoxes(
   return addMesh(parent, name, geometry, material, [0, 0, 0]);
 }
 
-function windowFinish() {
-  // A frosted pane with a restrained sky-to-ground tint, fully opaque to the
-  // teaching renderer. Its projected brightness adds no light to the room.
-  const strips = 32;
-  const pixels = new Uint8Array(strips * 4);
-  for (let row = 0; row < strips; row++) {
-    const amount = row / (strips - 1);
-    pixels.set([196 + 32 * amount, 207 + 25 * amount, 208 + 26 * amount, 255], row * 4);
+function addExteriorTerrace(room: THREE.Group) {
+  const edge = bookstoreRoom.maxX;
+  const sky = new THREE.PlaneGeometry(toWorld(8900), toWorld(5200), 1, 2);
+  const color = new Float32Array(sky.getAttribute("position").count * 3);
+  const horizon = new THREE.Color("#d9dfd6");
+  const zenith = new THREE.Color("#abc5cd");
+  const tint = new THREE.Color();
+  for (let index = 0; index < color.length / 3; index += 1) {
+    const height = sky.getAttribute("position").getY(index);
+    tint.copy(horizon).lerp(zenith, THREE.MathUtils.clamp(height / 5.2 + 0.5, 0, 1));
+    tint.toArray(color, index * 3);
   }
-  const map = new THREE.DataTexture(pixels, 1, strips, THREE.RGBAFormat);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.minFilter = THREE.LinearFilter;
-  map.magFilter = THREE.LinearFilter;
-  map.needsUpdate = true;
-  return new THREE.MeshBasicMaterial({ map });
+  sky.setAttribute("color", new THREE.BufferAttribute(color, 3));
+  const skyPanel = addMesh(room, "bookstore-terrace-sky", sky, new THREE.MeshBasicMaterial({
+    vertexColors: true,
+  }), [edge + 3480, 2140, -2630]);
+  skyPanel.rotation.y = -Math.PI / 2;
+
+  const terraceStone = showroomFinish("#a9afa8", 0.94);
+  const facade = showroomFinish("#b9b2a0", 0.92);
+  const trim = showroomFinish("#686e68", 0.84);
+  addBoxes(room, "bookstore-terrace-paving-and-parapet", terraceStone, [
+    { size: [2780, 113, 6600], center: [edge + 1450, -129, -2580] },
+    { size: [240, 650, 6600], center: [edge + 2600, 228, -2580] },
+    { size: [320, 55, 6600], center: [edge + 2600, 581, -2580] },
+  ]);
+  addBoxes(room, "bookstore-terrace-backed-facade", facade, [
+    { size: [225, 2140, 2170], center: [edge + 2850, 1070, -4590] },
+    { size: [210, 2550, 1010], center: [edge + 2850, 1275, -800] },
+    ...[-5060, -4220, -3510, -645].map((z) => ({
+      size: [295, 2170, 94] as const, center: [edge + 2700, 1085, z] as const,
+    })),
+  ]);
+  addBoxes(room, "bookstore-terrace-planters", trim, [
+    { size: [375, 386, 815], center: [edge + 630, 95, -3180] },
+    { size: [420, 405, 1080], center: [edge + 1220, 106, -1640] },
+  ]);
+
+  const leaves = [
+    [520, 750, -3390, 245], [715, 620, -3180, 270], [590, 980, -3010, 243],
+    [700, 476, -3030, 215], [1070, 632, -1910, 292], [1250, 923, -1760, 315],
+    [1140, 705, -1450, 290], [1320, 553, -1270, 230], [1220, 1150, -1560, 228],
+  ];
+  const foliage = leaves.map(([x, y, z, radius], index) =>
+    new THREE.IcosahedronGeometry(toWorld(radius), 1).scale(0.7, 1.16, 0.88)
+      .rotateY(index * 0.67).translate(toWorld(edge + x), toWorld(y), toWorld(z)));
+  const stems = leaves.map(([x, y, z, radius], index) => {
+    const baseX = index < 4 ? 625 : 1220;
+    const baseZ = index < 4 ? -3190 : -1650;
+    const start = new THREE.Vector3(toWorld(edge + baseX), toWorld(285), toWorld(baseZ));
+    const end = new THREE.Vector3(toWorld(edge + x), toWorld(y - radius * 0.32), toWorld(z));
+    const direction = end.clone().sub(start);
+    const stem = new THREE.CylinderGeometry(toWorld(6), toWorld(10), direction.length(), 6);
+    stem.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize()));
+    const center = start.lerp(end, 0.5);
+    return stem.translate(center.x, center.y, center.z);
+  });
+  const branches = mergeGeometries(stems)!;
+  stems.forEach((part) => part.dispose());
+  addMesh(room, "bookstore-terrace-shrub-branches", branches, showroomFinish("#6e6354", 0.94), [0, 0, 0]);
+
+  const grouped = mergeGeometries(foliage)!;
+  foliage.forEach((shape) => shape.dispose());
+  const foliageColor = new Float32Array(grouped.getAttribute("position").count * 3);
+  const leafColors = ["#687659", "#86916b", "#576f58", "#9c9e77"].map((tone) => new THREE.Color(tone));
+  let vertex = 0;
+  const vertsPerCanopy = foliageColor.length / (leaves.length * 3);
+  for (let index = 0; index < leaves.length; index++) {
+    const tone = leafColors[index % leafColors.length];
+    for (let step = 0; step < vertsPerCanopy; step++) {
+      tone.toArray(foliageColor, vertex * 3);
+      vertex++;
+    }
+  }
+  grouped.setAttribute("color", new THREE.BufferAttribute(foliageColor, 3));
+  addMesh(room, "bookstore-terrace-foliage", grouped, new THREE.MeshStandardMaterial({
+    vertexColors: true, roughness: 0.92, flatShading: true,
+  }), [0, 0, 0]);
 }
 
 function addStorefront(
@@ -95,14 +159,16 @@ function addStorefront(
     stone,
     [wallX - 29.5, opening.bottomY - 15, z],
   );
-  const pane = addMesh(
-    room,
-    "shelf-bookstore-frosted-glazing",
-    new THREE.PlaneGeometry(toWorld(depth - jamb), toWorld(height - jamb)),
-    windowFinish(),
-    [maxX + 76, y, z],
-  );
-  pane.rotation.y = -Math.PI / 2;
+  // Recessed seals sit inside the posts. The unglazed aperture reveals
+  // owned room geometry without adding a transparent compositing surface.
+  const seal = showroomFinish("#1f2422", 0.82);
+  addBoxes(room, "shelf-bookstore-inner-window-seals", seal, [
+    ...[opening.frontZ + jamb, opening.backZ - jamb, z - depth / 6 - 27, z + depth / 6 + 27]
+      .map(z => ({ size: [22, height - 72, 8] as const, center: [maxX + 31, y, z] as const })),
+    ...[opening.bottomY + jamb, opening.topY - jamb, 1900]
+      .map(y => ({ size: [22, 8, depth - jamb * 2] as const, center: [maxX + 31, y, z] as const })),
+  ]);
+  addExteriorTerrace(room);
 }
 
 function addTrack(room: THREE.Group, charcoal: THREE.Material) {
@@ -137,57 +203,40 @@ function addTrack(room: THREE.Group, charcoal: THREE.Material) {
   addMesh(room, "shelf-bookstore-track-heads", housing, charcoal, [0, 0, 0]);
 }
 
-type Edition = Readonly<{
-  x: number;
-  z: number;
-  width: number;
-  depth: number;
-  thickness: number;
-  rotation: number;
-  cover: THREE.Material;
-  graphic: THREE.Material;
-}>;
-
-function addTableEdition(
+function addTablePublications(
   table: THREE.Group,
-  baseY: number,
-  name: string,
-  edition: Edition,
-  paper: THREE.Material,
+  editorial: THREE.MeshStandardMaterial,
+  width: number,
+  depth: number,
+  shelfY: number,
+  isReadingTable: boolean,
 ) {
-  const { x, z, width, depth, thickness, rotation, cover, graphic } = edition;
-  const book = new THREE.Group();
-  book.name = name;
-  setPosition(book, [x, baseY, z]);
-  book.rotation.y = rotation;
-  table.add(book);
-  const coverThickness = 2.5;
-  addBoxes(book, name + "-binding", cover, [
-    { size: [width, coverThickness, depth], center: [0, coverThickness / 2, 0] },
-    { size: [width, coverThickness, depth], center: [0, thickness - coverThickness / 2, 0] },
-    { size: [6, thickness - coverThickness * 2, depth], center: [6 / 2 - width / 2, thickness / 2, 0] },
-  ]);
-  addMesh(book, name + "-pages", box([width - 9, thickness - coverThickness * 2, depth - 5]),
-    paper, [1.5, thickness / 2, 0]);
-  // A relief-printed abstract image and title rules share the cover plane.
-  const printDepth = 0.32;
-  const printY = thickness + printDepth / 2;
-  addBoxes(book, name + "-original-art", graphic, [
-    { size: [width * 0.64, printDepth, depth * 0.51], center: [0, printY, depth * 0.11] },
-    { size: [width * 0.50, printDepth, 4], center: [-width * 0.07, printY, -depth * 0.31] },
-    { size: [width * 0.31, printDepth, 2], center: [-width * 0.16, printY, -depth * 0.355] },
-  ]);
+  const scale = isReadingTable ? 1 : 0.86;
+  const layout = [
+    { x: width * -0.26, z: depth * 0.02, y: shelfY, w: 294, d: 258, thickness: 26, angle: -0.11, edition: 9 },
+    { x: width * -0.26 + 8, z: depth * 0.02 + 5, y: shelfY + 26, w: 247, d: 216, thickness: 17, angle: 0.05, edition: 2 },
+    { x: width * 0.100, z: -depth * 0.14, y: shelfY, w: 281, d: 231, thickness: 29, angle: 0.10, edition: 5 },
+    { x: width * 0.100 - 6, z: -depth * 0.14 - 4, y: shelfY + 29, w: 247, d: 201, thickness: 14, angle: -0.03, edition: 1 },
+    { x: width * -0.29, z: 12, y: 185, w: 298, d: 263, thickness: 22, angle: 0.11, edition: 11 },
+    { x: width * 0.23, z: -12, y: 185, w: 266, d: 232, thickness: 20, angle: -0.09, edition: 8 },
+  ];
+  if (isReadingTable) {
+    layout.push({ x: width * 0.31, z: depth * 0.12, y: shelfY, w: 231, d: 204, thickness: 19, angle: -0.08, edition: 13 });
+  }
+  const parts = layout.map((book) => makeBookstoreDisplayBook(
+    book.w * scale, book.d * scale, book.thickness, book.edition,
+  ).rotateY(book.angle).translate(toWorld(book.x), toWorld(book.y), toWorld(book.z)));
+  const geometry = mergeGeometries(parts)!;
+  parts.forEach((part) => part.dispose());
+  addMesh(table, table.name + "-editorial-volumes", geometry, editorial, [0, 0, 0]);
 }
 
-function addBrowsingTables(room: THREE.Group, charcoal: THREE.Material) {
+function addBrowsingTables(
+  room: THREE.Group, charcoal: THREE.Material, editorial: THREE.MeshStandardMaterial,
+) {
   const board = createProceduralSurfaceMaterial({
     pattern: "wood", color: "#e2d8c3", repeat: [1.1, 1.5], roughness: 0.79, normalStrength: 0.10,
   });
-  const paper = showroomFinish("#e9e0c9", 0.91);
-  const rust = showroomFinish("#a55c38", 0.83);
-  const ink = showroomFinish("#424c58", 0.88);
-  const pale = showroomFinish("#d2c9b6", 0.93);
-  const ochre = showroomFinish("#b2a07a", 0.91);
   for (const [index, spec] of displayTables.entries()) {
     const { id, x, z, width, depth, topY } = spec;
     const table = new THREE.Group();
@@ -222,21 +271,7 @@ function addBrowsingTables(room: THREE.Group, charcoal: THREE.Material) {
         board, [0, y - deck / 2, 0]);
     }
 
-    const folio = {
-      x: -width * 0.25, z: 20, width: 298, depth: 297,
-      thickness: 32, rotation: -0.10, cover: ink, graphic: ochre,
-    };
-    addTableEdition(table, topY, table.name + "-folio", folio, paper);
-    addTableEdition(table, topY + folio.thickness, table.name + "-catalogue",
-      { ...folio, x: folio.x + 17, z: 13, width: 263, depth: 252, thickness: 17,
-        rotation: 0.13, cover: pale, graphic: rust }, paper);
-    addTableEdition(table, topY, table.name + "-gallery-edition",
-      { x: index === 0 ? 105 : width * 0.24, z: -depth * 0.17,
-        width: 245, depth: 235, thickness: 23, rotation: -0.24,
-        cover: index === 0 ? rust : ochre, graphic: index === 0 ? pale : ink }, paper);
-    addTableEdition(table, lowerY, table.name + "-magazine",
-      { x: width * 0.22, z: 30, width: 300, depth: 257, thickness: 14,
-        rotation: 0.10, cover: pale, graphic: ink }, paper);
+    addTablePublications(table, editorial, width, depth, topY, index === 0);
 
     if (index === 0) {
       const bowl = makeSeededShowroomProp({
@@ -248,13 +283,34 @@ function addBrowsingTables(room: THREE.Group, charcoal: THREE.Material) {
         palette: { body: "#a66c50" },
       });
       bowl.name = "shelf-bookstore-reading-table-clay-bowl";
-      setPosition(bowl, [width * 0.32, topY + 34, 45]);
+      setPosition(bowl, [width * 0.32, topY + 34, -depth * 0.26]);
       table.add(bowl);
     }
   }
 }
 
-export function createBookstoreRoom(presentation: ShelfSwingPresentation): THREE.Group {
+/** Strengthen the mineral grain using this subject's own procedural albedo. */
+function defineMineralGrain(material: THREE.MeshStandardMaterial, amplitude: number) {
+  const map = material.map;
+  if (!(map instanceof THREE.DataTexture)) return;
+  const { data, width, height } = map.image;
+  if (!data) return;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const index = (y * width + x) * 4;
+      const grit = ((Math.imul(x + 17, 374761393) ^ Math.imul(y + 29, 668265263)) >>> 26) / 63 - 0.5;
+      const diffuse = Math.sin(2 * Math.PI * x / width) * Math.cos(2 * Math.PI * y / height) * 0.32;
+      for (let channel = 0; channel < 3; channel++) {
+        data[index + channel] = THREE.MathUtils.clamp(data[index + channel] + amplitude * (grit + diffuse), 0, 255);
+      }
+    }
+  }
+  map.needsUpdate = true;
+}
+
+export function createBookstoreRoom(
+  presentation: ShelfSwingPresentation, editorial: THREE.MeshStandardMaterial,
+): THREE.Group {
   const room = createBookstoreFrame(presentation);
   room.name = "shelf-bookstore-room";
   const { minX, maxX, frontZ, backZ, ceilingY, wallThickness } = bookstoreRoom;
@@ -262,11 +318,13 @@ export function createBookstoreRoom(presentation: ShelfSwingPresentation): THREE
   const depth = backZ - frontZ;
   const centerX = (minX + maxX) / 2;
   const plaster = createProceduralSurfaceMaterial({
-    pattern: "plaster", color: "#f4f0e8", repeat: [2.1, 1.1], roughness: 0.96, normalStrength: 0.09,
+    pattern: "plaster", color: "#f0e6d7", repeat: [3.0, 1.4], roughness: 0.94, normalStrength: 0.12,
   });
   const concrete = createProceduralSurfaceMaterial({
-    pattern: "concrete", color: "#b9b5ad", repeat: [2.6, 2.1], roughness: 0.68, normalStrength: 0.11,
+    pattern: "concrete", color: "#c0b8a9", repeat: [3.8, 2.7], roughness: 0.76, normalStrength: 0.15,
   });
+  defineMineralGrain(plaster, 9);
+  defineMineralGrain(concrete, 17);
   const charcoal = showroomFinish("#343336", 0.68);
   const skirting = showroomFinish("#ded9ce", 0.86);
 
@@ -281,10 +339,11 @@ export function createBookstoreRoom(presentation: ShelfSwingPresentation): THREE
     { size: [width, 82, 17], center: [centerX, 41, backZ - 8.5] },
     { size: [17, 82, depth], center: [maxX - 8.5, 41, (frontZ + backZ) / 2] },
     { size: [width + wallThickness, 190, 280], center: [centerX + wallThickness / 2, ceilingY - 95, backZ - 13] },
+    { size: [width + wallThickness, 45, 1060], center: [centerX + wallThickness / 2, ceilingY - 22.5, backZ - 455] },
     { size: [210, 190, depth], center: [maxX + 40, ceilingY - 95, (frontZ + backZ) / 2] },
   ]);
   addStorefront(room, plaster, concrete, charcoal);
   addTrack(room, charcoal);
-  addBrowsingTables(room, charcoal);
+  addBrowsingTables(room, charcoal, editorial);
   return room;
 }

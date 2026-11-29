@@ -57,33 +57,51 @@ const letters: Readonly<Record<string, readonly number[]>> = {
   X: [17, 17, 10, 4, 10, 17, 17],
 };
 
-const tileWidth = 64;
-const tileHeight = 96;
+const tileWidth = 128;
+const tileHeight = 128;
 const atlasColumns = 8;
 const atlasRows = 4;
 const atlasWidth = atlasColumns * tileWidth;
 const atlasHeight = atlasRows * tileHeight;
 const whiteTile = atlasColumns * atlasRows - 1;
+const satinTile = whiteTile - 1;
+const brushedTile = satinTile - 1;
+const printLayouts = [
+  "collage", "typography", "landscape", "architecture", "catalogue", "architecture", "landscape",
+  "typography", "collage", "architecture", "landscape", "periodical", "collage", "periodical",
+] as const;
 
-function createEditorialMaterial(): THREE.MeshStandardMaterial {
-  const bytes = new Uint8Array(atlasWidth * atlasHeight * 4).fill(255);
+function buildEditorialAtlas() {
+  const color = new Uint8Array(atlasWidth * atlasHeight * 4).fill(255);
+  const finish = new Uint8Array(color.length).fill(255);
+
+  function pixelOffset(tile: number, x: number, y: number) {
+    const column = (tile % atlasColumns) * tileWidth + x;
+    const row = Math.floor(tile / atlasColumns) * tileHeight + y;
+    return (row * atlasWidth + column) * 4;
+  }
+
+  function putColor(offset: number, tone: number, spread = 0) {
+    color[offset] = THREE.MathUtils.clamp(((tone >> 16) & 255) + spread, 0, 255);
+    color[offset + 1] = THREE.MathUtils.clamp(((tone >> 8) & 255) + spread, 0, 255);
+    color[offset + 2] = THREE.MathUtils.clamp((tone & 255) + spread, 0, 255);
+  }
+
   function rect(tile: number, x: number, y: number, width: number, height: number, tone: number) {
-    const startX = (tile % atlasColumns) * tileWidth + x;
-    const startY = Math.floor(tile / atlasColumns) * tileHeight + y;
-    for (let row = startY; row < startY + height; row += 1) {
-      for (let column = startX; column < startX + width; column += 1) {
-        const offset = (row * atlasWidth + column) * 4;
-        bytes[offset] = (tone >> 16) & 255;
-        bytes[offset + 1] = (tone >> 8) & 255;
-        bytes[offset + 2] = tone & 255;
+    const minX = Math.max(0, Math.round(x * 2));
+    const maxX = Math.min(tileWidth, Math.round((x + width) * 2));
+    const minY = Math.max(0, Math.round(y * tileHeight / 96));
+    const maxY = Math.min(tileHeight, Math.round((y + height) * tileHeight / 96));
+    for (let row = minY; row < maxY; row += 1) {
+      for (let column = minX; column < maxX; column += 1) {
+        putColor(pixelOffset(tile, column, row), tone);
       }
     }
   }
 
   function title(tile: number, copy: string, x: number, y: number, tone: number, scale: number, vertical = false) {
     for (const [index, character] of [...copy].entries()) {
-      const glyph = letters[character];
-      for (const [row, bits] of glyph.entries()) {
+      for (const [row, bits] of letters[character].entries()) {
         for (let column = 0; column < 5; column += 1) {
           if (!(bits & (1 << (4 - column)))) continue;
           const advance = (column + index * 6) * scale;
@@ -94,47 +112,107 @@ function createEditorialMaterial(): THREE.MeshStandardMaterial {
     }
   }
 
+  function roughness(tile: number, value: number) {
+    for (let y = 0; y < tileHeight; y++) {
+      for (let x = 0; x < tileWidth; x++) {
+        finish[pixelOffset(tile, x, y) + 1] = value;
+      }
+    }
+  }
+
+  function plate(tile: number, edition: (typeof editions)[number], index: number) {
+    const layout = printLayouts[index];
+    if (layout === "typography") {
+      rect(tile, 5, 30, 54, 35, edition.ink);
+      rect(tile, 5, 31, 54, 1, edition.image);
+      title(tile, edition.title, 8, 44, edition.paper, 1.15);
+      return;
+    }
+    for (let row = 37; row < 99; row++) {
+      for (let column = 12; column < 116; column++) {
+        const x = (column - 12) / 104;
+        const y = (row - 37) / 62;
+        const grain = ((column * 73 ^ row * 137 ^ index * 59) & 15) - 7;
+        let tone: number = edition.image;
+        let value = grain * 0.8;
+        if (layout === "landscape") {
+          const ridge = 0.36 + 0.16 * Math.sin(x * 7 + index) + 0.045 * Math.cos(x * 28 + index);
+          const foreground = y < ridge * 0.54 + 0.09 * Math.cos(x * 9);
+          tone = foreground ? edition.ink : y < ridge ? edition.image : edition.paper;
+          value += (y - .5) * 23 + (foreground ? Math.sin(x * 52 + y * 38) * 5 : 0);
+        } else if (layout === "architecture") {
+          const street = Math.abs(x - 0.51) < (1 - y) * 0.42;
+          const course = ((y * (10 - 5 * Math.abs(x - 0.5)) + x * 6) % 1) > .75;
+          const glazing = x < 0.42 && (12 * x + y * 2) % 1 > 0.35;
+          tone = street ? edition.paper : glazing ? edition.ink : edition.image;
+          value += (course ? 23 : -6) + (x - .5) * 29;
+        } else if (layout === "collage") {
+          const oval = ((x - .36) / .32) ** 2 + ((y - .59) / .38) ** 2 < 1;
+          const diagonal = Math.abs(y - .16 - x * .63) < .11;
+          tone = diagonal ? edition.ink : oval ? edition.paper : edition.image;
+          value += Math.sin(x * 36 + y * 24) * 4;
+        } else if (layout === "periodical") {
+          tone = x > .59 ? edition.ink : y < .45 + x * .36 ? edition.image : edition.paper;
+          value += x < .57 && (column + row) % 9 === 0 ? 8 : 0;
+        } else {
+          tone = y > .52 ? edition.paper : x > .62 ? edition.ink : edition.image;
+          value += (row % 7 === 0 ? -11 : 0);
+        }
+        putColor(pixelOffset(tile, column, row), tone, value);
+      }
+    }
+  }
+
   for (const [index, edition] of editions.entries()) {
     const spine = index * 2;
     const cover = spine + 1;
-    for (const tile of [spine, cover]) rect(tile, 0, 0, tileWidth, tileHeight, edition.paper);
-
-    title(spine, edition.title, 18, 18, edition.ink, 2, true);
-    rect(spine, 6, 13, 52, 4, edition.image);
-    rect(spine, 6, 90, 52, 3, edition.image);
-    rect(spine, 19, 5, 26, 3, edition.ink);
-
-    rect(cover, 6, 28, 52, 46, edition.image);
-    if (index % 3 === 0) {
-      // A terraced silhouette and horizon read as geometric editorial art.
-      for (let step = 0; step < 7; step += 1) {
-        rect(cover, 12 + 3 * step, 30 + 4 * step, 40 - 6 * step, 4, edition.ink);
-      }
-    } else if (index % 3 === 1) {
-      for (let y = -17; y <= 17; y += 1) {
-        const width = Math.floor(18 * Math.sqrt(1 - (y / 18) ** 2)) * 2;
-        rect(cover, 32 - width / 2, 51 + y, width, 1, edition.ink);
-      }
-    } else {
-      for (let step = 0; step < 5; step += 1) {
-        rect(cover, 9 + step * 9, 32 + step * 5, 7, 31 - step * 4, edition.ink);
-      }
+    for (const tile of [spine, cover]) {
+      rect(tile, 0, 0, 64, 96, edition.paper);
+      roughness(tile, edition.binding === "cloth" ? 241 : edition.binding === "journal" ? 147 : 188);
     }
-    title(cover, edition.title, 6, 80, edition.ink, 1);
-    rect(cover, 6, 20, 34, 2, edition.ink);
-    rect(cover, 6, 15, 24, 1, edition.ink);
-    rect(cover, 49, 10, 9, 10, edition.ink);
-  }
 
-  const atlas = new THREE.DataTexture(bytes, atlasWidth, atlasHeight, THREE.RGBAFormat);
-  atlas.name = "bookstore-original-editorial-atlas";
-  atlas.colorSpace = THREE.SRGBColorSpace;
-  atlas.minFilter = THREE.LinearMipmapLinearFilter;
-  atlas.magFilter = THREE.LinearFilter;
-  atlas.generateMipmaps = true;
-  atlas.anisotropy = 4;
-  atlas.needsUpdate = true;
-  return new THREE.MeshStandardMaterial({ map: atlas, vertexColors: true, roughness: 0.88 });
+    if (index % 3 === 0) rect(spine, 0, 66, 64, 20, edition.image);
+    if (index % 3 === 1) rect(spine, 6, 8, 52, 11, edition.ink);
+    title(spine, edition.title, 17, 19, edition.ink, index % 3 === 0 ? 1.6 : 2, true);
+    rect(spine, 6, 12, 52, 4, edition.image);
+    rect(spine, 7, 89, 50, 3, edition.image);
+    rect(spine, 22, 5, 20, 2, edition.ink);
+
+    plate(cover, edition, index);
+    title(cover, edition.title, 6, 80, edition.ink, index % 3 === 1 ? 1.55 : 1.25);
+    rect(cover, 6, 22, 36 + index % 11, 2, edition.ink);
+    rect(cover, 6, 17, 24 + index % 16, 1, edition.ink);
+    rect(cover, 6, 12, 19, 1, edition.ink);
+    rect(cover, 49, 10, 8, 8, edition.ink);
+    rect(cover, 51, 12, 4, 4, edition.image);
+  }
+  roughness(satinTile, 157);
+  roughness(brushedTile, 205);
+  return { color, finish };
+}
+
+let editorialAtlas: ReturnType<typeof buildEditorialAtlas> | undefined;
+
+export function createBookstoreEditorialMaterial(): THREE.MeshStandardMaterial {
+  // Texture objects are owned and disposed by one subject instance. The
+  // deterministic, immutable pixel bytes are reused across those instances.
+  const { color, finish } = editorialAtlas ??= buildEditorialAtlas();
+  const texture = (bytes: Uint8Array, name: string) => {
+    const map = new THREE.DataTexture(bytes, atlasWidth, atlasHeight, THREE.RGBAFormat);
+    map.name = name;
+    map.minFilter = THREE.LinearMipmapLinearFilter;
+    map.magFilter = THREE.LinearFilter;
+    map.generateMipmaps = true;
+    map.anisotropy = 4;
+    map.needsUpdate = true;
+    return map;
+  };
+  const map = texture(color, "bookstore-original-editorial-atlas");
+  map.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.MeshStandardMaterial({
+    map, roughnessMap: texture(finish, "bookstore-editorial-finish-atlas"),
+    vertexColors: true, roughness: 0.99,
+  });
 }
 
 type MmSize = Readonly<{ width: number; height: number; depth: number }>;
@@ -171,6 +249,7 @@ function finishPart(
   source: THREE.BufferGeometry,
   tone: THREE.ColorRepresentation,
   artwork: Readonly<Record<number, number>> = {},
+  unprintedTile: number = whiteTile,
 ): THREE.BufferGeometry {
   const geometry = source.index ? source.toNonIndexed() : source;
   if (geometry !== source) source.dispose();
@@ -179,14 +258,14 @@ function finishPart(
   const colors = new Float32Array(uv.count * 3);
 
   const paint = (start: number, count: number, tile?: number) => {
-    const texel = tile ?? whiteTile;
+    const texel = tile ?? unprintedTile;
     const x = (texel % atlasColumns) * tileWidth;
     const y = Math.floor(texel / atlasColumns) * tileHeight;
     for (let index = start; index < start + count; index += 1) {
       const u = tile === undefined ? 0.5 : uv.getX(index);
       const v = tile === undefined ? 0.5 : uv.getY(index);
-      uv.setXY(index, (x + 2 + u * (tileWidth - 4)) / atlasWidth,
-        (y + 2 + v * (tileHeight - 4)) / atlasHeight);
+      uv.setXY(index, (x + 4 + u * (tileWidth - 8)) / atlasWidth,
+        (y + 4 + v * (tileHeight - 8)) / atlasHeight);
       if (tile === undefined) color.toArray(colors, index * 3);
       else colors.fill(1, index * 3, index * 3 + 3);
     }
@@ -236,6 +315,17 @@ function makeBook({ width, height, depth }: MmSize, index: number): THREE.Buffer
   place(parts, finishPart(spine, edition.paper, { 5: index * 2 }), 0, 0, (spineDepth - depth) / 2);
   return parts;
 }
+
+/** The same assembled book and UVs, laid flat on a browsing table. */
+export function makeBookstoreDisplayBook(
+  width: number, depth: number, thickness: number, edition: number,
+): THREE.BufferGeometry {
+  const parts = makeBook({ width: thickness, height: width, depth }, edition);
+  const book = mergeGeometries(parts)!;
+  parts.forEach((part) => part.dispose());
+  return book.rotateZ(Math.PI / 2).translate(0, toWorld(thickness / 2), 0);
+}
+
 
 type PublicationFormat = {
   editions: readonly number[];
@@ -398,7 +488,7 @@ function putPottery(parts: THREE.BufferGeometry[], rng: SceneRandomStream, x: nu
   const geometry = new THREE.LatheGeometry(profile.map(([r, h]) =>
     new THREE.Vector2(toWorld(radius * r), toWorld(height * h))), 20);
   const tone = rng.pick([0xd7c8aa, 0x9e664f, 0xb9b4a4, 0x808779]);
-  place(parts, finishPart(geometry, tone), x, y, radius + 60);
+  place(parts, finishPart(geometry, tone, {}, bowl ? satinTile : brushedTile), x, y, radius + 60);
 }
 
 function putSculpture(parts: THREE.BufferGeometry[], rng: SceneRandomStream, x: number, y: number) {
@@ -413,7 +503,7 @@ function putSculpture(parts: THREE.BufferGeometry[], rng: SceneRandomStream, x: 
   const tone = rng.pick([0xbca68b, 0x7e7c72, 0xd8cab0]);
   const torus = new THREE.TorusGeometry(toWorld(radius), toWorld(rim), 10, 24);
   const center = y + foot + radius + rim;
-  place(parts, finishPart(torus, tone), x, center, 110);
+  place(parts, finishPart(torus, tone, {}, brushedTile), x, center, 110);
   place(parts, finishPart(box(radius * 1.7, foot, rim * 2.7), tone), x, y + foot / 2, 110);
 }
 
@@ -504,8 +594,8 @@ function renderCompartment(
 export function addBookstoreContents(
   parent: THREE.Group, presentation: ShelfSwingPresentation, descriptor?: SceneVariationDescriptor,
   observe?: BookstorePlacementObserver,
+  material = createBookstoreEditorialMaterial(),
 ) {
-  const material = createEditorialMaterial();
   const composition = createBookstoreComposition(descriptor);
   const { bayWidth, shelfTops, zones } = getBookstoreLibrary(presentation);
   const halfUsableBay = bayWidth / 2 - librarySteelMm / 2 - 11;
