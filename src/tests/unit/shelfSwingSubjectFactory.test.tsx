@@ -15,6 +15,8 @@ import {
 } from "../../render/shelf-swing/BookstoreLayout";
 import { toWorld } from "../../render/rttUtils";
 import geometry from "../../scenes/shelfSwingGeometry";
+import { shelfSwingScene } from "../../scenes/definitions/shelf-swing";
+import { createSceneVariantIdentity, resolveSceneVariationDescriptor } from "../../scenes/sceneVariation";
 import { SHELF_SWING_PRESENTATION } from "../../scenes/presentation/shelfSwing";
 
 describe("Shelf Swing subject factory", () => {
@@ -141,13 +143,32 @@ describe("Shelf Swing subject factory", () => {
     }
   });
 
-  it("preserves sightlines to the chart centers, samples and corners from both default cameras", () => {
-    const group = createShelfSwingGroup({ presentation: SHELF_SWING_PRESENTATION });
+  it.each([
+    { seed: undefined, schema: 1 },
+    { seed: 2, schema: 1 },
+    { seed: 284719, schema: 1 },
+    { seed: 238, schema: 1 },
+    { seed: 0, schema: 2 },
+    { seed: 1, schema: 2 },
+    { seed: 83, schema: 2 },
+  ])("preserves chart sightlines from the lens and new Observer, seed $seed schema $schema", ({ seed, schema }) => {
+    const variationDescriptor = seed === undefined ? undefined : resolveSceneVariationDescriptor(
+      shelfSwingScene, createSceneVariantIdentity("shelf-swing", seed, schema),
+    )!;
+    const group = createShelfSwingGroup({ presentation: SHELF_SWING_PRESENTATION, variationDescriptor });
     try {
       group.updateMatrixWorld(true);
-      const { x, y, z } = geometry.observerCamera.position;
-      const origins = [new THREE.Vector3(), new THREE.Vector3(toWorld(x), toWorld(y), toWorld(z))];
-      const furniture = group.children.filter((child) => !geometry.subjects.some(({ semanticName }) => semanticName === child.name));
+      const { position, target } = shelfSwingScene.cameraPlacement!;
+      const observer = new THREE.PerspectiveCamera(45, 1.25, 0.01, 200);
+      observer.position.set(toWorld(position.x), toWorld(position.y), toWorld(position.z));
+      observer.lookAt(toWorld(target.x), toWorld(target.y), toWorld(target.z));
+      observer.updateMatrixWorld(true);
+      const lens = new THREE.Vector3();
+      // The authored comparison motifs extend slightly toward the lens from
+      // the target datum. Test the room and library against that datum.
+      const furniture = group.children.filter((child) =>
+        !geometry.subjects.some(({ semanticName }) => semanticName === child.name),
+      );
       for (const subject of geometry.subjects) {
         const { width, height, semanticName } = subject.focusChart;
         const chart = group.getObjectByName(semanticName)!;
@@ -155,12 +176,15 @@ describe("Shelf Swing subject factory", () => {
           ...subject.focusSamples.map(({ worldPosition }) => new THREE.Vector3(
             toWorld(worldPosition.x), toWorld(worldPosition.y), toWorld(worldPosition.z),
           )),
-          ...[-1, 1].flatMap((side) => [-1, 1].map((level) =>
+          ...[-1, 0, 1].flatMap((side) => [-1, 0, 1].map((level) =>
             chart.localToWorld(new THREE.Vector3(toWorld(side * width / 2), toWorld(level * height / 2), 0)),
           )),
         ];
-        for (const origin of origins) {
-          for (const point of points) {
+        for (const point of points) {
+          const projected = point.clone().project(observer);
+          expect(Math.abs(projected.x), semanticName).toBeLessThan(1);
+          expect(Math.abs(projected.y), semanticName).toBeLessThan(1);
+          for (const origin of [lens, observer.position]) {
             const direction = point.clone().sub(origin);
             const far = direction.length() - toWorld(0.5);
             const ray = new THREE.Raycaster(origin, direction.normalize(), 0, far);

@@ -1,9 +1,14 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { ShelfSwingPresentation } from "../../scenes/presentation/shelfSwing";
-import { createSeededRandomStream } from "../../scenes/sceneVariation";
 import type { SceneRandomStream, SceneVariationDescriptor } from "../../types/sceneVariation";
 import { toWorld } from "../rttUtils";
+import {
+  createBookstoreComposition,
+  type BookstoreCompartmentStyle,
+  type BookstoreProfileId,
+  type PublicationFamily,
+} from "./BookstoreComposition";
 import {
   getBookstoreLibrary,
   libraryBayCount,
@@ -134,7 +139,33 @@ function createEditorialMaterial(): THREE.MeshStandardMaterial {
 
 type MmSize = Readonly<{ width: number; height: number; depth: number }>;
 type Region = Readonly<{ minX: number; maxX: number; minZ: number; maxZ: number; maxY: number }>;
-type Arrangement = "library" | "editions" | "face-out" | "archive" | "objects";
+type PlacementObject = Readonly<{
+  kind: "upright" | "leaning" | "stacked" | "face-out" | "easel" | "bookend" | "archive" | "sculpture";
+  family?: PublicationFamily;
+  edition?: number;
+  supportId?: number;
+  bracesId?: number;
+  tiltRad?: number;
+}>;
+
+type Compartment = Readonly<{
+  profile: BookstoreProfileId;
+  bay: number;
+  row: number;
+  lane: string;
+  region: Region;
+  supportYmm: number;
+  mode: BookstoreCompartmentStyle["mode"];
+  density: BookstoreCompartmentStyle["density"];
+}>;
+
+type AddObject = (object: PlacementObject, parts: THREE.BufferGeometry[]) => number;
+
+/** The observer sees individual, transformed geometries before batching and disposal. */
+export type BookstorePlacementObserver = (
+  placement: PlacementObject & { id: number; compartment: Compartment },
+  parts: readonly THREE.BufferGeometry[],
+) => void;
 
 function finishPart(
   source: THREE.BufferGeometry,
@@ -206,68 +237,139 @@ function makeBook({ width, height, depth }: MmSize, index: number): THREE.Buffer
   return parts;
 }
 
+type PublicationFormat = {
+  editions: readonly number[];
+  thickness: readonly [number, number];
+  height: readonly [number, number];
+  aspect: readonly [number, number];
+};
+
+const formats: Readonly<Record<PublicationFamily, PublicationFormat>> = {
+  art: { editions: [0, 1, 3, 8, 10, 12], thickness: [27, 52], height: [232, 347], aspect: [0.69, 0.86] },
+  design: { editions: [0, 2, 3, 7, 9, 11], thickness: [17, 39], height: [207, 327], aspect: [0.66, 0.83] },
+  photography: { editions: [1, 5, 7, 9, 10, 13], thickness: [28, 54], height: [250, 355], aspect: [0.74, 0.91] },
+  journal: { editions: [4, 6, 11, 13], thickness: [9, 19], height: [235, 313], aspect: [0.68, 0.78] },
+  catalogue: { editions: [2, 4, 6, 9, 12, 13], thickness: [14, 29], height: [186, 306], aspect: [0.62, 0.81] },
+};
+
+type Shelf = {
+  add: AddObject;
+  rng: SceneRandomStream;
+  y: number;
+  height: number;
+  frontMin: number;
+};
+
 function putUprights(
-  parts: THREE.BufferGeometry[], rng: SceneRandomStream, from: number, to: number, y: number, height: number, maxCount: number,
+  { add, rng, y, height, frontMin }: Shelf, from: number, to: number,
+  family: PublicationFamily, mainFamily: PublicationFamily, withSupport: boolean,
 ) {
+  const bookHeight = Math.min(height, rng.nextInt(...formats[family].height));
+  const rowFront = frontMin + rng.nextInt(0, 16);
+  const support = withSupport && to - from >= 280 ? rng.pick(["leaning", "bookend", null] as const) : null;
+  const runEnd = to - (support === "leaning" ? 72 : support === "bookend" ? 45 : 0);
   let edge = from;
-  const count = rng.nextInt(Math.min(maxCount, 2), maxCount);
-  for (let index = 0; index < count && edge + 14 <= to; index += 1) {
-    const editionIndex = rng.nextInt(0, editions.length - 1);
-    const binding = editions[editionIndex].binding;
-    const width = Math.min(to - edge, binding === "journal" ? rng.nextInt(11, 23) : rng.nextInt(24, 55));
-    const high = Math.min(height, rng.nextInt(158, 308));
-    const depth = Math.min(244, Math.round(high * rng.nextRange(0.62, 0.86)));
-    const front = rng.nextInt(45, 79);
-    for (const part of makeBook({ width, height: high, depth }, editionIndex)) {
+  let last: { id: number; right: number; high: number; front: number; depth: number } | undefined;
+  const seriesEdition = rng.pick(formats[family].editions);
+
+  while (runEnd - edge >= 11) {
+    const localFamily = rng.nextFloat() < 0.85 ? family : mainFamily;
+    const format = formats[localFamily];
+    const edition = family === "journal" && localFamily === family && rng.nextFloat() < 0.73
+      ? seriesEdition : rng.pick(format.editions);
+    const width = Math.min(runEnd - edge, rng.nextInt(...format.thickness));
+    const high = Math.min(height, bookHeight + (family === "journal" ? rng.nextInt(-10, 10) : rng.nextInt(-36, 41)));
+    const depth = Math.min(273, Math.round(high * rng.nextRange(...format.aspect)));
+    const front = rowFront + rng.nextInt(0, 14);
+    const parts: THREE.BufferGeometry[] = [];
+    for (const part of makeBook({ width, height: high, depth }, edition)) {
       place(parts, part, edge + width / 2, y + high / 2, front + depth / 2);
     }
-    edge += width + rng.nextInt(2, 8);
+    const id = add({ kind: "upright", family: localFamily, edition }, parts);
+    last = { id, right: edge + width, high, front, depth };
+    edge += width + rng.nextInt(1, 5);
   }
+
+  if (!last || !support) return;
+  const front = last.front + 4;
+  if (support === "bookend") {
+    const base: THREE.BufferGeometry[] = [];
+    place(base, finishPart(box(40, 4, 112), 0x52514a), last.right + 20, y + 2, front + 59);
+    place(base, finishPart(box(4, 108, 112), 0x52514a), last.right + 2, y + 58, front + 59);
+    add({ kind: "bookend", bracesId: last.id }, base);
+    return;
+  }
+
+  // The top-left corner bears against the previous book and the lower edge
+  // rests on the deck. Their covers share a depth interval.
+  const tiltRad = 0.14;
+  const high = last.high - 24;
+  const width = rng.nextInt(19, 27);
+  const depth = last.depth - 12;
+  const edition = rng.pick(formats[family].editions);
+  const centerX = last.right + (high * Math.sin(tiltRad) + width * Math.cos(tiltRad)) / 2;
+  const centerY = y + (high * Math.cos(tiltRad) + width * Math.sin(tiltRad)) / 2;
+  const parts: THREE.BufferGeometry[] = [];
+  for (const part of makeBook({ width, height: high, depth }, edition)) {
+    place(parts, part.rotateZ(tiltRad), centerX, centerY, front + depth / 2);
+  }
+  add({ kind: "leaning", family, edition, supportId: last.id, tiltRad }, parts);
 }
 
 function putStack(
-  parts: THREE.BufferGeometry[], rng: SceneRandomStream, x: number, y: number, width: number, maxDepth: number, count: number,
+  { add, rng, y, frontMin }: Shelf, x: number, width: number, family: PublicationFamily, count: number,
 ) {
-  const baseWidth = width - 12;
-  const front = rng.nextInt(51, 95);
+  const baseWidth = width - 10;
+  const front = frontMin + rng.nextInt(2, 24);
+  const format = formats[family];
+  const series = rng.pick(format.editions);
+  const baseDepth = Math.min(276, Math.round(baseWidth * rng.nextRange(0.82, 0.98)));
+  let supportId: number | undefined;
+  let depth = baseDepth;
+  let bookWidth = baseWidth;
   for (let index = 0; index < count; index += 1) {
-    const bookWidth = Math.max(56, baseWidth - index * rng.nextInt(8, 17));
-    const edition = rng.nextInt(0, editions.length - 1);
-    const thick = rng.nextInt(12, 33);
-    const depth = Math.min(maxDepth, Math.round(bookWidth * rng.nextRange(0.87, 1.14)));
-    const offset = rng.nextInt(-5, 5);
+    const edition = family === "journal" && rng.nextFloat() < 0.82 ? series : rng.pick(format.editions);
+    const thick = rng.nextInt(...format.thickness);
+    const offset = index === 0 ? 0 : rng.nextInt(-4, 4);
+    const parts: THREE.BufferGeometry[] = [];
     for (const part of makeBook({ width: thick, height: bookWidth, depth }, edition)) {
-      place(parts, part.rotateZ(Math.PI / 2), x + offset, y + thick / 2, front + depth / 2 + index * 3);
+      place(parts, part.rotateZ(Math.PI / 2), x + offset, y + thick / 2, front + baseDepth / 2);
     }
+    supportId = add({ kind: "stacked", family, edition, supportId }, parts);
     y += thick;
+    bookWidth -= rng.nextInt(3, 7);
+    depth -= rng.nextInt(2, 5);
   }
 }
 
-function putFaceOut(
-  parts: THREE.BufferGeometry[], rng: SceneRandomStream, x: number, y: number, laneWidth: number, availableHeight: number,
-) {
-  const high = Math.min(availableHeight - 12, rng.nextInt(222, 285));
-  const width = Math.min(laneWidth - 20, Math.round(high * 0.73));
-  const thick = rng.nextInt(26, 38);
+function putFaceOut({ add, rng, y, height, frontMin }: Shelf, x: number, laneWidth: number, family: PublicationFamily) {
+  const format = formats[family];
+  const high = Math.min(height - 11, rng.nextInt(...format.height));
+  const width = Math.min(laneWidth - 6, Math.round(high * rng.nextRange(...format.aspect)));
+  const thick = rng.nextInt(...format.thickness);
   const angle = 0.17;
-  const front = 53;
+  const front = frontMin + 2;
   const elevation = (high * Math.cos(angle) + thick * Math.sin(angle)) / 2;
   const centerZ = front + (high * Math.sin(angle) + thick * Math.cos(angle)) / 2;
-  const edition = rng.nextInt(0, editions.length - 1);
+  const edition = rng.pick(format.editions);
+  const parts: THREE.BufferGeometry[] = [];
   for (const part of makeBook({ width: thick, height: high, depth: width }, edition)) {
     place(parts, part.rotateY(Math.PI / 2).rotateX(angle), x, y + elevation, centerZ);
   }
+  const book = add({ kind: "face-out", family, edition, tiltRad: angle }, parts);
 
-  // A folded rear easel meets the tilted cover and brings its load down to the deck.
+  // The front edge of the easel follows the plane of the back cover.
   const rearFoot = centerZ - high * Math.sin(angle) / 2 + thick * Math.cos(angle) / 2;
-  const braceHeight = high * 0.62;
+  const braceHeight = high * 0.52;
   const brace = new THREE.Shape();
   brace.moveTo(0, 0);
   brace.lineTo(-toWorld(braceHeight * Math.tan(angle)), toWorld(braceHeight));
-  brace.lineTo(-toWorld(78), 0);
+  brace.lineTo(-toWorld(84), 0);
   brace.closePath();
-  const stand = new THREE.ExtrudeGeometry(brace, { depth: toWorld(12), bevelEnabled: false });
-  place(parts, finishPart(stand.rotateY(Math.PI / 2), 0x4d4944), x - 6, y, rearFoot);
+  const stand = new THREE.ExtrudeGeometry(brace, { depth: toWorld(15), bevelEnabled: false });
+  const standParts: THREE.BufferGeometry[] = [];
+  place(standParts, finishPart(stand.rotateY(Math.PI / 2), 0x4d4944), x - 7.5, y, rearFoot);
+  add({ kind: "easel", bracesId: book }, standParts);
 }
 
 function putArchiveBox(parts: THREE.BufferGeometry[], rng: SceneRandomStream, x: number, y: number, width: number) {
@@ -315,89 +417,118 @@ function putSculpture(parts: THREE.BufferGeometry[], rng: SceneRandomStream, x: 
   place(parts, finishPart(box(radius * 1.7, foot, rim * 2.7), tone), x, y + foot / 2, 110);
 }
 
-const ordinaryMix: readonly Arrangement[] = ["library", "editions", "face-out", "objects", "library"];
-const baseMix: readonly Arrangement[] = ["archive", "editions", "objects", "archive", "library"];
-
 function renderCompartment(
   parent: THREE.Group, material: THREE.Material, rng: SceneRandomStream,
-  bay: number, row: number, region: Region, supportYmm: number, narrow: boolean, suffix: string,
+  compartment: Compartment, style: BookstoreCompartmentStyle, observe?: BookstorePlacementObserver,
 ) {
+  const { bay, row, lane, mode, density, region, supportYmm } = compartment;
   const { minX, maxX, maxY } = region;
   const span = maxX - minX;
-  const xAt = (t: number) => minX + t * span;
-  const height = maxY - supportYmm;
+  const { family, mainFamily, featureFirst } = style;
   const parts: THREE.BufferGeometry[] = [];
-  const mode = narrow ? rng.pick(["library", "editions"] as const) : rng.pick(row === 0 ? baseMix : ordinaryMix);
+  let count = 0;
+  const add: AddObject = (object, objectParts) => {
+    const id = count++;
+    observe?.({ ...object, id, compartment }, objectParts);
+    parts.push(...objectParts);
+    return id;
+  };
+  const shelf = { add, rng, y: supportYmm, height: maxY - supportYmm, frontMin: lane ? 72 : 47 };
+  const xAt = (fraction: number) => featureFirst ? minX + fraction * span : maxX - fraction * span;
+  const upright = (from: number, to: number, support = false, type = family) => {
+    const a = xAt(from);
+    const b = xAt(to);
+    putUprights(shelf, Math.min(a, b), Math.max(a, b), type, mainFamily, support);
+  };
+  const stack = (from: number, to: number, type = family, copies = rng.nextInt(2, 4)) => {
+    putStack(shelf, xAt((from + to) / 2), (to - from) * span, type, copies);
+  };
 
   switch (mode) {
-    case "library":
-      putUprights(parts, rng, xAt(narrow ? 0.04 : 0.05), xAt(narrow ? 0.92 : 0.98), supportYmm, height,
-        narrow ? 3 : rng.nextInt(9, 15));
+    case "library": {
+      const range = density === "dense" ? rng.nextRange(0.86, 0.96)
+        : density === "medium" ? rng.nextRange(0.59, 0.70) : rng.nextRange(0.35, 0.43);
+      upright(0.022, range, !lane && density === "dense");
       break;
+    }
     case "editions":
-      if (narrow) putStack(parts, rng, xAt(0.5), supportYmm, span * 0.91, 170, rng.nextInt(2, 4));
-      else {
-        const arrangement = rng.nextFloat() < 0.5;
-        const from = arrangement ? 0.40 : 0.04;
-        const to = arrangement ? 0.96 : 0.59;
-        putStack(parts, rng, xAt(arrangement ? 0.20 : 0.80), supportYmm, span * 0.34, 268, rng.nextInt(3, 5));
-        putUprights(parts, rng, xAt(from), xAt(to), supportYmm, height, rng.nextInt(6, 9));
-      }
+      stack(0.032, density === "dense" ? 0.36 : 0.35);
+      upright(density === "dense" ? 0.405 : 0.44, density === "dense" ? 0.963 : 0.84);
       break;
-    case "face-out":
-      if (rng.nextFloat() < 0.5) {
-        putFaceOut(parts, rng, xAt(0.25), supportYmm, span * 0.43, height);
-        putUprights(parts, rng, xAt(0.51), xAt(0.96), supportYmm, height, rng.nextInt(5, 8));
+    case "face-out": {
+      // Give the large feature enough room to read from an oblique viewpoint.
+      putFaceOut(shelf, xAt(density === "sparse" ? 0.42 : 0.205), span * 0.36, family);
+      if (density === "medium") upright(0.425, 0.86, false, mainFamily);
+      break;
+    }
+    case "periodicals":
+      if (density === "dense") {
+        stack(0.03, 0.34, "journal", rng.nextInt(4, 7));
+        stack(0.39, 0.70, "journal", rng.nextInt(5, 8));
+        upright(0.735, 0.97, false, family);
       } else {
-        putUprights(parts, rng, xAt(0.05), xAt(0.49), supportYmm, height, rng.nextInt(5, 8));
-        putFaceOut(parts, rng, xAt(0.74), supportYmm, span * 0.43, height);
+        stack(0.09, 0.44, "journal", rng.nextInt(5, 7));
+        stack(0.52, 0.88, "journal", rng.nextInt(4, 8));
       }
       break;
-    case "archive":
-      putArchiveBox(parts, rng, xAt(0.19), supportYmm, span * 0.29);
-      putArchiveBox(parts, rng, xAt(0.50), supportYmm, span * 0.29);
-      putStack(parts, rng, xAt(0.81), supportYmm, span * 0.25, 224, rng.nextInt(2, 3));
+    case "archive": {
+      const boxParts: THREE.BufferGeometry[] = [];
+      putArchiveBox(boxParts, rng, xAt(0.16), supportYmm, span * 0.25);
+      add({ kind: "archive" }, boxParts);
+      const secondBoxParts: THREE.BufferGeometry[] = [];
+      putArchiveBox(secondBoxParts, rng, xAt(0.425), supportYmm, span * 0.25);
+      add({ kind: "archive" }, secondBoxParts);
+      if (row === 0) stack(0.60, 0.85, "catalogue", rng.nextInt(2, 4));
+      else upright(0.60, 0.85, false, "catalogue");
       break;
-    case "objects":
-      putSculpture(parts, rng, xAt(0.76), supportYmm);
-      if (rng.nextFloat() < 0.58) putUprights(parts, rng, xAt(0.07), xAt(0.54), supportYmm, height, 8);
-      else putStack(parts, rng, xAt(0.28), supportYmm, span * 0.43, 272, rng.nextInt(2, 4));
+    }
+    case "objects": {
+      const sculptureParts: THREE.BufferGeometry[] = [];
+      putSculpture(sculptureParts, rng, xAt(0.66), supportYmm);
+      add({ kind: "sculpture" }, sculptureParts);
+      upright(0.043, 0.47, false, mainFamily);
       break;
+    }
   }
 
   const geometry = mergeGeometries(parts);
   parts.forEach((part) => part.dispose());
   if (!geometry) return;
   const mesh = new THREE.Mesh(geometry, material);
-  mesh.name = "bookstore-contents-" + bay + "-" + row + suffix;
-  mesh.userData.bookstoreContents = { bay, row, supportYmm, mode, region, parts: parts.length };
+  mesh.name = `bookstore-contents-${bay}-${row}${lane}`;
+  mesh.userData.bookstoreContents = { ...compartment, parts: parts.length };
   parent.add(mesh);
 }
 
-/** Build a scene-local composition layer without changing the retained V1/V2 prop plans. */
+/** Build an appearance layer using its own streams alongside the historical V1/V2 prop plans. */
 export function addBookstoreContents(
   parent: THREE.Group, presentation: ShelfSwingPresentation, descriptor?: SceneVariationDescriptor,
+  observe?: BookstorePlacementObserver,
 ) {
   const material = createEditorialMaterial();
+  const composition = createBookstoreComposition(descriptor);
   const { bayWidth, shelfTops, zones } = getBookstoreLibrary(presentation);
   const halfUsableBay = bayWidth / 2 - librarySteelMm / 2 - 11;
-  for (let bay = 0; bay < libraryBayCount; bay += 1) {
-    const center = (bay - (libraryBayCount - 1) / 2) * bayWidth;
-    for (let row = 0; row < shelfTops.length - 1; row += 1) {
+  composition.rows.forEach((styles, row) => {
+    for (let bay = 0; bay < libraryBayCount; bay += 1) {
+      const center = (bay - (libraryBayCount - 1) / 2) * bayWidth;
+      const style = styles[bay];
       const common = { minZ: 36, maxZ: libraryDepthMm - librarySteelMm,
         maxY: shelfTops[row + 1] - libraryBoardMm - 8 };
-      const render = (minX: number, maxX: number, suffix: string) => {
-        const rng = descriptor?.createRandomStream("layout", "bookstore/bay-" + bay + "/row-" + row + suffix)
-          ?? createSeededRandomStream(0x102030 + bay * 2137 + row * 859 + suffix.length * 29);
-        renderCompartment(parent, material, rng, bay, row, { ...common, minX, maxX }, shelfTops[row], suffix !== "", suffix);
+      const render = (minX: number, maxX: number, lane = "") => {
+        renderCompartment(parent, material, composition.localStream(row, bay, lane), {
+          profile: composition.id, bay, row, region: { ...common, minX, maxX }, lane,
+          supportYmm: shelfTops[row], mode: lane ? "library" : style.mode,
+          density: lane ? "dense" : style.density,
+        }, style, observe);
       };
       // Leave the complete chart and historical prop run open in the central lane.
       if (row <= 1 && zones.has(bay)) {
         render(center - halfUsableBay, center - 235, "-left");
         render(center + 235, center + halfUsableBay, "-right");
       } else {
-        render(center - halfUsableBay, center + halfUsableBay, "");
+        render(center - halfUsableBay, center + halfUsableBay);
       }
     }
-  }
+  });
 }
