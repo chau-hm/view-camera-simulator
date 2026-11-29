@@ -1,0 +1,27 @@
+import {createHash} from 'node:crypto';
+import {readFile,writeFile,mkdir,rm} from 'node:fs/promises';
+import {spawn} from 'node:child_process';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {injectUnique} from '../ground-glass-a1/source-injection.mjs';
+
+// Adapt the tracked A1 orchestration without modifying its source or historical pins.
+const [root,out,expectedSha,policy='legacy']=process.argv.slice(2);
+if(!root||!out||!/^[a-f0-9]{64}$/.test(expectedSha||'')||!['legacy','extended'].includes(policy)) throw Error('Usage: node scripts/ground-glass-a2/capture.mjs <root> <output> <reviewed-renderer-sha256> [legacy|extended]');
+const a1=resolve(root,'scripts/ground-glass-a1');const a2=resolve(root,'scripts/ground-glass-a2');
+const a2ProducerDigests=Object.fromEntries(await Promise.all(['capture.mjs','instrumentation.mjs'].map(async name=>[name,createHash('sha256').update(await readFile(resolve(a2,name))).digest('hex')])));
+const renderer=await readFile(resolve(root,'src/render/GroundGlassRTT.tsx'));
+if(createHash('sha256').update(renderer).digest('hex')!==expectedSha)throw Error('A2 renderer source identity mismatch');
+let script=await readFile(resolve(a1,'capture.mjs'),'utf8');
+script=injectUnique(script,'import { makePixelProvenance } from "./pixel-provenance.mjs";',`import { makePixelProvenance } from ${JSON.stringify(pathToFileURL(resolve(a1,'pixel-provenance.mjs')).href)};`);
+script=injectUnique(script,'import { instrumentRenderer, requireReviewedRenderer } from "./source-injection.mjs";',`import { instrumentA2Renderer } from ${JSON.stringify(pathToFileURL(resolve(a2,'instrumentation.mjs')).href)};`);
+script=injectUnique(script,'requireReviewedRenderer(sourceBytes);',`const a2RendererSha = ${JSON.stringify(expectedSha)};`);
+script=injectUnique(script,'code = instrumentRenderer(code, tap);','code = instrumentA2Renderer(code, a2RendererSha, tap);');
+script=script.replaceAll('new URL("./rtt-tap.txt", import.meta.url)',`new URL(${JSON.stringify(pathToFileURL(resolve(a1,'rtt-tap.txt')).href)})`);
+script=script.replaceAll('new URL("./" + file, import.meta.url)',`new URL("./" + file, ${JSON.stringify(pathToFileURL(resolve(a1,'capture.mjs')).href)})`);
+script=injectUnique(script,'const url="/simulator/free/architecture-foreground?rttDiagnostics=1&dofProfiling=1"',`const url="/simulator/free/architecture-foreground?rttDiagnostics=1&dofProfiling=1${policy==='extended'?'&a2Extent=extended':''}"`);
+script=injectUnique(script,'  await setStep("Rise",20);',`  await probe("reset-1",true);
+  await setStep("Rise",20);`);
+script=injectUnique(script,'...data,ui,acceptedUi,cameraState,url:page.url(),seed,browser:browser.version(),launchArgs,producerDigests,',`...data,ui,acceptedUi,cameraState,url:page.url(),seed,browser:browser.version(),launchArgs,producerDigests,a2CaptureRendererSha:a2RendererSha,a2Policy:${JSON.stringify(policy)},a2ProducerDigests:${JSON.stringify(a2ProducerDigests)},`);
+const dir=resolve(root,'.dream-loop/research/a2-generated');await mkdir(dir,{recursive:true});const file=resolve(dir,`capture-${process.pid}.mjs`);await writeFile(file,script);
+try {const child=spawn(process.execPath,[file,root,out,'final-historical','matched'],{stdio:'inherit',env:process.env});const code=await new Promise((done,reject)=>{child.on('error',reject);child.on('exit',done);});if(code!==0)throw Error(`A2 capture failed: ${code}`);} finally {await rm(file,{force:true});}
