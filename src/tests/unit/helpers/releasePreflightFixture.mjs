@@ -12,7 +12,7 @@ const blobs = { '.github/workflows/pages.yml': '37490702733b5130bd9ec125e0d41102
 const ciSteps = ['Checkout', 'Require successful historical qualification and fail-open routing', 'Lint', 'Type-check', 'Unit and integration tests', 'Run ordinary Chromium application smoke', 'Verify production preview WebGL isolation', 'Validate M7R broad E2E recovery evidence integrity', 'Validate M7V E2E qualification lane and skip governance policy'];
 const producerSteps = ['Test artifact and workflow contracts', 'Build and identify candidate', 'Pin original identity outside the candidate', 'Test prebuilt candidate', 'Verify unchanged payload', 'Retain candidate and identity', 'Retrieve retained candidate into a fresh directory', 'Verify retained candidate'];
 const step = (name) => ({ name, status: 'completed', conclusion: 'success' });
-const job = (name, steps, run_id, run_attempt) => ({ id: name === 'prepare' ? 999 : 888, name, status: 'completed', conclusion: 'success', run_id, run_attempt, head_sha: source, steps: steps.map(step) });
+const job = (name, steps, run_id, run_attempt) => ({ id: name === 'prepare' ? 999 : 888, name, status: 'completed', conclusion: 'success', run_id, run_attempt, head_sha: source, steps: steps.map((name, index) => ({ ...step(name), number: index + 1 })) });
 const run = (id, attempt, path, workflow_id, event) => ({ id, run_attempt: attempt, path, workflow_id, event, status: 'completed', conclusion: 'success', head_sha: source, head_branch: 'main', repository: { full_name: repo }, head_repository: { full_name: repo } });
 
 export function fixture() {
@@ -64,7 +64,16 @@ export function fixture() {
       if (args[0] === 'rev-parse') return state.blobs[args[1].slice(source.length + 1)] ?? 'missing';
     }
     if (bin === 'gh') {
-      if (args[0] === 'run') return Buffer.from(state.log);
+      if (args[0] === 'api' && args[1] === '--allow-escape-sequences') {
+        const path = args.at(-1);
+        const match = path.match(/actions\/jobs\/(\d+)\/steps\/(\d+)\/logs$/);
+        if (!match) throw new Error('unexpected step request');
+        const jobs = [...state.ciJobs, ...state.producerJobs];
+        const selected = jobs.find((item) => String(item.id) === match[1] && item.steps.some((entry) => entry.number === Number(match[2])));
+        if (!selected) throw new Error('missing step');
+        const name = selected.steps.find((entry) => entry.number === Number(match[2])).name;
+        return Buffer.from(state.log.split('\n').filter((line) => line.split('\t')[1] === name).map((line) => line.split('\t').slice(2).join('\t')).join('\n'));
+      }
       const path = args[1];
       if (path.endsWith('/123/attempts/2')) return Buffer.from(JSON.stringify(state.ciRun));
       if (path.endsWith('/123/attempts/2/jobs?per_page=100')) return Buffer.from(JSON.stringify({ total_count: state.ciJobs.length + (state.incompleteJobs ? 1 : 0), jobs: state.ciJobs }));

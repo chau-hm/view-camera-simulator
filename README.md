@@ -328,8 +328,12 @@ are trusted; this is not protection against a compromised GitHub service,
 runner or authorized modification of source and supporting scripts.
 
 The selected artifact must be unexpired and associated with the producer run.
-The producer's successful job log must bind its artifact ID to both the original
-pre-Preview identity and retained identity. The downloaded archive must match
+The producer's successful job must bind its artifact ID to both the original
+pre-Preview identity and retained identity. Preflight obtains the four evidence
+logs by exact job and step number through GitHub's step-log API, after verifying
+the run attempt and successful named steps. Missing or ambiguous step numbers
+or unavailable logs fail closed; whole-job output without step attribution is
+not accepted. The downloaded archive must match
 GitHub's exact size and SHA-256; a bounded temporary extraction rejects unsafe
 paths, duplicate paths, links and unsupported entries. The Release A verifier
 then compares the entire retrieved candidate with the **original logged pin**,

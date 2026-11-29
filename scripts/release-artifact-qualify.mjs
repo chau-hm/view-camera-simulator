@@ -4,7 +4,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { planMainSource } from "./historical-production-release.mjs";
 import { HISTORICAL_EVIDENCE_MANIFEST } from "./historical-evidence-routing.mjs";
-import { executeSourceValidators } from "./historical-source-execution.mjs";
+import { executeSourceValidators, sourceEraOwnership } from "./historical-source-execution.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const allowed = new Set(["QUALIFIED", "QUALIFIED_WITH_LEGACY_ARCHIVAL"]);
@@ -23,7 +23,7 @@ const git = async (args, cwd = root, allowFailure = false) => {
 // be tracked at HEAD and unmodified before this CLI imports them. A future
 // reviewed Release B policy update must explicitly update these identities.
 const RELEASE_B_BLOBS = Object.freeze({
-  "scripts/release-artifact-preflight.mjs": "2d1e8c14258b5cf0d330dbdc96f9af7661ba2421",
+  "scripts/release-artifact-preflight.mjs": "74c832a71972bbf6b49847df287c930f15e5dd3f",
   "scripts/extract-pages-artifact.py": "716bdcc4e0f5ee7d74dbe68faf702672b9919914",
   "scripts/pages-artifact.mjs": "2e5268c81b9ee0cc6ed9fe2b677b82aa1770667d",
 });
@@ -59,7 +59,7 @@ export async function verifyReleaseBContract({ runGit = git, repositoryRoot = ro
 }
 
 /** Re-establishes preflight; injected functions are for controlled tests only. */
-export async function qualifyCandidate(args, { preflight, planner = planMainSource, execute = executeSourceValidators, runGit = git, repositoryRoot = root, pinInventory = expectedSourcePins } = {}) {
+export async function qualifyCandidate(args, { preflight, planner = planMainSource, execute = executeSourceValidators, runGit = git, repositoryRoot = root, pinInventory = expectedSourcePins, sourceEra = sourceEraOwnership } = {}) {
   if (!Array.isArray(args) || args.length !== 6 || !sha.test(args[0] ?? "") || !args.slice(1).every((v) => /^[1-9][0-9]{0,15}$/.test(v))) throw new Error("qualification-identifiers-invalid");
   if (typeof preflight !== "function") throw new Error("trusted-release-preflight-unavailable");
   const startedAt = Date.now();
@@ -72,6 +72,8 @@ export async function qualifyCandidate(args, { preflight, planner = planMainSour
   const plan = await planner({ repository: candidate.repository, sourceSha: source, sourceTreeSha: candidate.tree, expectedMainSha: candidate.main }, { runGit, repositoryRoot });
   const planningMs = Date.now() - planningStart;
   if (!plan.planOnly || !allowed.has(plan.decision) || plan.fetchedMainSha !== candidate.main || plan.releaseProof?.promotedSourceSha !== source || plan.releaseProof?.sourceTreeSha !== candidate.tree || plan.qualificationCoverage?.unresolvedPaths?.length || plan.unsupported?.length) throw new Error("qualification-source-plan-unverified");
+  const sourceEraEvidence = await sourceEra(source, plan.qualificationCoverage, { repositoryRoot });
+  if (sourceEraEvidence?.status !== "SOURCE_ERA_ORDINARY_CI_VERIFIED" || sourceEraEvidence.currentOnlyOwnerStatus !== "NOT_APPLICABLE_TO_SOURCE_ERA") throw new Error("qualification-source-era-ordinary-ci-unverified");
   const evidence = await execute({ sourceSha: source, sourceTreeSha: candidate.tree }, { repositoryRoot });
   const requiredFamilies = HISTORICAL_EVIDENCE_MANIFEST.families.filter(({ alwaysInOrdinaryCi }) => alwaysInOrdinaryCi !== true);
   const requiredValidators = requiredFamilies.flatMap((family) => family.commands.map((command) => `${family.id}:${command.name}`));
@@ -94,7 +96,7 @@ export async function qualifyCandidate(args, { preflight, planner = planMainSour
     ordinaryCiReruns: 0,
     pagesArtifactBuilds: 0,
     candidate,
-    qualification: { mode: "exact-source", source, tree: candidate.tree, ownershipCounts, changedPathCount: plan.changedPaths.length, baseline: plan.releaseProof.policyIdentity, qualificationManifestBlob: evidence.qualificationManifestBlob, executionSource: evidence.sourceSha, executionTree: evidence.sourceTreeSha, executionScopeSelector: evidence.scopeSelector, executionCleanup: evidence.cleanup, changedPaths: plan.changedPaths, coverage: { ...plan.qualificationCoverage, exactMainWorkflowEvidenceReused: true }, families: plan.families, validators: evidence.validators, sourceFetches: evidence.sourceFetches, missingArtifacts: evidence.missingArtifacts },
+    qualification: { mode: "exact-source", source, tree: candidate.tree, sourceEraOrdinaryCiEvidence: sourceEraEvidence, ownershipCounts, changedPathCount: plan.changedPaths.length, baseline: plan.releaseProof.policyIdentity, qualificationManifestBlob: evidence.qualificationManifestBlob, executionSource: evidence.sourceSha, executionTree: evidence.sourceTreeSha, executionScopeSelector: evidence.scopeSelector, executionCleanup: evidence.cleanup, changedPaths: plan.changedPaths, coverage: { ...plan.qualificationCoverage, currentPolicyOwnershipIsPlanningOnly: true, exactMainWorkflowEvidenceReused: true }, families: plan.families, validators: evidence.validators, sourceFetches: evidence.sourceFetches, missingArtifacts: evidence.missingArtifacts },
     timings: { preflightMs, planningMs, baselineMs: plan.planningTimings?.baselineMs, routingMs: plan.planningTimings?.routingMs, checkoutMs: evidence.checkoutMs, dependencyInstallMs: evidence.installMs, validatorsMs: evidence.executionMs, totalMs: Date.now() - startedAt },
   };
 }
