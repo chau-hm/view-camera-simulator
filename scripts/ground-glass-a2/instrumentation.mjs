@@ -16,7 +16,7 @@ export function instrumentA2Renderer(source, expectedSha256, historicalTap) {
         }
         let depth = null;`);
   tap=injectUnique(tap,`void main(){float d=floor(texture2D(tDepth,vUv).r*65535.+.5);
-            gl_FragColor=vec4(floor(d/256.)/255.,mod(d,256.)/255.,0.,1.);}`,`void main(){float d=floor(texture2D(tDepth,vUv).r*16777215.+.5);
+            gl_FragColor=vec4(floor(d/256.)/255.,mod(d,256.)/255.,0.,1.);}`,`void main(){float d=min(floor(texture2D(tDepth,vUv).r*16777215.+.5),16777215.);
             float r=floor(d/65536.); float g=floor(mod(d,65536.)/256.); float b=mod(d,256.);
             gl_FragColor=vec4(r,g,b,255.)/255.;}`);
   tap=injectUnique(tap,'          coc:coc && encode(coc), depth,','          coc:coc && encode(coc), depth, attachmentDepthBits, depthEncoding:"rgb24-normalized", depthOrigin:"bottom-left",');
