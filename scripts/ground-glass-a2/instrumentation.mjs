@@ -19,7 +19,7 @@ export function instrumentA2Renderer(source, expectedSha256, historicalTap) {
             gl_FragColor=vec4(floor(d/256.)/255.,mod(d,256.)/255.,0.,1.);}`,`void main(){float d=min(floor(texture2D(tDepth,vUv).r*16777215.+.5),16777215.);
             float r=floor(d/65536.); float g=floor(mod(d,65536.)/256.); float b=mod(d,256.);
             gl_FragColor=vec4(r,g,b,255.)/255.;}`);
-  tap=injectUnique(tap,'          coc:coc && encode(coc), depth,','          coc:coc && encode(coc), depth, attachmentDepthBits, depthEncoding:"rgb24-normalized", depthOrigin:"bottom-left", depthMinFilter:depthTex?.minFilter, depthMagFilter:depthTex?.magFilter, depthTextureWidth:depthTex?.image?.width, depthTextureHeight:depthTex?.image?.height,');
+  tap=injectUnique(tap,'          coc:coc && encode(coc), depth,','          coc:coc && encode(coc), depth, attachmentDepthBits, depthEncoding:"rgb24-normalized", depthOrigin:"bottom-left", depthMinFilter:depthTex?.minFilter, depthMagFilter:depthTex?.magFilter, depthTextureWidth:depthTex?.image?.width, depthTextureHeight:depthTex?.image?.height, fragmentHighFloat:(()=>{const q=gl.getContext().getShaderPrecisionFormat(gl.getContext().FRAGMENT_SHADER,gl.getContext().HIGH_FLOAT);return q && {rangeMin:q.rangeMin,rangeMax:q.rangeMax,precision:q.precision};})(),');
   tap=injectUnique(tap, '              ray.setFromCamera(new THREE.Vector2(2 * (col + 0.5) / 80 - 1, 1 - 2 * (row + 0.5) / 64), cam);', `              const px = Math.floor((col + 0.5) * widths[0] / 80);
               const py = Math.floor((1 - (row + 0.5) / 64) * widths[1]);
               ray.setFromCamera(new THREE.Vector2(2 * (px + 0.5) / widths[0] - 1, 2 * (py + 0.5) / widths[1] - 1), cam);`);
