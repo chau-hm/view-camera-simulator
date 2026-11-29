@@ -1,0 +1,2 @@
+# Git blob identity depends on the original line endings.
+*.json -text
