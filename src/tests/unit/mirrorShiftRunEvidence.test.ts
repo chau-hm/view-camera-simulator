@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assessMirrorShiftRun } from "../../../scripts/mirror-shift-run-evidence.mjs";
+import { assessMirrorShiftRun, findExecutedMirrorShiftRun } from "../../../scripts/mirror-shift-run-evidence.mjs";
 
 const source = "7a19cd887ca1cb5308d3e908ffdf7f749c8a9bee";
 const blob = "28afdd9eed1d88749cf3956233ffdb04f30090a9";
@@ -46,5 +46,37 @@ describe("source-bound Mirror Shift push evidence", () => {
     const x = fixture(); x.routeLog = log(false, true); expect(() => assessMirrorShiftRun(x)).toThrow();
     x.routeLog = log(true, true); x.jobs.jobs[0].steps[1].conclusion = "success"; x.jobs.jobs[0].steps[2].conclusion = "success";
     expect(() => assessMirrorShiftRun(x)).toThrow();
+  });
+});
+
+describe("reuse of exact-source browser runs", () => {
+  function evidence(executed: boolean) {
+    const x = fixture();
+    if (executed) for (const step of x.jobs.jobs[0].steps) step.conclusion = "success";
+    x.routeLog = log(executed, executed);
+    const calls: string[] = [];
+    const runCommand = (_command: string, args: string[]) => {
+      const endpoint = args.at(-1) ?? ""; calls.push(endpoint);
+      if (args.includes("--slurp")) return Buffer.from(JSON.stringify([{ total_count: 1, workflow_runs: [x.run] }]));
+      if (endpoint.includes("/jobs?")) return Buffer.from(JSON.stringify(x.jobs));
+      if (endpoint.endsWith("/logs")) return Buffer.from(endpoint.includes("/steps/1/") ? x.routeLog : "browser output");
+      return Buffer.from(JSON.stringify(x.run));
+    };
+    return { x, calls, runCommand };
+  }
+  it("reuses both executed lanes only for the exact source", () => {
+    const f = evidence(true);
+    const result = findExecutedMirrorShiftRun({ source, tree: "b".repeat(40), workflowBlob: blob }, { runCommand: f.runCommand });
+    expect(result).toMatchObject({ status: "MIRROR_SHIFT_SOURCE_RUN_VERIFIED", source, reflection: "EXECUTED", sharedGather: "EXECUTED" });
+    expect(f.calls.filter((call) => call.endsWith("/logs"))).toHaveLength(3);
+    f.x.run.head_sha = "0".repeat(40);
+    expect(findExecutedMirrorShiftRun({ source, tree: "b".repeat(40), workflowBlob: blob }, { runCommand: f.runCommand })).toBeNull();
+  });
+  it("falls back to supplementation for skipped lanes or unavailable metadata", () => {
+    const f = evidence(false);
+    expect(findExecutedMirrorShiftRun({ source, tree: "b".repeat(40), workflowBlob: blob }, { runCommand: f.runCommand })).toBeNull();
+    expect(findExecutedMirrorShiftRun({ source, tree: "b".repeat(40), workflowBlob: blob }, { runCommand: () => { throw new Error("API unavailable"); } })).toBeNull();
+    f.x.run.conclusion = "failure";
+    expect(findExecutedMirrorShiftRun({ source, tree: "b".repeat(40), workflowBlob: blob }, { runCommand: f.runCommand })).toBeNull();
   });
 });

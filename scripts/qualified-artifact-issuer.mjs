@@ -7,6 +7,7 @@ import { qualifyCandidate, verifyReleaseBContract } from './release-artifact-qua
 import { runPreflight, checkArchive } from './release-artifact-preflight.mjs';
 import { verifyPinned } from './pages-artifact.mjs';
 import { executeMirrorShiftSupplement } from './mirror-shift-supplement.mjs';
+import { findExecutedMirrorShiftRun } from './mirror-shift-run-evidence.mjs';
 import { compatibleQualifiedArtifactPaths } from './historical-source-execution.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -17,6 +18,7 @@ const json = (data) => Buffer.from(`${JSON.stringify(data, null, 2)}\n`);
 const id = (value) => /^[1-9][0-9]{0,15}$/.test(value ?? '');
 
 export async function issueQualifiedArtifact(ids, { preflight = runPreflight, qualify = qualifyCandidate, browser = executeMirrorShiftSupplement,
+  findBrowserEvidence = findExecutedMirrorShiftRun,
   download = (artifactId) => execFileSync('gh', ['api', `repos/${repo}/actions/artifacts/${artifactId}/zip`], { maxBuffer: 128 * 1024 * 1024 }),
   tempRoot = process.env.RUNNER_TEMP } = {}) {
   if (!Array.isArray(ids) || ids.length !== 6 || !/^[a-f0-9]{40}$/.test(ids[0] ?? '') || !ids.slice(1).every(id)) throw new Error('qualified-issuer-invalid-identifiers');
@@ -41,13 +43,14 @@ export async function issueQualifiedArtifact(ids, { preflight = runPreflight, qu
     execFileSync('python3', [join(root, 'scripts/extract-pages-artifact.py'), zip, join(stage, 'candidate')]);
     rmSync(zip);
     verifyPinned(join(stage, 'candidate'), candidate.identity, { sourceCommit: candidate.source, sourceTree: candidate.tree }, true);
-    const { details, ...browserEvidence } = browser({ source: candidate.source, tree: candidate.tree }, { repositoryRoot: root });
+    const reused = findBrowserEvidence({ source: candidate.source, tree: candidate.tree, workflowBlob: blobs[paths[2]] });
+    const { details, ...browserEvidence } = reused ?? browser({ source: candidate.source, tree: candidate.tree }, { repositoryRoot: root });
     if (details?.source !== candidate.source || details?.tree !== candidate.tree || typeof details.reflectionLog !== 'string' || !details.reflectionLog.trim() || typeof details.gatherLog !== 'string' || !details.gatherLog.trim()) throw new Error('qualified-issuer-browser-evidence-missing');
     const browserBytes = json(details);
     browserEvidence.detailsSha256 = hash(browserBytes);
     writeFileSync(join(stage, 'browser-evidence.json'), browserBytes, { flag: 'wx', mode: 0o600 });
     const qualification = await qualify(ids, { preflight: async () => candidate, sourceEra: async () => ({
-      status: 'SOURCE_ERA_ORDINARY_CI_VERIFIED', currentOnlyOwnerStatus: 'SUPPLEMENT_EXECUTED', sourceManifest: blobs[paths[0]], sourceRouter: blobs[paths[1]], browserEvidence,
+      status: 'SOURCE_ERA_ORDINARY_CI_VERIFIED', currentOnlyOwnerStatus: reused ? 'SOURCE_RUN_EXECUTED' : 'SUPPLEMENT_EXECUTED', sourceManifest: blobs[paths[0]], sourceRouter: blobs[paths[1]], browserEvidence,
     }) });
     if (qualification?.status !== 'RELEASE_HISTORICALLY_QUALIFIED' || qualification.deploymentAuthorization !== 'NOT_GRANTED' || qualification.deployment !== 'NOT_DEPLOYED' || qualification.candidate?.artifact?.id !== ids[5]) throw new Error('qualified-issuer-qualification-incomplete');
     verifyPinned(join(stage, 'candidate'), candidate.identity, { sourceCommit: candidate.source, sourceTree: candidate.tree }, true);

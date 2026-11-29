@@ -463,7 +463,8 @@ not establish action-produced archive acceptance.
 A Main CI candidate is validated, but is not yet historically qualified. The
 manual `qualified-artifact.yml` issuer independently verifies the selected
 candidate and ordinary CI, then runs the existing full exact-source historical
-qualification and, when historical browser reuse cannot be established, both
+qualification. When a reviewed exact-source main run executed both browser
+lanes, it records and reuses that run and its step logs; otherwise it runs both
 Mirror Shift and ordinary Ground Glass browser contracts against a detached
 checkout of that exact source. Individual push routing and a skipped browser
 step do not prove cumulative browser coverage. Source-era archival limitations

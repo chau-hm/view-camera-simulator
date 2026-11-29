@@ -70,6 +70,18 @@ describe("qualified artifact read-only verification", () => {
     rmSync(join(f.root, "candidate/payload/index.html")); f.repack();
     expect(() => verifyQualifiedArtifact(ids, f.options)).toThrow();
   });
+  it("verifies retained same-source browser-run provenance", () => {
+    const f = fixture();
+    const recordPath = join(f.root, "qualified.json"), browserPath = join(f.root, "browser-evidence.json");
+    const record = JSON.parse(readFileSync(recordPath, "utf8"));
+    const browser = JSON.parse(readFileSync(browserPath, "utf8")); browser.routeLog = "routing evidence";
+    const bytes = Buffer.from(JSON.stringify(browser)); writeFileSync(browserPath, bytes);
+    Object.assign(record.browserEvidence, { status: "MIRROR_SHIFT_SOURCE_RUN_VERIFIED", runId: "7", attempt: 1, jobId: "8", detailsSha256: hash(bytes) });
+    writeFileSync(recordPath, JSON.stringify(record)); f.repack();
+    expect(verifyQualifiedArtifact(ids, f.options).status).toBe("QUALIFIED_ARTIFACT_VERIFIED");
+    record.browserEvidence.jobId = "invalid"; writeFileSync(recordPath, JSON.stringify(record)); f.repack();
+    expect(() => verifyQualifiedArtifact(ids, f.options)).toThrow("browser-provenance");
+  });
   it("fails closed for missing artifacts and missing invalidation policy", () => {
     const f = fixture();
     const missing = { ...f.options, api: (path: string) => { if (path.includes("/artifacts/")) throw new Error("not found"); return f.options.api(path); } };
@@ -148,10 +160,17 @@ describe("qualification issuer sequencing", () => {
       called++; expect(await options.sourceEra()).toMatchObject({ currentOnlyOwnerStatus: "SUPPLEMENT_EXECUTED" });
       return { status: "RELEASE_HISTORICALLY_QUALIFIED", deploymentAuthorization: "NOT_GRANTED", deployment: "NOT_DEPLOYED", historicalDecision: "QUALIFIED_WITH_LEGACY_ARCHIVAL", candidate };
     };
-    const result = await issueQualifiedArtifact(ids, { preflight: async () => candidate, browser, qualify, download: () => bytes, tempRoot: temp });
+    const result = await issueQualifiedArtifact(ids, { preflight: async () => candidate, findBrowserEvidence: () => null, browser, qualify, download: () => bytes, tempRoot: temp });
     expect(called).toBe(1); expect(result.record).toMatchObject({ status: "ARTIFACT_QUALIFIED", source, tree: sourceTree, deploymentAuthorization: "NOT_GRANTED" });
     expect(readFileSync(join(result.stage, "browser-evidence.json"), "utf8")).toContain("passed");
-    await expect(issueQualifiedArtifact(ids, { preflight: async () => candidate, browser: () => { throw new Error("browser failed"); }, qualify, download: () => bytes, tempRoot: temp })).rejects.toThrow("browser failed");
+    const reused = { status: "MIRROR_SHIFT_SOURCE_RUN_VERIFIED", source, tree: sourceTree, reflection: "EXECUTED", sharedGather: "EXECUTED", runId: "7", attempt: 1, jobId: "8", details: { source, tree: sourceTree, routeLog: "routing", reflectionLog: "passed", gatherLog: "passed" } };
+    const reuseQualify = async (_ids: string[], options: { sourceEra: () => Promise<unknown> }) => {
+      expect(await options.sourceEra()).toMatchObject({ currentOnlyOwnerStatus: "SOURCE_RUN_EXECUTED" });
+      return { status: "RELEASE_HISTORICALLY_QUALIFIED", deploymentAuthorization: "NOT_GRANTED", deployment: "NOT_DEPLOYED", historicalDecision: "QUALIFIED_WITH_LEGACY_ARCHIVAL", candidate };
+    };
+    const reuseResult = await issueQualifiedArtifact(ids, { preflight: async () => candidate, findBrowserEvidence: () => reused, browser: () => { throw new Error("unexpected browser execution"); }, qualify: reuseQualify, download: () => bytes, tempRoot: temp });
+    expect(reuseResult.record.browserEvidence.status).toBe("MIRROR_SHIFT_SOURCE_RUN_VERIFIED");
+    await expect(issueQualifiedArtifact(ids, { preflight: async () => candidate, findBrowserEvidence: () => null, browser: () => { throw new Error("browser failed"); }, qualify, download: () => bytes, tempRoot: temp })).rejects.toThrow("browser failed");
     expect(called).toBe(1);
   });
 });
