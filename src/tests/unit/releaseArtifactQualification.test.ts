@@ -21,13 +21,14 @@ function fixture() {
   const planner = vi.fn(async () => plan);
   const execute = vi.fn(async () => evidence);
   const runGit = vi.fn(async () => `${main}\trefs/heads/main\n`);
-  return { candidate, plan, evidence, preflight, planner, execute, runGit, pinInventory };
+  const sourceEra = vi.fn(async () => ({ status: "SOURCE_ERA_ORDINARY_CI_VERIFIED", currentOnlyOwnerStatus: "NOT_APPLICABLE_TO_SOURCE_ERA" }));
+  return { candidate, plan, evidence, preflight, planner, execute, runGit, pinInventory, sourceEra };
 }
 
 describe("release artifact historical qualification", () => {
   it("requires the reviewed Release B implementation to be tracked and unchanged", async () => {
     const reviewed: Record<string, string> = {
-      "scripts/release-artifact-preflight.mjs": "2d1e8c14258b5cf0d330dbdc96f9af7661ba2421",
+      "scripts/release-artifact-preflight.mjs": "74c832a71972bbf6b49847df287c930f15e5dd3f",
       "scripts/extract-pages-artifact.py": "716bdcc4e0f5ee7d74dbe68faf702672b9919914",
       "scripts/pages-artifact.mjs": "2e5268c81b9ee0cc6ed9fe2b677b82aa1770667d",
     };
@@ -56,6 +57,7 @@ describe("release artifact historical qualification", () => {
     const f = fixture();
     const result = await qualifyCandidate(args, f);
     expect(result).toMatchObject({ status: "RELEASE_HISTORICALLY_QUALIFIED", historicalDecision: "QUALIFIED_WITH_LEGACY_ARCHIVAL", deploymentAuthorization: "NOT_GRANTED", deployment: "NOT_DEPLOYED", ordinaryCiReruns: 0, pagesArtifactBuilds: 0 });
+    expect(result.qualification).toMatchObject({ sourceEraOrdinaryCiEvidence: { currentOnlyOwnerStatus: "NOT_APPLICABLE_TO_SOURCE_ERA" }, coverage: { currentPolicyOwnershipIsPlanningOnly: true } });
     expect(f.preflight).toHaveBeenCalledWith(args);
     expect(f.planner).toHaveBeenCalledWith(expect.objectContaining({ sourceSha: source, sourceTreeSha: tree, expectedMainSha: main }), expect.anything());
     expect(f.execute).toHaveBeenCalledWith({ sourceSha: source, sourceTreeSha: tree }, expect.anything());
@@ -65,6 +67,12 @@ describe("release artifact historical qualification", () => {
     const f = fixture(); f.preflight.mockRejectedValue(new Error("preflight failed"));
     await expect(qualifyCandidate(args, f)).rejects.toThrow("preflight failed");
     expect(f.planner).not.toHaveBeenCalled();
+  });
+  it("does not execute validators if source-era CI attribution is unavailable", async () => {
+    const f = fixture();
+    f.sourceEra.mockResolvedValue({ status: "UNVERIFIED", currentOnlyOwnerStatus: "UNVERIFIED" });
+    await expect(qualifyCandidate(args, f)).rejects.toThrow("source-era-ordinary-ci-unverified");
+    expect(f.execute).not.toHaveBeenCalled();
   });
   it.each(["source", "tree", "artifact", "producer", "plan-source", "unresolved", "validator", "fetch", "execution-source", "main-moved"]) ("rejects %s mismatch without deployment", async (mode) => {
     const f = fixture();

@@ -1,6 +1,6 @@
 import { expectedSourcePins, verifySourcePins } from "./historical-source-pins.mjs";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { HISTORICAL_EVIDENCE_MANIFEST } from "./historical-evidence-routing.mjs";
@@ -14,7 +14,7 @@ const ALLOWED_ADDED_PATHS = new Set(["scripts/historical-source-execution.mjs", 
 const pattern = /^[a-f0-9]{40}$/;
 
 export function compatibleSourceRouter(sourceBlob, trustedBlob) {
-  return ["3154067aa1e0de98b14b31ff7ccb513d607f5793", "f1e895f1db08b29a427c7500b24e4737b9800066"].includes(sourceBlob) && trustedBlob === "3a6800c5f91df9b7f65499b6ab428bdc83a6a3eb";
+  return (["3154067aa1e0de98b14b31ff7ccb513d607f5793", "f1e895f1db08b29a427c7500b24e4737b9800066"].includes(sourceBlob) && trustedBlob === "3a6800c5f91df9b7f65499b6ab428bdc83a6a3eb") || (["3154067aa1e0de98b14b31ff7ccb513d607f5793", "f1e895f1db08b29a427c7500b24e4737b9800066", "3a6800c5f91df9b7f65499b6ab428bdc83a6a3eb"].includes(sourceBlob) && trustedBlob === "c94b322e18973652dce1e6546f9ab4388ba3265b");
 }
 
 export function compatibleHistoricalManifest(source, trusted) {
@@ -55,6 +55,185 @@ export function compatibleD1Manifest(sourceBlob, trustedBlob, consolidated, a1, 
   return sourceBlob === "c93d370d3a35af868f38976dc50347f8d8b2cf3d" || compatibleA1Manifest(sourceBlob, "c93d370d3a35af868f38976dc50347f8d8b2cf3d", consolidated, a1);
 }
 
+// Exact ownership delta reviewed in Mirror Shift PR #394. This is not evidence
+// that an older source ran the newly introduced browser workflow.
+const MIRROR_SHIFT_ADDITIONS = [
+  {
+    "path": "docs/architecture/environment-readiness/a1-evidence/current/capture-source/GroundGlassRTT.tsx.gz",
+    "owner": "ordinary-ci:unit-tests"
+  },
+  {
+    "path": "docs/architecture/environment-readiness/a1-evidence/current/capture-source/groundGlassDofShaderSources.ts.gz",
+    "owner": "ordinary-ci:unit-tests"
+  },
+  {
+    "path": "playwright.mirror-shift-reflection.config.ts",
+    "owner": "ordinary-ci:mirror-shift-reflection"
+  },
+  {
+    "path": "src/render/ConceptualViewCamera.tsx",
+    "owner": "ordinary-ci:mirror-shift-reflection"
+  },
+  {
+    "path": "src/render/GroundGlassRTT.tsx",
+    "owner": "ordinary-ci:mirror-shift-reflection"
+  },
+  {
+    "path": "src/render/MirrorShiftObserverPlanarCapture.tsx",
+    "owner": "ordinary-ci:mirror-shift-reflection"
+  },
+  {
+    "path": "src/render/MirrorShiftSubjectFactory.tsx",
+    "owner": "ordinary-ci:mirror-shift-reflection"
+  },
+  {
+    "path": "src/render/SceneAssetSubjects.tsx",
+    "owner": "ordinary-ci:mirror-shift-reflection"
+  },
+  {
+    "path": "src/render/SceneRenderer.tsx",
+    "owner": "ordinary-ci:mirror-shift-reflection"
+  },
+  {
+    "path": "src/render/groundGlassCleanupEvidence.ts",
+    "owner": "ordinary-ci:mirror-shift-reflection"
+  },
+  {
+    "path": "src/render/groundGlassDofShaders.ts",
+    "owner": "ordinary-ci:mirror-shift-reflection"
+  },
+  {
+    "path": "src/render/groundGlassDofShaderSources.ts",
+    "owner": "ordinary-ci:mirror-shift-reflection"
+  },
+  {
+    "path": "src/render/groundGlassRadianceContribution.ts",
+    "owner": "ordinary-ci:mirror-shift-reflection"
+  },
+  {
+    "path": "src/render/groundGlassSceneProfiles.ts",
+    "owner": "ordinary-ci:mirror-shift-reflection"
+  },
+  {
+    "path": "src/render/mirrorShiftGroundGlassFocus.ts",
+    "owner": "ordinary-ci:mirror-shift-reflection"
+  },
+  {
+    "path": "src/render/mirrorShiftLighting.ts",
+    "owner": "ordinary-ci:mirror-shift-reflection"
+  },
+  {
+    "path": "src/render/mirrorShiftPlanarCapture.ts",
+    "owner": "ordinary-ci:mirror-shift-reflection"
+  },
+  {
+    "path": "src/render/mirrorShiftShadowParticipation.ts",
+    "owner": "ordinary-ci:mirror-shift-reflection"
+  },
+  {
+    "path": "src/render/planarReflectionCamera.ts",
+    "owner": "ordinary-ci:mirror-shift-reflection"
+  },
+  {
+    "path": "src/render/sceneSubjectRegistry.tsx",
+    "owner": "ordinary-ci:mirror-shift-reflection"
+  },
+  {
+    "path": "src/scenes/definitions/mirror-shift.ts",
+    "owner": "ordinary-ci:mirror-shift-reflection"
+  },
+  {
+    "path": "src/tests/e2e/ground-glass-dof-stability.spec.ts",
+    "owner": "ordinary-ci:mirror-shift-reflection"
+  },
+  {
+    "path": "src/tests/mirror-shift-reflection/mirror-shift-ground-glass-gather-depth.fixture.tsx",
+    "owner": "ordinary-ci:mirror-shift-reflection"
+  },
+  {
+    "path": "src/tests/mirror-shift-reflection/mirror-shift-ground-glass-gather-depth.html",
+    "owner": "ordinary-ci:mirror-shift-reflection"
+  },
+  {
+    "path": "src/tests/mirror-shift-reflection/mirror-shift-ground-glass-gather-depth.spec.ts",
+    "owner": "ordinary-ci:mirror-shift-reflection"
+  },
+  {
+    "path": "src/tests/mirror-shift-reflection/mirror-shift-ground-glass-reflection-focus.fixture.tsx",
+    "owner": "ordinary-ci:mirror-shift-reflection"
+  },
+  {
+    "path": "src/tests/mirror-shift-reflection/mirror-shift-ground-glass-reflection-focus.html",
+    "owner": "ordinary-ci:mirror-shift-reflection"
+  },
+  {
+    "path": "src/tests/mirror-shift-reflection/mirror-shift-ground-glass-reflection-focus.spec.ts",
+    "owner": "ordinary-ci:mirror-shift-reflection"
+  },
+  {
+    "path": "src/tests/mirror-shift-reflection/mirror-shift-planar-reflection.spec.ts",
+    "owner": "ordinary-ci:mirror-shift-reflection"
+  },
+  {
+    "path": "src/tests/mirror-shift-reflection/mirror-shift-public-frame-probe.ts",
+    "owner": "ordinary-ci:mirror-shift-reflection"
+  },
+  {
+    "path": "src/tests/unit/mirrorShiftPlanarCapture.test.ts",
+    "owner": "ordinary-ci:unit-tests"
+  }
+];
+export function compatibleMirrorManifest(sourceBlob, trustedBlob, consolidated, a1, d1, trusted) {
+  if (trustedBlob !== "9f3d1feddb76a213192098168b639949872e693e" || !["3ab10b1642bd19eab1b44c5f2e1c29e0bb30da92", "c93d370d3a35af868f38976dc50347f8d8b2cf3d", "f34f261ff0dd04fa821316df1151e40174dfae90", "93eefe0eb920838ee74cf9ee655c514b3761750d"].includes(sourceBlob)) return false;
+  if (!Array.isArray(trusted?.ordinaryCiPaths) || !Array.isArray(d1?.ordinaryCiPaths)) return false;
+  const key = (entry) => JSON.stringify(entry);
+  const actual = trusted.ordinaryCiPaths.map(key), prior = d1.ordinaryCiPaths.map(key), additions = MIRROR_SHIFT_ADDITIONS.map(key);
+  if (new Set(actual).size !== actual.length || new Set(prior).size !== prior.length || prior.some((entry) => !actual.includes(entry)) || additions.some((entry) => !actual.includes(entry))) return false;
+  if (actual.length !== prior.length + additions.length) return false;
+  const normalized = { ...trusted, ordinaryCiPaths: trusted.ordinaryCiPaths.filter((entry) => !additions.includes(key(entry))) };
+  if (JSON.stringify(normalized) !== JSON.stringify(d1)) return false;
+  return sourceBlob === "3ab10b1642bd19eab1b44c5f2e1c29e0bb30da92" || compatibleD1Manifest(sourceBlob, "3ab10b1642bd19eab1b44c5f2e1c29e0bb30da92", consolidated, a1, d1);
+}
+
+/** Attribute newly registered Mirror Shift paths using the selected source's
+ * reviewed classifier. Newer source policies remain unverified until their
+ * separate browser workflow can be independently established. */
+export function sourceEraOwnership(sourceSha, coverage, { repositoryRoot = process.cwd() } = {}) {
+  if (!pattern.test(sourceSha ?? "")) throw new Error("source-era-source-invalid");
+  const root = resolve(repositoryRoot);
+  const git = (...args) => {
+    const result = spawnSync("git", args, { cwd: root, maxBuffer: 32 * 1024 * 1024 });
+    if (result.error || result.status !== 0) throw new Error("source-era-git-evidence-unavailable");
+    return result.stdout;
+  };
+  const sourceManifest = git("rev-parse", `${sourceSha}:scripts/historical-evidence-manifest.json`).toString().trim();
+  const sourceRouter = git("rev-parse", `${sourceSha}:scripts/historical-evidence-routing.mjs`).toString().trim();
+  if (!["93eefe0eb920838ee74cf9ee655c514b3761750d", "f34f261ff0dd04fa821316df1151e40174dfae90", "c93d370d3a35af868f38976dc50347f8d8b2cf3d", "3ab10b1642bd19eab1b44c5f2e1c29e0bb30da92"].includes(sourceManifest) || !compatibleSourceRouter(sourceRouter, "c94b322e18973652dce1e6546f9ab4388ba3265b")) throw new Error("source-era-ordinary-ci-policy-unverified");
+  // A newly introduced browser workflow needs an independent evidence contract.
+  const workflow = git("ls-tree", sourceSha, "--", ".github/workflows/mirror-shift-qualification.yml").toString().trim();
+  if (workflow) throw new Error("source-era-mirror-shift-browser-evidence-unverified");
+  if (!Array.isArray(coverage?.ordinaryCiOwnedPaths)) throw new Error("source-era-ownership-unavailable");
+  const affected = coverage.ordinaryCiOwnedPaths.filter(({ path, owners }) => MIRROR_SHIFT_ADDITIONS.some((entry) => entry.path === path && owners.includes(entry.owner))).map(({ path }) => path);
+  if (new Set(affected).size !== affected.length || affected.some((path) => !MIRROR_SHIFT_ADDITIONS.some((entry) => entry.path === path))) throw new Error("source-era-ownership-unverified");
+  const dir = mkdtempSync(join(tmpdir(), "vcs-source-era-"));
+  try {
+    mkdirSync(join(dir, "scripts"));
+    writeFileSync(join(dir, "scripts/historical-evidence-routing.mjs"), git("cat-file", "blob", sourceRouter));
+    writeFileSync(join(dir, "scripts/historical-evidence-manifest.json"), git("cat-file", "blob", sourceManifest));
+    const program = `import { classifyCompleteChangedPaths } from './scripts/historical-evidence-routing.mjs';
+import { execFileSync } from 'node:child_process';
+const [source,root,paths] = process.argv.slice(1);
+const readContent = (path) => execFileSync('git',['show',source + ':' + path],{cwd:root});
+process.stdout.write(JSON.stringify(classifyCompleteChangedPaths(JSON.parse(paths),{readContent})));`;
+    const env = { PATH: process.env.PATH ?? "", HOME: dir };
+    const result = spawnSync(process.execPath, ["--input-type=module", "-e", program, sourceSha, root, JSON.stringify(affected)], { cwd: dir, env, encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
+    if (result.error || result.status !== 0) throw new Error("source-era-classification-unavailable");
+    const classification = JSON.parse(result.stdout);
+    if (classification.decision === "UNVERIFIED" || !Array.isArray(classification.pathOwnership) || classification.pathOwnership.length !== affected.length || classification.pathOwnership.some((entry, index) => entry.path !== affected[index] || entry.unresolved || entry.ordinaryCiOwners?.includes("ordinary-ci:mirror-shift-reflection"))) throw new Error("source-era-classification-unverified");
+    return { status: "SOURCE_ERA_ORDINARY_CI_VERIFIED", sourceManifest, sourceRouter, currentOnlyOwner: "ordinary-ci:mirror-shift-reflection", currentOnlyOwnerStatus: "NOT_APPLICABLE_TO_SOURCE_ERA", affectedPaths: classification.pathOwnership };
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
 /** Executes the existing historical runner on a detached source. This is evidence, not release authorization. */
 export function executeSourceValidators({ sourceSha, sourceTreeSha }, { repositoryRoot = process.cwd(), run = spawnSync, tempRoot = tmpdir(), pinInventory = expectedSourcePins } = {}) {
   if (!pattern.test(sourceSha ?? "") || !pattern.test(sourceTreeSha ?? "")) throw new Error("source-execution-identity-invalid");
@@ -85,6 +264,12 @@ export function executeSourceValidators({ sourceSha, sourceTreeSha }, { reposito
         JSON.parse(call("git", ["cat-file", "blob", "f34f261ff0dd04fa821316df1151e40174dfae90"], root)),
         JSON.parse(call("git", ["cat-file", "blob", "c93d370d3a35af868f38976dc50347f8d8b2cf3d"], root)),
         JSON.parse(call("git", ["show", `HEAD:${path}`], root)))) { contract[path] = sourceBlob; continue; }
+      if (path === "scripts/historical-evidence-manifest.json" && trustedBlob === "9f3d1feddb76a213192098168b639949872e693e" && compatibleMirrorManifest(sourceBlob, trustedBlob,
+        JSON.parse(call("git", ["cat-file", "blob", "f34f261ff0dd04fa821316df1151e40174dfae90"], root)),
+        JSON.parse(call("git", ["cat-file", "blob", "c93d370d3a35af868f38976dc50347f8d8b2cf3d"], root)),
+        JSON.parse(call("git", ["cat-file", "blob", "3ab10b1642bd19eab1b44c5f2e1c29e0bb30da92"], root)),
+        JSON.parse(call("git", ["show", `HEAD:${path}`], root)))) { contract[path] = sourceBlob; continue; }
+      if (path === "scripts/historical-evidence-manifest.json" && trustedBlob === "9f3d1feddb76a213192098168b639949872e693e") throw new Error(`source-execution-incompatible-contract:${path}`);
       // The current baseline verifier differs only in resolving its data relative
       // to its module; the selected source executes its original verifier.
       if (path === "scripts/historical-qualification-baseline.mjs" && sourceBlob === "2e5943399833f0d54c2457a0f3d17004364bd7e5" && trustedBlob === "987a01234db171f9795d27bd894d27200dda1c70") { contract[path] = sourceBlob; continue; }
