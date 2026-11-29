@@ -50,9 +50,8 @@ export function assessMirrorShiftRun({ source, workflowBlob, run, attempt, jobs,
     sharedGather: sharedGather ? 'EXECUTED' : 'NOT_APPLICABLE_TO_PUSH', cumulativeQualification: 'NOT_ESTABLISHED' };
 }
 
-// Reuse is deliberately limited to a complete run in which both full lanes
-// executed for this exact source. Any missing or ambiguous evidence falls back
-// to executing the supplemental lanes; no older candidate is selected.
+// Reuse only lanes actually executed for this exact source. A skipped lane is
+// not cumulative proof and must be supplemented; no older candidate is selected.
 export function findExecutedMirrorShiftRun({ source, tree, workflowBlob }, { runCommand = execFileSync } = {}) {
   if (!SHA.test(source ?? '') || !SHA.test(tree ?? '') || workflowBlob !== REVIEWED_WORKFLOW) return null;
   const gh = (...args) => runCommand('gh', args, { maxBuffer: 32 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] }).toString('utf8');
@@ -75,10 +74,11 @@ export function findExecutedMirrorShiftRun({ source, tree, workflowBlob }, { run
       };
       const routeLog = getStep(ROUTE);
       const result = assessMirrorShiftRun({ source, workflowBlob, run, attempt: listed.run_attempt, jobs, routeLog });
-      if (result.reflection !== 'EXECUTED' || result.sharedGather !== 'EXECUTED') continue;
-      const reflectionLog = getStep(REFLECTION), gatherLog = getStep(GATHER);
-      if (!reflectionLog.trim() || !gatherLog.trim()) continue;
-      return { status: 'MIRROR_SHIFT_SOURCE_RUN_VERIFIED', source, tree, reflection: 'EXECUTED', sharedGather: 'EXECUTED', runId: result.runId, attempt: result.attempt, jobId: result.jobId, details: { source, tree, routeLog, reflectionLog, gatherLog } };
+      if (result.reflection !== 'EXECUTED') continue;
+      const reflectionLog = getStep(REFLECTION);
+      const gatherLog = result.sharedGather === 'EXECUTED' ? getStep(GATHER) : '';
+      if (!reflectionLog.trim() || (result.sharedGather === 'EXECUTED' && !gatherLog.trim())) continue;
+      return { status: 'MIRROR_SHIFT_SOURCE_RUN_VERIFIED', source, tree, reflection: result.reflection, sharedGather: result.sharedGather, runId: result.runId, attempt: result.attempt, jobId: result.jobId, details: { source, tree, routeLog, reflectionLog, gatherLog } };
     }
   } catch { /* Supplemental execution supplies the missing evidence. */ }
   return null;

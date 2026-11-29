@@ -209,7 +209,7 @@ export function parseOutputOptions(args, isTTY = false) {
 
 const printable = (value) => String(value ?? 'UNAVAILABLE').replace(/[\x00-\x1f\x7f-\x9f]/g, ' ');
 export function formatSummary(output) {
-  if (output?.status === 'QUALIFICATION_REQUEST') return `QUALIFICATION REQUEST\n\nSource: ${printable(output.selection?.selectedSource)}\nArtifact: ${printable(output.selection?.candidate?.artifactId)}\nQualification: PENDING\nDeployment: NOT_DEPLOYED\n\n${output.command.map(printable).join(' ')}`;
+  if (output?.status === 'QUALIFICATION_REQUEST') return `QUALIFICATION REQUEST\n\nSource: ${printable(output.selection?.selectedSource)}\nCurrent main: ${printable(output.selection?.main)}\nCurrent main tip: ${output.selection?.isMainTip === true ? 'YES' : 'NO'}\nNewer ineligible: ${(output.selection?.newerIneligible ?? []).map((entry) => `${printable(entry.source)} (${printable(entry.reason)})`).join(', ') || 'none'}\nArtifact: ${printable(output.selection?.candidate?.artifactId)}\nQualification: PENDING\nDeployment: NOT_DEPLOYED\n\n${output.command.map(printable).join(' ')}`;
   if (output?.status === 'CANDIDATE_DISCOVERY') {
     const candidates = Array.isArray(output.artifacts) ? output.artifacts : [];
     return `RELEASE CANDIDATES\n\nCurrent main: ${printable(output.main)}\n${candidates.map((candidate) => `${printable(candidate.id)}  ${printable(candidate.source)}  ${candidate.expired ? 'EXPIRED' : 'retained'}`).join('\n')}\n\nDeployment: NOT_DEPLOYED`;

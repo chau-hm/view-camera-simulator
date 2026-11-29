@@ -34,6 +34,9 @@ it("preserves the reviewed Mirror Shift policy when qualification paths are adde
   const additions = ["scripts/mirror-shift-run-evidence.mjs", "scripts/mirror-shift-run-evidence.d.mts", "scripts/mirror-shift-supplement.mjs", "scripts/mirror-shift-supplement.d.mts", "scripts/qualified-artifact-issuer.mjs", "scripts/qualified-artifact-verify.mjs", "scripts/qualified-artifact-invalidations.json", "src/tests/unit/mirrorShiftRunEvidence.test.ts", "src/tests/unit/mirrorShiftSupplement.test.ts", "src/tests/unit/qualifiedArtifactVerify.test.ts"];
   const current = prior.replace('    "scripts/release-preparation.mjs",\n', `    "scripts/release-preparation.mjs",\n${additions.map((path) => `    "${path}",\n`).join("")}`);
   expect(reviewedPreQualifiedManifest(Buffer.from(current))?.blob).toBe("9f3d1feddb76a213192098168b639949872e693e");
+  const withStudio = current.replace('    {"path": "src/render/MirrorShiftSubjectFactory.tsx",', '    {"path": "src/render/MirrorShiftStudioRoom.ts", "owner": "ordinary-ci:mirror-shift-reflection"},\n    {"path": "src/render/MirrorShiftSubjectFactory.tsx",');
+  expect(reviewedPreQualifiedManifest(Buffer.from(withStudio))?.blob).toBe("9f3d1feddb76a213192098168b639949872e693e");
+  expect(reviewedPreQualifiedManifest(Buffer.from(withStudio.replace('"src/render/MirrorShiftStudioRoom.ts", "owner": "ordinary-ci:mirror-shift-reflection"', '"src/render/MirrorShiftStudioRoom.ts", "owner": "ordinary-ci:unit-tests"')))).toBeNull();
   expect(reviewedPreQualifiedManifest(Buffer.from(current.replace('"broadFallback": "all-supported-families"', '"broadFallback": "changed"')))).toBeNull();
 });
 const sourceSha = "a".repeat(40), sourceTreeSha = "b".repeat(40);

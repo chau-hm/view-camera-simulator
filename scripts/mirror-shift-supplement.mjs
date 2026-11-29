@@ -5,8 +5,9 @@ import { tmpdir } from 'node:os';
 
 // Execute the existing focused browser contracts against the selected source.
 // This is supplemental evidence, not a qualification or an issuer credential.
-export function executeMirrorShiftSupplement({ source, tree }, { repositoryRoot = process.cwd(), run = spawnSync, tempRoot = tmpdir(), environment = process.env } = {}) {
+export function executeMirrorShiftSupplement({ source, tree }, { repositoryRoot = process.cwd(), run = spawnSync, tempRoot = tmpdir(), environment = process.env, lanes = { reflection: true, sharedGather: true } } = {}) {
   if (!/^[a-f0-9]{40}$/.test(source ?? '') || !/^[a-f0-9]{40}$/.test(tree ?? '')) throw new Error('mirror-supplement-invalid-source');
+  if (typeof lanes?.reflection !== 'boolean' || typeof lanes?.sharedGather !== 'boolean' || (!lanes.reflection && !lanes.sharedGather)) throw new Error('mirror-supplement-invalid-lanes');
   const startedAt = Date.now();
   const root = resolve(repositoryRoot);
   const temp = mkdtempSync(join(tempRoot, 'vcs-mirror-supplement-'));
@@ -34,14 +35,14 @@ export function executeMirrorShiftSupplement({ source, tree }, { repositoryRoot 
     const env = { PATH: environment.PATH ?? '', HOME: temp, CI: 'true', npm_config_userconfig: join(temp, 'npmrc') };
     for (const key of ['PLAYWRIGHT_BROWSERS_PATH', 'LANG', 'LC_ALL', 'TMPDIR']) if (environment[key]) env[key] = environment[key];
     call('npm', ['ci', '--no-audit', '--no-fund'], checkout, env);
-    const reflectionLog = call('npm', ['run', 'ci:local:focused', '--', '--verbose', '--owner', 'mirror-shift-reflection',
+    const reflectionLog = lanes.reflection ? call('npm', ['run', 'ci:local:focused', '--', '--verbose', '--owner', 'mirror-shift-reflection',
       '--e2e-spec', 'src/tests/mirror-shift-reflection/mirror-shift-ground-glass-gather-depth.spec.ts',
       '--e2e-spec', 'src/tests/mirror-shift-reflection/mirror-shift-ground-glass-reflection-focus.spec.ts',
-      '--e2e-spec', 'src/tests/mirror-shift-reflection/mirror-shift-planar-reflection.spec.ts'], checkout, env);
-    const gatherLog = call('npm', ['run', 'ci:local:focused', '--', '--verbose', '--e2e-spec', 'src/tests/e2e/ground-glass-dof-stability.spec.ts'], checkout,
-      { ...env, PLAYWRIGHT_SOFTWARE_RENDERER_STANDARD: '1' });
+      '--e2e-spec', 'src/tests/mirror-shift-reflection/mirror-shift-planar-reflection.spec.ts'], checkout, env) : '';
+    const gatherLog = lanes.sharedGather ? call('npm', ['run', 'ci:local:focused', '--', '--verbose', '--e2e-spec', 'src/tests/e2e/ground-glass-dof-stability.spec.ts'], checkout,
+      { ...env, PLAYWRIGHT_SOFTWARE_RENDERER_STANDARD: '1' }) : '';
     verify();
-    return { status: 'MIRROR_SHIFT_SUPPLEMENT_EXECUTED', source, tree, reflection: 'EXECUTED', sharedGather: 'EXECUTED', worktrees: 1, dependencyInstallations: 1, executionMs: Date.now() - startedAt, cleanup: 'REMOVED_ON_SUCCESS', details: { source, tree, reflectionLog, gatherLog } };
+    return { status: 'MIRROR_SHIFT_SUPPLEMENT_EXECUTED', source, tree, reflection: lanes.reflection ? 'EXECUTED' : 'NOT_RUN', sharedGather: lanes.sharedGather ? 'EXECUTED' : 'NOT_RUN', worktrees: 1, dependencyInstallations: 1, executionMs: Date.now() - startedAt, cleanup: 'REMOVED_ON_SUCCESS', details: { source, tree, reflectionLog, gatherLog } };
   } finally {
     try { if (added || existsSync(join(checkout, '.git'))) git(['worktree', 'remove', '--force', checkout]); }
     finally { rmSync(temp, { recursive: true, force: true }); }

@@ -205,20 +205,28 @@ const QUALIFIED_ARTIFACT_PATHS = new Set([
   "scripts/qualified-artifact-invalidations.json", "src/tests/unit/mirrorShiftRunEvidence.test.ts",
   "src/tests/unit/mirrorShiftSupplement.test.ts", "src/tests/unit/qualifiedArtifactVerify.test.ts",
 ]);
+const MIRROR_STUDIO_OWNER = { path: "src/render/MirrorShiftStudioRoom.ts", owner: "ordinary-ci:mirror-shift-reflection" };
 export function compatibleQualifiedArtifactPaths(source, trusted) {
-  if (!Array.isArray(source?.sharedQualificationPaths) || !Array.isArray(trusted?.sharedQualificationPaths)) return false;
+  if (!Array.isArray(source?.sharedQualificationPaths) || !Array.isArray(trusted?.sharedQualificationPaths) || !Array.isArray(source?.ordinaryCiPaths) || !Array.isArray(trusted?.ordinaryCiPaths)) return false;
   const old = source.sharedQualificationPaths, next = trusted.sharedQualificationPaths;
   if (new Set(old).size !== old.length || new Set(next).size !== next.length || old.some((path) => !next.includes(path))) return false;
   const additions = next.filter((path) => !old.includes(path));
   if (additions.length !== QUALIFIED_ARTIFACT_PATHS.size || additions.some((path) => !QUALIFIED_ARTIFACT_PATHS.has(path))) return false;
-  return JSON.stringify({ ...trusted, sharedQualificationPaths: next.filter((path) => !QUALIFIED_ARTIFACT_PATHS.has(path)) }) === JSON.stringify(source);
+  let owners = trusted.ordinaryCiPaths;
+  const ownerKey = JSON.stringify(MIRROR_STUDIO_OWNER);
+  if (!source.ordinaryCiPaths.some((entry) => JSON.stringify(entry) === ownerKey)) {
+    if (owners.filter((entry) => JSON.stringify(entry) === ownerKey).length > 1) return false;
+    owners = owners.filter((entry) => JSON.stringify(entry) !== ownerKey);
+  }
+  return JSON.stringify({ ...trusted, sharedQualificationPaths: next.filter((path) => !QUALIFIED_ARTIFACT_PATHS.has(path)), ordinaryCiPaths: owners }) === JSON.stringify(source);
 }
 
 // Retain the already reviewed Mirror Shift compatibility contract after the
 // qualification tooling adds its own exact ownership registrations.
 export function reviewedPreQualifiedManifest(bytes) {
   const text = bytes.toString();
-  const previous = text.split("\n").filter((line) => ![...QUALIFIED_ARTIFACT_PATHS].some((path) => line.trim() === `"${path}",`)).join("\n");
+  const studioOwnerLine = '{"path": "src/render/MirrorShiftStudioRoom.ts", "owner": "ordinary-ci:mirror-shift-reflection"},';
+  const previous = text.split("\n").filter((line) => line.trim() !== studioOwnerLine && ![...QUALIFIED_ARTIFACT_PATHS].some((path) => line.trim() === `"${path}",`)).join("\n");
   const prior = Buffer.from(previous);
   const blob = createHash("sha1").update(`blob ${prior.length}\0`).update(prior).digest("hex");
   if (blob !== "9f3d1feddb76a213192098168b639949872e693e" || !compatibleQualifiedArtifactPaths(JSON.parse(previous), JSON.parse(text))) return null;

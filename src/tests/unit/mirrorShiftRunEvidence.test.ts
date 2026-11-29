@@ -79,4 +79,10 @@ describe("reuse of exact-source browser runs", () => {
     f.x.run.conclusion = "failure";
     expect(findExecutedMirrorShiftRun({ source, tree: "b".repeat(40), workflowBlob: blob }, { runCommand: f.runCommand })).toBeNull();
   });
+  it("retains an executed reflection lane while leaving a skipped gather lane for supplementation", () => {
+    const f = evidence(true); f.x.routeLog = log(true, false); f.x.jobs.jobs[0].steps[3].conclusion = "skipped";
+    const result = findExecutedMirrorShiftRun({ source, tree: "b".repeat(40), workflowBlob: blob }, { runCommand: f.runCommand });
+    expect(result).toMatchObject({ reflection: "EXECUTED", sharedGather: "NOT_APPLICABLE_TO_PUSH" });
+    expect(f.calls.filter((call) => call.endsWith("/logs"))).toHaveLength(2);
+  });
 });

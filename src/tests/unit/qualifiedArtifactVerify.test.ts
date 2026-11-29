@@ -170,6 +170,17 @@ describe("qualification issuer sequencing", () => {
     };
     const reuseResult = await issueQualifiedArtifact(ids, { preflight: async () => candidate, findBrowserEvidence: () => reused, browser: () => { throw new Error("unexpected browser execution"); }, qualify: reuseQualify, download: () => bytes, tempRoot: temp });
     expect(reuseResult.record.browserEvidence.status).toBe("MIRROR_SHIFT_SOURCE_RUN_VERIFIED");
+    const partial = { ...reused, sharedGather: "NOT_APPLICABLE_TO_PUSH", details: { ...reused.details, gatherLog: "" } };
+    const partialBrowser = (_input: unknown, options: { lanes: { reflection: boolean; sharedGather: boolean } }) => {
+      expect(options.lanes).toEqual({ reflection: false, sharedGather: true });
+      return { status: "MIRROR_SHIFT_SUPPLEMENT_EXECUTED", source, tree: sourceTree, reflection: "NOT_RUN", sharedGather: "EXECUTED", details: { source, tree: sourceTree, reflectionLog: "", gatherLog: "gather passed" } };
+    };
+    const partialQualify = async (_ids: string[], options: { sourceEra: () => Promise<unknown> }) => {
+      expect(await options.sourceEra()).toMatchObject({ currentOnlyOwnerStatus: "SOURCE_RUN_AND_SUPPLEMENT" });
+      return { status: "RELEASE_HISTORICALLY_QUALIFIED", deploymentAuthorization: "NOT_GRANTED", deployment: "NOT_DEPLOYED", historicalDecision: "QUALIFIED_WITH_LEGACY_ARCHIVAL", candidate };
+    };
+    const partialResult = await issueQualifiedArtifact(ids, { preflight: async () => candidate, findBrowserEvidence: () => partial, browser: partialBrowser, qualify: partialQualify, download: () => bytes, tempRoot: temp });
+    expect(partialResult.record.browserEvidence).toMatchObject({ status: "MIRROR_SHIFT_COMBINED_VERIFIED", reflection: "EXECUTED", sharedGather: "EXECUTED" });
     await expect(issueQualifiedArtifact(ids, { preflight: async () => candidate, findBrowserEvidence: () => null, browser: () => { throw new Error("browser failed"); }, qualify, download: () => bytes, tempRoot: temp })).rejects.toThrow("browser failed");
     expect(called).toBe(1);
   });

@@ -7,7 +7,7 @@ import { resolve } from 'node:path';
 // @ts-expect-error JavaScript helper
 import { INTEGRATED_PAGES_BLOB, INTEGRATED_SOURCE_BLOBS, PRODUCER_STEPS } from '../../../scripts/release-artifact-preflight.mjs';
 // @ts-expect-error JavaScript helper
-import { flattenPages, selectCandidate } from '../../../scripts/release-candidate.mjs';
+import { flattenPages, selectCandidate, formatSummary } from '../../../scripts/release-candidate.mjs';
 
 const tip = 'a'.repeat(40), old = 'b'.repeat(40);
 const run = (id: number, source: string, integrated = true, attempt = 1) => ({ id, head_sha: source, head_branch: 'main', path: integrated ? '.github/workflows/pages.yml' : '.github/workflows/pages-artifact-pilot.yml', event: integrated ? 'push' : 'workflow_dispatch', run_attempt: attempt, status: 'completed', conclusion: 'success' });
@@ -327,6 +327,9 @@ describe('shared eligibility and actual selector orchestration', () => {
       expect(result.command).toContain('qualified-artifact.yml');
       expect(result.command).toContain(`source_sha=${f.source}`);
       expect(result.command).toContain('artifact_id=789');
+      const olderSummary = formatSummary({ ...result, selection: { ...result.selection, isMainTip: false, newerIneligible: [{ source: 'b'.repeat(40), reason: 'no-eligible-run-and-artifact' }] } });
+      expect(olderSummary).toContain('Current main tip: NO');
+      expect(olderSummary).toContain('no-eligible-run-and-artifact');
       expect(preflights()).toBe(0);
     } finally { f.cleanup(); }
   });

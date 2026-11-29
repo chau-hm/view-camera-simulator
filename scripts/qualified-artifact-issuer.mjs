@@ -44,13 +44,20 @@ export async function issueQualifiedArtifact(ids, { preflight = runPreflight, qu
     rmSync(zip);
     verifyPinned(join(stage, 'candidate'), candidate.identity, { sourceCommit: candidate.source, sourceTree: candidate.tree }, true);
     const reused = findBrowserEvidence({ source: candidate.source, tree: candidate.tree, workflowBlob: blobs[paths[2]] });
-    const { details, ...browserEvidence } = reused ?? browser({ source: candidate.source, tree: candidate.tree }, { repositoryRoot: root });
+    if (reused && (reused.status !== 'MIRROR_SHIFT_SOURCE_RUN_VERIFIED' || reused.source !== candidate.source || reused.tree !== candidate.tree || reused.reflection !== 'EXECUTED' || !['EXECUTED', 'NOT_APPLICABLE_TO_PUSH'].includes(reused.sharedGather))) throw new Error('qualified-issuer-browser-reuse-invalid');
+    const missing = { reflection: reused?.reflection !== 'EXECUTED', sharedGather: reused?.sharedGather !== 'EXECUTED' };
+    const supplement = missing.reflection || missing.sharedGather ? browser({ source: candidate.source, tree: candidate.tree }, { repositoryRoot: root, lanes: missing }) : null;
+    if (supplement && (supplement.status !== 'MIRROR_SHIFT_SUPPLEMENT_EXECUTED' || supplement.source !== candidate.source || supplement.tree !== candidate.tree || supplement.reflection !== (missing.reflection ? 'EXECUTED' : 'NOT_RUN') || supplement.sharedGather !== (missing.sharedGather ? 'EXECUTED' : 'NOT_RUN'))) throw new Error('qualified-issuer-browser-supplement-invalid');
+    let complete = reused ?? supplement;
+    if (reused && supplement) complete = { ...reused, status: 'MIRROR_SHIFT_COMBINED_VERIFIED', reflection: 'EXECUTED', sharedGather: 'EXECUTED', supplementalExecutionMs: supplement.executionMs,
+      details: { source: candidate.source, tree: candidate.tree, routeLog: reused.details.routeLog, reflectionLog: reused.details.reflectionLog || supplement.details.reflectionLog, gatherLog: reused.details.gatherLog || supplement.details.gatherLog } };
+    const { details, ...browserEvidence } = complete;
     if (details?.source !== candidate.source || details?.tree !== candidate.tree || typeof details.reflectionLog !== 'string' || !details.reflectionLog.trim() || typeof details.gatherLog !== 'string' || !details.gatherLog.trim()) throw new Error('qualified-issuer-browser-evidence-missing');
     const browserBytes = json(details);
     browserEvidence.detailsSha256 = hash(browserBytes);
     writeFileSync(join(stage, 'browser-evidence.json'), browserBytes, { flag: 'wx', mode: 0o600 });
     const qualification = await qualify(ids, { preflight: async () => candidate, sourceEra: async () => ({
-      status: 'SOURCE_ERA_ORDINARY_CI_VERIFIED', currentOnlyOwnerStatus: reused ? 'SOURCE_RUN_EXECUTED' : 'SUPPLEMENT_EXECUTED', sourceManifest: blobs[paths[0]], sourceRouter: blobs[paths[1]], browserEvidence,
+      status: 'SOURCE_ERA_ORDINARY_CI_VERIFIED', currentOnlyOwnerStatus: reused ? (supplement ? 'SOURCE_RUN_AND_SUPPLEMENT' : 'SOURCE_RUN_EXECUTED') : 'SUPPLEMENT_EXECUTED', sourceManifest: blobs[paths[0]], sourceRouter: blobs[paths[1]], browserEvidence,
     }) });
     if (qualification?.status !== 'RELEASE_HISTORICALLY_QUALIFIED' || qualification.deploymentAuthorization !== 'NOT_GRANTED' || qualification.deployment !== 'NOT_DEPLOYED' || qualification.candidate?.artifact?.id !== ids[5]) throw new Error('qualified-issuer-qualification-incomplete');
     verifyPinned(join(stage, 'candidate'), candidate.identity, { sourceCommit: candidate.source, sourceTree: candidate.tree }, true);
