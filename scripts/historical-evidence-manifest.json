@@ -61,6 +61,7 @@
     {"path": "src/render/ConceptualViewCamera.tsx", "owner": "ordinary-ci:mirror-shift-reflection"},
     {"path": "src/render/GroundGlassRTT.tsx", "owner": "ordinary-ci:mirror-shift-reflection"},
     {"path": "src/render/MirrorShiftObserverPlanarCapture.tsx", "owner": "ordinary-ci:mirror-shift-reflection"},
+    {"path": "src/render/MirrorShiftStudioRoom.ts", "owner": "ordinary-ci:mirror-shift-reflection"},
     {"path": "src/render/MirrorShiftSubjectFactory.tsx", "owner": "ordinary-ci:mirror-shift-reflection"},
     {"path": "src/render/SceneAssetSubjects.tsx", "owner": "ordinary-ci:mirror-shift-reflection"},
     {"path": "src/render/SceneRenderer.tsx", "owner": "ordinary-ci:mirror-shift-reflection"},

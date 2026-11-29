@@ -29,8 +29,10 @@ export const mirrorShiftScene: SceneDefinition = {
     filmDepthReference: "rear-standard-z",
   },
   cameraPlacement: {
-    position: { x: 7600, y: 4200, z: -8200 },
-    target: { x: 0, y: -100, z: 3000 },
+    // Observer framing for the working area and mirror. The physical
+    // photographic camera and canonical bounds are specified independently.
+    position: { x: 1530, y: 730, z: -2330 },
+    target: { x: 260, y: 40, z: 1670 },
   },
   bounds: mirrorShiftGeometry.sceneBounds,
   focusTargets: [],
