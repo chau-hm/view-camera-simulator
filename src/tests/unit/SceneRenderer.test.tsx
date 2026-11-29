@@ -63,29 +63,24 @@ describe("SceneRenderer Shelf Swing integration", () => {
     }
   });
 
-  it("resets the observer camera to canonical Shelf Swing placement and target", () => {
+  it("resets Shelf Swing to the oblique bookstore Observer pose", () => {
+    const state = {
+      ...DEFAULT_CAMERA_STATE,
+      ...shelfSwingScene.cameraPreset,
+      activeSceneId: shelfSwingScene.id,
+    };
+    const optics = deriveOpticsState(state, shelfSwingScene);
+    const { scene } = resolveSceneViewportFraming({
+      scene: shelfSwingScene, focalLengthMm: state.focalLengthMm,
+      cameraRigTransform: optics.cameraRigTransform,
+    });
     const camera = new PerspectiveCamera();
     const target = new Vector3();
-    const controls = {
-      target,
-      update: () => undefined,
-    } as unknown as OrbitControlsImpl;
-    const positionWorld = [
-      toWorld(shelfSwingScene.cameraPlacement.position.x),
-      toWorld(shelfSwingScene.cameraPlacement.position.y),
-      toWorld(shelfSwingScene.cameraPlacement.position.z),
-    ] as [number, number, number];
-    const targetWorld = [
-      toWorld(shelfSwingScene.cameraPlacement.target.x),
-      toWorld(shelfSwingScene.cameraPlacement.target.y),
-      toWorld(shelfSwingScene.cameraPlacement.target.z),
-    ] as [number, number, number];
+    const controls = { target, update: () => undefined } as unknown as OrbitControlsImpl;
+    applyObserverCameraReset(camera, controls, scene.position, scene.target);
 
-    applyObserverCameraReset(camera, controls, positionWorld, targetWorld);
-
-    expect(camera.position.toArray()).toEqual(positionWorld);
-    expect(target.toArray()).toEqual(targetWorld);
-    expect(shelfSwingScene.cameraPlacement).toEqual(geometry.observerCamera);
+    expect(camera.position.toArray()).toEqual([toWorld(1219), toWorld(950), toWorld(-2713)]);
+    expect(target.toArray()).toEqual([toWorld(285), toWorld(400), toWorld(2888)]);
   });
 
   it("Reset View restores the understanding-camera-movements scene and inspection presets", () => {
