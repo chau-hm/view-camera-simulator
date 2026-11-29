@@ -319,6 +319,17 @@ describe('shared eligibility and actual selector orchestration', () => {
       expect(f.calls.some((call: string[]) => call.includes('push') || call.includes('build'))).toBe(false);
     } finally { f.cleanup(); }
   });
+  it('constructs a pinned qualification request without running preflight or qualification', async () => {
+    const { f, opts, preflights } = orchestrationFixture();
+    try {
+      const result = await candidateMain(['request', '--source', f.source], opts);
+      expect(result).toMatchObject({ status: 'QUALIFICATION_REQUEST', qualification: 'PENDING', deployment: 'NOT_DEPLOYED', selection: { selectedSource: f.source } });
+      expect(result.command).toContain('qualified-artifact.yml');
+      expect(result.command).toContain(`source_sha=${f.source}`);
+      expect(result.command).toContain('artifact_id=789');
+      expect(preflights()).toBe(0);
+    } finally { f.cleanup(); }
+  });
   it.each(['gate', 'preflight', 'qualification', 'api', 'git', 'main-moved'])('stops on %s without falling back', async (mode) => {
     const { f, opts, preflights } = orchestrationFixture();
     try {

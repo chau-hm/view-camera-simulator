@@ -458,9 +458,52 @@ source-pin results, and `NOT_GRANTED` / `NOT_DEPLOYED`. Verify the production
 ref remains unchanged. Hosted acceptance is post-merge; local package checks do
 not establish action-produced archive acceptance.
 
-D2 will address durable retention, D3 controlled publication and deployment
-records, and D4 rollback. All remain separate from the first authorized live
-deployment and legacy retirement. A local
+### Qualified artifact contract (non-publishing)
+
+A Main CI candidate is validated, but is not yet historically qualified. The
+manual `qualified-artifact.yml` issuer independently verifies the selected
+candidate and ordinary CI, then runs the existing full exact-source historical
+qualification and, when historical browser reuse cannot be established, both
+Mirror Shift and ordinary Ground Glass browser contracts against a detached
+checkout of that exact source. Individual push routing and a skipped browser
+step do not prove cumulative browser coverage. Source-era archival limitations
+remain explicit. Current issuer policy supports the reviewed Mirror Shift era;
+older candidates remain on the D1 path.
+
+After this workflow is merged, use `node scripts/release-candidate.mjs request
+--latest` or `request --source <full-source-sha>` to resolve a candidate and
+print the exact dispatch command. The request is not qualification; the hosted
+issuer independently verifies its identifiers. A successful
+run retains `qualified-pages-<run>-<attempt>` for 30 days, including the
+original candidate and complete qualification report. Then, in a clean, fresh
+canonical main checkout, verify the exact issuer run and retained artifact:
+
+```bash
+git fetch origin
+node scripts/qualified-artifact-verify.mjs <issuer-run> <attempt> <qualified-artifact-id>
+node scripts/qualified-artifact-verify.mjs list
+node scripts/qualified-artifact-verify.mjs --latest
+node scripts/qualified-artifact-verify.mjs --source <full-source-sha>
+```
+
+Verification authenticates the reviewed issuer run and its dependency blobs,
+checks the explicit invalidation list, safely extracts the retained candidate,
+and verifies its original manifest and payload identity. It does not rerun
+historical validators, fetch their pins, create a source worktree, install
+dependencies, rebuild, or compare the old candidate against later historical
+policy. GitHub Actions retention is finite: missing or expired artifacts fail
+closed, and this is not durable production storage. The `list` and `--latest`
+commands consider retained qualified artifacts only; validated but pending
+candidates remain visible through `release-candidate.mjs list`. An unverified
+retained qualification stops selection rather than silently selecting another.
+A record cannot authorize
+deployment. Successful PR CI does not establish actual hosted issuance; after
+merge dispatch the canonical issuer for a real candidate, verify its complete
+report, then repeat verification and confirm production remains unchanged.
+
+The next stage is durable retention of selected releases and a minimal manual
+deployment path; rollback will use that same path. Operational cutover and
+legacy retirement remain separate and require explicit authorization. A local
 non-publishing content check is available with `node scripts/release-pages-rehearsal.mjs
 <candidate-directory> <independent-pin.json>`; it packages and rechecks a tar
 from an already verified retained candidate. This check does not independently

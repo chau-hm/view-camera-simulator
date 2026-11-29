@@ -73,7 +73,9 @@ export async function qualifyCandidate(args, { preflight, planner = planMainSour
   const planningMs = Date.now() - planningStart;
   if (!plan.planOnly || !allowed.has(plan.decision) || plan.fetchedMainSha !== candidate.main || plan.releaseProof?.promotedSourceSha !== source || plan.releaseProof?.sourceTreeSha !== candidate.tree || plan.qualificationCoverage?.unresolvedPaths?.length || plan.unsupported?.length) throw new Error("qualification-source-plan-unverified");
   const sourceEraEvidence = await sourceEra(source, plan.qualificationCoverage, { repositoryRoot });
-  if (sourceEraEvidence?.status !== "SOURCE_ERA_ORDINARY_CI_VERIFIED" || sourceEraEvidence.currentOnlyOwnerStatus !== "NOT_APPLICABLE_TO_SOURCE_ERA") throw new Error("qualification-source-era-ordinary-ci-unverified");
+  const legacySource = sourceEraEvidence?.currentOnlyOwnerStatus === "NOT_APPLICABLE_TO_SOURCE_ERA";
+  const supplementalSource = sourceEraEvidence?.currentOnlyOwnerStatus === "SUPPLEMENT_EXECUTED" && sourceEraEvidence.browserEvidence?.status === "MIRROR_SHIFT_SUPPLEMENT_EXECUTED" && sourceEraEvidence.browserEvidence.source === source && sourceEraEvidence.browserEvidence.tree === candidate.tree && sourceEraEvidence.browserEvidence.reflection === "EXECUTED" && sourceEraEvidence.browserEvidence.sharedGather === "EXECUTED";
+  if (sourceEraEvidence?.status !== "SOURCE_ERA_ORDINARY_CI_VERIFIED" || (!legacySource && !supplementalSource)) throw new Error("qualification-source-era-ordinary-ci-unverified");
   const evidence = await execute({ sourceSha: source, sourceTreeSha: candidate.tree }, { repositoryRoot });
   const requiredFamilies = HISTORICAL_EVIDENCE_MANIFEST.families.filter(({ alwaysInOrdinaryCi }) => alwaysInOrdinaryCi !== true);
   const requiredValidators = requiredFamilies.flatMap((family) => family.commands.map((command) => `${family.id}:${command.name}`));

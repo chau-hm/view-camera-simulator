@@ -1,5 +1,6 @@
 import { expectedSourcePins, verifySourcePins } from "./historical-source-pins.mjs";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -195,6 +196,35 @@ export function compatibleMirrorManifest(sourceBlob, trustedBlob, consolidated, 
   return sourceBlob === "3ab10b1642bd19eab1b44c5f2e1c29e0bb30da92" || compatibleD1Manifest(sourceBlob, "3ab10b1642bd19eab1b44c5f2e1c29e0bb30da92", consolidated, a1, d1);
 }
 
+// Accept only this reviewed, additive ownership registration during initial
+// qualification. This is not used by qualified-record verification.
+const QUALIFIED_ARTIFACT_PATHS = new Set([
+  "scripts/mirror-shift-run-evidence.mjs", "scripts/mirror-shift-run-evidence.d.mts",
+  "scripts/mirror-shift-supplement.mjs", "scripts/mirror-shift-supplement.d.mts",
+  "scripts/qualified-artifact-issuer.mjs", "scripts/qualified-artifact-verify.mjs",
+  "scripts/qualified-artifact-invalidations.json", "src/tests/unit/mirrorShiftRunEvidence.test.ts",
+  "src/tests/unit/mirrorShiftSupplement.test.ts", "src/tests/unit/qualifiedArtifactVerify.test.ts",
+]);
+export function compatibleQualifiedArtifactPaths(source, trusted) {
+  if (!Array.isArray(source?.sharedQualificationPaths) || !Array.isArray(trusted?.sharedQualificationPaths)) return false;
+  const old = source.sharedQualificationPaths, next = trusted.sharedQualificationPaths;
+  if (new Set(old).size !== old.length || new Set(next).size !== next.length || old.some((path) => !next.includes(path))) return false;
+  const additions = next.filter((path) => !old.includes(path));
+  if (additions.length !== QUALIFIED_ARTIFACT_PATHS.size || additions.some((path) => !QUALIFIED_ARTIFACT_PATHS.has(path))) return false;
+  return JSON.stringify({ ...trusted, sharedQualificationPaths: next.filter((path) => !QUALIFIED_ARTIFACT_PATHS.has(path)) }) === JSON.stringify(source);
+}
+
+// Retain the already reviewed Mirror Shift compatibility contract after the
+// qualification tooling adds its own exact ownership registrations.
+export function reviewedPreQualifiedManifest(bytes) {
+  const text = bytes.toString();
+  const previous = text.split("\n").filter((line) => ![...QUALIFIED_ARTIFACT_PATHS].some((path) => line.trim() === `"${path}",`)).join("\n");
+  const prior = Buffer.from(previous);
+  const blob = createHash("sha1").update(`blob ${prior.length}\0`).update(prior).digest("hex");
+  if (blob !== "9f3d1feddb76a213192098168b639949872e693e" || !compatibleQualifiedArtifactPaths(JSON.parse(previous), JSON.parse(text))) return null;
+  return { blob, manifest: JSON.parse(previous) };
+}
+
 /** Attribute newly registered Mirror Shift paths using the selected source's
  * reviewed classifier. Newer source policies remain unverified until their
  * separate browser workflow can be independently established. */
@@ -248,8 +278,18 @@ export function executeSourceValidators({ sourceSha, sourceTreeSha }, { reposito
   const contract = {};
   for (const path of CONTRACT_PATHS) {
     const sourceBlob = git(["rev-parse", `${sourceSha}:${path}`]);
-    const trustedBlob = git(["rev-parse", `HEAD:${path}`]);
+    let trustedBlob = git(["rev-parse", `HEAD:${path}`]);
+    let trustedManifest;
     if (sourceBlob !== trustedBlob) {
+      if (path === "scripts/historical-evidence-manifest.json" && compatibleQualifiedArtifactPaths(
+        JSON.parse(call("git", ["show", `${sourceSha}:${path}`], root)),
+        JSON.parse(call("git", ["show", `HEAD:${path}`], root)),
+      )) { contract[path] = sourceBlob; continue; }
+      if (path === "scripts/historical-evidence-manifest.json") {
+        const prior = reviewedPreQualifiedManifest(call("git", ["show", `HEAD:${path}`], root));
+        if (prior) { trustedBlob = prior.blob; trustedManifest = prior.manifest; }
+      }
+      if (sourceBlob === trustedBlob) { contract[path] = sourceBlob; continue; }
       // Exact reviewed pre-consolidation and post-consolidation contracts. The
       // source runs its own legacy npm commands; #389 retains their targets.
       const consolidatedPairs = {
@@ -259,16 +299,16 @@ export function executeSourceValidators({ sourceSha, sourceTreeSha }, { reposito
       if (consolidatedPairs[path]?.[0] === sourceBlob && consolidatedPairs[path]?.[1] === trustedBlob) { contract[path] = sourceBlob; continue; }
       if (path === "scripts/historical-evidence-manifest.json" && trustedBlob === "c93d370d3a35af868f38976dc50347f8d8b2cf3d" && ["f34f261ff0dd04fa821316df1151e40174dfae90", "93eefe0eb920838ee74cf9ee655c514b3761750d"].includes(sourceBlob) && compatibleA1Manifest(sourceBlob, trustedBlob,
         JSON.parse(call("git", ["cat-file", "blob", "f34f261ff0dd04fa821316df1151e40174dfae90"], root)),
-        JSON.parse(call("git", ["show", `HEAD:${path}`], root)))) { contract[path] = sourceBlob; continue; }
+        trustedManifest ?? JSON.parse(call("git", ["show", `HEAD:${path}`], root)))) { contract[path] = sourceBlob; continue; }
       if (path === "scripts/historical-evidence-manifest.json" && trustedBlob === "3ab10b1642bd19eab1b44c5f2e1c29e0bb30da92" && ["c93d370d3a35af868f38976dc50347f8d8b2cf3d", "f34f261ff0dd04fa821316df1151e40174dfae90", "93eefe0eb920838ee74cf9ee655c514b3761750d"].includes(sourceBlob) && compatibleD1Manifest(sourceBlob, trustedBlob,
         JSON.parse(call("git", ["cat-file", "blob", "f34f261ff0dd04fa821316df1151e40174dfae90"], root)),
         JSON.parse(call("git", ["cat-file", "blob", "c93d370d3a35af868f38976dc50347f8d8b2cf3d"], root)),
-        JSON.parse(call("git", ["show", `HEAD:${path}`], root)))) { contract[path] = sourceBlob; continue; }
+        trustedManifest ?? JSON.parse(call("git", ["show", `HEAD:${path}`], root)))) { contract[path] = sourceBlob; continue; }
       if (path === "scripts/historical-evidence-manifest.json" && trustedBlob === "9f3d1feddb76a213192098168b639949872e693e" && compatibleMirrorManifest(sourceBlob, trustedBlob,
         JSON.parse(call("git", ["cat-file", "blob", "f34f261ff0dd04fa821316df1151e40174dfae90"], root)),
         JSON.parse(call("git", ["cat-file", "blob", "c93d370d3a35af868f38976dc50347f8d8b2cf3d"], root)),
         JSON.parse(call("git", ["cat-file", "blob", "3ab10b1642bd19eab1b44c5f2e1c29e0bb30da92"], root)),
-        JSON.parse(call("git", ["show", `HEAD:${path}`], root)))) { contract[path] = sourceBlob; continue; }
+        trustedManifest ?? JSON.parse(call("git", ["show", `HEAD:${path}`], root)))) { contract[path] = sourceBlob; continue; }
       if (path === "scripts/historical-evidence-manifest.json" && trustedBlob === "9f3d1feddb76a213192098168b639949872e693e") throw new Error(`source-execution-incompatible-contract:${path}`);
       // The current baseline verifier differs only in resolving its data relative
       // to its module; the selected source executes its original verifier.
@@ -278,7 +318,7 @@ export function executeSourceValidators({ sourceSha, sourceTreeSha }, { reposito
       if (path === "scripts/historical-evidence-routing.mjs" && compatibleSourceRouter(sourceBlob, trustedBlob)) { contract[path] = sourceBlob; continue; }
       if (path !== "scripts/historical-evidence-manifest.json" || !compatibleHistoricalManifest(
         JSON.parse(call("git", ["show", `${sourceSha}:${path}`], root)),
-        JSON.parse(call("git", ["show", `HEAD:${path}`], root)),
+        trustedManifest ?? JSON.parse(call("git", ["show", `HEAD:${path}`], root)),
       )) throw new Error(`source-execution-incompatible-contract:${path}`);
     }
     contract[path] = sourceBlob;

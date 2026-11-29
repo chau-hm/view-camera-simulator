@@ -1,0 +1,59 @@
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { executeMirrorShiftSupplement } from "../../../scripts/mirror-shift-supplement.mjs";
+import { readFileSync } from "node:fs";
+// @ts-expect-error Existing JavaScript helper has no declarations
+import { compatibleQualifiedArtifactPaths } from "../../../scripts/historical-source-execution.mjs";
+
+const source = "a".repeat(40), tree = "b".repeat(40);
+describe("selected-source Mirror Shift supplemental evidence", () => {
+  it("runs both required lanes without workflow credentials and removes its worktree", () => {
+    const tempRoot = mkdtempSync(join(tmpdir(), "vcs-mirror-test-"));
+    const calls: { command: string; args: string[]; env: Record<string, string> }[] = [];
+    const run = (command: string, args: string[], options: { env: Record<string, string> }) => {
+      calls.push({ command, args, env: options.env });
+      const result = args.join(" ") === `rev-parse ${source}^{tree}` || args.join(" ") === "rev-parse HEAD^{tree}" ? tree : args.join(" ") === "rev-parse HEAD" ? source : "";
+      return { status: 0, stdout: result };
+    };
+    try {
+      expect(executeMirrorShiftSupplement({ source, tree }, { run, tempRoot, environment: { PATH: "/bin", GH_TOKEN: "secret", GITHUB_OUTPUT: "untrusted" } })).toMatchObject({ reflection: "EXECUTED", sharedGather: "EXECUTED" });
+      const npm = calls.filter((c) => c.command === "npm");
+      expect(npm).toHaveLength(3);
+      expect(npm.every((c) => !("GH_TOKEN" in c.env) && !("GITHUB_OUTPUT" in c.env))).toBe(true);
+      expect(npm[1].args).toContain("mirror-shift-reflection");
+      expect(npm[2].args).toContain("src/tests/e2e/ground-glass-dof-stability.spec.ts");
+      expect(calls.at(-1)?.args.slice(0, 3)).toEqual(["worktree", "remove", "--force"]);
+      expect(readdirSync(tempRoot)).toEqual([]);
+    } finally { rmSync(tempRoot, { recursive: true, force: true }); }
+  });
+  it("fails closed on a failed browser run and still cleans up", () => {
+    const tempRoot = mkdtempSync(join(tmpdir(), "vcs-mirror-test-"));
+    const run = (command: string, args: string[]) => ({ status: command === "npm" && args.includes("mirror-shift-reflection") ? 1 : 0,
+      stdout: args.join(" ") === `rev-parse ${source}^{tree}` || args.join(" ") === "rev-parse HEAD^{tree}" ? tree : args.join(" ") === "rev-parse HEAD" ? source : "" });
+    try {
+      expect(() => executeMirrorShiftSupplement({ source, tree }, { run, tempRoot })).toThrow("mirror-supplement-command-failed:npm");
+      expect(readdirSync(tempRoot)).toEqual([]);
+    } finally { rmSync(tempRoot, { recursive: true, force: true }); }
+  });
+});
+
+describe("initial qualification policy compatibility", () => {
+  it("allows only the reviewed qualification path additions", () => {
+    const current = JSON.parse(readFileSync("scripts/historical-evidence-manifest.json", "utf8"));
+    const previous = structuredClone(current);
+    previous.sharedQualificationPaths = previous.sharedQualificationPaths.filter((path: string) => !["scripts/mirror-shift-run-evidence.mjs", "scripts/mirror-shift-run-evidence.d.mts", "scripts/mirror-shift-supplement.mjs", "scripts/mirror-shift-supplement.d.mts", "scripts/qualified-artifact-issuer.mjs", "scripts/qualified-artifact-verify.mjs", "scripts/qualified-artifact-invalidations.json", "src/tests/unit/mirrorShiftRunEvidence.test.ts", "src/tests/unit/mirrorShiftSupplement.test.ts", "src/tests/unit/qualifiedArtifactVerify.test.ts"].includes(path));
+    expect(compatibleQualifiedArtifactPaths(previous, current)).toBe(true);
+    const extra = structuredClone(current); extra.sharedQualificationPaths.push("scripts/unreviewed.mjs");
+    expect(compatibleQualifiedArtifactPaths(previous, extra)).toBe(false);
+    const altered = structuredClone(current); altered.broadFallback = "invalid";
+    expect(compatibleQualifiedArtifactPaths(previous, altered)).toBe(false);
+    const pin = structuredClone(current); pin.sourcePins[0].sha = "0".repeat(40);
+    expect(compatibleQualifiedArtifactPaths(previous, pin)).toBe(false);
+    const validator = structuredClone(current); validator.families[0].commands[0].name = "changed";
+    expect(compatibleQualifiedArtifactPaths(previous, validator)).toBe(false);
+    const removed = structuredClone(current); removed.sharedQualificationPaths.shift();
+    expect(compatibleQualifiedArtifactPaths(previous, removed)).toBe(false);
+  });
+});
