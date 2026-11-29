@@ -1,0 +1,3958 @@
+{
+  "schema": "table-tilt-phase-c1-evidence-v1",
+  "qualification": "TEACHING_ILLUMINATION_NEEDS_REVIEW",
+  "revisions": {
+    "phaseB": "b6d033754a18f3ccbf62b17262a0699da7f24903",
+    "reviewedPhaseC": "70fdfe699f7e87994e9724bcbd6ef3abfd7f4615",
+    "courtyardStudy": "0225a442e37c9181b9340fefa1698b87697e52ec",
+    "integratedRuntime": "01bd61af33c6a9e2f8294f74c95d4a4b533c9638",
+    "integratedSourceTree": "ba561e967aff997868795d1bc3e2408bd359267f"
+  },
+  "lockedTarget": {
+    "dimensions": [
+      1448,
+      1086
+    ],
+    "sha256": "a685b8efb8ea101827c49945c124c5afa21be1680f53cd18433b55319f1521f9"
+  },
+  "sheets": {
+    "courtyard-refinement.jpg": "f5db48eb337aa0030dbdabffea219abd23ae573cc2f3cb2ca38c47fec404b120",
+    "ground-glass-qualification.jpg": "a2da9ee4bcabba9f70ac84728c72fb92e14ddb8a5007725891ee027dc7a6af85",
+    "performance-qualification.jpg": "322301a3ebfa21e913e564acbbf4912cece3646e196be6cf184f6c31f19f8307",
+    "technical-qualification.jpg": "03189f675801278ab90f28af9c16d8254760d906d74e837ba2eae27cf738669e"
+  },
+  "rawSourcesUsedBySheets": {
+    "../phase-c/selected/observer-fixed-clean.png": "d8c241d7ce84b8c45d6ebb0d6130b67030b1ffa2207d7ae3664374aff2157dd4",
+    "candidate/observer-fixed-clean.png": "b6b0c58d3f9134d6549ed8b43442d795ea5fe96f23b5b11a3962019d6e27119b",
+    "candidate/observer-expanded.png": "88b3ba9a0942a56b2b0bf5e8dcccc9bca24213574d3bfbe363ae38db91a91676",
+    "candidate/observer-overhead.png": "02cedc6177c9c805fcf81de2cc89e0a18d890fe927c93173c65d8a907eabea3e",
+    "roi-results/reviewed-c-clean-guided.json": "3c99406bfed1c70312daa691fdb0cfefa9584aba9ebbaaa40360ff2abc16732b",
+    "reviewed-b/film-guided-processed.png": "b2fa99ffbc3a1f079c6d300d266a76e9a8767fea0694f9fa00aa9e744336d9d1",
+    "reviewed-c-clean/film-guided-processed.png": "869c1e681f02281b3c6f446d051652249b80c883dbc1029f1f7598c7bd2bf451",
+    "final-l0/film-guided-processed.png": "a7aae28819df882365e75782da8b3c04c114e643229c9ed9a9709e16b001858c",
+    "final/film-guided-processed.png": "869c1e681f02281b3c6f446d051652249b80c883dbc1029f1f7598c7bd2bf451",
+    "final/film-opposite-processed.png": "63d57c532643c25dd3988d45034673585208b04b0bc77f8f5d331f9146113958",
+    "final/loupe-near-cup.png": "4daacaca3cfd44924da9df1a8b9879a6db51fe281a0034b9cd25d03aeae2fbfc",
+    "final/loupe-mid-notebook.png": "e34f3a8ed983efc667a66518a79f8a53683e809a3e7c97bbd44491ff0a3baa48",
+    "final/loupe-far-book.png": "15852bd883f018d862aacdc16ce2f7077e39ffbfaadde9e9ed2eebf3bf4b19f1",
+    "final/loupe-opposite-near-cup.png": "87ab339e0bd1660dfc4ae164a3ed4de99fce07da4d5fa634fe17923963c67952",
+    "final/loupe-opposite-mid-notebook.png": "4a8cacff41d799fea4e2e3fe7bcc5aee29abcca71360b590602a6541e0e2f4b0",
+    "final/loupe-opposite-far-book.png": "00e006097b2cb940a7ff118f9c29f0acebf6ab567369b668684e85cbde2269e0",
+    "reviewed-b/loupe-near-cup.png": "9ff65d1f7c3033919cbf280e8d61ed891a868e8fd7356ffad883e88ee4c08555",
+    "reviewed-b/loupe-mid-notebook.png": "5bf1aa43d520017d81ba76a5e8a36b1ff9adbf598d028004838d6caa0ae32c08",
+    "reviewed-b/loupe-far-book.png": "fe35d4769858c121b31e4fa83b104069547fde24a0f4407add981e970d9aaa60",
+    "reviewed-c/loupe-near-cup.png": "688b2a0f077b3754f26a1a65b67f0c03dbf9eb0afc9aa761ad563179386a8d0e",
+    "reviewed-c/loupe-mid-notebook.png": "f1059bbc035d847e2ab7c88738b047202346572d9a528d0958f60f24668aefba",
+    "reviewed-c/loupe-far-book.png": "7337f9735147810b74db90e1a71acf90643766b2f387cdd468ac705ab213ec6f",
+    "candidate/film-fixed-reset-processed.png": "ec2673a06ec92e7f3676763d27479b05b6f22d62188ab2c6f3701a695def108a",
+    "final/film-zero-processed.png": "8266ec2437d39c86a83bd8c5b61046e648aa82df7b867dbf69917b77de23f670",
+    "final/film-guided-raw.png": "31f0b55019ea0ad46b2c9fb143b6bb4c8d722147c085ef005eed2dbb8585ccd3",
+    "final/film-guided-upright.png": "89cd470ef6122953202e83c4091f2d5855abbbf4a7df95b11ddab9522a5b37e9",
+    "final/film-guided-f5_6.png": "f28789eba3037b123913db1f5e4a6c834e04bcd7f015d3479b89702cc407934a",
+    "final/film-guided-f22.png": "e2b01ae31f412750a892c547445d513a60d697992f129374fc8301754b064592",
+    "perf/browser-baselines.json": "7bf3fad19a517b732b503a00b9e188e91443a163d8f34e0146d6c22367f5d08f",
+    "perf/browser-final.json": "75b856c1373441a628b78b04c9e98b02bde6b54d7dbae4aa2f6aa5a14c066882",
+    "perf/browser-hardware.json": "42ee2864b9325d4e0ff3ef49337cfb033cb5dd6a78c8471ab30e2e814bd888e1",
+    "technical-notes.json": "b9aebeedee8824c391f63bc9c2cd4c04833956484e396dc9bb986bd0b90ef431",
+    "perf/browser-hardware-phase-c1-native-o3.png": "e77fed44c0525c7923cfb440b985edc244834f2eebce12f89896b6f30d2db43f",
+    "../phase-c/c2/observer-fixed-clean.png": "c79e4d8fb2220cd6ef2026e16c7a4e3b4d99c29bbe43e9f0245b628e79de0c1d",
+    "perf/lifecycle/0-observer.png": "5d74906a848526cfcba8e5d025295855d554355459c48f04e897de791b0ced8e",
+    "perf/lifecycle/1-observer.png": "2c64c895783adb5dd304ce1db05d3fe1e968afa02c55e34982c51bb2396aa54e",
+    "perf/lifecycle/284719-observer.png": "619884ad7cb8f94fba24028258b1023f274056f1b4a478abc31c77a5644800c6",
+    "perf/lifecycle/4294967295-observer.png": "b85a6215ac63c556838940439d9e030b7fdc26e1c39383b31abf3fb659e8dad4"
+  },
+  "film": {
+    "reviewed-b": {
+      "source": "b6d033754a18f3ccbf62b17262a0699da7f24903",
+      "variant": "recorded baseline",
+      "registrySha256": "045c04884939d8b5e500cca276e8852084fbbb1bd293283a83a95ee4c0f2fdbf",
+      "browser": "149.0.7827.55",
+      "frames": {
+        "film-guided-processed": {
+          "sha256": "b2fa99ffbc3a1f079c6d300d266a76e9a8767fea0694f9fa00aa9e744336d9d1",
+          "displayPng": [
+            514,
+            411
+          ],
+          "canvasBacking": [
+            771,
+            616
+          ],
+          "internalRtt": [
+            655,
+            524
+          ],
+          "state": {
+            "tilt": 9,
+            "focus": 6130,
+            "aperture": 11,
+            "quality": "standard",
+            "dpr": 1
+          },
+          "orientation": "raw",
+          "bypass": false,
+          "apertureGain": 1.0,
+          "focusDistribution": {
+            "near-cup": "Upper centre · Near card: 100% · Sharp",
+            "mid-notebook": "Upper centre · Middle notebook: 100% · Sharp",
+            "far-book": "Upper centre · Far chart: 100% · Sharp"
+          },
+          "loupe": null
+        },
+        "loupe-near-cup": {
+          "sha256": "9ff65d1f7c3033919cbf280e8d61ed891a868e8fd7356ffad883e88ee4c08555",
+          "displayPng": [
+            516,
+            412
+          ],
+          "canvasBacking": [
+            771,
+            616
+          ],
+          "internalRtt": [
+            655,
+            524
+          ],
+          "state": {
+            "tilt": 9,
+            "focus": 6130,
+            "aperture": 11,
+            "quality": "standard",
+            "dpr": 1
+          },
+          "orientation": "raw",
+          "bypass": false,
+          "apertureGain": 1.0,
+          "focusDistribution": {
+            "near-cup": "Upper centre · Near card: 100% · Sharp",
+            "mid-notebook": "Upper centre · Middle notebook: 100% · Sharp",
+            "far-book": "Upper centre · Far chart: 100% · Sharp"
+          },
+          "loupe": {
+            "magnification": 4.0,
+            "displayCenterUv": [
+              0.4013473,
+              0.1586842
+            ],
+            "inspectionCenterUv": [
+              0.5986527,
+              0.8413158
+            ],
+            "cropFraction": [
+              0.25,
+              0.25
+            ]
+          }
+        },
+        "loupe-mid-notebook": {
+          "sha256": "5bf1aa43d520017d81ba76a5e8a36b1ff9adbf598d028004838d6caa0ae32c08",
+          "displayPng": [
+            516,
+            412
+          ],
+          "canvasBacking": [
+            771,
+            616
+          ],
+          "internalRtt": [
+            655,
+            524
+          ],
+          "state": {
+            "tilt": 9,
+            "focus": 6130,
+            "aperture": 11,
+            "quality": "standard",
+            "dpr": 1
+          },
+          "orientation": "raw",
+          "bypass": false,
+          "apertureGain": 1.0,
+          "focusDistribution": {
+            "near-cup": "Upper centre · Near card: 100% · Sharp",
+            "mid-notebook": "Upper centre · Middle notebook: 100% · Sharp",
+            "far-book": "Upper centre · Far chart: 100% · Sharp"
+          },
+          "loupe": {
+            "magnification": 4.0,
+            "displayCenterUv": [
+              0.50145914,
+              0.26698565
+            ],
+            "inspectionCenterUv": [
+              0.49854086,
+              0.73301435
+            ],
+            "cropFraction": [
+              0.25,
+              0.25
+            ]
+          }
+        },
+        "loupe-far-book": {
+          "sha256": "fe35d4769858c121b31e4fa83b104069547fde24a0f4407add981e970d9aaa60",
+          "displayPng": [
+            516,
+            412
+          ],
+          "canvasBacking": [
+            771,
+            616
+          ],
+          "internalRtt": [
+            655,
+            524
+          ],
+          "state": {
+            "tilt": 9,
+            "focus": 6130,
+            "aperture": 11,
+            "quality": "standard",
+            "dpr": 1
+          },
+          "orientation": "raw",
+          "bypass": false,
+          "apertureGain": 1.0,
+          "focusDistribution": {
+            "near-cup": "Upper centre · Near card: 100% · Sharp",
+            "mid-notebook": "Upper centre · Middle notebook: 100% · Sharp",
+            "far-book": "Upper centre · Far chart: 100% · Sharp"
+          },
+          "loupe": {
+            "magnification": 4.0,
+            "displayCenterUv": [
+              0.55486378,
+              0.31872642
+            ],
+            "inspectionCenterUv": [
+              0.44513622,
+              0.68127358
+            ],
+            "cropFraction": [
+              0.25,
+              0.25
+            ]
+          }
+        },
+        "film-opposite-processed": {
+          "sha256": "4cdd37c723a7339a4f57ab678e4bba8a8c5471f0807f7102729efe0d6f44d5e5",
+          "displayPng": [
+            514,
+            411
+          ],
+          "canvasBacking": [
+            771,
+            616
+          ],
+          "internalRtt": [
+            655,
+            524
+          ],
+          "state": {
+            "tilt": -9,
+            "focus": 6130,
+            "aperture": 11,
+            "quality": "standard",
+            "dpr": 1
+          },
+          "orientation": "raw",
+          "bypass": false,
+          "apertureGain": 1.0,
+          "focusDistribution": {
+            "near-cup": "Upper centre · Near card: 0% · Soft",
+            "mid-notebook": "Upper centre · Middle notebook: 0% · Soft",
+            "far-book": "Upper centre · Far chart: 0% · Soft"
+          },
+          "loupe": null
+        }
+      }
+    },
+    "reviewed-c": {
+      "source": "70fdfe699f7e87994e9724bcbd6ef3abfd7f4615",
+      "variant": "recorded baseline",
+      "registrySha256": "ab70019b0aa45cf960bf157dec34d393b11063c566a66b3dc900c7471953d8ad",
+      "browser": "149.0.7827.55",
+      "frames": {
+        "film-guided-processed": {
+          "sha256": "a97e8dce9441a72c80c4b2703d1ad1a3300ce5ac4e956c2dfac0dfc266061e89",
+          "displayPng": [
+            514,
+            411
+          ],
+          "canvasBacking": [
+            771,
+            616
+          ],
+          "internalRtt": [
+            655,
+            524
+          ],
+          "state": {
+            "tilt": 9,
+            "focus": 6130,
+            "aperture": 11,
+            "quality": "standard",
+            "dpr": 1
+          },
+          "orientation": "raw",
+          "bypass": false,
+          "apertureGain": 1.0,
+          "focusDistribution": {
+            "near-cup": "Upper centre · Near card: 100% · Sharp",
+            "mid-notebook": "Upper centre · Middle notebook: 100% · Sharp",
+            "far-book": "Upper centre · Far chart: 100% · Sharp"
+          },
+          "loupe": null
+        },
+        "loupe-near-cup": {
+          "sha256": "688b2a0f077b3754f26a1a65b67f0c03dbf9eb0afc9aa761ad563179386a8d0e",
+          "displayPng": [
+            516,
+            412
+          ],
+          "canvasBacking": [
+            771,
+            616
+          ],
+          "internalRtt": [
+            655,
+            524
+          ],
+          "state": {
+            "tilt": 9,
+            "focus": 6130,
+            "aperture": 11,
+            "quality": "standard",
+            "dpr": 1
+          },
+          "orientation": "raw",
+          "bypass": false,
+          "apertureGain": 1.0,
+          "focusDistribution": {
+            "near-cup": "Upper centre · Near card: 100% · Sharp",
+            "mid-notebook": "Upper centre · Middle notebook: 100% · Sharp",
+            "far-book": "Upper centre · Far chart: 100% · Sharp"
+          },
+          "loupe": {
+            "magnification": 4.0,
+            "displayCenterUv": [
+              0.4013473,
+              0.1586842
+            ],
+            "inspectionCenterUv": [
+              0.5986527,
+              0.8413158
+            ],
+            "cropFraction": [
+              0.25,
+              0.25
+            ]
+          }
+        },
+        "loupe-mid-notebook": {
+          "sha256": "f1059bbc035d847e2ab7c88738b047202346572d9a528d0958f60f24668aefba",
+          "displayPng": [
+            516,
+            412
+          ],
+          "canvasBacking": [
+            771,
+            616
+          ],
+          "internalRtt": [
+            655,
+            524
+          ],
+          "state": {
+            "tilt": 9,
+            "focus": 6130,
+            "aperture": 11,
+            "quality": "standard",
+            "dpr": 1
+          },
+          "orientation": "raw",
+          "bypass": false,
+          "apertureGain": 1.0,
+          "focusDistribution": {
+            "near-cup": "Upper centre · Near card: 100% · Sharp",
+            "mid-notebook": "Upper centre · Middle notebook: 100% · Sharp",
+            "far-book": "Upper centre · Far chart: 100% · Sharp"
+          },
+          "loupe": {
+            "magnification": 4.0,
+            "displayCenterUv": [
+              0.50145914,
+              0.26698565
+            ],
+            "inspectionCenterUv": [
+              0.49854086,
+              0.73301435
+            ],
+            "cropFraction": [
+              0.25,
+              0.25
+            ]
+          }
+        },
+        "loupe-far-book": {
+          "sha256": "7337f9735147810b74db90e1a71acf90643766b2f387cdd468ac705ab213ec6f",
+          "displayPng": [
+            516,
+            412
+          ],
+          "canvasBacking": [
+            771,
+            616
+          ],
+          "internalRtt": [
+            655,
+            524
+          ],
+          "state": {
+            "tilt": 9,
+            "focus": 6130,
+            "aperture": 11,
+            "quality": "standard",
+            "dpr": 1
+          },
+          "orientation": "raw",
+          "bypass": false,
+          "apertureGain": 1.0,
+          "focusDistribution": {
+            "near-cup": "Upper centre · Near card: 100% · Sharp",
+            "mid-notebook": "Upper centre · Middle notebook: 100% · Sharp",
+            "far-book": "Upper centre · Far chart: 100% · Sharp"
+          },
+          "loupe": {
+            "magnification": 4.0,
+            "displayCenterUv": [
+              0.55486378,
+              0.31872642
+            ],
+            "inspectionCenterUv": [
+              0.44513622,
+              0.68127358
+            ],
+            "cropFraction": [
+              0.25,
+              0.25
+            ]
+          }
+        },
+        "film-opposite-processed": {
+          "sha256": "92409223ee1eca8efc27492ae832335bb3818c4156eeb1ac3b4b4dd647f1dfe7",
+          "displayPng": [
+            514,
+            411
+          ],
+          "canvasBacking": [
+            771,
+            616
+          ],
+          "internalRtt": [
+            655,
+            524
+          ],
+          "state": {
+            "tilt": -9,
+            "focus": 6130,
+            "aperture": 11,
+            "quality": "standard",
+            "dpr": 1
+          },
+          "orientation": "raw",
+          "bypass": false,
+          "apertureGain": 1.0,
+          "focusDistribution": {
+            "near-cup": "Upper centre · Near card: 0% · Soft",
+            "mid-notebook": "Upper centre · Middle notebook: 0% · Soft",
+            "far-book": "Upper centre · Far chart: 0% · Soft"
+          },
+          "loupe": null
+        }
+      }
+    },
+    "reviewed-c-clean": {
+      "source": "70fdfe699f7e87994e9724bcbd6ef3abfd7f4615",
+      "variant": "recorded baseline",
+      "registrySha256": "ab70019b0aa45cf960bf157dec34d393b11063c566a66b3dc900c7471953d8ad",
+      "browser": "149.0.7827.55",
+      "frames": {
+        "film-guided-processed": {
+          "sha256": "869c1e681f02281b3c6f446d051652249b80c883dbc1029f1f7598c7bd2bf451",
+          "displayPng": [
+            514,
+            411
+          ],
+          "canvasBacking": [
+            771,
+            616
+          ],
+          "internalRtt": [
+            655,
+            524
+          ],
+          "state": {
+            "tilt": 9,
+            "focus": 6130,
+            "aperture": 11,
+            "quality": "standard",
+            "dpr": 1
+          },
+          "orientation": "raw",
+          "bypass": false,
+          "apertureGain": 1.0,
+          "focusDistribution": {
+            "near-cup": "Upper centre · Near card: 100% · Sharp",
+            "mid-notebook": "Upper centre · Middle notebook: 100% · Sharp",
+            "far-book": "Upper centre · Far chart: 100% · Sharp"
+          },
+          "loupe": null
+        },
+        "film-opposite-processed": {
+          "sha256": "63d57c532643c25dd3988d45034673585208b04b0bc77f8f5d331f9146113958",
+          "displayPng": [
+            514,
+            411
+          ],
+          "canvasBacking": [
+            771,
+            616
+          ],
+          "internalRtt": [
+            655,
+            524
+          ],
+          "state": {
+            "tilt": -9,
+            "focus": 6130,
+            "aperture": 11,
+            "quality": "standard",
+            "dpr": 1
+          },
+          "orientation": "raw",
+          "bypass": false,
+          "apertureGain": 1.0,
+          "focusDistribution": {
+            "near-cup": "Upper centre · Near card: 0% · Soft",
+            "mid-notebook": "Upper centre · Middle notebook: 0% · Soft",
+            "far-book": "Upper centre · Far chart: 0% · Soft"
+          },
+          "loupe": null
+        }
+      }
+    },
+    "fixed-l0": {
+      "source": "70fdfe699f7e87994e9724bcbd6ef3abfd7f4615",
+      "variant": "recorded baseline",
+      "registrySha256": "045c04884939d8b5e500cca276e8852084fbbb1bd293283a83a95ee4c0f2fdbf",
+      "browser": "149.0.7827.55",
+      "frames": {
+        "film-guided-processed": {
+          "sha256": "36b4db30db3dffd9d4936a7b45b9d265c827b1b9644d7fb600789deed95b8f4e",
+          "displayPng": [
+            514,
+            411
+          ],
+          "canvasBacking": [
+            771,
+            616
+          ],
+          "internalRtt": [
+            655,
+            524
+          ],
+          "state": {
+            "tilt": 9,
+            "focus": 6130,
+            "aperture": 11,
+            "quality": "standard",
+            "dpr": 1
+          },
+          "orientation": "raw",
+          "bypass": false,
+          "apertureGain": 1.0,
+          "focusDistribution": {
+            "near-cup": "Upper centre · Near card: 100% · Sharp",
+            "mid-notebook": "Upper centre · Middle notebook: 100% · Sharp",
+            "far-book": "Upper centre · Far chart: 100% · Sharp"
+          },
+          "loupe": null
+        },
+        "film-opposite-processed": {
+          "sha256": "096c92b1674eed1ee498e865831bffbd24919eb9c1a618ac49861ad9518c38d5",
+          "displayPng": [
+            514,
+            411
+          ],
+          "canvasBacking": [
+            771,
+            616
+          ],
+          "internalRtt": [
+            655,
+            524
+          ],
+          "state": {
+            "tilt": -9,
+            "focus": 6130,
+            "aperture": 11,
+            "quality": "standard",
+            "dpr": 1
+          },
+          "orientation": "raw",
+          "bypass": false,
+          "apertureGain": 1.0,
+          "focusDistribution": {
+            "near-cup": "Upper centre · Near card: 0% · Soft",
+            "mid-notebook": "Upper centre · Middle notebook: 0% · Soft",
+            "far-book": "Upper centre · Far chart: 0% · Soft"
+          },
+          "loupe": null
+        }
+      }
+    },
+    "final-l0": {
+      "source": "01bd61af33c6a9e2f8294f74c95d4a4b533c9638",
+      "variant": "table-tilt-only-b-light",
+      "registrySha256": "ab70019b0aa45cf960bf157dec34d393b11063c566a66b3dc900c7471953d8ad",
+      "browser": "149.0.7827.55",
+      "frames": {
+        "film-guided-processed": {
+          "sha256": "a7aae28819df882365e75782da8b3c04c114e643229c9ed9a9709e16b001858c",
+          "displayPng": [
+            514,
+            411
+          ],
+          "canvasBacking": [
+            771,
+            616
+          ],
+          "internalRtt": [
+            655,
+            524
+          ],
+          "state": {
+            "tilt": 9,
+            "focus": 6130,
+            "aperture": 11,
+            "quality": "standard",
+            "dpr": 1
+          },
+          "orientation": "raw",
+          "bypass": false,
+          "apertureGain": 1.0,
+          "focusDistribution": {
+            "near-cup": "Upper centre · Near card: 100% · Sharp",
+            "mid-notebook": "Upper centre · Middle notebook: 100% · Sharp",
+            "far-book": "Upper centre · Far chart: 100% · Sharp"
+          },
+          "loupe": null
+        },
+        "film-opposite-processed": {
+          "sha256": "8431eb2ce7fd2c6101b98a2d20e799ccbece6f3184ddbffbd61cd1c7a6226b1c",
+          "displayPng": [
+            514,
+            411
+          ],
+          "canvasBacking": [
+            771,
+            616
+          ],
+          "internalRtt": [
+            655,
+            524
+          ],
+          "state": {
+            "tilt": -9,
+            "focus": 6130,
+            "aperture": 11,
+            "quality": "standard",
+            "dpr": 1
+          },
+          "orientation": "raw",
+          "bypass": false,
+          "apertureGain": 1.0,
+          "focusDistribution": {
+            "near-cup": "Upper centre · Near card: 0% · Soft",
+            "mid-notebook": "Upper centre · Middle notebook: 0% · Soft",
+            "far-book": "Upper centre · Far chart: 0% · Soft"
+          },
+          "loupe": null
+        }
+      },
+      "transformSha256": "ed71b0a9855591e718d091cb9c2cec0d561cb68d7e0993f62ba85bb107734f4b"
+    },
+    "final": {
+      "source": "01bd61af33c6a9e2f8294f74c95d4a4b533c9638",
+      "variant": "recorded baseline",
+      "registrySha256": "ab70019b0aa45cf960bf157dec34d393b11063c566a66b3dc900c7471953d8ad",
+      "browser": "149.0.7827.55",
+      "frames": {
+        "film-zero-processed": {
+          "sha256": "8266ec2437d39c86a83bd8c5b61046e648aa82df7b867dbf69917b77de23f670",
+          "displayPng": [
+            514,
+            411
+          ],
+          "canvasBacking": [
+            771,
+            616
+          ],
+          "internalRtt": [
+            655,
+            524
+          ],
+          "state": {
+            "tilt": 0,
+            "focus": 6130,
+            "aperture": 11,
+            "quality": "standard",
+            "dpr": 1
+          },
+          "orientation": "raw",
+          "bypass": false,
+          "apertureGain": 0.95165913,
+          "focusDistribution": {
+            "near-cup": "Upper centre · Near card: 0% · Soft",
+            "mid-notebook": "Upper centre · Middle notebook: 0% · Soft",
+            "far-book": "Upper centre · Far chart: 84% · Sharp"
+          },
+          "loupe": null
+        },
+        "film-guided-processed": {
+          "sha256": "869c1e681f02281b3c6f446d051652249b80c883dbc1029f1f7598c7bd2bf451",
+          "displayPng": [
+            514,
+            411
+          ],
+          "canvasBacking": [
+            771,
+            616
+          ],
+          "internalRtt": [
+            655,
+            524
+          ],
+          "state": {
+            "tilt": 9,
+            "focus": 6130,
+            "aperture": 11,
+            "quality": "standard",
+            "dpr": 1
+          },
+          "orientation": "raw",
+          "bypass": false,
+          "apertureGain": 1.0,
+          "focusDistribution": {
+            "near-cup": "Upper centre · Near card: 100% · Sharp",
+            "mid-notebook": "Upper centre · Middle notebook: 100% · Sharp",
+            "far-book": "Upper centre · Far chart: 100% · Sharp"
+          },
+          "loupe": null
+        },
+        "loupe-near-cup": {
+          "sha256": "4daacaca3cfd44924da9df1a8b9879a6db51fe281a0034b9cd25d03aeae2fbfc",
+          "displayPng": [
+            516,
+            412
+          ],
+          "canvasBacking": [
+            771,
+            616
+          ],
+          "internalRtt": [
+            655,
+            524
+          ],
+          "state": {
+            "tilt": 9,
+            "focus": 6130,
+            "aperture": 11,
+            "quality": "standard",
+            "dpr": 1
+          },
+          "orientation": "raw",
+          "bypass": false,
+          "apertureGain": 1.0,
+          "focusDistribution": {
+            "near-cup": "Upper centre · Near card: 100% · Sharp",
+            "mid-notebook": "Upper centre · Middle notebook: 100% · Sharp",
+            "far-book": "Upper centre · Far chart: 100% · Sharp"
+          },
+          "loupe": {
+            "magnification": 4.0,
+            "displayCenterUv": [
+              0.3670464,
+              0.12501665
+            ],
+            "inspectionCenterUv": [
+              0.6329536,
+              0.87498335
+            ],
+            "cropFraction": [
+              0.25,
+              0.25
+            ]
+          }
+        },
+        "loupe-mid-notebook": {
+          "sha256": "e34f3a8ed983efc667a66518a79f8a53683e809a3e7c97bbd44491ff0a3baa48",
+          "displayPng": [
+            516,
+            412
+          ],
+          "canvasBacking": [
+            771,
+            616
+          ],
+          "internalRtt": [
+            655,
+            524
+          ],
+          "state": {
+            "tilt": 9,
+            "focus": 6130,
+            "aperture": 11,
+            "quality": "standard",
+            "dpr": 1
+          },
+          "orientation": "raw",
+          "bypass": false,
+          "apertureGain": 1.0,
+          "focusDistribution": {
+            "near-cup": "Upper centre · Near card: 100% · Sharp",
+            "mid-notebook": "Upper centre · Middle notebook: 100% · Sharp",
+            "far-book": "Upper centre · Far chart: 100% · Sharp"
+          },
+          "loupe": {
+            "magnification": 4.0,
+            "displayCenterUv": [
+              0.5,
+              0.18845297
+            ],
+            "inspectionCenterUv": [
+              0.5,
+              0.81154703
+            ],
+            "cropFraction": [
+              0.25,
+              0.25
+            ]
+          }
+        },
+        "loupe-far-book": {
+          "sha256": "15852bd883f018d862aacdc16ce2f7077e39ffbfaadde9e9ed2eebf3bf4b19f1",
+          "displayPng": [
+            516,
+            412
+          ],
+          "canvasBacking": [
+            771,
+            616
+          ],
+          "internalRtt": [
+            655,
+            524
+          ],
+          "state": {
+            "tilt": 9,
+            "focus": 6130,
+            "aperture": 11,
+            "quality": "standard",
+            "dpr": 1
+          },
+          "orientation": "raw",
+          "bypass": false,
+          "apertureGain": 1.0,
+          "focusDistribution": {
+            "near-cup": "Upper centre · Near card: 100% · Sharp",
+            "mid-notebook": "Upper centre · Middle notebook: 100% · Sharp",
+            "far-book": "Upper centre · Far chart: 100% · Sharp"
+          },
+          "loupe": {
+            "magnification": 4.0,
+            "displayCenterUv": [
+              0.57093862,
+              0.25709911
+            ],
+            "inspectionCenterUv": [
+              0.42906138,
+              0.74290089
+            ],
+            "cropFraction": [
+              0.25,
+              0.25
+            ]
+          }
+        },
+        "film-guided-raw": {
+          "sha256": "31f0b55019ea0ad46b2c9fb143b6bb4c8d722147c085ef005eed2dbb8585ccd3",
+          "displayPng": [
+            514,
+            411
+          ],
+          "canvasBacking": [
+            771,
+            616
+          ],
+          "internalRtt": [
+            655,
+            524
+          ],
+          "state": {
+            "tilt": 9,
+            "focus": 6130,
+            "aperture": 11,
+            "quality": "standard",
+            "dpr": 1
+          },
+          "orientation": "raw",
+          "bypass": true,
+          "apertureGain": 1.0,
+          "focusDistribution": {
+            "near-cup": "Upper centre · Near card: 100% · Sharp",
+            "mid-notebook": "Upper centre · Middle notebook: 100% · Sharp",
+            "far-book": "Upper centre · Far chart: 100% · Sharp"
+          },
+          "loupe": null
+        },
+        "film-guided-upright": {
+          "sha256": "89cd470ef6122953202e83c4091f2d5855abbbf4a7df95b11ddab9522a5b37e9",
+          "displayPng": [
+            514,
+            411
+          ],
+          "canvasBacking": [
+            771,
+            616
+          ],
+          "internalRtt": [
+            655,
+            524
+          ],
+          "state": {
+            "tilt": 9,
+            "focus": 6130,
+            "aperture": 11,
+            "quality": "standard",
+            "dpr": 1
+          },
+          "orientation": "upright",
+          "bypass": false,
+          "apertureGain": 1.0,
+          "focusDistribution": {
+            "far-book": "Lower centre · Far chart: 100% · Sharp",
+            "mid-notebook": "Lower centre · Middle notebook: 100% · Sharp",
+            "near-cup": "Lower centre · Near card: 100% · Sharp"
+          },
+          "loupe": null
+        },
+        "film-guided-f5_6": {
+          "sha256": "f28789eba3037b123913db1f5e4a6c834e04bcd7f015d3479b89702cc407934a",
+          "displayPng": [
+            514,
+            411
+          ],
+          "canvasBacking": [
+            771,
+            616
+          ],
+          "internalRtt": [
+            655,
+            524
+          ],
+          "state": {
+            "tilt": 9,
+            "focus": 6130,
+            "aperture": 5.6,
+            "quality": "standard",
+            "dpr": 1
+          },
+          "orientation": "raw",
+          "bypass": false,
+          "apertureGain": 3.85841837,
+          "focusDistribution": {
+            "near-cup": "Upper centre · Near card: 100% · Sharp",
+            "mid-notebook": "Upper centre · Middle notebook: 100% · Sharp",
+            "far-book": "Upper centre · Far chart: 100% · Sharp"
+          },
+          "loupe": null
+        },
+        "film-guided-f22": {
+          "sha256": "e2b01ae31f412750a892c547445d513a60d697992f129374fc8301754b064592",
+          "displayPng": [
+            514,
+            411
+          ],
+          "canvasBacking": [
+            771,
+            616
+          ],
+          "internalRtt": [
+            655,
+            524
+          ],
+          "state": {
+            "tilt": 9,
+            "focus": 6130,
+            "aperture": 22,
+            "quality": "standard",
+            "dpr": 1
+          },
+          "orientation": "raw",
+          "bypass": false,
+          "apertureGain": 0.25,
+          "focusDistribution": {
+            "near-cup": "Upper centre · Near card: 100% · Sharp",
+            "mid-notebook": "Upper centre · Middle notebook: 100% · Sharp",
+            "far-book": "Upper centre · Far chart: 100% · Sharp"
+          },
+          "loupe": null
+        },
+        "film-opposite-processed": {
+          "sha256": "63d57c532643c25dd3988d45034673585208b04b0bc77f8f5d331f9146113958",
+          "displayPng": [
+            514,
+            411
+          ],
+          "canvasBacking": [
+            771,
+            616
+          ],
+          "internalRtt": [
+            655,
+            524
+          ],
+          "state": {
+            "tilt": -9,
+            "focus": 6130,
+            "aperture": 11,
+            "quality": "standard",
+            "dpr": 1
+          },
+          "orientation": "raw",
+          "bypass": false,
+          "apertureGain": 1.0,
+          "focusDistribution": {
+            "near-cup": "Upper centre · Near card: 0% · Soft",
+            "mid-notebook": "Upper centre · Middle notebook: 0% · Soft",
+            "far-book": "Upper centre · Far chart: 0% · Soft"
+          },
+          "loupe": null
+        },
+        "loupe-opposite-near-cup": {
+          "sha256": "87ab339e0bd1660dfc4ae164a3ed4de99fce07da4d5fa634fe17923963c67952",
+          "displayPng": [
+            516,
+            412
+          ],
+          "canvasBacking": [
+            771,
+            616
+          ],
+          "internalRtt": [
+            655,
+            524
+          ],
+          "state": {
+            "tilt": -9,
+            "focus": 6130,
+            "aperture": 11,
+            "quality": "standard",
+            "dpr": 1
+          },
+          "orientation": "raw",
+          "bypass": false,
+          "apertureGain": 1.0,
+          "focusDistribution": {
+            "near-cup": "Upper centre · Near card: 0% · Soft",
+            "mid-notebook": "Upper centre · Middle notebook: 0% · Soft",
+            "far-book": "Upper centre · Far chart: 0% · Soft"
+          },
+          "loupe": {
+            "magnification": 4.0,
+            "displayCenterUv": [
+              0.3670464,
+              0.12501665
+            ],
+            "inspectionCenterUv": [
+              0.6329536,
+              0.87498335
+            ],
+            "cropFraction": [
+              0.25,
+              0.25
+            ]
+          }
+        },
+        "loupe-opposite-mid-notebook": {
+          "sha256": "4a8cacff41d799fea4e2e3fe7bcc5aee29abcca71360b590602a6541e0e2f4b0",
+          "displayPng": [
+            516,
+            412
+          ],
+          "canvasBacking": [
+            771,
+            616
+          ],
+          "internalRtt": [
+            655,
+            524
+          ],
+          "state": {
+            "tilt": -9,
+            "focus": 6130,
+            "aperture": 11,
+            "quality": "standard",
+            "dpr": 1
+          },
+          "orientation": "raw",
+          "bypass": false,
+          "apertureGain": 1.0,
+          "focusDistribution": {
+            "near-cup": "Upper centre · Near card: 0% · Soft",
+            "mid-notebook": "Upper centre · Middle notebook: 0% · Soft",
+            "far-book": "Upper centre · Far chart: 0% · Soft"
+          },
+          "loupe": {
+            "magnification": 4.0,
+            "displayCenterUv": [
+              0.5,
+              0.18845297
+            ],
+            "inspectionCenterUv": [
+              0.5,
+              0.81154703
+            ],
+            "cropFraction": [
+              0.25,
+              0.25
+            ]
+          }
+        },
+        "loupe-opposite-far-book": {
+          "sha256": "00e006097b2cb940a7ff118f9c29f0acebf6ab567369b668684e85cbde2269e0",
+          "displayPng": [
+            516,
+            412
+          ],
+          "canvasBacking": [
+            771,
+            616
+          ],
+          "internalRtt": [
+            655,
+            524
+          ],
+          "state": {
+            "tilt": -9,
+            "focus": 6130,
+            "aperture": 11,
+            "quality": "standard",
+            "dpr": 1
+          },
+          "orientation": "raw",
+          "bypass": false,
+          "apertureGain": 1.0,
+          "focusDistribution": {
+            "near-cup": "Upper centre · Near card: 0% · Soft",
+            "mid-notebook": "Upper centre · Middle notebook: 0% · Soft",
+            "far-book": "Upper centre · Far chart: 0% · Soft"
+          },
+          "loupe": {
+            "magnification": 4.0,
+            "displayCenterUv": [
+              0.57093862,
+              0.25709911
+            ],
+            "inspectionCenterUv": [
+              0.42906138,
+              0.74290089
+            ],
+            "cropFraction": [
+              0.25,
+              0.25
+            ]
+          }
+        }
+      }
+    }
+  },
+  "filmAnalysis": {
+    "projection": {
+      "projection": "src/render/groundGlassFilmPlaneProjection.ts via projectWorldPointToFilmPlaneGroundGlass",
+      "displayMapping": "src/render/groundGlassTargetProjection.ts via mapPhysicalFilmUvToGroundGlassDisplayUv",
+      "sceneGeometry": "src/scenes/tableTiltGeometry.ts focusPatch and subjectLocalToWorld"
+    },
+    "maskNote": "The point-in-polygon mask samples native display pixels. The thin patch regions and their subpixel pattern periods prevent reliable quantitative chart legibility comparisons.",
+    "projectedTargets": {
+      "near-cup": {
+        "chartSizeMm": {
+          "width": 160,
+          "depth": 110
+        },
+        "projectedCentrePhysicalFilmUv": {
+          "u": 0.63295359,
+          "v": 0.04469663
+        },
+        "corners": [
+          {
+            "worldMm": {
+              "x": -430,
+              "y": -959.86798322,
+              "z": 3093
+            },
+            "physicalFilmUv": {
+              "u": 0.66624756,
+              "v": 0.03611711
+            },
+            "insidePhysicalFilm": true
+          },
+          {
+            "worldMm": {
+              "x": -270,
+              "y": -959.86798322,
+              "z": 3093
+            },
+            "physicalFilmUv": {
+              "u": 0.60438801,
+              "v": 0.03611711
+            },
+            "insidePhysicalFilm": true
+          },
+          {
+            "worldMm": {
+              "x": -270,
+              "y": -959.86798322,
+              "z": 3203
+            },
+            "physicalFilmUv": {
+              "u": 0.60080303,
+              "v": 0.05204815
+            },
+            "insidePhysicalFilm": true
+          },
+          {
+            "worldMm": {
+              "x": -430,
+              "y": -959.86798322,
+              "z": 3203
+            },
+            "physicalFilmUv": {
+              "u": 0.66053816,
+              "v": 0.05204815
+            },
+            "insidePhysicalFilm": true
+          }
+        ],
+        "display": {
+          "raw": {
+            "polygon": [
+              {
+                "u": 0.33375244,
+                "v": 0.03611711,
+                "captureU": 0.33375244,
+                "captureV": 0.03611711,
+                "x": 171.54875193,
+                "y": 14.84413204
+              },
+              {
+                "u": 0.39561199,
+                "v": 0.03611711,
+                "captureU": 0.39561199,
+                "captureV": 0.03611711,
+                "x": 203.34456516,
+                "y": 14.84413204
+              },
+              {
+                "u": 0.39919697,
+                "v": 0.05204815,
+                "captureU": 0.39919697,
+                "captureV": 0.05204815,
+                "x": 205.18724323,
+                "y": 21.39178907
+              },
+              {
+                "u": 0.33946184,
+                "v": 0.05204815,
+                "captureU": 0.33946184,
+                "captureV": 0.05204815,
+                "x": 174.48338736,
+                "y": 21.39178907
+              }
+            ],
+            "centerUv": {
+              "u": 0.36704641,
+              "v": 0.04469663
+            },
+            "captureUv": {
+              "u": 0.36704641,
+              "v": 0.04469663
+            },
+            "centerPixel": {
+              "x": 188.66185352,
+              "y": 18.37031584
+            },
+            "publicFocusLoupe": {
+              "normalizedDisplayCenter": {
+                "u": 0.36704641,
+                "v": 0.04469663
+              },
+              "capturedWindowCenter": null,
+              "capturedCanvasUv": {
+                "u": 0.36704641,
+                "v": 0.04469663
+              },
+              "canvasPixelCenter": {
+                "x": 188.66185352,
+                "y": 18.37031584
+              },
+              "magnification": 4,
+              "inspectionWindowFraction": {
+                "width": 0.25,
+                "height": 0.25
+              }
+            },
+            "areaPixels": 204.61319897,
+            "projectedAreaFilmFraction": 0.00096856,
+            "projectedAreaMm2": 12.49758598,
+            "chartAxisSpanPixels": {
+              "localX": 31.24983455,
+              "localDepth": 6.98861664,
+              "minimum": 6.98861664
+            },
+            "cornersInsidePhysicalFilm": true,
+            "cornersInsideImage": true,
+            "patternPitchPixels": [
+              {
+                "id": "broad-band-period",
+                "periodMm": 15.71428571,
+                "pixels": 0.99043138
+              },
+              {
+                "id": "fine-band-period",
+                "periodMm": 12.22222222,
+                "pixels": 0.77118674
+              }
+            ],
+            "smallestPatternPitchPixels": 0.77118674
+          },
+          "upright": {
+            "polygon": [
+              {
+                "u": 0.66624756,
+                "v": 0.96388289,
+                "captureU": 0.66624756,
+                "captureV": 0.96388289,
+                "x": 342.45124807,
+                "y": 396.15586796
+              },
+              {
+                "u": 0.60438801,
+                "v": 0.96388289,
+                "captureU": 0.60438801,
+                "captureV": 0.96388289,
+                "x": 310.65543484,
+                "y": 396.15586796
+              },
+              {
+                "u": 0.60080303,
+                "v": 0.94795185,
+                "captureU": 0.60080303,
+                "captureV": 0.94795185,
+                "x": 308.81275677,
+                "y": 389.60821093
+              },
+              {
+                "u": 0.66053816,
+                "v": 0.94795185,
+                "captureU": 0.66053816,
+                "captureV": 0.94795185,
+                "x": 339.51661264,
+                "y": 389.60821093
+              }
+            ],
+            "centerUv": {
+              "u": 0.63295359,
+              "v": 0.95530337
+            },
+            "captureUv": {
+              "u": 0.63295359,
+              "v": 0.95530337
+            },
+            "centerPixel": {
+              "x": 325.33814648,
+              "y": 392.62968416
+            },
+            "publicFocusLoupe": {
+              "normalizedDisplayCenter": {
+                "u": 0.63295359,
+                "v": 0.95530337
+              },
+              "capturedWindowCenter": null,
+              "capturedCanvasUv": {
+                "u": 0.63295359,
+                "v": 0.95530337
+              },
+              "canvasPixelCenter": {
+                "x": 325.33814648,
+                "y": 392.62968416
+              },
+              "magnification": 4,
+              "inspectionWindowFraction": {
+                "width": 0.25,
+                "height": 0.25
+              }
+            },
+            "areaPixels": 204.61319897,
+            "projectedAreaFilmFraction": 0.00096856,
+            "projectedAreaMm2": 12.49758598,
+            "chartAxisSpanPixels": {
+              "localX": 31.24983455,
+              "localDepth": 6.98861664,
+              "minimum": 6.98861664
+            },
+            "cornersInsidePhysicalFilm": true,
+            "cornersInsideImage": true,
+            "patternPitchPixels": [
+              {
+                "id": "broad-band-period",
+                "periodMm": 15.71428571,
+                "pixels": 0.99043138
+              },
+              {
+                "id": "fine-band-period",
+                "periodMm": 12.22222222,
+                "pixels": 0.77118674
+              }
+            ],
+            "smallestPatternPitchPixels": 0.77118674
+          }
+        }
+      },
+      "mid-notebook": {
+        "chartSizeMm": {
+          "width": 260,
+          "depth": 112
+        },
+        "projectedCentrePhysicalFilmUv": {
+          "u": 0.5,
+          "v": 0.18841413
+        },
+        "corners": [
+          {
+            "worldMm": {
+              "x": -124.62458916,
+              "y": -959.86798322,
+              "z": 4532.88285035
+            },
+            "physicalFilmUv": {
+              "u": 0.53287729,
+              "v": 0.1834708
+            },
+            "insidePhysicalFilm": true
+          },
+          {
+            "worldMm": {
+              "x": 134.38603235,
+              "y": -959.86798322,
+              "z": 4555.54334346
+            },
+            "physicalFilmUv": {
+              "u": 0.46472389,
+              "v": 0.1850453
+            },
+            "insidePhysicalFilm": true
+          },
+          {
+            "worldMm": {
+              "x": 124.62458916,
+              "y": -959.86798322,
+              "z": 4667.11714965
+            },
+            "physicalFilmUv": {
+              "u": 0.46806832,
+              "v": 0.19257472
+            },
+            "insidePhysicalFilm": true
+          },
+          {
+            "worldMm": {
+              "x": -134.38603235,
+              "y": -959.86798322,
+              "z": 4644.45665654
+            },
+            "physicalFilmUv": {
+              "u": 0.53460079,
+              "v": 0.19107478
+            },
+            "insidePhysicalFilm": true
+          }
+        ],
+        "display": {
+          "raw": {
+            "polygon": [
+              {
+                "u": 0.46712271,
+                "v": 0.1834708,
+                "captureU": 0.46712271,
+                "captureV": 0.1834708,
+                "x": 240.10107342,
+                "y": 75.406499
+              },
+              {
+                "u": 0.53527611,
+                "v": 0.1850453,
+                "captureU": 0.53527611,
+                "captureV": 0.1850453,
+                "x": 275.13192122,
+                "y": 76.05361893
+              },
+              {
+                "u": 0.53193168,
+                "v": 0.19257472,
+                "captureU": 0.53193168,
+                "captureV": 0.19257472,
+                "x": 273.41288445,
+                "y": 79.14821137
+              },
+              {
+                "u": 0.46539921,
+                "v": 0.19107478,
+                "captureU": 0.46539921,
+                "captureV": 0.19107478,
+                "x": 239.21519563,
+                "y": 78.53173585
+              }
+            ],
+            "centerUv": {
+              "u": 0.5,
+              "v": 0.18841413
+            },
+            "captureUv": {
+              "u": 0.5,
+              "v": 0.18841413
+            },
+            "centerPixel": {
+              "x": 257,
+              "y": 77.43820745
+            },
+            "publicFocusLoupe": {
+              "normalizedDisplayCenter": {
+                "u": 0.5,
+                "v": 0.18841413
+              },
+              "capturedWindowCenter": null,
+              "capturedCanvasUv": {
+                "u": 0.5,
+                "v": 0.18841413
+              },
+              "canvasPixelCenter": {
+                "x": 257,
+                "y": 77.43820745
+              },
+              "magnification": 4,
+              "inspectionWindowFraction": {
+                "width": 0.25,
+                "height": 0.25
+              }
+            },
+            "areaPixels": 108.47030934,
+            "projectedAreaFilmFraction": 0.00051346,
+            "projectedAreaMm2": 6.62526672,
+            "chartAxisSpanPixels": {
+              "localX": 34.62003464,
+              "localDepth": 3.39418252,
+              "minimum": 3.39418252
+            },
+            "cornersInsidePhysicalFilm": true,
+            "cornersInsideImage": true,
+            "patternPitchPixels": [
+              {
+                "id": "line-period",
+                "periodMm": 14,
+                "pixels": 0.42021213
+              },
+              {
+                "id": "fine-line-period",
+                "periodMm": 11.2,
+                "pixels": 0.33637306
+              }
+            ],
+            "smallestPatternPitchPixels": 0.33637306
+          },
+          "upright": {
+            "polygon": [
+              {
+                "u": 0.53287729,
+                "v": 0.8165292,
+                "captureU": 0.53287729,
+                "captureV": 0.8165292,
+                "x": 273.89892658,
+                "y": 335.593501
+              },
+              {
+                "u": 0.46472389,
+                "v": 0.8149547,
+                "captureU": 0.46472389,
+                "captureV": 0.8149547,
+                "x": 238.86807878,
+                "y": 334.94638107
+              },
+              {
+                "u": 0.46806832,
+                "v": 0.80742528,
+                "captureU": 0.46806832,
+                "captureV": 0.80742528,
+                "x": 240.58711555,
+                "y": 331.85178863
+              },
+              {
+                "u": 0.53460079,
+                "v": 0.80892522,
+                "captureU": 0.53460079,
+                "captureV": 0.80892522,
+                "x": 274.78480437,
+                "y": 332.46826415
+              }
+            ],
+            "centerUv": {
+              "u": 0.5,
+              "v": 0.81158587
+            },
+            "captureUv": {
+              "u": 0.5,
+              "v": 0.81158587
+            },
+            "centerPixel": {
+              "x": 257,
+              "y": 333.56179255
+            },
+            "publicFocusLoupe": {
+              "normalizedDisplayCenter": {
+                "u": 0.5,
+                "v": 0.81158587
+              },
+              "capturedWindowCenter": null,
+              "capturedCanvasUv": {
+                "u": 0.5,
+                "v": 0.81158587
+              },
+              "canvasPixelCenter": {
+                "x": 257,
+                "y": 333.56179255
+              },
+              "magnification": 4,
+              "inspectionWindowFraction": {
+                "width": 0.25,
+                "height": 0.25
+              }
+            },
+            "areaPixels": 108.47030934,
+            "projectedAreaFilmFraction": 0.00051346,
+            "projectedAreaMm2": 6.62526672,
+            "chartAxisSpanPixels": {
+              "localX": 34.62003464,
+              "localDepth": 3.39418252,
+              "minimum": 3.39418252
+            },
+            "cornersInsidePhysicalFilm": true,
+            "cornersInsideImage": true,
+            "patternPitchPixels": [
+              {
+                "id": "line-period",
+                "periodMm": 14,
+                "pixels": 0.42021213
+              },
+              {
+                "id": "fine-line-period",
+                "periodMm": 11.2,
+                "pixels": 0.33637306
+              }
+            ],
+            "smallestPatternPitchPixels": 0.33637306
+          }
+        }
+      },
+      "far-book": {
+        "chartSizeMm": {
+          "width": 240,
+          "depth": 112
+        },
+        "projectedCentrePhysicalFilmUv": {
+          "u": 0.42906137,
+          "v": 0.25706864
+        },
+        "corners": [
+          {
+            "worldMm": {
+              "x": 225.57591464,
+              "y": -959.86798322,
+              "z": 5854.67178604
+            },
+            "physicalFilmUv": {
+              "u": 0.45392589,
+              "v": 0.2549325
+            },
+            "insidePhysicalFilm": true
+          },
+          {
+            "worldMm": {
+              "x": 464.66264218,
+              "y": -959.86798322,
+              "z": 5833.75440778
+            },
+            "physicalFilmUv": {
+              "u": 0.40475189,
+              "v": 0.25405379
+            },
+            "insidePhysicalFilm": true
+          },
+          {
+            "worldMm": {
+              "x": 474.42408536,
+              "y": -959.86798322,
+              "z": 5945.32821396
+            },
+            "physicalFilmUv": {
+              "u": 0.40457599,
+              "v": 0.25866937
+            },
+            "insidePhysicalFilm": true
+          },
+          {
+            "worldMm": {
+              "x": 235.33735782,
+              "y": -959.86798322,
+              "z": 5966.24559222
+            },
+            "physicalFilmUv": {
+              "u": 0.45283102,
+              "v": 0.25951547
+            },
+            "insidePhysicalFilm": true
+          }
+        ],
+        "display": {
+          "raw": {
+            "polygon": [
+              {
+                "u": 0.54607411,
+                "v": 0.2549325,
+                "captureU": 0.54607411,
+                "captureV": 0.2549325,
+                "x": 280.68209114,
+                "y": 104.77725735
+              },
+              {
+                "u": 0.59524811,
+                "v": 0.25405379,
+                "captureU": 0.59524811,
+                "captureV": 0.25405379,
+                "x": 305.95752905,
+                "y": 104.41610816
+              },
+              {
+                "u": 0.59542401,
+                "v": 0.25866937,
+                "captureU": 0.59542401,
+                "captureV": 0.25866937,
+                "x": 306.04793964,
+                "y": 106.31311269
+              },
+              {
+                "u": 0.54716898,
+                "v": 0.25951547,
+                "captureU": 0.54716898,
+                "captureV": 0.25951547,
+                "x": 281.24485669,
+                "y": 106.66085728
+              }
+            ],
+            "centerUv": {
+              "u": 0.57093863,
+              "v": 0.25706864
+            },
+            "captureUv": {
+              "u": 0.57093863,
+              "v": 0.25706864
+            },
+            "centerPixel": {
+              "x": 293.46245511,
+              "y": 105.65521259
+            },
+            "publicFocusLoupe": {
+              "normalizedDisplayCenter": {
+                "u": 0.57093863,
+                "v": 0.25706864
+              },
+              "capturedWindowCenter": null,
+              "capturedCanvasUv": {
+                "u": 0.57093863,
+                "v": 0.25706864
+              },
+              "canvasPixelCenter": {
+                "x": 293.46245511,
+                "y": 105.65521259
+              },
+              "magnification": 4,
+              "inspectionWindowFraction": {
+                "width": 0.25,
+                "height": 0.25
+              }
+            },
+            "areaPixels": 47.44752793,
+            "projectedAreaFilmFraction": 0.0002246,
+            "projectedAreaMm2": 2.89805136,
+            "chartAxisSpanPixels": {
+              "localX": 25.04176924,
+              "localDepth": 1.93251502,
+              "minimum": 1.93251502
+            },
+            "cornersInsidePhysicalFilm": true,
+            "cornersInsideImage": true,
+            "patternPitchPixels": [
+              {
+                "id": "checker-cell-x-period",
+                "periodMm": 48,
+                "pixels": 5.01144574
+              },
+              {
+                "id": "checker-cell-z-period",
+                "periodMm": 22.4,
+                "pixels": 0.38220663
+              },
+              {
+                "id": "fine-grid-x-period",
+                "periodMm": 16,
+                "pixels": 1.66969207
+              },
+              {
+                "id": "fine-grid-z-period",
+                "periodMm": 12,
+                "pixels": 0.20511237
+              }
+            ],
+            "smallestPatternPitchPixels": 0.20511237
+          },
+          "upright": {
+            "polygon": [
+              {
+                "u": 0.45392589,
+                "v": 0.7450675,
+                "captureU": 0.45392589,
+                "captureV": 0.7450675,
+                "x": 233.31790886,
+                "y": 306.22274265
+              },
+              {
+                "u": 0.40475189,
+                "v": 0.74594621,
+                "captureU": 0.40475189,
+                "captureV": 0.74594621,
+                "x": 208.04247095,
+                "y": 306.58389184
+              },
+              {
+                "u": 0.40457599,
+                "v": 0.74133063,
+                "captureU": 0.40457599,
+                "captureV": 0.74133063,
+                "x": 207.95206036,
+                "y": 304.68688731
+              },
+              {
+                "u": 0.45283102,
+                "v": 0.74048453,
+                "captureU": 0.45283102,
+                "captureV": 0.74048453,
+                "x": 232.75514331,
+                "y": 304.33914272
+              }
+            ],
+            "centerUv": {
+              "u": 0.42906137,
+              "v": 0.74293136
+            },
+            "captureUv": {
+              "u": 0.42906137,
+              "v": 0.74293136
+            },
+            "centerPixel": {
+              "x": 220.53754489,
+              "y": 305.34478741
+            },
+            "publicFocusLoupe": {
+              "normalizedDisplayCenter": {
+                "u": 0.42906137,
+                "v": 0.74293136
+              },
+              "capturedWindowCenter": null,
+              "capturedCanvasUv": {
+                "u": 0.42906137,
+                "v": 0.74293136
+              },
+              "canvasPixelCenter": {
+                "x": 220.53754489,
+                "y": 305.34478741
+              },
+              "magnification": 4,
+              "inspectionWindowFraction": {
+                "width": 0.25,
+                "height": 0.25
+              }
+            },
+            "areaPixels": 47.44752793,
+            "projectedAreaFilmFraction": 0.0002246,
+            "projectedAreaMm2": 2.89805136,
+            "chartAxisSpanPixels": {
+              "localX": 25.04176924,
+              "localDepth": 1.93251502,
+              "minimum": 1.93251502
+            },
+            "cornersInsidePhysicalFilm": true,
+            "cornersInsideImage": true,
+            "patternPitchPixels": [
+              {
+                "id": "checker-cell-x-period",
+                "periodMm": 48,
+                "pixels": 5.01144574
+              },
+              {
+                "id": "checker-cell-z-period",
+                "periodMm": 22.4,
+                "pixels": 0.38220663
+              },
+              {
+                "id": "fine-grid-x-period",
+                "periodMm": 16,
+                "pixels": 1.66969207
+              },
+              {
+                "id": "fine-grid-z-period",
+                "periodMm": 12,
+                "pixels": 0.20511237
+              }
+            ],
+            "smallestPatternPitchPixels": 0.20511237
+          }
+        }
+      }
+    },
+    "nativeDescriptiveRois": {
+      "reviewed-b:guided": {
+        "imageSha256": "b2fa99ffbc3a1f079c6d300d266a76e9a8767fea0694f9fa00aa9e744336d9d1",
+        "masked": {
+          "near-cup": {
+            "sampleCount": 188,
+            "status": "insufficient-footprint-for-qualified-chart-comparison",
+            "displayLuma": {
+              "meanLinearDisplayLuminance": 0.00728162,
+              "medianLinearDisplayLuminance": 0.00665645,
+              "p10LinearDisplayLuminance": 0.00618746,
+              "p90LinearDisplayLuminance": 0.00827509,
+              "p90MinusP10": 0.00208764,
+              "normalizedP10P90Contrast": 0.14434777,
+              "meanNeighborGradient": 0.00025627,
+              "gradientPairCount": 150,
+              "nearBlackFraction": 0.96808511,
+              "clippedHighlightFraction": 0
+            }
+          },
+          "mid-notebook": {
+            "sampleCount": 109,
+            "status": "insufficient-footprint-for-qualified-chart-comparison",
+            "displayLuma": {
+              "meanLinearDisplayLuminance": 0.03192967,
+              "medianLinearDisplayLuminance": 0.03523097,
+              "p10LinearDisplayLuminance": 0.01817153,
+              "p90LinearDisplayLuminance": 0.03643003,
+              "p90MinusP10": 0.0182585,
+              "normalizedP10P90Contrast": 0.33439522,
+              "meanNeighborGradient": 0.00411643,
+              "gradientPairCount": 71,
+              "nearBlackFraction": 0,
+              "clippedHighlightFraction": 0
+            }
+          },
+          "far-book": {
+            "sampleCount": 43,
+            "status": "insufficient-footprint-for-qualified-chart-comparison",
+            "displayLuma": {
+              "meanLinearDisplayLuminance": 0.26569978,
+              "medianLinearDisplayLuminance": 0.02624122,
+              "p10LinearDisplayLuminance": 0.00060827,
+              "p90LinearDisplayLuminance": 0.87336034,
+              "p90MinusP10": 0.87275207,
+              "normalizedP10P90Contrast": 0.99860803,
+              "meanNeighborGradient": 0.18204845,
+              "gradientPairCount": 17,
+              "nearBlackFraction": 0.34883721,
+              "clippedHighlightFraction": 0
+            }
+          }
+        }
+      },
+      "reviewed-b:opposite": {
+        "imageSha256": "4cdd37c723a7339a4f57ab678e4bba8a8c5471f0807f7102729efe0d6f44d5e5",
+        "masked": {
+          "near-cup": {
+            "sampleCount": 188,
+            "status": "insufficient-footprint-for-qualified-chart-comparison",
+            "displayLuma": {
+              "meanLinearDisplayLuminance": 0.00612848,
+              "medianLinearDisplayLuminance": 0.00573834,
+              "p10LinearDisplayLuminance": 0.00561202,
+              "p90LinearDisplayLuminance": 0.00668988,
+              "p90MinusP10": 0.00107786,
+              "normalizedP10P90Contrast": 0.0876175,
+              "meanNeighborGradient": 0.00014869,
+              "gradientPairCount": 150,
+              "nearBlackFraction": 1,
+              "clippedHighlightFraction": 0
+            }
+          },
+          "mid-notebook": {
+            "sampleCount": 109,
+            "status": "insufficient-footprint-for-qualified-chart-comparison",
+            "displayLuma": {
+              "meanLinearDisplayLuminance": 0.02848094,
+              "medianLinearDisplayLuminance": 0.03155313,
+              "p10LinearDisplayLuminance": 0.01648856,
+              "p90LinearDisplayLuminance": 0.03267847,
+              "p90MinusP10": 0.01618992,
+              "normalizedP10P90Contrast": 0.32928404,
+              "meanNeighborGradient": 0.00368807,
+              "gradientPairCount": 71,
+              "nearBlackFraction": 0,
+              "clippedHighlightFraction": 0
+            }
+          },
+          "far-book": {
+            "sampleCount": 43,
+            "status": "insufficient-footprint-for-qualified-chart-comparison",
+            "displayLuma": {
+              "meanLinearDisplayLuminance": 0.23532618,
+              "medianLinearDisplayLuminance": 0.02415763,
+              "p10LinearDisplayLuminance": 0.00060827,
+              "p90LinearDisplayLuminance": 0.77769107,
+              "p90MinusP10": 0.7770828,
+              "normalizedP10P90Contrast": 0.99843693,
+              "meanNeighborGradient": 0.16464353,
+              "gradientPairCount": 17,
+              "nearBlackFraction": 0.37209302,
+              "clippedHighlightFraction": 0
+            }
+          }
+        }
+      },
+      "reviewed-c-clean:guided": {
+        "imageSha256": "869c1e681f02281b3c6f446d051652249b80c883dbc1029f1f7598c7bd2bf451",
+        "masked": {
+          "near-cup": {
+            "sampleCount": 188,
+            "status": "insufficient-footprint-for-qualified-chart-comparison",
+            "displayLuma": {
+              "meanLinearDisplayLuminance": 0.0120365,
+              "medianLinearDisplayLuminance": 0.01195737,
+              "p10LinearDisplayLuminance": 0.01032651,
+              "p90LinearDisplayLuminance": 0.01373461,
+              "p90MinusP10": 0.00340809,
+              "normalizedP10P90Contrast": 0.14164308,
+              "meanNeighborGradient": 0.00037132,
+              "gradientPairCount": 150,
+              "nearBlackFraction": 0.06382979,
+              "clippedHighlightFraction": 0
+            }
+          },
+          "mid-notebook": {
+            "sampleCount": 109,
+            "status": "insufficient-footprint-for-qualified-chart-comparison",
+            "displayLuma": {
+              "meanLinearDisplayLuminance": 0.00888203,
+              "medianLinearDisplayLuminance": 0.0083155,
+              "p10LinearDisplayLuminance": 0.00778966,
+              "p90LinearDisplayLuminance": 0.01198384,
+              "p90MinusP10": 0.00419419,
+              "normalizedP10P90Contrast": 0.21211155,
+              "meanNeighborGradient": 0.00030716,
+              "gradientPairCount": 71,
+              "nearBlackFraction": 0.80733945,
+              "clippedHighlightFraction": 0
+            }
+          },
+          "far-book": {
+            "sampleCount": 43,
+            "status": "insufficient-footprint-for-qualified-chart-comparison",
+            "displayLuma": {
+              "meanLinearDisplayLuminance": 0.26280234,
+              "medianLinearDisplayLuminance": 0.02296507,
+              "p10LinearDisplayLuminance": 0.00060827,
+              "p90LinearDisplayLuminance": 0.87336034,
+              "p90MinusP10": 0.87275207,
+              "normalizedP10P90Contrast": 0.99860803,
+              "meanNeighborGradient": 0.18609689,
+              "gradientPairCount": 17,
+              "nearBlackFraction": 0.37209302,
+              "clippedHighlightFraction": 0
+            }
+          }
+        }
+      },
+      "reviewed-c-clean:opposite": {
+        "imageSha256": "63d57c532643c25dd3988d45034673585208b04b0bc77f8f5d331f9146113958",
+        "masked": {
+          "near-cup": {
+            "sampleCount": 188,
+            "status": "insufficient-footprint-for-qualified-chart-comparison",
+            "displayLuma": {
+              "meanLinearDisplayLuminance": 0.00991319,
+              "medianLinearDisplayLuminance": 0.00973049,
+              "p10LinearDisplayLuminance": 0.00900574,
+              "p90LinearDisplayLuminance": 0.01111147,
+              "p90MinusP10": 0.00210573,
+              "normalizedP10P90Contrast": 0.10467314,
+              "meanNeighborGradient": 0.00023383,
+              "gradientPairCount": 150,
+              "nearBlackFraction": 0.63829787,
+              "clippedHighlightFraction": 0
+            }
+          },
+          "mid-notebook": {
+            "sampleCount": 109,
+            "status": "insufficient-footprint-for-qualified-chart-comparison",
+            "displayLuma": {
+              "meanLinearDisplayLuminance": 0.00811793,
+              "medianLinearDisplayLuminance": 0.00763679,
+              "p10LinearDisplayLuminance": 0.00713546,
+              "p90LinearDisplayLuminance": 0.01094395,
+              "p90MinusP10": 0.00380849,
+              "normalizedP10P90Contrast": 0.21065325,
+              "meanNeighborGradient": 0.00028405,
+              "gradientPairCount": 71,
+              "nearBlackFraction": 0.83486239,
+              "clippedHighlightFraction": 0
+            }
+          },
+          "far-book": {
+            "sampleCount": 43,
+            "status": "insufficient-footprint-for-qualified-chart-comparison",
+            "displayLuma": {
+              "meanLinearDisplayLuminance": 0.232507,
+              "medianLinearDisplayLuminance": 0.02104071,
+              "p10LinearDisplayLuminance": 0.00060827,
+              "p90LinearDisplayLuminance": 0.77769107,
+              "p90MinusP10": 0.7770828,
+              "normalizedP10P90Contrast": 0.99843693,
+              "meanNeighborGradient": 0.16852007,
+              "gradientPairCount": 17,
+              "nearBlackFraction": 0.37209302,
+              "clippedHighlightFraction": 0
+            }
+          }
+        }
+      },
+      "fixed-l0:guided": {
+        "imageSha256": "36b4db30db3dffd9d4936a7b45b9d265c827b1b9644d7fb600789deed95b8f4e",
+        "masked": {
+          "near-cup": {
+            "sampleCount": 188,
+            "status": "insufficient-footprint-for-qualified-chart-comparison",
+            "displayLuma": {
+              "meanLinearDisplayLuminance": 0.0039691,
+              "medianLinearDisplayLuminance": 0.00381091,
+              "p10LinearDisplayLuminance": 0.00362652,
+              "p90LinearDisplayLuminance": 0.0045191,
+              "p90MinusP10": 0.00089258,
+              "normalizedP10P90Contrast": 0.1095783,
+              "meanNeighborGradient": 0.0001458,
+              "gradientPairCount": 150,
+              "nearBlackFraction": 1,
+              "clippedHighlightFraction": 0
+            }
+          },
+          "mid-notebook": {
+            "sampleCount": 109,
+            "status": "insufficient-footprint-for-qualified-chart-comparison",
+            "displayLuma": {
+              "meanLinearDisplayLuminance": 0.01195126,
+              "medianLinearDisplayLuminance": 0.01224395,
+              "p10LinearDisplayLuminance": 0.00703651,
+              "p90LinearDisplayLuminance": 0.01733009,
+              "p90MinusP10": 0.01029358,
+              "normalizedP10P90Contrast": 0.42244633,
+              "meanNeighborGradient": 0.00162765,
+              "gradientPairCount": 71,
+              "nearBlackFraction": 0.21100917,
+              "clippedHighlightFraction": 0
+            }
+          },
+          "far-book": {
+            "sampleCount": 43,
+            "status": "insufficient-footprint-for-qualified-chart-comparison",
+            "displayLuma": {
+              "meanLinearDisplayLuminance": 0.26436176,
+              "medianLinearDisplayLuminance": 0.02445076,
+              "p10LinearDisplayLuminance": 0.00060827,
+              "p90LinearDisplayLuminance": 0.87336034,
+              "p90MinusP10": 0.87275207,
+              "normalizedP10P90Contrast": 0.99860803,
+              "meanNeighborGradient": 0.18388672,
+              "gradientPairCount": 17,
+              "nearBlackFraction": 0.34883721,
+              "clippedHighlightFraction": 0
+            }
+          }
+        }
+      },
+      "fixed-l0:opposite": {
+        "imageSha256": "096c92b1674eed1ee498e865831bffbd24919eb9c1a618ac49861ad9518c38d5",
+        "masked": {
+          "near-cup": {
+            "sampleCount": 188,
+            "status": "insufficient-footprint-for-qualified-chart-comparison",
+            "displayLuma": {
+              "meanLinearDisplayLuminance": 0.0034995,
+              "medianLinearDisplayLuminance": 0.0034039,
+              "p10LinearDisplayLuminance": 0.00331789,
+              "p90LinearDisplayLuminance": 0.00381091,
+              "p90MinusP10": 0.00049302,
+              "normalizedP10P90Contrast": 0.0691587,
+              "meanNeighborGradient": 7.569e-05,
+              "gradientPairCount": 150,
+              "nearBlackFraction": 1,
+              "clippedHighlightFraction": 0
+            }
+          },
+          "mid-notebook": {
+            "sampleCount": 109,
+            "status": "insufficient-footprint-for-qualified-chart-comparison",
+            "displayLuma": {
+              "meanLinearDisplayLuminance": 0.01083997,
+              "medianLinearDisplayLuminance": 0.01120282,
+              "p10LinearDisplayLuminance": 0.00641986,
+              "p90LinearDisplayLuminance": 0.01553061,
+              "p90MinusP10": 0.00911075,
+              "normalizedP10P90Contrast": 0.4150595,
+              "meanNeighborGradient": 0.00145138,
+              "gradientPairCount": 71,
+              "nearBlackFraction": 0.24770642,
+              "clippedHighlightFraction": 0
+            }
+          },
+          "far-book": {
+            "sampleCount": 43,
+            "status": "insufficient-footprint-for-qualified-chart-comparison",
+            "displayLuma": {
+              "meanLinearDisplayLuminance": 0.2340633,
+              "medianLinearDisplayLuminance": 0.02238212,
+              "p10LinearDisplayLuminance": 0.00060827,
+              "p90LinearDisplayLuminance": 0.77769107,
+              "p90MinusP10": 0.7770828,
+              "normalizedP10P90Contrast": 0.99843693,
+              "meanNeighborGradient": 0.16634948,
+              "gradientPairCount": 17,
+              "nearBlackFraction": 0.37209302,
+              "clippedHighlightFraction": 0
+            }
+          }
+        }
+      },
+      "final-l0:guided": {
+        "imageSha256": "a7aae28819df882365e75782da8b3c04c114e643229c9ed9a9709e16b001858c",
+        "masked": {
+          "near-cup": {
+            "sampleCount": 188,
+            "status": "insufficient-footprint-for-qualified-chart-comparison",
+            "displayLuma": {
+              "meanLinearDisplayLuminance": 0.0039691,
+              "medianLinearDisplayLuminance": 0.00381091,
+              "p10LinearDisplayLuminance": 0.00362652,
+              "p90LinearDisplayLuminance": 0.0045191,
+              "p90MinusP10": 0.00089258,
+              "normalizedP10P90Contrast": 0.1095783,
+              "meanNeighborGradient": 0.0001458,
+              "gradientPairCount": 150,
+              "nearBlackFraction": 1,
+              "clippedHighlightFraction": 0
+            }
+          },
+          "mid-notebook": {
+            "sampleCount": 109,
+            "status": "insufficient-footprint-for-qualified-chart-comparison",
+            "displayLuma": {
+              "meanLinearDisplayLuminance": 0.01195126,
+              "medianLinearDisplayLuminance": 0.01224395,
+              "p10LinearDisplayLuminance": 0.00703651,
+              "p90LinearDisplayLuminance": 0.01733009,
+              "p90MinusP10": 0.01029358,
+              "normalizedP10P90Contrast": 0.42244633,
+              "meanNeighborGradient": 0.00162765,
+              "gradientPairCount": 71,
+              "nearBlackFraction": 0.21100917,
+              "clippedHighlightFraction": 0
+            }
+          },
+          "far-book": {
+            "sampleCount": 43,
+            "status": "insufficient-footprint-for-qualified-chart-comparison",
+            "displayLuma": {
+              "meanLinearDisplayLuminance": 0.26436176,
+              "medianLinearDisplayLuminance": 0.02445076,
+              "p10LinearDisplayLuminance": 0.00060827,
+              "p90LinearDisplayLuminance": 0.87336034,
+              "p90MinusP10": 0.87275207,
+              "normalizedP10P90Contrast": 0.99860803,
+              "meanNeighborGradient": 0.18388672,
+              "gradientPairCount": 17,
+              "nearBlackFraction": 0.34883721,
+              "clippedHighlightFraction": 0
+            }
+          }
+        }
+      },
+      "final-l0:opposite": {
+        "imageSha256": "8431eb2ce7fd2c6101b98a2d20e799ccbece6f3184ddbffbd61cd1c7a6226b1c",
+        "masked": {
+          "near-cup": {
+            "sampleCount": 188,
+            "status": "insufficient-footprint-for-qualified-chart-comparison",
+            "displayLuma": {
+              "meanLinearDisplayLuminance": 0.0034995,
+              "medianLinearDisplayLuminance": 0.0034039,
+              "p10LinearDisplayLuminance": 0.00331789,
+              "p90LinearDisplayLuminance": 0.00381091,
+              "p90MinusP10": 0.00049302,
+              "normalizedP10P90Contrast": 0.0691587,
+              "meanNeighborGradient": 7.569e-05,
+              "gradientPairCount": 150,
+              "nearBlackFraction": 1,
+              "clippedHighlightFraction": 0
+            }
+          },
+          "mid-notebook": {
+            "sampleCount": 109,
+            "status": "insufficient-footprint-for-qualified-chart-comparison",
+            "displayLuma": {
+              "meanLinearDisplayLuminance": 0.01083997,
+              "medianLinearDisplayLuminance": 0.01120282,
+              "p10LinearDisplayLuminance": 0.00641986,
+              "p90LinearDisplayLuminance": 0.01553061,
+              "p90MinusP10": 0.00911075,
+              "normalizedP10P90Contrast": 0.4150595,
+              "meanNeighborGradient": 0.00145138,
+              "gradientPairCount": 71,
+              "nearBlackFraction": 0.24770642,
+              "clippedHighlightFraction": 0
+            }
+          },
+          "far-book": {
+            "sampleCount": 43,
+            "status": "insufficient-footprint-for-qualified-chart-comparison",
+            "displayLuma": {
+              "meanLinearDisplayLuminance": 0.2340633,
+              "medianLinearDisplayLuminance": 0.02238212,
+              "p10LinearDisplayLuminance": 0.00060827,
+              "p90LinearDisplayLuminance": 0.77769107,
+              "p90MinusP10": 0.7770828,
+              "normalizedP10P90Contrast": 0.99843693,
+              "meanNeighborGradient": 0.16634948,
+              "gradientPairCount": 17,
+              "nearBlackFraction": 0.37209302,
+              "clippedHighlightFraction": 0
+            }
+          }
+        }
+      },
+      "final:guided": {
+        "imageSha256": "869c1e681f02281b3c6f446d051652249b80c883dbc1029f1f7598c7bd2bf451",
+        "masked": {
+          "near-cup": {
+            "sampleCount": 188,
+            "status": "insufficient-footprint-for-qualified-chart-comparison",
+            "displayLuma": {
+              "meanLinearDisplayLuminance": 0.0120365,
+              "medianLinearDisplayLuminance": 0.01195737,
+              "p10LinearDisplayLuminance": 0.01032651,
+              "p90LinearDisplayLuminance": 0.01373461,
+              "p90MinusP10": 0.00340809,
+              "normalizedP10P90Contrast": 0.14164308,
+              "meanNeighborGradient": 0.00037132,
+              "gradientPairCount": 150,
+              "nearBlackFraction": 0.06382979,
+              "clippedHighlightFraction": 0
+            }
+          },
+          "mid-notebook": {
+            "sampleCount": 109,
+            "status": "insufficient-footprint-for-qualified-chart-comparison",
+            "displayLuma": {
+              "meanLinearDisplayLuminance": 0.00888203,
+              "medianLinearDisplayLuminance": 0.0083155,
+              "p10LinearDisplayLuminance": 0.00778966,
+              "p90LinearDisplayLuminance": 0.01198384,
+              "p90MinusP10": 0.00419419,
+              "normalizedP10P90Contrast": 0.21211155,
+              "meanNeighborGradient": 0.00030716,
+              "gradientPairCount": 71,
+              "nearBlackFraction": 0.80733945,
+              "clippedHighlightFraction": 0
+            }
+          },
+          "far-book": {
+            "sampleCount": 43,
+            "status": "insufficient-footprint-for-qualified-chart-comparison",
+            "displayLuma": {
+              "meanLinearDisplayLuminance": 0.26280234,
+              "medianLinearDisplayLuminance": 0.02296507,
+              "p10LinearDisplayLuminance": 0.00060827,
+              "p90LinearDisplayLuminance": 0.87336034,
+              "p90MinusP10": 0.87275207,
+              "normalizedP10P90Contrast": 0.99860803,
+              "meanNeighborGradient": 0.18609689,
+              "gradientPairCount": 17,
+              "nearBlackFraction": 0.37209302,
+              "clippedHighlightFraction": 0
+            }
+          }
+        }
+      },
+      "final:opposite": {
+        "imageSha256": "63d57c532643c25dd3988d45034673585208b04b0bc77f8f5d331f9146113958",
+        "masked": {
+          "near-cup": {
+            "sampleCount": 188,
+            "status": "insufficient-footprint-for-qualified-chart-comparison",
+            "displayLuma": {
+              "meanLinearDisplayLuminance": 0.00991319,
+              "medianLinearDisplayLuminance": 0.00973049,
+              "p10LinearDisplayLuminance": 0.00900574,
+              "p90LinearDisplayLuminance": 0.01111147,
+              "p90MinusP10": 0.00210573,
+              "normalizedP10P90Contrast": 0.10467314,
+              "meanNeighborGradient": 0.00023383,
+              "gradientPairCount": 150,
+              "nearBlackFraction": 0.63829787,
+              "clippedHighlightFraction": 0
+            }
+          },
+          "mid-notebook": {
+            "sampleCount": 109,
+            "status": "insufficient-footprint-for-qualified-chart-comparison",
+            "displayLuma": {
+              "meanLinearDisplayLuminance": 0.00811793,
+              "medianLinearDisplayLuminance": 0.00763679,
+              "p10LinearDisplayLuminance": 0.00713546,
+              "p90LinearDisplayLuminance": 0.01094395,
+              "p90MinusP10": 0.00380849,
+              "normalizedP10P90Contrast": 0.21065325,
+              "meanNeighborGradient": 0.00028405,
+              "gradientPairCount": 71,
+              "nearBlackFraction": 0.83486239,
+              "clippedHighlightFraction": 0
+            }
+          },
+          "far-book": {
+            "sampleCount": 43,
+            "status": "insufficient-footprint-for-qualified-chart-comparison",
+            "displayLuma": {
+              "meanLinearDisplayLuminance": 0.232507,
+              "medianLinearDisplayLuminance": 0.02104071,
+              "p10LinearDisplayLuminance": 0.00060827,
+              "p90LinearDisplayLuminance": 0.77769107,
+              "p90MinusP10": 0.7770828,
+              "normalizedP10P90Contrast": 0.99843693,
+              "meanNeighborGradient": 0.16852007,
+              "gradientPairCount": 17,
+              "nearBlackFraction": 0.37209302,
+              "clippedHighlightFraction": 0
+            }
+          }
+        }
+      }
+    },
+    "changedNativePixelsReviewedCToSelectedC1": {
+      "guided": 0,
+      "opposite": 0
+    },
+    "supplementaryApertureWallCrop": {
+      "xyxy": [
+        118,
+        160,
+        395,
+        300
+      ],
+      "scale": "8-bit display luma, a non-diagnostic wall region",
+      "mean": {
+        "guided-f5_6": 157.32839092,
+        "guided-processed": 40.51132027,
+        "guided-f22": 10.44254771
+      }
+    }
+  },
+  "courtyard": {
+    "observerPixelComparison": {
+      "dimensions": [
+        514,
+        410
+      ],
+      "regions": [
+        {
+          "name": "table and floor",
+          "pixels": 79982,
+          "changed": 0,
+          "maxChannelDelta": 0,
+          "averageMaxChannelDelta": 0
+        },
+        {
+          "name": "window",
+          "pixels": 9951,
+          "changed": 5361,
+          "maxChannelDelta": 239,
+          "averageMaxChannelDelta": 39.51170737
+        }
+      ]
+    },
+    "opaqueCourtyardMeshes": [
+      9,
+      11
+    ],
+    "effectiveCourtyardTriangles": [
+      8740,
+      16298
+    ],
+    "canonicalKeyRays": [
+      15,
+      0
+    ],
+    "denseKeyRays": [
+      1875,
+      0
+    ],
+    "tableRaysInsideShadowCamera": [
+      3111,
+      0
+    ],
+    "placementProbeSha256": "43cd4fe15707a748bff6d743dbb5f6bfde426e4628952aa90288ac70a0e4dae9"
+  },
+  "performance": {
+    "configuration": "1440 × 1000, DPR 1, Standard WebGL2, schema v1 seed 3992625827. B, C and C.1 historical placement use 0° / 2000 mm / f/11 after public resets. O3 is reported separately.",
+    "definitions": {
+      "registeredSubject": "meshes / geometries / materials / textures / effective triangles",
+      "webglCounts": "draw calls and submitted triangles include other passes; these are per-surface snapshots",
+      "startup": "first draws and first contentful RTT are relative to browser navigation",
+      "texture": "estimated RGBA base level and mips, excluding render targets, GPU buffers and driver overhead"
+    },
+    "baseline": {
+      "reportSha256": "7bf3fad19a517b732b503a00b9e188e91443a163d8f34e0146d6c22367f5d08f",
+      "runs": [
+        {
+          "source": "b6d033754a18f3ccbf62b17262a0699da7f24903",
+          "label": "phase-b",
+          "pose": "historical",
+          "variant": "full",
+          "run": 1,
+          "backend": [
+            "webgl2",
+            "webgl2"
+          ],
+          "webglUnmaskedRenderer": [
+            "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+            "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+          ],
+          "cadenceMs": {
+            "count": 24,
+            "p50": 258.2,
+            "p95": 297.615,
+            "min": 233.3,
+            "max": 300.3
+          },
+          "rtCpuSubmit": {
+            "p50Ms": 0.70000005,
+            "p95Ms": 0.79999995,
+            "count": 60
+          },
+          "firstSeededObserverDrawMs": 1549,
+          "firstSeededGroundGlassDrawMs": 1641,
+          "firstContentfulRttMs": 4632.39999986,
+          "factoryCalls": [
+            {
+              "ms": 68.5999999,
+              "descriptorId": 1
+            },
+            {
+              "ms": 29.80000019,
+              "descriptorId": 1
+            }
+          ],
+          "textureApiThroughFirstFrame": {
+            "Observer/texImage2D": {
+              "calls": 8,
+              "cpuSubmitMs": 0.0999999
+            },
+            "Ground Glass/texImage2D": {
+              "calls": 15,
+              "cpuSubmitMs": 0
+            },
+            "Observer/texStorage2D": {
+              "calls": 32,
+              "cpuSubmitMs": 0
+            },
+            "Observer/texSubImage2D": {
+              "calls": 31,
+              "cpuSubmitMs": 0.89999986
+            },
+            "Observer/generateMipmap": {
+              "calls": 29,
+              "cpuSubmitMs": 0
+            },
+            "Ground Glass/texStorage2D": {
+              "calls": 32,
+              "cpuSubmitMs": 0
+            },
+            "Ground Glass/texSubImage2D": {
+              "calls": 30,
+              "cpuSubmitMs": 0.60000014
+            },
+            "Ground Glass/generateMipmap": {
+              "calls": 29,
+              "cpuSubmitMs": 0
+            }
+          },
+          "subject": [
+            218,
+            134,
+            71,
+            29,
+            32200
+          ],
+          "observer": {
+            "calls": 350,
+            "triangles": 63068,
+            "geometries": 136,
+            "textures": 33
+          },
+          "groundGlass": {
+            "calls": 338,
+            "triangles": 60498,
+            "geometries": 135,
+            "textures": 40
+          },
+          "pageErrors": []
+        },
+        {
+          "source": "70fdfe699f7e87994e9724bcbd6ef3abfd7f4615",
+          "label": "phase-c",
+          "pose": "historical",
+          "variant": "full",
+          "run": 1,
+          "backend": [
+            "webgl2",
+            "webgl2"
+          ],
+          "webglUnmaskedRenderer": [
+            "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+            "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+          ],
+          "cadenceMs": {
+            "count": 24,
+            "p50": 233.2,
+            "p95": 247.51,
+            "min": 216.6,
+            "max": 250.1
+          },
+          "rtCpuSubmit": {
+            "p50Ms": 0.70000005,
+            "p95Ms": 0.9000001,
+            "count": 60
+          },
+          "firstSeededObserverDrawMs": 1874.5999999,
+          "firstSeededGroundGlassDrawMs": 1966.29999995,
+          "firstContentfulRttMs": 5338.70000005,
+          "factoryCalls": [
+            {
+              "ms": 195.69999981,
+              "descriptorId": 1
+            },
+            {
+              "ms": 102.79999995,
+              "descriptorId": 1
+            }
+          ],
+          "textureApiThroughFirstFrame": {
+            "Observer/texImage2D": {
+              "calls": 8,
+              "cpuSubmitMs": 0
+            },
+            "Ground Glass/texImage2D": {
+              "calls": 15,
+              "cpuSubmitMs": 0.10000014
+            },
+            "Observer/texStorage2D": {
+              "calls": 51,
+              "cpuSubmitMs": 0
+            },
+            "Observer/texSubImage2D": {
+              "calls": 50,
+              "cpuSubmitMs": 1.29999971
+            },
+            "Observer/generateMipmap": {
+              "calls": 48,
+              "cpuSubmitMs": 0
+            },
+            "Ground Glass/texStorage2D": {
+              "calls": 51,
+              "cpuSubmitMs": 0
+            },
+            "Ground Glass/texSubImage2D": {
+              "calls": 49,
+              "cpuSubmitMs": 1.20000005
+            },
+            "Ground Glass/generateMipmap": {
+              "calls": 48,
+              "cpuSubmitMs": 0
+            }
+          },
+          "subject": [
+            235,
+            151,
+            82,
+            48,
+            42504
+          ],
+          "observer": {
+            "calls": 378,
+            "triangles": 75020,
+            "geometries": 158,
+            "textures": 52
+          },
+          "groundGlass": {
+            "calls": 353,
+            "triangles": 62206,
+            "geometries": 146,
+            "textures": 59
+          },
+          "pageErrors": []
+        },
+        {
+          "source": "70fdfe699f7e87994e9724bcbd6ef3abfd7f4615",
+          "label": "phase-c-o3",
+          "pose": "production",
+          "variant": "full",
+          "run": 1,
+          "backend": [
+            "webgl2",
+            "webgl2"
+          ],
+          "webglUnmaskedRenderer": [
+            "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+            "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+          ],
+          "cadenceMs": {
+            "count": 24,
+            "p50": 233.25,
+            "p95": 234.07,
+            "min": 215.8,
+            "max": 250
+          },
+          "rtCpuSubmit": {
+            "p50Ms": 0.70000005,
+            "p95Ms": 0.89999986,
+            "count": 60
+          },
+          "firstSeededObserverDrawMs": 1731.9000001,
+          "firstSeededGroundGlassDrawMs": 1821.70000005,
+          "firstContentfulRttMs": 5129.20000005,
+          "factoryCalls": [
+            {
+              "ms": 194.89999986,
+              "descriptorId": 1
+            },
+            {
+              "ms": 99.29999995,
+              "descriptorId": 1
+            }
+          ],
+          "textureApiThroughFirstFrame": {
+            "Observer/texImage2D": {
+              "calls": 8,
+              "cpuSubmitMs": 0
+            },
+            "Ground Glass/texImage2D": {
+              "calls": 15,
+              "cpuSubmitMs": 0.0999999
+            },
+            "Observer/texStorage2D": {
+              "calls": 51,
+              "cpuSubmitMs": 0.10000014
+            },
+            "Observer/texSubImage2D": {
+              "calls": 50,
+              "cpuSubmitMs": 0.79999995
+            },
+            "Observer/generateMipmap": {
+              "calls": 48,
+              "cpuSubmitMs": 0
+            },
+            "Ground Glass/texStorage2D": {
+              "calls": 51,
+              "cpuSubmitMs": 0
+            },
+            "Ground Glass/texSubImage2D": {
+              "calls": 49,
+              "cpuSubmitMs": 0.5999999
+            },
+            "Ground Glass/generateMipmap": {
+              "calls": 48,
+              "cpuSubmitMs": 0
+            }
+          },
+          "subject": [
+            235,
+            151,
+            82,
+            48,
+            42504
+          ],
+          "observer": {
+            "calls": 378,
+            "triangles": 75020,
+            "geometries": 158,
+            "textures": 52
+          },
+          "groundGlass": {
+            "calls": 353,
+            "triangles": 62206,
+            "geometries": 146,
+            "textures": 59
+          },
+          "pageErrors": []
+        },
+        {
+          "source": "70fdfe699f7e87994e9724bcbd6ef3abfd7f4615",
+          "label": "phase-c-no-courtyard",
+          "pose": "historical",
+          "variant": "no-courtyard",
+          "run": 1,
+          "backend": [
+            "webgl2",
+            "webgl2"
+          ],
+          "webglUnmaskedRenderer": [
+            "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+            "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+          ],
+          "cadenceMs": {
+            "count": 24,
+            "p50": 216.7,
+            "p95": 233.4,
+            "min": 200,
+            "max": 250.1
+          },
+          "rtCpuSubmit": {
+            "p50Ms": 0.70000005,
+            "p95Ms": 0.9000001,
+            "count": 60
+          },
+          "firstSeededObserverDrawMs": 1689.39999986,
+          "firstSeededGroundGlassDrawMs": 1780.69999981,
+          "firstContentfulRttMs": 4920.5999999,
+          "factoryCalls": [
+            {
+              "ms": 191.4000001,
+              "descriptorId": 1
+            },
+            {
+              "ms": 98.10000014,
+              "descriptorId": 1
+            }
+          ],
+          "textureApiThroughFirstFrame": {
+            "Observer/texImage2D": {
+              "calls": 8,
+              "cpuSubmitMs": 0
+            },
+            "Ground Glass/texImage2D": {
+              "calls": 15,
+              "cpuSubmitMs": 0
+            },
+            "Observer/texStorage2D": {
+              "calls": 51,
+              "cpuSubmitMs": 0
+            },
+            "Observer/texSubImage2D": {
+              "calls": 50,
+              "cpuSubmitMs": 0.9000001
+            },
+            "Observer/generateMipmap": {
+              "calls": 48,
+              "cpuSubmitMs": 0
+            },
+            "Ground Glass/texStorage2D": {
+              "calls": 51,
+              "cpuSubmitMs": 0
+            },
+            "Ground Glass/texSubImage2D": {
+              "calls": 49,
+              "cpuSubmitMs": 0.89999962
+            },
+            "Ground Glass/generateMipmap": {
+              "calls": 48,
+              "cpuSubmitMs": 0
+            }
+          },
+          "subject": [
+            226,
+            142,
+            76,
+            48,
+            33764
+          ],
+          "observer": {
+            "calls": 366,
+            "triangles": 66196,
+            "geometries": 144,
+            "textures": 52
+          },
+          "groundGlass": {
+            "calls": 350,
+            "triangles": 62122,
+            "geometries": 143,
+            "textures": 59
+          },
+          "pageErrors": []
+        },
+        {
+          "source": "70fdfe699f7e87994e9724bcbd6ef3abfd7f4615",
+          "label": "phase-c",
+          "pose": "historical",
+          "variant": "full",
+          "run": 2,
+          "backend": [
+            "webgl2",
+            "webgl2"
+          ],
+          "webglUnmaskedRenderer": [
+            "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+            "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+          ],
+          "cadenceMs": {
+            "count": 24,
+            "p50": 216.75,
+            "p95": 233.3,
+            "min": 200.1,
+            "max": 250
+          },
+          "rtCpuSubmit": {
+            "p50Ms": 0.70000005,
+            "p95Ms": 0.9000001,
+            "count": 60
+          },
+          "firstSeededObserverDrawMs": 1621,
+          "firstSeededGroundGlassDrawMs": 1711.29999995,
+          "firstContentfulRttMs": 5009,
+          "factoryCalls": [
+            {
+              "ms": 191.5,
+              "descriptorId": 1
+            },
+            {
+              "ms": 99,
+              "descriptorId": 1
+            }
+          ],
+          "textureApiThroughFirstFrame": {
+            "Observer/texImage2D": {
+              "calls": 8,
+              "cpuSubmitMs": 0
+            },
+            "Ground Glass/texImage2D": {
+              "calls": 15,
+              "cpuSubmitMs": 0
+            },
+            "Observer/texStorage2D": {
+              "calls": 51,
+              "cpuSubmitMs": 0
+            },
+            "Observer/texSubImage2D": {
+              "calls": 50,
+              "cpuSubmitMs": 1.29999995
+            },
+            "Observer/generateMipmap": {
+              "calls": 48,
+              "cpuSubmitMs": 0.0999999
+            },
+            "Ground Glass/texStorage2D": {
+              "calls": 51,
+              "cpuSubmitMs": 0
+            },
+            "Ground Glass/texSubImage2D": {
+              "calls": 49,
+              "cpuSubmitMs": 0.59999967
+            },
+            "Ground Glass/generateMipmap": {
+              "calls": 48,
+              "cpuSubmitMs": 0
+            }
+          },
+          "subject": [
+            235,
+            151,
+            82,
+            48,
+            42504
+          ],
+          "observer": {
+            "calls": 378,
+            "triangles": 75020,
+            "geometries": 158,
+            "textures": 52
+          },
+          "groundGlass": {
+            "calls": 353,
+            "triangles": 62206,
+            "geometries": 146,
+            "textures": 59
+          },
+          "pageErrors": []
+        },
+        {
+          "source": "b6d033754a18f3ccbf62b17262a0699da7f24903",
+          "label": "phase-b",
+          "pose": "historical",
+          "variant": "full",
+          "run": 2,
+          "backend": [
+            "webgl2",
+            "webgl2"
+          ],
+          "webglUnmaskedRenderer": [
+            "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+            "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+          ],
+          "cadenceMs": {
+            "count": 24,
+            "p50": 216.7,
+            "p95": 233.57,
+            "min": 216.3,
+            "max": 233.6
+          },
+          "rtCpuSubmit": {
+            "p50Ms": 0.70000005,
+            "p95Ms": 0.9000001,
+            "count": 60
+          },
+          "firstSeededObserverDrawMs": 1383.60000014,
+          "firstSeededGroundGlassDrawMs": 1457.79999995,
+          "firstContentfulRttMs": 4334.4000001,
+          "factoryCalls": [
+            {
+              "ms": 69.70000005,
+              "descriptorId": 1
+            },
+            {
+              "ms": 31.20000005,
+              "descriptorId": 1
+            }
+          ],
+          "textureApiThroughFirstFrame": {
+            "Observer/texImage2D": {
+              "calls": 8,
+              "cpuSubmitMs": 0.10000014
+            },
+            "Ground Glass/texImage2D": {
+              "calls": 15,
+              "cpuSubmitMs": 0
+            },
+            "Observer/texStorage2D": {
+              "calls": 32,
+              "cpuSubmitMs": 0.0999999
+            },
+            "Observer/texSubImage2D": {
+              "calls": 31,
+              "cpuSubmitMs": 0.39999986
+            },
+            "Observer/generateMipmap": {
+              "calls": 29,
+              "cpuSubmitMs": 0
+            },
+            "Ground Glass/texStorage2D": {
+              "calls": 32,
+              "cpuSubmitMs": 0
+            },
+            "Ground Glass/texSubImage2D": {
+              "calls": 30,
+              "cpuSubmitMs": 0.29999995
+            },
+            "Ground Glass/generateMipmap": {
+              "calls": 29,
+              "cpuSubmitMs": 0.0999999
+            }
+          },
+          "subject": [
+            218,
+            134,
+            71,
+            29,
+            32200
+          ],
+          "observer": {
+            "calls": 350,
+            "triangles": 63068,
+            "geometries": 141,
+            "textures": 33
+          },
+          "groundGlass": {
+            "calls": 338,
+            "triangles": 60498,
+            "geometries": 135,
+            "textures": 40
+          },
+          "pageErrors": []
+        }
+      ]
+    },
+    "integrated": {
+      "reportSha256": "75b856c1373441a628b78b04c9e98b02bde6b54d7dbae4aa2f6aa5a14c066882",
+      "runs": [
+        {
+          "source": "01bd61af33c6a9e2f8294f74c95d4a4b533c9638",
+          "label": "phase-c1",
+          "pose": "historical",
+          "variant": "full",
+          "run": 1,
+          "backend": [
+            "webgl2",
+            "webgl2"
+          ],
+          "webglUnmaskedRenderer": [
+            "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+            "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+          ],
+          "cadenceMs": {
+            "count": 24,
+            "p50": 216.7,
+            "p95": 233.57,
+            "min": 216.3,
+            "max": 250
+          },
+          "rtCpuSubmit": {
+            "p50Ms": 0.70000005,
+            "p95Ms": 0.9000001,
+            "count": 60
+          },
+          "firstSeededObserverDrawMs": 1747.5,
+          "firstSeededGroundGlassDrawMs": 1848.29999995,
+          "firstContentfulRttMs": 5508.29999995,
+          "factoryCalls": [
+            {
+              "ms": 194.29999995,
+              "descriptorId": 1
+            },
+            {
+              "ms": 43.89999986,
+              "descriptorId": 1
+            }
+          ],
+          "textureApiThroughFirstFrame": {
+            "Observer/texImage2D": {
+              "calls": 8,
+              "cpuSubmitMs": 0
+            },
+            "Ground Glass/texImage2D": {
+              "calls": 15,
+              "cpuSubmitMs": 0
+            },
+            "Observer/texStorage2D": {
+              "calls": 51,
+              "cpuSubmitMs": 0
+            },
+            "Observer/texSubImage2D": {
+              "calls": 50,
+              "cpuSubmitMs": 0.99999952
+            },
+            "Observer/generateMipmap": {
+              "calls": 48,
+              "cpuSubmitMs": 0
+            },
+            "Ground Glass/texStorage2D": {
+              "calls": 51,
+              "cpuSubmitMs": 0
+            },
+            "Ground Glass/texSubImage2D": {
+              "calls": 49,
+              "cpuSubmitMs": 1.0999999
+            },
+            "Ground Glass/generateMipmap": {
+              "calls": 48,
+              "cpuSubmitMs": 0
+            }
+          },
+          "subject": [
+            237,
+            153,
+            82,
+            48,
+            50062
+          ],
+          "observer": {
+            "calls": 382,
+            "triangles": 98672,
+            "geometries": 160,
+            "textures": 52
+          },
+          "groundGlass": {
+            "calls": 355,
+            "triangles": 78300,
+            "geometries": 148,
+            "textures": 59
+          },
+          "pageErrors": []
+        },
+        {
+          "source": "01bd61af33c6a9e2f8294f74c95d4a4b533c9638",
+          "label": "phase-c1-o3",
+          "pose": "production",
+          "variant": "full",
+          "run": 1,
+          "backend": [
+            "webgl2",
+            "webgl2"
+          ],
+          "webglUnmaskedRenderer": [
+            "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+            "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+          ],
+          "cadenceMs": {
+            "count": 24,
+            "p50": 233.3,
+            "p95": 250,
+            "min": 216.6,
+            "max": 250.1
+          },
+          "rtCpuSubmit": {
+            "p50Ms": 0.70000005,
+            "p95Ms": 0.9000001,
+            "count": 60
+          },
+          "firstSeededObserverDrawMs": 1673.10000014,
+          "firstSeededGroundGlassDrawMs": 1759.29999995,
+          "firstContentfulRttMs": 5115.9000001,
+          "factoryCalls": [
+            {
+              "ms": 196.20000005,
+              "descriptorId": 1
+            },
+            {
+              "ms": 46.29999995,
+              "descriptorId": 1
+            }
+          ],
+          "textureApiThroughFirstFrame": {
+            "Observer/texImage2D": {
+              "calls": 8,
+              "cpuSubmitMs": 0
+            },
+            "Ground Glass/texImage2D": {
+              "calls": 15,
+              "cpuSubmitMs": 0.0999999
+            },
+            "Observer/texStorage2D": {
+              "calls": 51,
+              "cpuSubmitMs": 0
+            },
+            "Observer/texSubImage2D": {
+              "calls": 50,
+              "cpuSubmitMs": 1.20000029
+            },
+            "Observer/generateMipmap": {
+              "calls": 48,
+              "cpuSubmitMs": 0
+            },
+            "Ground Glass/texStorage2D": {
+              "calls": 51,
+              "cpuSubmitMs": 0
+            },
+            "Ground Glass/texSubImage2D": {
+              "calls": 49,
+              "cpuSubmitMs": 0.70000029
+            },
+            "Ground Glass/generateMipmap": {
+              "calls": 48,
+              "cpuSubmitMs": 0
+            }
+          },
+          "subject": [
+            237,
+            153,
+            82,
+            48,
+            50062
+          ],
+          "observer": {
+            "calls": 382,
+            "triangles": 98672,
+            "geometries": 155,
+            "textures": 52
+          },
+          "groundGlass": {
+            "calls": 355,
+            "triangles": 78300,
+            "geometries": 148,
+            "textures": 59
+          },
+          "pageErrors": []
+        },
+        {
+          "source": "01bd61af33c6a9e2f8294f74c95d4a4b533c9638",
+          "label": "phase-c1",
+          "pose": "historical",
+          "variant": "full",
+          "run": 2,
+          "backend": [
+            "webgl2",
+            "webgl2"
+          ],
+          "webglUnmaskedRenderer": [
+            "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+            "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)"
+          ],
+          "cadenceMs": {
+            "count": 24,
+            "p50": 233.3,
+            "p95": 366.6,
+            "min": 216.6,
+            "max": 366.8
+          },
+          "rtCpuSubmit": {
+            "p50Ms": 0.80000019,
+            "p95Ms": 1,
+            "count": 60
+          },
+          "firstSeededObserverDrawMs": 1570.80000019,
+          "firstSeededGroundGlassDrawMs": 1658.9000001,
+          "firstContentfulRttMs": 5846.70000005,
+          "factoryCalls": [
+            {
+              "ms": 204.20000005,
+              "descriptorId": 1
+            },
+            {
+              "ms": 54.5,
+              "descriptorId": 1
+            }
+          ],
+          "textureApiThroughFirstFrame": {
+            "Observer/texImage2D": {
+              "calls": 8,
+              "cpuSubmitMs": 0
+            },
+            "Ground Glass/texImage2D": {
+              "calls": 15,
+              "cpuSubmitMs": 0.10000014
+            },
+            "Observer/texStorage2D": {
+              "calls": 51,
+              "cpuSubmitMs": 0
+            },
+            "Observer/texSubImage2D": {
+              "calls": 50,
+              "cpuSubmitMs": 0.5999999
+            },
+            "Observer/generateMipmap": {
+              "calls": 48,
+              "cpuSubmitMs": 0
+            },
+            "Ground Glass/texStorage2D": {
+              "calls": 51,
+              "cpuSubmitMs": 0
+            },
+            "Ground Glass/texSubImage2D": {
+              "calls": 49,
+              "cpuSubmitMs": 0.60000014
+            },
+            "Ground Glass/generateMipmap": {
+              "calls": 48,
+              "cpuSubmitMs": 0
+            }
+          },
+          "subject": [
+            237,
+            153,
+            82,
+            48,
+            50062
+          ],
+          "observer": {
+            "calls": 382,
+            "triangles": 98672,
+            "geometries": 160,
+            "textures": 52
+          },
+          "groundGlass": {
+            "calls": 355,
+            "triangles": 78300,
+            "geometries": 148,
+            "textures": 59
+          },
+          "pageErrors": []
+        }
+      ]
+    },
+    "hardwareWebGl2": {
+      "reportSha256": "42ee2864b9325d4e0ff3ef49337cfb033cb5dd6a78c8471ab30e2e814bd888e1",
+      "capture": {
+        "source": "01bd61af33c6a9e2f8294f74c95d4a4b533c9638",
+        "label": "phase-c1-native-o3",
+        "pose": "production",
+        "variant": "full",
+        "run": 1,
+        "backend": [
+          "webgl2",
+          "webgl2"
+        ],
+        "webglUnmaskedRenderer": [
+          "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)",
+          "ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Pro, Unspecified Version)"
+        ],
+        "cadenceMs": {
+          "count": 24,
+          "p50": 16.7,
+          "p95": 17.67,
+          "min": 15.7,
+          "max": 17.7
+        },
+        "rtCpuSubmit": {},
+        "firstSeededObserverDrawMs": 1855.70000005,
+        "firstSeededGroundGlassDrawMs": 2046.5999999,
+        "firstContentfulRttMs": 2104.39999986,
+        "factoryCalls": [
+          {
+            "ms": 178.29999995,
+            "descriptorId": 1
+          },
+          {
+            "ms": 42.0,
+            "descriptorId": 1
+          }
+        ],
+        "textureApiThroughFirstFrame": {
+          "Observer/texImage2D": {
+            "calls": 8,
+            "cpuSubmitMs": 0
+          },
+          "Ground Glass/texImage2D": {
+            "calls": 15,
+            "cpuSubmitMs": 0.0999999
+          },
+          "Observer/texStorage2D": {
+            "calls": 51,
+            "cpuSubmitMs": 0
+          },
+          "Observer/texSubImage2D": {
+            "calls": 50,
+            "cpuSubmitMs": 1.19999957
+          },
+          "Observer/generateMipmap": {
+            "calls": 48,
+            "cpuSubmitMs": 0
+          },
+          "Ground Glass/texStorage2D": {
+            "calls": 51,
+            "cpuSubmitMs": 0
+          },
+          "Ground Glass/texSubImage2D": {
+            "calls": 49,
+            "cpuSubmitMs": 0.80000019
+          },
+          "Ground Glass/generateMipmap": {
+            "calls": 48,
+            "cpuSubmitMs": 0
+          }
+        },
+        "subject": [
+          237,
+          153,
+          82,
+          48,
+          50062
+        ],
+        "observer": {
+          "calls": 382,
+          "triangles": 98672,
+          "geometries": 155,
+          "textures": 52
+        },
+        "groundGlass": {
+          "calls": 355,
+          "triangles": 78300,
+          "geometries": 148,
+          "textures": 59
+        },
+        "pageErrors": []
+      },
+      "groundGlassGpu": {
+        "latestMs": 12.476664,
+        "averageMs": 12.72327013,
+        "p50Ms": 13.234956,
+        "p95Ms": 15.012997,
+        "count": 55
+      },
+      "physicalDofGpu": {
+        "latestMs": 11.84829,
+        "averageMs": 11.9072146,
+        "p50Ms": 12.444081,
+        "p95Ms": 14.408747,
+        "count": 55
+      },
+      "shadowSubmissions": {
+        "observer": [
+          {
+            "cpuSubmitMs": 0.19999981,
+            "calls": 143,
+            "triangles": 48458
+          },
+          {
+            "cpuSubmitMs": 0.20000005,
+            "calls": 143,
+            "triangles": 48458
+          },
+          {
+            "cpuSubmitMs": 0.19999981,
+            "calls": 143,
+            "triangles": 48458
+          },
+          {
+            "cpuSubmitMs": 0.20000005,
+            "calls": 143,
+            "triangles": 48458
+          },
+          {
+            "cpuSubmitMs": 0.29999995,
+            "calls": 143,
+            "triangles": 48458
+          },
+          {
+            "cpuSubmitMs": 0.20000005,
+            "calls": 143,
+            "triangles": 48458
+          },
+          {
+            "cpuSubmitMs": 0.29999995,
+            "calls": 143,
+            "triangles": 48458
+          },
+          {
+            "cpuSubmitMs": 0.30000019,
+            "calls": 143,
+            "triangles": 48458
+          },
+          {
+            "cpuSubmitMs": 0.29999995,
+            "calls": 143,
+            "triangles": 48458
+          }
+        ],
+        "groundGlass": [
+          {
+            "cpuSubmitMs": 0.19999981,
+            "calls": 143,
+            "triangles": 48458
+          },
+          {
+            "cpuSubmitMs": 0.20000005,
+            "calls": 143,
+            "triangles": 48458
+          },
+          {
+            "cpuSubmitMs": 0.30000019,
+            "calls": 143,
+            "triangles": 48458
+          },
+          {
+            "cpuSubmitMs": 0.10000014,
+            "calls": 143,
+            "triangles": 48458
+          },
+          {
+            "cpuSubmitMs": 0.20000005,
+            "calls": 143,
+            "triangles": 48458
+          },
+          {
+            "cpuSubmitMs": 0.20000005,
+            "calls": 143,
+            "triangles": 48458
+          },
+          {
+            "cpuSubmitMs": 0.19999981,
+            "calls": 143,
+            "triangles": 48458
+          },
+          {
+            "cpuSubmitMs": 0.20000005,
+            "calls": 143,
+            "triangles": 48458
+          },
+          {
+            "cpuSubmitMs": 0.20000005,
+            "calls": 143,
+            "triangles": 48458
+          }
+        ]
+      },
+      "coverage": "Selected C.1 at production O3 only. Matched B/C hardware timing and native WebGPU remain open."
+    },
+    "isolatedTimber": {
+      "sample": "Node 24.3.0, four fresh processes per mode, seeded C.1 with and without the isolated cache",
+      "firstMs": [
+        314.2,
+        309.5
+      ],
+      "secondMs": [
+        157.5,
+        63.4
+      ],
+      "secondTimberCalls": [
+        2,
+        0
+      ],
+      "sharedCpuPixelBytesAsMiB": [
+        6,
+        3
+      ],
+      "estimatedPerSubjectTextureStorageMiB": [
+        3.92,
+        14.75,
+        14.75
+      ],
+      "beforeReportSha256": "b927ea61c93fac7a1c7fb4bac18d23e2e8be4eb8d827da5e7323f8dfbe191ff1",
+      "afterReportSha256": "02656fec874597908494bbf27b2f20efc6fe3c4e707fd2c8e908e95ca547fe42",
+      "integratedReportSha256": "bb184709ff47d9012f91fc18a98435383ba8a5ee7904ae01f6cf3360667ef11c"
+    }
+  },
+  "technical": {
+    "technical": [
+      "In headed Chrome, both canvases detached during real SPA navigation and remounted as fresh canvases in the same document. Observer recovered 155 geometries and 52 textures. Ground Glass recovered 148 geometries and 59 textures, with a fresh owner.",
+      "Four public seeds rendered in both consumers. The 284719 Regenerate and Back cycle replayed the Ground Glass PNG byte for byte. The Observer pixels matched throughout the 8 px inset. Four antialiased border pixels at the extreme corner differed in the full screenshot.",
+      "Protected teaching-only geometry and render signatures matched their Phase B references. An independent Phase C versus C.1 signature excluding only the ornamental courtyard also matched. Existing registered-mesh obstruction tests and negative controls were retained.",
+      "The appearance guard passed for the exterior path at baseline 70fdfe69 and for the two timber paths at baseline 0225a442. The separately scoped test changes exercise the production resolver and actual resource identities.",
+      "The reviewed CI fixture spent 46.1 s before timing out at its 15 s limit. Identity comparisons replaced typed-array deep diffs. The same updated case checked both disposals and replay in 468 ms in the exact-runtime focused run."
+    ],
+    "critic": [
+      "Courtyard selected. Broader olive silhouettes and low foliage separate layers through the glazing while the tabletop remains the primary subject. The critic found no material in-scope reason for a second round.",
+      "Far checks remain recognizable at both tilts and separate more cleanly at +9° in the 4× view. The near blue and white bars and middle notebook lines remain indistinct. Phase B shares this limitation.",
+      "Outcome C. Retain L2. The effect of reduced sampled middle contrast on actual chart legibility is unresolved. Teaching qualification, Phase D readiness and human aesthetic acceptance remain open."
+    ],
+    "guardedPasses": [
+      {
+        "baseline": "70fdfe699f7e87994e9724bcbd6ef3abfd7f4615",
+        "result": "PASS",
+        "paths": [
+          "src/render/table-tilt/TableTiltStudioExterior.ts"
+        ]
+      },
+      {
+        "baseline": "0225a442e37c9181b9340fefa1698b87697e52ec",
+        "result": "PASS",
+        "paths": [
+          "src/render/TableTiltSubjectFactory.tsx",
+          "src/render/table-tilt/TableTiltStudioTimber.ts"
+        ]
+      }
+    ],
+    "exactSignatures": {
+      "teachingOnlyGeometry": "d9d2f2c0185ff2cd81b1234247a05953d3b2daf7a0d721d9d047ff79d428cc86",
+      "teachingOnlyRender": "bfc50f768c4174401d6825c43501cf0ca1da6e61e816063f62d39b7a2cf8659b",
+      "protectedExcludingCourtyardGeometry": "f2b2214e3a8f17665388c708cce42e5e73e54feef0314b700dc03919c8ab8011",
+      "protectedExcludingCourtyardRender": "12b23b84444f28b859c3ac10326f72ece3c9bdf8030de8eec168122faaba76d3",
+      "fullC1Geometry": "dc0370cbac7c6f9c7c1dad15cbb3e11c2e132e73a584b7c87c32d08520c6ad56",
+      "fullC1Render": "041171c6171937ff9fe68d1e66123eda4db8915f526822885f4cda8f2b524467"
+    },
+    "editedFilesFocused": {
+      "files": 2,
+      "passed": 24,
+      "exactRuntime": "01bd61af33c6a9e2f8294f74c95d4a4b533c9638",
+      "tableTiltOwnershipCaseMs": 468
+    },
+    "reviewedCi": {
+      "runId": 46274611154,
+      "job": "Unit and integration tests",
+      "tableTiltOwnershipCaseMs": 46123,
+      "tableTiltOwnershipTimeoutMs": 15000
+    },
+    "mountedLifecycle": {
+      "source": "01bd61af33c6a9e2f8294f74c95d4a4b533c9638",
+      "browser": "158.0.8127.88",
+      "browserMode": "headed Chrome",
+      "reportSha256": "aa80f427691f0c4ef828d1259e942c9f921483894e5685f6f393b70d75b79bee",
+      "spa": {
+        "detachedSameDocument": true,
+        "newCanvasSameDocument": true,
+        "beforeOwner": "ground-glass-rtt-owner-_r_0_",
+        "afterOwner": "ground-glass-rtt-owner-_r_2_",
+        "before": {
+          "observer": {
+            "geometries": 155,
+            "textures": 52
+          },
+          "film": {
+            "geometries": 148,
+            "textures": 59
+          }
+        },
+        "after": {
+          "observer": {
+            "geometries": 155,
+            "textures": 52
+          },
+          "film": {
+            "geometries": 148,
+            "textures": 59
+          }
+        }
+      },
+      "seedCaptures": {
+        "0": {
+          "seed": "0",
+          "frame": {
+            "observer": {
+              "file": "0-observer.png",
+              "sha256": "5d74906a848526cfcba8e5d025295855d554355459c48f04e897de791b0ced8e",
+              "css": [
+                514,
+                410.390625
+              ],
+              "backing": [
+                771,
+                615
+              ]
+            },
+            "film": {
+              "file": "0-film.png",
+              "sha256": "620decf34204804bf66ef3338c1e6650d6bea699cdbcbab944132f63e17c8fea",
+              "css": [
+                514,
+                411
+              ],
+              "backing": [
+                771,
+                616
+              ]
+            }
+          },
+          "groundGlassResources": {
+            "geometries": 148,
+            "textures": 59
+          }
+        },
+        "1": {
+          "seed": "1",
+          "frame": {
+            "observer": {
+              "file": "1-observer.png",
+              "sha256": "2c64c895783adb5dd304ce1db05d3fe1e968afa02c55e34982c51bb2396aa54e",
+              "css": [
+                514,
+                410.390625
+              ],
+              "backing": [
+                771,
+                615
+              ]
+            },
+            "film": {
+              "file": "1-film.png",
+              "sha256": "9483693772815d796137b86a7a418f57b332a9b326898c21bc8afac6fd09e6f4",
+              "css": [
+                514,
+                411
+              ],
+              "backing": [
+                771,
+                616
+              ]
+            }
+          },
+          "groundGlassResources": {
+            "geometries": 148,
+            "textures": 59
+          }
+        },
+        "284719": {
+          "seed": "284719",
+          "frame": {
+            "observer": {
+              "file": "284719-observer.png",
+              "sha256": "619884ad7cb8f94fba24028258b1023f274056f1b4a478abc31c77a5644800c6",
+              "css": [
+                514,
+                410.390625
+              ],
+              "backing": [
+                771,
+                615
+              ]
+            },
+            "film": {
+              "file": "284719-film.png",
+              "sha256": "9e56a3f4741622a3b87ff087e42f5afc62f20746f0966509c43ea0f6222fa438",
+              "css": [
+                514,
+                411
+              ],
+              "backing": [
+                771,
+                616
+              ]
+            }
+          },
+          "groundGlassResources": {
+            "geometries": 148,
+            "textures": 59
+          }
+        },
+        "3992625827-o3": {
+          "seed": "3992625827",
+          "frame": {
+            "observer": {
+              "file": "3992625827-o3-observer.png",
+              "sha256": "e77fed44c0525c7923cfb440b985edc244834f2eebce12f89896b6f30d2db43f",
+              "css": [
+                514,
+                410.390625
+              ],
+              "backing": [
+                771,
+                615
+              ]
+            }
+          },
+          "groundGlassResources": {
+            "geometries": 148,
+            "textures": 59
+          }
+        },
+        "4294967295": {
+          "seed": "4294967295",
+          "frame": {
+            "observer": {
+              "file": "4294967295-observer.png",
+              "sha256": "b85a6215ac63c556838940439d9e030b7fdc26e1c39383b31abf3fb659e8dad4",
+              "css": [
+                514,
+                410.390625
+              ],
+              "backing": [
+                771,
+                615
+              ]
+            },
+            "film": {
+              "file": "4294967295-film.png",
+              "sha256": "31eed5fb915074b6ba6e26900a170155d428589d6e9c3e771d49642a71c0bc40",
+              "css": [
+                514,
+                411
+              ],
+              "backing": [
+                771,
+                616
+              ]
+            }
+          },
+          "groundGlassResources": {
+            "geometries": 148,
+            "textures": 59
+          }
+        },
+        "284719-replay": {
+          "seed": "284719",
+          "frame": {
+            "observer": {
+              "file": "284719-replay-observer.png",
+              "sha256": "5a0594f1f833dfb542480d51381e7f07d9e2ce4f6d6bd2642323de13fe01e14f",
+              "css": [
+                514,
+                410.390625
+              ],
+              "backing": [
+                771,
+                615
+              ]
+            },
+            "film": {
+              "file": "284719-replay-film.png",
+              "sha256": "9e56a3f4741622a3b87ff087e42f5afc62f20746f0966509c43ea0f6222fa438",
+              "css": [
+                514,
+                411
+              ],
+              "backing": [
+                771,
+                616
+              ]
+            }
+          },
+          "groundGlassResources": {
+            "geometries": 148,
+            "textures": 59
+          }
+        }
+      },
+      "replay": {
+        "sameDocument": true,
+        "sameMountedRendererOwner": true,
+        "actualRttSubjectGeneration": [
+          1,
+          3
+        ],
+        "samePositiveRendererResources": {
+          "geometries": 148,
+          "textures": 59
+        },
+        "surfaces": {
+          "observer": {
+            "dimensions": [
+              514,
+              410
+            ],
+            "wholePngByteIdentical": false,
+            "changedRgbPixels": 4,
+            "changedBounds": [
+              0,
+              0,
+              4,
+              4
+            ],
+            "peakChannelDelta": 9,
+            "equalInsetPixels": 8,
+            "decodedRgbSha256": "7376127daa482151ee2bdae14171725fc6791e9cdbc61eb2b264b6d4b32cb4a8"
+          },
+          "film": {
+            "dimensions": [
+              514,
+              411
+            ],
+            "wholePngByteIdentical": true,
+            "changedRgbPixels": 0,
+            "changedBounds": null,
+            "peakChannelDelta": 0,
+            "equalInsetPixels": 0,
+            "decodedRgbSha256": "cdd0f2cec35c5b157d26350a2da612c4f7f249fc5b279c976bc425bdac98a095"
+          }
+        },
+        "rawPngAssertionLog": "lifecycle-strict-png-failure.log"
+      }
+    },
+    "officialDreamLoop": {
+      "source": "01bd61af33c6a9e2f8294f74c95d4a4b533c9638",
+      "passed": true,
+      "images": {
+        "clean": "796eb9b8bfdeec9baab5944e7b81832b9b1f99ac051745f701b4c06a3eb0622c",
+        "teaching": "d7897ac900a65dd0bf049a00534877b0b5f9c07b873a43235d8bd333736bff42"
+      }
+    }
+  }
+}
