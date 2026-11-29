@@ -235,10 +235,12 @@ const a2Runtime = (() => {
 const capturePolicy = async (
   page: Page,
   policyKey: "legacy" | "extended",
+  selectedPolicy: { value: "legacy" | "extended" },
   transformedHashByPolicy: Record<string, string>,
 ): Promise<A2GroundGlassClipPolicyObservation> => {
   const policy = A2_GROUND_GLASS_CLIP_POLICIES[policyKey];
-  await page.goto(`${FIXTURE_HTML_PATH}?a2Policy=${policyKey}`);
+  selectedPolicy.value = policyKey;
+  await page.goto(FIXTURE_HTML_PATH);
   await expect.poll(() => page.locator("body").getAttribute("data-proof-ready"), {
     timeout: 30_000,
   }).toBe("true");
@@ -327,32 +329,18 @@ test("A2 controlled depth-edge optics remain valid under matched legacy and exte
   expect(sourcePathHashes.shaderBinding).toBe(A2_GROUND_GLASS_A1_HISTORICAL_SOURCE_PINS.shaderBindingSha256);
 
   const transformedHashByPolicy: Record<string, string> = {};
-  await page.route("**/src/tests/e2e/fixtures/ground-glass-dof-edge.html*", async (route) => {
-    const response = await route.fetch();
-    const body = await response.text();
-    const policyKey = new URL(route.request().url()).searchParams.get("a2Policy");
-    if (policyKey !== "legacy" && policyKey !== "extended") throw new Error("A2 clip policy query is required");
-    const scriptSource = "/src/tests/e2e/fixtures/ground-glass-dof-edge-harness.ts";
-    const changedBody = replaceSingleAnchor(
-      body,
-      `src="${scriptSource}"`,
-      `src="${scriptSource}?a2Policy=${policyKey}"`,
-      "parameterized fixture harness URL",
-    );
-    await route.fulfill({ response, body: changedBody });
-  });
+  const selectedPolicy = { value: "legacy" as "legacy" | "extended" };
   await page.route("**/src/tests/e2e/fixtures/ground-glass-dof-edge-harness.ts*", async (route) => {
     const response = await route.fetch();
     const source = await response.text();
-    const policyKey = new URL(route.request().url()).searchParams.get("a2Policy");
-    if (policyKey !== "legacy" && policyKey !== "extended") throw new Error("A2 clip policy query is required");
+    const policyKey = selectedPolicy.value;
     const transformed = transformFixtureSource(source, policyKey);
     transformedHashByPolicy[policyKey] = sha256(transformed);
     await route.fulfill({ response, body: transformed });
   });
 
-  const legacy = await capturePolicy(page, "legacy", transformedHashByPolicy);
-  const extended = await capturePolicy(page, "extended", transformedHashByPolicy);
+  const legacy = await capturePolicy(page, "legacy", selectedPolicy, transformedHashByPolicy);
+  const extended = await capturePolicy(page, "extended", selectedPolicy, transformedHashByPolicy);
   const observation: A2GroundGlassClipFixtureObservation = {
     schema: A2_GROUND_GLASS_CLIP_FIXTURE_SCHEMA,
     producer: {
