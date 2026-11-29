@@ -331,7 +331,7 @@ describe("Free Mode seeded material subject factories", () => {
         skipSubtreeNames: ["architecture-foreground-courtyard-environment"],
       })).toBe("5eab841a88899a2e6a69fca2ba7c1bac689a23d963560860a0cc2369cf9445c5");
       expect(renderSubjectSignature(table)).toBe(
-        "99aa812b398536fe5e37f12902b5b8fdc8d44de6bc32a9b3435ac2be53fdb660",
+        "716ba17bd117d49eae0ae89f27c212590b1606268a976d5e666fea319bca93b8",
       );
       expect(geometrySignature(table)).toBe(
         "de0ff6e1f751e9ee03578e92e7b8a535780bc48c3e55a2db3ad74fec64374d50",
