@@ -9,7 +9,7 @@ import {injectUnique} from '../ground-glass-a1/source-injection.mjs';
 const [root,out,expectedSha,policy='legacy']=process.argv.slice(2);
 if(!root||!out||!/^[a-f0-9]{64}$/.test(expectedSha||'')||!['legacy','extended','transition'].includes(policy)) throw Error('Usage: node scripts/ground-glass-a2/capture.mjs <root> <output> <reviewed-renderer-sha256> [legacy|extended|transition]');
 const a1=resolve(root,'scripts/ground-glass-a1');const a2=resolve(root,'scripts/ground-glass-a2');
-const a2ProducerDigests=Object.fromEntries(await Promise.all(['capture.mjs','instrumentation.mjs'].map(async name=>[name,createHash('sha256').update(await readFile(resolve(a2,name))).digest('hex')])));
+const a2ProducerDigests=Object.fromEntries(await Promise.all(['capture.mjs','instrumentation.mjs','precision-observer.mjs'].map(async name=>[name,createHash('sha256').update(await readFile(resolve(a2,name))).digest('hex')])));
 const renderer=await readFile(resolve(root,'src/render/GroundGlassRTT.tsx'));
 if(createHash('sha256').update(renderer).digest('hex')!==expectedSha)throw Error('A2 renderer source identity mismatch');
 let script=await readFile(resolve(a1,'capture.mjs'),'utf8');
@@ -31,7 +31,12 @@ const sequence=policy === 'transition' ? `  await probe("legacy-reset",true);
   await expect(rtt).toHaveAttribute("data-rtt-render-extent-policy","legacy",{timeout:35000});
   await expect.poll(()=>rtt.getAttribute("data-frame-request-id"),{timeout:35000}).not.toBe(extendedId);
   await probe("legacy-return-reset",true);` : `  await probe("reset-1",true);`;
-script=injectUnique(script,'  await setStep("Rise",20);',`${sequence}
+const opticalReferences=policy === 'transition' ? `
+  await setStep("Focus distance",3500);
+  await probe("accuracy-background-3500",true);
+  await setStep("Focus distance",12500);
+  await probe("accuracy-foreground-12500",true);` : '';
+script=injectUnique(script,'  await setStep("Rise",20);',`${sequence}${opticalReferences}
   await setStep("Rise",20);`);
 script=injectUnique(script,'...data,ui,acceptedUi,cameraState,url:page.url(),seed,browser:browser.version(),launchArgs,producerDigests,',`...data,ui,acceptedUi,cameraState,url:page.url(),seed,browser:browser.version(),launchArgs,producerDigests,a2CaptureRendererSha:a2RendererSha,a2Policy:${JSON.stringify(policy)},a2ProducerDigests:${JSON.stringify(a2ProducerDigests)},`);
 const dir=resolve(root,'.dream-loop/research/a2-generated');await mkdir(dir,{recursive:true});const file=resolve(dir,`capture-${process.pid}.mjs`);await writeFile(file,script);

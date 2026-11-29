@@ -44,7 +44,11 @@ export function instrumentA2Renderer(source, expectedSha256, historicalTap) {
           const source = cocMaterial.fragmentShader;
           const marker = "void main(){\\n  float depth = texture2D(tDepth, vUv).x;";
           const start = source.indexOf(marker);
-          if (start < 0 || source.indexOf(marker, start + 1) !== -1 || !source.slice(start).includes("footprint.signedCocMm"))
+          const mainSource = source.slice(start);
+          if (start < 0 || source.indexOf(marker, start + 1) !== -1 ||
+              !mainSource.includes("footprint.signedCocMm") ||
+              !mainSource.includes("footprint.majorRadiusMm") ||
+              !mainSource.includes("footprint.minorRadiusMm"))
             throw new Error("A2 physical CoC observer source anchor mismatch");
           const prefix = source.slice(0, start);
           const fragment = \`precision highp int;
@@ -57,7 +61,11 @@ export function instrumentA2Renderer(source, expectedSha256, historicalTap) {
               float depth = texelFetch(tDepth,pixel,0).r;
               vec3 worldPos = reconstructWorldPosition(uv,depth,inverseProjectionMatrix,cameraMatrixWorld);
               GroundGlassPhysicalBlurFootprint footprint = calculatePhysicalBlurFootprintFromWorldPosition(worldPos);
-              float value = a2ObserverChannel == 0 ? worldPos.x : a2ObserverChannel == 1 ? worldPos.y : a2ObserverChannel == 2 ? worldPos.z : footprint.signedCocMm;
+              float value = a2ObserverChannel == 0 ? worldPos.x :
+                a2ObserverChannel == 1 ? worldPos.y :
+                a2ObserverChannel == 2 ? worldPos.z :
+                a2ObserverChannel == 3 ? footprint.signedCocMm :
+                a2ObserverChannel == 4 ? footprint.majorRadiusMm : footprint.minorRadiusMm;
               uint bits = floatBitsToUint(value);
               a2ObserverColor=vec4(float(bits&255u),float((bits>>8u)&255u),float((bits>>16u)&255u),float((bits>>24u)&255u))/255.;
             }\`;
@@ -71,10 +79,10 @@ export function instrumentA2Renderer(source, expectedSha256, historicalTap) {
           try {
             rawContext.disable(rawContext.DITHER); gl.setRenderTarget(target);
             const channels={};
-            for (const [index,name] of ["worldX","worldY","worldZ","signedCoCMm"].entries()) {
+            for (const [index,name] of ["worldX","worldY","worldZ","signedCoCMm","majorRadiusMm","minorRadiusMm"].entries()) {
               material.uniforms.a2ObserverChannel.value=index; gl.render(scene,orthoCam); channels[name]=encode(pixels(target));
             }
-            a2GpuObserver={encoding:"float32-bits-rgba8-le",origin:"bottom-left",sampling:"texelFetch-pixel-center",sourceWidth:widths[0],sourceHeight:widths[1],width:80,height:64,productionFragmentSource:source,...channels};
+            a2GpuObserver={encoding:"float32-bits-rgba8-le",origin:"bottom-left",sampling:"texelFetch-pixel-center",observerKind:"test-owned-replay-of-production-physical-footprint-function",observedChannels:Object.keys(channels),sourceWidth:widths[0],sourceHeight:widths[1],width:80,height:64,productionFragmentSource:source,...channels};
           } finally {
             gl.setViewport(previousViewport);gl.setScissor(previousScissor);gl.setScissorTest(previousScissorTest);gl.setRenderTarget(previousTarget);
             if(previousDither)rawContext.enable(rawContext.DITHER);else rawContext.disable(rawContext.DITHER);

@@ -31,10 +31,18 @@ export const decodeA2GpuPrecisionObserverCell = (observer, row, column) => {
   const y = decodeFloat32Array(observer.worldY, count, "worldY");
   const z = decodeFloat32Array(observer.worldZ, count, "worldZ");
   const coc = decodeFloat32Array(observer.signedCoCMm, count, "signedCoCMm");
+  const major = observer.majorRadiusMm === undefined
+    ? null
+    : decodeFloat32Array(observer.majorRadiusMm, count, "majorRadiusMm");
+  const minor = observer.minorRadiusMm === undefined
+    ? null
+    : decodeFloat32Array(observer.minorRadiusMm, count, "minorRadiusMm");
   const rasterIndex = (GRID_HEIGHT - 1 - row) * GRID_WIDTH + column;
   return {
     rasterIndex,
     worldPositionM: { x: x[rasterIndex], y: y[rasterIndex], z: z[rasterIndex] },
     signedCoCDiameterMm: coc[rasterIndex],
+    majorRadiusMm: major?.[rasterIndex],
+    minorRadiusMm: minor?.[rasterIndex],
   };
 };
