@@ -10,6 +10,7 @@ import { toWorld } from "../../render/rttUtils";
 import { resolveSceneViewportFraming } from "../../render/sceneViewFraming";
 import { tableTiltScene } from "../../scenes/definitions/table-tilt";
 import { TABLE_TILT_PRESENTATION } from "../../scenes/presentation/tableTilt";
+import { createSceneVariantIdentity, resolveSceneVariationDescriptor } from "../../scenes/sceneVariation";
 import geometry from "../../scenes/tableTiltGeometry";
 import { DEFAULT_CAMERA_STATE } from "../../utils/constants";
 
@@ -19,9 +20,15 @@ const bounds = (object: THREE.Object3D) => new THREE.Box3().setFromObject(object
 const center = (box: THREE.Box3) => box.getCenter(new THREE.Vector3());
 const down = new THREE.Vector3(0, -1, 0);
 
-function mount() {
+function mount(seed?: number) {
   const scene = new THREE.Scene();
-  const subject = createRegisteredSceneAsset(TABLE_TILT_ASSET_KEY, { presentation: TABLE_TILT_PRESENTATION });
+  const variationDescriptor = seed === undefined ? undefined : resolveSceneVariationDescriptor(
+    tableTiltScene, createSceneVariantIdentity(tableTiltScene.id, seed, 1),
+  );
+  if (variationDescriptor === null) throw new Error(`Missing schema-v1 descriptor for ${seed}`);
+  const subject = createRegisteredSceneAsset(TABLE_TILT_ASSET_KEY, {
+    presentation: TABLE_TILT_PRESENTATION, variationDescriptor,
+  });
   scene.add(subject);
   scene.updateMatrixWorld(true);
   return subject;
@@ -349,8 +356,10 @@ describe("the mounted Table Tilt environment", () => {
     }
   });
 
-  it("keeps each primary diagnostic visible in the production Observer frame", () => {
-    const subject = mount();
+  it.each([undefined, 0, 1, 2, 284719, 0xffff_ffff, 3992625827])(
+    "keeps each primary diagnostic visible in the production Observer frame for seed %s",
+    seed => {
+    const subject = mount(seed);
     try {
       const observer = productionObserver();
       const diagnosticNames = [/-focus-card-/, /-line-/, /-chart-/];

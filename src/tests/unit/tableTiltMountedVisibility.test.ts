@@ -10,6 +10,7 @@ import {
 import { configureGroundGlassCamera } from "../../render/configureGroundGlassCamera";
 import { getGroundGlassClipRangeWorld } from "../../render/groundGlassRttScenes";
 import { toWorld } from "../../render/rttUtils";
+import { configureTeachingShadowParticipation } from "../../render/TeachingLighting";
 import { resolveTableTiltComposition } from "../../render/table-tilt/TableTiltStudioComposition";
 import { getSceneSubjectRegistration } from "../../render/sceneSubjectRegistry";
 import { TEACHING_PRESENTATION_LIGHTING_PROFILE } from "../../render/presentationLightingContract";
@@ -108,6 +109,35 @@ function verifySampleRay(
   return hit.distance;
 }
 
+function countDecorativeKeyOcclusion(root: THREE.Group) {
+  const lighting = getSceneSubjectRegistration("table-tilt")?.presentationLighting;
+  if (!lighting) throw new Error("Missing Table Tilt daylight placement");
+  const { x, y, z } = lighting.keyOffsetWorld;
+  const direction = new THREE.Vector3(x, y, z).normalize();
+  const context = root.getObjectByName("table-tilt-context-structure");
+  if (!context) throw new Error("Missing tabletop context");
+  const decorations = context.children.filter(child => child.name.startsWith("table-tilt-editorial-"));
+  configureTeachingShadowParticipation(root);
+  return geometry.subjects.map(target => {
+    let blocked = 0;
+    const patch = target.focusPatch;
+    for (let row = 0; row < 9; row++) {
+      for (let column = 0; column < 9; column++) {
+        const point = geometry.subjectLocalToWorld(target, {
+          x: patch.centerLocal.x + ((column + 0.5) / 9 - 0.5) * patch.width,
+          y: patch.visibleSurfaceHeightLocalMm + 0.2,
+          z: patch.centerLocal.z + ((row + 0.5) / 9 - 0.5) * patch.depth,
+        });
+        const ray = new THREE.Raycaster(vectorInWorld(point), direction, 0, 32);
+        if (ray.intersectObjects(decorations, true).some(({ object }) =>
+          object instanceof THREE.Mesh && object.castShadow,
+        )) blocked++;
+      }
+    }
+    return blocked;
+  });
+}
+
 describe("the registered Table Tilt subject seen by the physical lens", () => {
   it.each(lensStates)("keeps all 15 %s sample rays on their diagnostic surfaces", (_, tilt, focus) => {
     withMountedTableTilt((root) => {
@@ -162,6 +192,47 @@ describe("the registered Table Tilt subject seen by the physical lens", () => {
       }, seed);
     },
   );
+
+  it.each([0, 1, 2, 284719, 0xffff_ffff, 3992625827])(
+    "keeps diagnostic key-light paths clear of decorative casters for seed %s",
+    seed => {
+      withMountedTableTilt(root => expect(countDecorativeKeyOcclusion(root)).toEqual([0, 0, 0]), seed);
+    },
+  );
+
+  it("detects and recovers from a temporary decorative key-light blocker", () => {
+    withMountedTableTilt(root => {
+      expect(countDecorativeKeyOcclusion(root)).toEqual([0, 0, 0]);
+      const target = geometry.subjects[1];
+      const point = geometry.subjectLocalToWorld(target, {
+        x: target.focusPatch.centerLocal.x,
+        y: target.focusPatch.visibleSurfaceHeightLocalMm + 0.2,
+        z: target.focusPatch.centerLocal.z,
+      });
+      const lighting = getSceneSubjectRegistration("table-tilt")!.presentationLighting!;
+      const { x, y, z } = lighting.keyOffsetWorld;
+      const direction = new THREE.Vector3(x, y, z).normalize();
+      const blocker = new THREE.Mesh(
+        new THREE.BoxGeometry(0.04, 0.04, 0.04),
+        new THREE.MeshStandardMaterial(),
+      );
+      blocker.name = "test-only-key-blocker";
+      const group = new THREE.Group();
+      group.name = "table-tilt-editorial-test-key-blocker";
+      group.position.copy(vectorInWorld(point)).addScaledVector(direction, 0.2);
+      group.add(blocker);
+      root.getObjectByName("table-tilt-context-structure")!.add(group);
+      root.updateMatrixWorld(true);
+      try {
+        expect(countDecorativeKeyOcclusion(root)[1]).toBeGreaterThan(0);
+      } finally {
+        group.removeFromParent();
+        blocker.geometry.dispose();
+        (blocker.material as THREE.Material).dispose();
+      }
+      expect(countDecorativeKeyOcclusion(root)).toEqual([0, 0, 0]);
+    }, 0);
+  });
 
   it("rejects a temporary lens-side blocker and recovers when it is removed", () => {
     withMountedTableTilt((root) => {
