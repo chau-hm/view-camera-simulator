@@ -191,7 +191,7 @@ No GPU observations were used to select these limits. The prior retained A2 stre
 
 ## 1. Fixed scope and physical limits
 
-Capture the two states below at seed 284719/schema 1, standard Ground Glass quality, ordinary WebGL2, processed Ground Glass, Upright Assist, with matched browser/device/viewport/DPR and matched source target dimensions. In each state, capture legacy and validated extended clipping using the same semantic camera state. Record the actual near/far values per frame; retain the accepted 0.01 m near plane and do not assume that the reset 18.00 m far value applies after movement.
+Capture the two states below at seed 284719/schema 1, standard Ground Glass quality, actual WebGL2, processed Ground Glass, Upright Assist, with matched browser/device/viewport/DPR and matched source target dimensions. Require runtime `attachmentDepthBits = 24`, fragment highp precision of at least 23 bits, and the actual half-float millimetre CoC/footprint target for this profile; if any differs, report the actual format and do not silently apply this contract. In each state, capture legacy and validated extended clipping using the same semantic camera state. Record the actual near/far values per frame; retain the accepted 0.01 m near plane and do not assume that the reset 18.00 m far value applies after movement.
 
 | State | Front rise | Front tilt | Focus control | Focal length | Aperture |
 | --- | ---: | ---: | ---: | ---: | ---: |
