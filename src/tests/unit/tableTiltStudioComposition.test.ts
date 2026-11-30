@@ -110,14 +110,17 @@ describe("Table Tilt seeded studio composition", () => {
       const archiveDisplay = subject.getObjectByName("table-tilt-studio-archive-display");
       if (!archiveTop || !archiveDisplay) throw new Error("Missing archive display support");
       const cabinet = bounds(archiveTop);
-      for (const fixture of archiveDisplay.children) {
-        const box = bounds(fixture);
+      const fixtures = archiveDisplay.children.map(fixture => ({ fixture, box: bounds(fixture) }));
+      for (const [index, { fixture, box }] of fixtures.entries()) {
         expect(box.isEmpty(), fixture.name).toBe(false);
         expect(box.min.y, fixture.name).toBeCloseTo(cabinet.max.y, 6);
         expect(box.min.x, fixture.name).toBeGreaterThan(cabinet.min.x);
         expect(box.max.x, fixture.name).toBeLessThan(cabinet.max.x);
         expect(box.min.z, fixture.name).toBeGreaterThan(cabinet.min.z);
         expect(box.max.z, fixture.name).toBeLessThan(cabinet.max.z);
+        for (const earlier of fixtures.slice(0, index)) {
+          expect(box.intersectsBox(earlier.box), `${fixture.name} against ${earlier.fixture.name}`).toBe(false);
+        }
       }
       for (const [index, { group, box }] of placements.entries()) {
         expect(box.isEmpty(), group.name).toBe(false);
