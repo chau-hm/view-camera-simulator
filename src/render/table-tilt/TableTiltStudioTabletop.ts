@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { TableTiltStudioComposition } from "./TableTiltStudioComposition";
 import type { TableTiltPresentation } from "../../scenes/presentation/tableTilt";
 import { toWorld, vecToWorld } from "../rttUtils";
 import { createProceduralSurfaceMaterial } from "../ProceduralSurfaceMaterials";
@@ -57,7 +58,7 @@ function addEdition(
   batchStudioParts(edition);
 }
 
-function addProofingStation(place: PlaceEditorial, wood: EditorialMaterial, editorial: EditorialMaterial) {
+function addProofingStation(place: PlaceEditorial, wood: EditorialMaterial, editorial: EditorialMaterial, composition?: TableTiltStudioComposition) {
   const ivory = createProceduralSurfaceMaterial({
     pattern: "paper", color: "#f4f0e9", repeat: [2, 2], roughness: 0.96, normalStrength: 0.12,
   });
@@ -69,7 +70,7 @@ function addProofingStation(place: PlaceEditorial, wood: EditorialMaterial, edit
   const proofs = place("near-proofs", 575, -1330, -0.11);
   addBoxLayer(proofs, "mount-board", [404, 8, 360], warmBoard, [0, 0, 0], 2.5);
   addBoxLayer(proofs, "offset-paper-stack", [370, 13, 319], ivory, [-12, 8, -12]);
-  addLoosePrint(proofs, "first-proof", "contact", [340, 3, 288], [16, 21, 4], -0.065, editorial);
+  addLoosePrint(proofs, "first-proof", composition?.near.proof ?? "contact", [340, 3, 288], [16, 21, 4], -0.065, editorial);
   const selection = addLoosePrint(proofs, "marked-proof", "shore", [301, 3, 255], [-5, 24, -11], 0.14, editorial);
   const pencil = addTabletopGroup(selection, `${proofs.name}-pencil`, [26, 3, -52], -0.24);
   addStudioPencil(pencil, brass, warmBoard, pencilInk);
@@ -120,21 +121,32 @@ function addMiddleStudy(
   place: PlaceEditorial,
   accent: EditorialMaterial,
   editorial: EditorialMaterial,
-  glaze: EditorialMaterial,
+  glaze: EditorialMaterial | undefined,
+  composition?: TableTiltStudioComposition,
 ) {
   const volumes = place("middle-volume", -620, -212, 0.07);
-  addEdition(volumes, "light", [553, 53, 426], [0, 0, 0], 0, editorial);
-  addEdition(volumes, "volumes", [459, 34, 365], [13, 53, 9], 0.105, editorial, "softcover");
-  addEdition(volumes, "method", [419, 43, 331], [-15, 87, -7], -0.15, editorial);
+  addEdition(volumes, composition?.middle.editions[0] ?? "light", [553, 53, 426], [0, 0, 0], 0, editorial);
+  addEdition(volumes, composition?.middle.editions[1] ?? "volumes", [459, 34, 365], [13, 53, 9], 0.105, editorial, "softcover");
+  addEdition(volumes, composition?.middle.editions[2] ?? "method", [419, 43, 331], [-15, 87, -7], -0.15, editorial);
 
   const housing = surface("#373b3a", 0.59);
   const alloy = surface("#bab3a4", 0.35, 0.54);
-  const rubber = surface("#242825", 0.94);
-  const opticalGlass = surface("#253c41", 0.18, 0.15);
-  const camera = place("middle-film-camera", -649, 355, 0.22);
-  addStudioFilmCamera(camera, housing, alloy, rubber, opticalGlass);
-  const lens = place("middle-spare-lens", -891, 288, 0.1);
-  addStudioSpareLens(lens, housing, alloy, rubber, opticalGlass);
+  if (!composition || composition.middle.kind !== "materials") {
+    const rubber = surface("#242825", 0.94);
+    const opticalGlass = surface("#253c41", 0.18, 0.15);
+    const camera = place("middle-film-camera", -649, 355, 0.22);
+    addStudioFilmCamera(camera, housing, alloy, rubber, opticalGlass);
+    const lens = place("middle-spare-lens", -891, 288, 0.1);
+    addStudioSpareLens(lens, housing, alloy, rubber, opticalGlass);
+  } else {
+    const study = place("middle-material-board", -649, 355, 0.22);
+    const oak = surface("#a68463", 0.84);
+    const slate = surface("#777a73", 0.88);
+    const clay = surface("#ad8c76", 0.82);
+    addBoxLayer(study, "backing", [290, 9, 212], oak, [0, 0, 0], 3);
+    addBoxLayer(study, "slate", [116, 18, 170], slate, [-72, 9, 0], 3);
+    addBoxLayer(study, "clay", [114, 24, 135], clay, [69, 9, 0], 4);
+  }
 
   const caseGroup = place("middle-equipment-case", -752, 639, -0.09);
   const enclosure = addBoxLayer(caseGroup, "enclosure", [332, 63, 225], accent, [0, 0, 0], 8);
@@ -142,25 +154,43 @@ function addMiddleStudy(
   addBoxLayer(caseGroup, "lid", [335, 22, 228], housing, [0, 63, 0], 6);
   addBoxLayer(caseGroup, "front-latch", [29, 39, 10], alloy, [0, 40, -113], 3);
 
-  const specimen = place("middle-ceramic-study", 742, 363, 0.14);
-  const glazedStoneware = glaze.clone();
-  glazedStoneware.color.set("#555d54");
-  glazedStoneware.roughness = 0.39;
-  glazedStoneware.vertexColors = false;
-  addStudioKnot(specimen, glazedStoneware, surface("#cec0a4"));
+  if (composition?.middle.kind === "photography") {
+    const contact = place("middle-contact-editions", 742, 363, 0.14);
+    addEdition(contact, "contact", [330, 25, 245], [0, 0, 0], 0, editorial, "softcover");
+    addLoosePrint(contact, "contact-sheet", composition.middle.detail ? "contact" : "light",
+      [285, 3, 205], [4, 25, 0], -0.08, editorial);
+  } else {
+    const specimen = place("middle-ceramic-study", 742, 363, 0.14);
+    if (!glaze) throw new Error("The ceramic study requires its glaze");
+    const glazedStoneware = glaze.clone();
+    glazedStoneware.color.set("#555d54");
+    glazedStoneware.roughness = 0.39;
+    glazedStoneware.vertexColors = false;
+    addStudioKnot(specimen, glazedStoneware, surface("#cec0a4"));
+  }
 }
 
 function addFarStillLife(
   place: PlaceEditorial,
   wood: EditorialMaterial,
   editorial: EditorialMaterial,
-  glaze: EditorialMaterial,
+  glaze: EditorialMaterial | undefined,
+  composition?: TableTiltStudioComposition,
 ) {
-  const vessel = place("far-vessel", 829, 1057, -0.1);
-  addStudioVase(
-    vessel, glaze, surface("#8d7650", 0.96),
-    surface("#8f8864", 0.94), surface("#dac099", 0.91),
-  );
+  if (composition?.far.kind === "books") {
+    const folio = place("far-folio", 829, 1057, -0.1);
+    addEdition(folio, composition.profile === "photographers-archive" ? "contact" : "shore",
+      [328, 31, 249], [0, 0, 0], 0, editorial);
+    addLoosePrint(folio, "selection", composition.far.detail ? "shore" : "forms",
+      [272, 3, 201], [0, 31, 0], 0.09, editorial);
+  } else {
+    if (!glaze) throw new Error("The still-life vessel requires its glaze");
+    const vessel = place("far-vessel", 829, 1057, -0.1);
+    addStudioVase(
+      vessel, glaze, surface("#8d7650", 0.96),
+      surface("#8f8864", 0.94), surface("#dac099", 0.91),
+    );
+  }
 
   const box = place("far-archive-box", 823, 1483, 0.075);
   const base = addBoxLayer(box, "timber-base", [368, 61, 221], wood, [0, 0, 0], 4);
@@ -174,8 +204,8 @@ function addFarStillLife(
   addBoxLayer(box, "hasp", [32, 23, 5], brass, [0, 51, -113], 2.5);
 
   const plates = place("far-print-editions", -699, 1222, -0.11);
-  addEdition(plates, "volumes", [464, 39, 372], [0, 0, 0], 0, editorial);
-  addEdition(plates, "field", [414, 35, 315], [-8, 39, 14], 0.13, editorial);
+  addEdition(plates, composition?.profile === "photographers-archive" ? "light" : "volumes", [464, 39, 372], [0, 0, 0], 0, editorial);
+  addEdition(plates, composition?.profile === "art-editorial" ? "method" : "field", [414, 35, 315], [-8, 39, 14], 0.13, editorial);
   addLoosePrint(plates, "loose-study", "botany", [281, 3, 201], [-25, 74, -6], -0.2, editorial);
 }
 
@@ -186,6 +216,7 @@ export function addTableTiltStudioTabletop(
   wood: EditorialMaterial,
   accent: EditorialMaterial,
   editorial: EditorialMaterial,
+  composition?: TableTiltStudioComposition,
 ): void {
   const place: PlaceEditorial = (name, localX, localDepth, yaw = 0) => {
     const group = new THREE.Group();
@@ -195,10 +226,21 @@ export function addTableTiltStudioTabletop(
     parent.add(group);
     return group;
   };
-  addProofingStation(place, wood, editorial);
-  addMaterialStudies(place);
-  const glaze = ceramicGlaze();
-  glaze.roughness = 0.61;
-  addMiddleStudy(place, accent, editorial, glaze);
-  addFarStillLife(place, wood, editorial, glaze);
+  addProofingStation(place, wood, editorial, composition);
+  if (composition?.near.kind === "materials") {
+    addMaterialStudies(place);
+  } else if (composition?.middle.kind === "photography") {
+    const workingPrints = place("middle-proof-stack", 814, -234, -0.12);
+    addEdition(workingPrints, "contact", [440, 28, 312], [0, 0, 0], 0, editorial, "softcover");
+    addLoosePrint(workingPrints, "print", "light", [380, 4, 260], [0, 28, 0], 0.06, editorial);
+    addLoosePrint(workingPrints, "contact", "contact", [320, 3, 218], [-15, 32, 5], -0.1, editorial);
+  } else {
+    addMaterialStudies(place);
+  }
+  const glaze = composition?.middle.kind === "photography" && composition.far.kind === "books"
+    ? undefined
+    : ceramicGlaze();
+  if (glaze) glaze.roughness = 0.61;
+  addMiddleStudy(place, accent, editorial, glaze, composition);
+  addFarStillLife(place, wood, editorial, glaze, composition);
 }

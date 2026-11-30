@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { TableTiltStudioComposition } from "./TableTiltStudioComposition";
 import { toWorld } from "../rttUtils";
 import { createProceduralSurfaceMaterial } from "../ProceduralSurfaceMaterials";
 import { createStudioPublication, type StudioArtwork } from "./TableTiltEditorial";
@@ -37,6 +38,7 @@ function addWorkingBooks(
   top: THREE.Group,
   editorial: THREE.MeshStandardMaterial,
   hardware: THREE.Material,
+  composition?: TableTiltStudioComposition,
 ) {
   const folios = studioGroup(top, "folios", [216, 0, 189]);
   const editions = [
@@ -46,7 +48,14 @@ function addWorkingBooks(
   ] as const;
   let y = 0;
   for (const [index, { artwork, width, depth, thickness, x, z, yaw }] of editions.entries()) {
-    const volume = createStudioPublication(editorial, artwork, width, depth, thickness,
+    const selectedArtwork = composition?.archive.kind === "photography"
+      ? (["contact", "light", "field"] as const)[index]
+      : composition?.archive.kind === "materials"
+        ? (["forms", "botany", "field"] as const)[index]
+        : composition?.archive.edition === 1
+          ? (["shore", "method", "volumes"] as const)[index]
+          : artwork;
+    const volume = createStudioPublication(editorial, selectedArtwork, width, depth, thickness,
       index === 0 ? "hardback" : "softcover");
     volume.position.set(toWorld(x), toWorld(y), toWorld(z));
     volume.rotation.y = yaw;
@@ -89,6 +98,7 @@ function addCameraAndCase(
   top: THREE.Group,
   hardware: THREE.Material,
   brass: THREE.Material,
+  composition?: TableTiltStudioComposition,
 ) {
   const caseCloth = createProceduralSurfaceMaterial({
     pattern: "fabric", color: "#a99c87", repeat: [3, 2], roughness: 0.96, normalStrength: 0.24,
@@ -111,6 +121,15 @@ function addCameraAndCase(
   studioMesh(equipment, "case-handle",
     new THREE.TubeGeometry(gripCurve, 14, toWorld(5), 6, false), hardware, [0, 0, 0]);
   batchStudioParts(equipment);
+
+  if (composition?.archive.kind === "materials") {
+    const samples = studioGroup(top, "archive-material-samples", [724, 0, 133]);
+    const stone = new THREE.MeshStandardMaterial({ color: "#aaa496", roughness: 0.87 });
+    const clay = new THREE.MeshStandardMaterial({ color: "#a27059", roughness: 0.8 });
+    studioMesh(samples, "archive-stone-sample", easedBox(190, 18, 130, 3), stone, [0, 9, 0]);
+    studioMesh(samples, "archive-clay-sample", easedBox(142, 23, 95, 4), clay, [8, 29.5, 4]);
+    return;
+  }
 
   const camera = studioGroup(top, "display-camera", [724, 0, 133]);
   camera.rotation.y = -0.19;
@@ -143,10 +162,11 @@ export function addTableTiltArchiveDisplay(
   hardware: THREE.Material,
   brass: THREE.Material,
   editorial: THREE.MeshStandardMaterial,
+  composition?: TableTiltStudioComposition,
 ) {
   const top = studioGroup(cabinet, "archive-display", [0, cabinetTopHeightMm, 0]);
-  addWorkingBooks(top, editorial, hardware);
-  addCameraAndCase(top, hardware, brass);
+  addWorkingBooks(top, editorial, hardware, composition);
+  addCameraAndCase(top, hardware, brass, composition);
   addArchiveLamp(top, hardware, brass);
   const glaze = ceramicGlaze();
   glaze.roughness = 0.68;

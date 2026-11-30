@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { TableTiltStudioComposition } from "./TableTiltStudioComposition";
 import { toWorld } from "../rttUtils";
 import { easedBox } from "./TableTiltFinishes";
 import { addTableTiltArchiveDisplay } from "./TableTiltStudioArchive";
@@ -109,12 +110,13 @@ export function addTableTiltStudioFurnishings(
   timber: THREE.Material,
   hardware: THREE.Material,
   editorial: THREE.MeshStandardMaterial,
+  composition?: TableTiltStudioComposition,
 ) {
   const cabinet = studioGroup(room, "sideboard", [centerX, floorY, rearFaceZ - 550]);
   const brass = new THREE.MeshStandardMaterial({ color: "#b29464", roughness: 0.55, metalness: 0.5 });
   addCabinetStructure(cabinet, timber, hardware);
   addCabinetFronts(cabinet, timber, hardware, brass);
-  addTableTiltArchiveDisplay(cabinet, sideboardTopHeightMm, hardware, brass, editorial);
+  addTableTiltArchiveDisplay(cabinet, sideboardTopHeightMm, hardware, brass, editorial, composition);
 
   addTableTiltStudioFrames(room, floorY, rearFaceZ, centerX, {
     moulding: new THREE.MeshStandardMaterial({ color: "#43322a", roughness: 0.64 }),

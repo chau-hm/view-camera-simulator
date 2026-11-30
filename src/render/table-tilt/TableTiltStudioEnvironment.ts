@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { TableTiltStudioComposition } from "./TableTiltStudioComposition";
 import type { TableTiltPresentation } from "../../scenes/presentation/tableTilt";
 import { createProceduralSurfaceMaterial } from "../ProceduralSurfaceMaterials";
 import { toWorld } from "../rttUtils";
@@ -55,6 +56,7 @@ function extrudeProfile(points: readonly (readonly [number, number])[], depth: n
 export function createTableTiltStudioEnvironment(
   floor: Floor,
   editorial: THREE.MeshStandardMaterial,
+  composition?: TableTiltStudioComposition,
 ): THREE.Group {
   const room = new THREE.Group();
   room.name = "table-tilt-studio-environment";
@@ -186,7 +188,7 @@ export function createTableTiltStudioEnvironment(
   rearBoard.rotation.y = Math.PI / 2;
   studioMesh(room, "side-baseboard", makeBaseboard(sideDepth, false), trim, [sideFaceX, floorY, floor.nearZ]);
 
-  addTableTiltStudioFurnishings(room, floorY, rearFaceZ, timber, hardware, editorial);
+  addTableTiltStudioFurnishings(room, floorY, rearFaceZ, timber, hardware, editorial, composition);
   addTableTiltPaperRack(room, [sideFaceX + 310, floorY, openingStartZ - 665], timber, windowPaint);
   addTableTiltStudioRunner(room, floorY);
   addTableTiltStudioCourtyard(room, startX, floorY, windowCenterZ);

@@ -8,6 +8,7 @@ import { createProceduralSurfaceMaterial } from "./ProceduralSurfaceMaterials";
 import { disposeTeachingSubjectResources } from "./TeachingMaterials";
 import { ceramicGlaze, cupShell, easedBox, paperEdges } from "./table-tilt/TableTiltFinishes";
 import { createStudioEditorialMaterial } from "./table-tilt/TableTiltEditorial";
+import { resolveTableTiltComposition } from "./table-tilt/TableTiltStudioComposition";
 import { addTableTiltStudioTabletop } from "./table-tilt/TableTiltStudioTabletop";
 import { createStudioTimberMaterials, mapStudioSlabTimber } from "./table-tilt/TableTiltStudioTimber";
 import { addTableTiltWorkbench, addTabletopSeams } from "./table-tilt/TableTiltStudioWorkbench";
@@ -429,8 +430,10 @@ export function createTableTiltGroup(
   const { presentation } = request;
   const { geometry } = presentation;
   const variations = resolveTableTiltMaterialVariations(request.variationDescriptor);
+  const composition = resolveTableTiltComposition(request.variationDescriptor);
   const root = new THREE.Group();
   root.name = "table-tilt-subject";
+  if (composition) root.userData.tableTiltComposition = composition;
 
   const floorMesh = new THREE.Mesh(
     new THREE.PlaneGeometry(toWorld(geometry.floor.width), toWorld(geometry.floor.depth)),
@@ -444,7 +447,7 @@ export function createTableTiltGroup(
     toWorld(geometry.floor.center.z),
   );
   const editorial = createStudioEditorialMaterial();
-  root.add(floorMesh, createTableTiltStudioEnvironment(geometry.floor, editorial));
+  root.add(floorMesh, createTableTiltStudioEnvironment(geometry.floor, editorial, composition));
 
   const tabletopAssembly = new THREE.Group();
   tabletopAssembly.name = "table-tilt-tabletop-assembly";
@@ -479,7 +482,7 @@ export function createTableTiltGroup(
   context.name = "table-tilt-context-structure";
   root.add(context);
   addTableTiltWorkbench(context, presentation, frameMaterial, tabletopWoodMaterial);
-  addTableTiltStudioTabletop(context, presentation, contextWoodMaterial, contextAccentMaterial, editorial);
+  addTableTiltStudioTabletop(context, presentation, contextWoodMaterial, contextAccentMaterial, editorial, composition);
 
   const referenceLeg = geometry.tableSupports[0];
   const legGeometry = easedBox(referenceLeg.width, referenceLeg.height, referenceLeg.depth, 7);
