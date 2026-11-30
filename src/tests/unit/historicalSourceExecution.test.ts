@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { expectedSourcePins } from "../../../scripts/historical-source-pins.mjs";
 import { HISTORICAL_EVIDENCE_MANIFEST } from "../../../scripts/historical-evidence-routing.mjs";
 // @ts-expect-error JavaScript helper without declarations
-import { compatibleA1Manifest, compatibleD1Manifest, compatibleMirrorManifest, compatibleHistoricalManifest, compatibleSourceRouter, sourceEraOwnership, executeSourceValidators } from "../../../scripts/historical-source-execution.mjs";
+import { compatibleA1Manifest, compatibleD1Manifest, compatibleMirrorManifest, compatibleHistoricalManifest, compatibleSourceRouter, sourceEraOwnership, executeSourceValidators, reviewedPreQualifiedManifest } from "../../../scripts/historical-source-execution.mjs";
 
 // Compressed exact historical Git blobs keep these tests independent of CI checkout depth.
 const historicalFixtures: Record<string, string> = {
@@ -28,6 +28,17 @@ function historicalBytes(blob: string) {
   return bytes;
 }
 function historicalManifest(blob: string) { return JSON.parse(historicalBytes(blob).toString("utf8")); }
+
+it("preserves the reviewed Mirror Shift policy when qualification paths are added", () => {
+  const prior = historicalBytes("9f3d1feddb76a213192098168b639949872e693e").toString("utf8");
+  const additions = ["scripts/mirror-shift-run-evidence.mjs", "scripts/mirror-shift-run-evidence.d.mts", "scripts/mirror-shift-supplement.mjs", "scripts/mirror-shift-supplement.d.mts", "scripts/qualified-artifact-issuer.mjs", "scripts/qualified-artifact-verify.mjs", "scripts/qualified-artifact-invalidations.json", "src/tests/unit/mirrorShiftRunEvidence.test.ts", "src/tests/unit/mirrorShiftSupplement.test.ts", "src/tests/unit/qualifiedArtifactVerify.test.ts"];
+  const current = prior.replace('    "scripts/release-preparation.mjs",\n', `    "scripts/release-preparation.mjs",\n${additions.map((path) => `    "${path}",\n`).join("")}`);
+  expect(reviewedPreQualifiedManifest(Buffer.from(current))?.blob).toBe("9f3d1feddb76a213192098168b639949872e693e");
+  const withStudio = current.replace('    {"path": "src/render/MirrorShiftSubjectFactory.tsx",', '    {"path": "src/render/MirrorShiftStudioRoom.ts", "owner": "ordinary-ci:mirror-shift-reflection"},\n    {"path": "src/render/MirrorShiftSubjectFactory.tsx",');
+  expect(reviewedPreQualifiedManifest(Buffer.from(withStudio))?.blob).toBe("9f3d1feddb76a213192098168b639949872e693e");
+  expect(reviewedPreQualifiedManifest(Buffer.from(withStudio.replace('"src/render/MirrorShiftStudioRoom.ts", "owner": "ordinary-ci:mirror-shift-reflection"', '"src/render/MirrorShiftStudioRoom.ts", "owner": "ordinary-ci:unit-tests"')))).toBeNull();
+  expect(reviewedPreQualifiedManifest(Buffer.from(current.replace('"broadFallback": "all-supported-families"', '"broadFallback": "changed"')))).toBeNull();
+});
 const sourceSha = "a".repeat(40), sourceTreeSha = "b".repeat(40);
 const families = HISTORICAL_EVIDENCE_MANIFEST.families.filter(({ alwaysInOrdinaryCi }) => !alwaysInOrdinaryCi);
 const pinInventory = () => expectedSourcePins(sourceSha, families.map(({ id }) => id), process.cwd(), (path: string) => readFileSync(path));

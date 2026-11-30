@@ -458,9 +458,66 @@ source-pin results, and `NOT_GRANTED` / `NOT_DEPLOYED`. Verify the production
 ref remains unchanged. Hosted acceptance is post-merge; local package checks do
 not establish action-produced archive acceptance.
 
-D2 will address durable retention, D3 controlled publication and deployment
-records, and D4 rollback. All remain separate from the first authorized live
-deployment and legacy retirement. A local
+### Qualified artifact contract (non-publishing)
+
+A Main CI candidate is validated, but is not yet historically qualified. The
+manual `qualified-artifact.yml` issuer independently verifies the selected
+candidate and ordinary CI, then runs the existing full exact-source historical
+qualification. When a reviewed exact-source main run executed browser lanes, it records and
+reuses those lanes and their step logs; it executes any missing Mirror Shift or
+ordinary Ground Glass lane against a detached checkout of that exact source. Individual push routing and a skipped browser
+step do not prove cumulative browser coverage. Source-era archival limitations
+remain explicit. Current issuer policy supports the reviewed Mirror Shift era;
+older candidates remain on the D1 path.
+
+After this workflow is merged, use `node scripts/release-candidate.mjs request
+--latest` or `request --source <full-source-sha>` to resolve a candidate and
+print the exact dispatch command. The request is not qualification; the hosted
+issuer independently verifies its identifiers. A successful
+run retains `qualified-pages-<run>-<attempt>` for 30 days, including the
+original candidate and complete qualification report. Then, in a clean, fresh
+canonical main checkout, verify the exact issuer run and retained artifact:
+
+```bash
+git fetch origin
+node scripts/qualified-artifact-verify.mjs <issuer-run> <attempt> <qualified-artifact-id>
+node scripts/qualified-artifact-verify.mjs list
+node scripts/qualified-artifact-verify.mjs --latest
+node scripts/qualified-artifact-verify.mjs --source <full-source-sha>
+```
+
+Verification authenticates GitHub's canonical repository, the issuer workflow
+identity, the exact successful run, attempt, required job and steps, and the
+retained artifact association. The issuer commit must be on canonical main's
+first-parent history. Authorized main writers and GitHub's authenticated run
+metadata are trusted; this is not an attestation against a compromised runner
+or administrator. The supported record schema is version 1; unknown versions
+fail closed. Historical policy files are not pinned by the verifier, so ordinary
+policy changes do not invalidate existing records. Explicit reviewed invalidation
+remains effective.
+
+Qualified discovery opens each unexpired retained archive to identify its source
+and detect revocation; the current single-archive format requires those downloads.
+It verifies only the selected payload for `--source` and `--latest`, then checks
+that its record identity still matches the discovery result. A known revoked
+record is reported by `list` and excluded from selection. An unreadable record
+whose source cannot be established stops discovery; a selected verification
+failure never causes fallback. Expired records are reported separately. API
+pagination count and uniqueness checks cannot provide an atomic snapshot.
+
+Verification does not rerun historical validators, fetch their pins, create a
+source worktree, install dependencies, rebuild, or compare an old candidate
+against later historical policy. Actions retention is finite, and this is not
+durable production storage. Pending candidates remain visible through
+`release-candidate.mjs list`. A record cannot authorize deployment. Successful
+PR CI does not establish hosted issuance: after merge, dispatch the canonical
+issuer for a real validated candidate, inspect its evidence, repeat exact
+read-only verification and qualified-only selection, and confirm no rebuild,
+requalification, deployment authorization, or production change.
+
+The next stage is durable retention of selected releases and a minimal manual
+deployment path; rollback will use that same path. Operational cutover and
+legacy retirement remain separate and require explicit authorization. A local
 non-publishing content check is available with `node scripts/release-pages-rehearsal.mjs
 <candidate-directory> <independent-pin.json>`; it packages and rechecks a tar
 from an already verified retained candidate. This check does not independently
