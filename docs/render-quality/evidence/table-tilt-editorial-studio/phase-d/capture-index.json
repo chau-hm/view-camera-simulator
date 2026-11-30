@@ -1,0 +1,88 @@
+{
+  "source": "d196fcb6",
+  "baseline": "9dacb0ba4ef35b1e08976ef22ed806c75e72f401",
+  "profiles": {
+    "0": "material-atelier",
+    "1": "editorial-still-life",
+    "2": "photographers-archive",
+    "4294967295": "art-editorial"
+  },
+  "capture": {
+    "viewport": [
+      1440,
+      1000
+    ],
+    "dpr": 1,
+    "quality": "standard",
+    "backend": "webgl2",
+    "observer": [
+      514,
+      410
+    ]
+  },
+  "spa": {
+    "initialUrl": "http://127.0.0.1:4192/simulator/free/table-tilt?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=3992625827&sv=1",
+    "detachedSameDocument": true,
+    "newCanvasSameDocument": true,
+    "beforeOwner": "ground-glass-rtt-owner-_r_0_",
+    "afterOwner": "ground-glass-rtt-owner-_r_2_",
+    "before": {
+      "observer": {
+        "geometries": 147,
+        "textures": 52
+      },
+      "film": {
+        "geometries": 140,
+        "textures": 59
+      }
+    },
+    "after": {
+      "observer": {
+        "geometries": 147,
+        "textures": 52
+      },
+      "film": {
+        "geometries": 140,
+        "textures": 59
+      }
+    }
+  },
+  "replay": {
+    "sameDocument": true,
+    "replacement": 4265280961,
+    "replacementSanity": "1|table-tilt|raw|no-subject-identity|0|0|0.500000|0.500000|1.000000|1.000000|11|655|524|0.000000:0.000000:0.000000|0.000000|0.000000|0.000000:0.000000:0.000000|0.000000:0.000000:0.000000|0.000000:0.000000:0.000000|0.000000:1.000000:0.000000|0.000000:0.000000:1.000000|0.000000:0.000000:0.000000|0.000000:0.000000:1.000000|0.000000:0.000000:-162.162162|0.000000:0.000000:1.000000|0.000000:0.000000:-162.162162|0.000000:0.000000:1.000000|-63.500000:50.800000:-162.162162|63.500000:50.800000:-162.162162|-63.500000:-50.800000:-162.162162|63.500000:-50.800000:-162.162162|0.000000:0.000000:0.000000|0.000000:0.000000:1.000000|parallel-circle|117.817707|0.000000|0.000000|null|null|0.000000:0.000000:2000.000000|0.000000:0.000000:1.000000|0.000000:0.000000:1835.222672|0.000000:0.000000:1.000000|0.000000:0.000000:2197.285507|0.000000:0.000000:1.000000|2.553735,0.000000,0.000000,0.000000,0.000000,3.192169,0.000000,0.000000,0.000000,0.000000,-1.000400,-1.000000,0.000000,0.000000,-20.004001,0.000000|subject-generation:2",
+    "filmByteIdentical": true,
+    "observerPngByteIdentical": true
+  },
+  "capacity": [
+    [
+      "0 \u00b7 material",
+      232,
+      46506,
+      48
+    ],
+    [
+      "1 \u00b7 editorial",
+      237,
+      50062,
+      48
+    ],
+    [
+      "2 \u00b7 photographer",
+      234,
+      44514,
+      41
+    ],
+    [
+      "4294967295 \u00b7 art",
+      229,
+      45810,
+      48
+    ]
+  ],
+  "sheets": {
+    "technical-integration.jpg": "7ae38ca07932d940faa6c5984564034d9806012e99ece83b58b6f3d5af6161b5",
+    "profile-comparison.jpg": "3ed240395eca19d28cc30f42d01424097dac4f68d8a3c79db4290b5cbe03ef6f",
+    "regional-qualification.jpg": "05b015b517ee74e4a0e023c55f699a9ac28b1286a51e5acad3488656cdf2d644"
+  }
+}
