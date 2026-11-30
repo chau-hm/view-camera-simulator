@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { tmpdir } from "node:os";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { copyFile, lstat, mkdir, readlink, rm, symlink } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import {
   GROUND_GLASS_M7M_BASE_COMMIT_SHA,
@@ -85,75 +86,75 @@ const outcomeRow = (fixture: Fixture, identity: string): RecordValue => {
   if (!found) throw new Error("Missing cohort outcome row " + identity);
   return found;
 };
-const git = (cwd: string, args: readonly string[], allowFailure = false) => {
-  const result = spawnSync("git", [...args], { cwd, encoding: "utf8" });
-  if (!allowFailure && result.status !== 0) throw new Error("git " + args.join(" ") + " failed: " + result.stderr);
-  return result;
+// Keep the Vitest worker event loop available for task-update RPC replies while
+// the synthetic repository is copied, packed and exercised. The original
+// synchronous fixture could block the worker longer than birpc's 60-second RPC
+// timeout, even though this test deliberately allows 120 seconds to finish.
+const run = (command: string, args: readonly string[], cwd: string, input?: Buffer): Promise<{ status: number | null; stdout: Buffer; stderr: Buffer }> => new Promise((resolveRun, reject) => {
+  const child = spawn(command, [...args], { cwd, stdio: ["pipe", "pipe", "pipe"] });
+  const stdout: Buffer[] = [], stderr: Buffer[] = [];
+  child.stdout.on("data", (data: Buffer) => stdout.push(data));
+  child.stderr.on("data", (data: Buffer) => stderr.push(data));
+  child.on("error", reject);
+  child.on("close", (status) => resolveRun({ status, stdout: Buffer.concat(stdout), stderr: Buffer.concat(stderr) }));
+  child.stdin.on("error", reject);
+  child.stdin.end(input);
+});
+const git = async (cwd: string, args: readonly string[], allowFailure = false) => {
+  const result = await run("git", args, cwd);
+  if (!allowFailure && result.status !== 0) throw new Error("git " + args.join(" ") + " failed: " + result.stderr.toString("utf8"));
+  return { ...result, stdout: result.stdout.toString("utf8"), stderr: result.stderr.toString("utf8") };
 };
-const copyWorkingTreeSnapshot = (destination: string): void => {
-  mkdirSync(destination, { recursive: true });
-  const listing = spawnSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z"], {
-    cwd: process.cwd(),
-  });
-  if (listing.status !== 0 || !Buffer.isBuffer(listing.stdout)) throw new Error("Could not list current M7M snapshot files");
+const copyWorkingTreeSnapshot = async (destination: string): Promise<void> => {
+  await mkdir(destination, { recursive: true });
+  const listing = await run("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z"], process.cwd());
+  if (listing.status !== 0) throw new Error("Could not list current M7M snapshot files");
   for (const file of listing.stdout.toString("utf8").split("\0").filter(Boolean)) {
     const source = resolve(process.cwd(), file);
     const target = resolve(destination, file);
     if (!target.startsWith(destination + "/")) throw new Error("Snapshot path escaped its temporary repository");
-    mkdirSync(dirname(target), { recursive: true });
-    const stat = lstatSync(source);
-    if (stat.isSymbolicLink()) symlinkSync(readlinkSync(source), target);
-    else copyFileSync(source, target);
+    await mkdir(dirname(target), { recursive: true });
+    const stat = await lstat(source);
+    if (stat.isSymbolicLink()) await symlink(await readlink(source), target);
+    else await copyFile(source, target);
   }
 };
-const copyCommitObjects = (
+const copyCommitObjects = async (
   source: string,
   destinationBare: string,
   commits: readonly string[],
   sourceFilesByCommit: Readonly<Record<string, readonly string[]>>,
-): void => {
+): Promise<void> => {
   const objectTypes = new Map<string, string>();
   for (const commit of commits) {
     objectTypes.set(commit, "commit");
-    const tree = git(source, ["rev-parse", commit + "^{tree}"]).stdout.trim();
+    const tree = (await git(source, ["rev-parse", commit + "^{tree}"])).stdout.trim();
     objectTypes.set(tree, "tree");
-    const listing = spawnSync("git", ["ls-tree", "-r", "-t", "-z", "--full-tree", commit], { cwd: source, maxBuffer: 64 * 1024 * 1024 });
-    if (listing.status !== 0 || !Buffer.isBuffer(listing.stdout)) throw new Error("Could not inspect source commit tree " + commit);
+    const listing = await run("git", ["ls-tree", "-r", "-t", "-z", "--full-tree", commit], source);
+    if (listing.status !== 0) throw new Error("Could not inspect source commit tree " + commit);
     for (const entry of listing.stdout.toString("utf8").split("\0").filter(Boolean)) {
       const metadata = entry.slice(0, entry.indexOf("\t")).split(" ");
       if (metadata.length === 3) objectTypes.set(metadata[2], metadata[1]);
     }
     for (const file of sourceFilesByCommit[commit] ?? []) {
-      const blob = git(source, ["rev-parse", commit + ":" + file]).stdout.trim();
+      const blob = (await git(source, ["rev-parse", commit + ":" + file])).stdout.trim();
       objectTypes.set(blob, "blob");
     }
   }
   const newline = String.fromCharCode(10);
-  const packed = spawnSync("git", ["pack-objects", "--stdout"], {
-    cwd: source,
-    input: Buffer.from([...objectTypes.keys()].join(newline) + newline),
-    maxBuffer: 256 * 1024 * 1024,
-  });
-  if (packed.status !== 0 || !Buffer.isBuffer(packed.stdout)) throw new Error("Could not pack exact source Git objects: " + packed.stderr);
-  const indexed = spawnSync("git", ["index-pack", "--stdin"], {
-    cwd: destinationBare,
-    input: packed.stdout,
-    encoding: "utf8",
-    maxBuffer: 256 * 1024 * 1024,
-  });
-  if (indexed.status !== 0) throw new Error("Could not import exact source Git objects: " + indexed.stderr);
+  const packed = await run("git", ["pack-objects", "--stdout"], source, Buffer.from([...objectTypes.keys()].join(newline) + newline));
+  if (packed.status !== 0) throw new Error("Could not pack exact source Git objects: " + packed.stderr.toString("utf8"));
+  const indexed = await run("git", ["index-pack", "--stdin"], destinationBare, packed.stdout);
+  if (indexed.status !== 0) throw new Error("Could not import exact source Git objects: " + indexed.stderr.toString("utf8"));
 };
-const shallowClone = (remote: string, destination: string): void => {
-  const result = spawnSync("git", ["clone", "--depth=1", "--no-tags", "--branch", "main", pathToFileURL(remote).href, destination], {
-    cwd: tmpdir(),
-    encoding: "utf8",
-  });
-  if (result.status !== 0) throw new Error("Could not create isolated shallow post-squash clone: " + result.stderr);
+const shallowClone = async (remote: string, destination: string): Promise<void> => {
+  const result = await run("git", ["clone", "--depth=1", "--no-tags", "--branch", "main", pathToFileURL(remote).href, destination], tmpdir());
+  if (result.status !== 0) throw new Error("Could not create isolated shallow post-squash clone: " + result.stderr.toString("utf8"));
 };
-const runM7mCli = (cwd: string, reportPath?: string) => spawnSync(process.execPath, [
-  join(cwd, "scripts/run-m7m-scene-readiness.mjs"),
-  ...(reportPath ? ["--report-path=" + reportPath] : []),
-], { cwd, encoding: "utf8" });
+const runM7mCli = async (cwd: string, reportPath?: string) => {
+  const result = await run(process.execPath, [join(cwd, "scripts/run-m7m-scene-readiness.mjs"), ...(reportPath ? ["--report-path=" + reportPath] : [])], cwd);
+  return { ...result, stdout: result.stdout.toString("utf8"), stderr: result.stderr.toString("utf8") };
+};
 const sourceVerification = (fixture: Fixture): RecordValue => fixture.evidence.sourceVerification as RecordValue;
 const discoveryBytes = (fixture: Fixture, lane: "ordinaryChromium" | "rendererSerial"): Buffer => {
   const bytes = fixture.evidence.discoveryLists[lane];
@@ -221,6 +222,17 @@ const mutations: ReadonlyArray<readonly [string, (fixture: Fixture) => void, str
 ];
 
 describe("Ground Glass M7M Scene readiness evidence integrity", () => {
+  it("keeps the worker event loop responsive while a fixture child runs", async () => {
+    let ticks = 0;
+    const timer = setInterval(() => { ticks++; }, 10);
+    try {
+      const result = await run(process.execPath, ["-e", "setTimeout(() => {}, 150)"], process.cwd());
+      expect(result.status).toBe(0);
+      expect(ticks).toBeGreaterThan(0);
+    } finally {
+      clearInterval(timer);
+    }
+  });
   it("accepts the complete but worker-sensitive 12-identity evidence without claiming fixes", () => {
     const result = evaluate(loadFixture());
     expect(result).toMatchObject({
@@ -306,7 +318,7 @@ describe("Ground Glass M7M Scene readiness evidence integrity", () => {
     }
   });
 
-  it("retrieves retained M7M tooling and replays evidence from an isolated synthetic post-squash shallow checkout", () => {
+  it("retrieves retained M7M tooling and replays evidence from an isolated synthetic post-squash shallow checkout", async () => {
     const directory = mkdtempSync(join(tmpdir(), "m7m-post-squash-"));
     const seed = join(directory, "squash-seed");
     const remote = join(directory, "retained-pr-remote.git");
@@ -315,15 +327,15 @@ describe("Ground Glass M7M Scene readiness evidence integrity", () => {
     const missingRemote = join(directory, "missing-retained-ref.git");
     const missingClone = join(directory, "missing-ref-clone");
     try {
-      copyWorkingTreeSnapshot(seed);
-      git(seed, ["init", "--quiet"]);
-      git(seed, ["config", "user.name", "M7M isolated fixture"]);
-      git(seed, ["config", "user.email", "m7m-fixture@example.invalid"]);
-      git(seed, ["add", "-A"]);
-      git(seed, ["commit", "--quiet", "-m", "synthetic squash snapshot"]);
-      git(seed, ["branch", "-M", "main"]);
+      await copyWorkingTreeSnapshot(seed);
+      await git(seed, ["init", "--quiet"]);
+      await git(seed, ["config", "user.name", "M7M isolated fixture"]);
+      await git(seed, ["config", "user.email", "m7m-fixture@example.invalid"]);
+      await git(seed, ["add", "-A"]);
+      await git(seed, ["commit", "--quiet", "-m", "synthetic squash snapshot"]);
+      await git(seed, ["branch", "-M", "main"]);
 
-      git(directory, ["init", "--bare", "--quiet", remote]);
+      await git(directory, ["init", "--bare", "--quiet", remote]);
       const specFiles = new Set<string>();
       for (const lane of ["ordinaryChromium", "rendererSerial"] as const) {
         const discovery = readBytes(GROUND_GLASS_M7M_DISCOVERY_PATHS[lane]).toString("utf8");
@@ -332,7 +344,7 @@ describe("Ground Glass M7M Scene readiness evidence integrity", () => {
           if (match) specFiles.add("src/tests/e2e/" + match[1]);
         }
       }
-      copyCommitObjects(process.cwd(), remote, [GROUND_GLASS_M7M_BASE_COMMIT_SHA, GROUND_GLASS_M7M_RETAINED_TOOLING_SOURCE_SHA], {
+      await copyCommitObjects(process.cwd(), remote, [GROUND_GLASS_M7M_BASE_COMMIT_SHA, GROUND_GLASS_M7M_RETAINED_TOOLING_SOURCE_SHA], {
         [GROUND_GLASS_M7M_BASE_COMMIT_SHA]: ["playwright.config.ts", "scripts/e2e-spec-policy.mjs", ...specFiles],
         [GROUND_GLASS_M7M_RETAINED_TOOLING_SOURCE_SHA]: [
           "scripts/normalize-m7m-playwright-capture.mjs",
@@ -340,35 +352,36 @@ describe("Ground Glass M7M Scene readiness evidence integrity", () => {
         ],
       });
       writeFileSync(join(remote, "shallow"), GROUND_GLASS_M7M_BASE_COMMIT_SHA + "\n");
-      git(remote, ["update-ref", "refs/pull/311/head", GROUND_GLASS_M7M_RETAINED_TOOLING_SOURCE_SHA]);
-      git(seed, ["remote", "add", "origin", remote]);
-      git(seed, ["push", "--quiet", "origin", "HEAD:refs/heads/main"]);
+      await git(remote, ["update-ref", "refs/pull/311/head", GROUND_GLASS_M7M_RETAINED_TOOLING_SOURCE_SHA]);
+      await git(seed, ["remote", "add", "origin", remote]);
+      await git(seed, ["push", "--quiet", "origin", "HEAD:refs/heads/main"]);
 
-      shallowClone(remote, exactClone);
-      expect(git(exactClone, ["rev-parse", "--is-shallow-repository"]).stdout.trim()).toBe("true");
-      expect(git(exactClone, ["cat-file", "-e", GROUND_GLASS_M7M_RETAINED_TOOLING_SOURCE_SHA + "^{commit}"], true).status).not.toBe(0);
-      expect(git(exactClone, ["cat-file", "-e", GROUND_GLASS_M7M_BASE_COMMIT_SHA + "^{commit}"], true).status).not.toBe(0);
-      expect(git(exactClone, ["cat-file", "-e", GROUND_GLASS_M7M_RETAINED_TOOLING_SOURCE_SHA + ":scripts/normalize-m7m-playwright-capture.mjs"], true).status).not.toBe(0);
-      const exactFetch = spawnSync(process.execPath, [
+      await shallowClone(remote, exactClone);
+      expect((await git(exactClone, ["rev-parse", "--is-shallow-repository"])).stdout.trim()).toBe("true");
+      expect((await git(exactClone, ["cat-file", "-e", GROUND_GLASS_M7M_RETAINED_TOOLING_SOURCE_SHA + "^{commit}"], true)).status).not.toBe(0);
+      expect((await git(exactClone, ["cat-file", "-e", GROUND_GLASS_M7M_BASE_COMMIT_SHA + "^{commit}"], true)).status).not.toBe(0);
+      expect((await git(exactClone, ["cat-file", "-e", GROUND_GLASS_M7M_RETAINED_TOOLING_SOURCE_SHA + ":scripts/normalize-m7m-playwright-capture.mjs"], true)).status).not.toBe(0);
+      const exactFetchResult = await run(process.execPath, [
         resolve(process.cwd(), "scripts/fetch-m7k-execution-source.mjs"),
         "--sha=" + GROUND_GLASS_M7M_RETAINED_TOOLING_SOURCE_SHA,
         "--retained-ref=refs/pull/311/head",
         "--verify-path=scripts/normalize-m7m-playwright-capture.mjs",
-      ], { cwd: exactClone, encoding: "utf8" });
+      ], exactClone);
+      const exactFetch = { ...exactFetchResult, stdout: exactFetchResult.stdout.toString("utf8"), stderr: exactFetchResult.stderr.toString("utf8") };
       expect(exactFetch.status, exactFetch.stdout + exactFetch.stderr).toBe(0);
-      expect(git(exactClone, ["cat-file", "-e", GROUND_GLASS_M7M_RETAINED_TOOLING_SOURCE_SHA + "^{commit}"]).status).toBe(0);
+      expect((await git(exactClone, ["cat-file", "-e", GROUND_GLASS_M7M_RETAINED_TOOLING_SOURCE_SHA + "^{commit}"])).status).toBe(0);
 
-      shallowClone(remote, fallbackClone);
-      expect(git(fallbackClone, ["cat-file", "-e", GROUND_GLASS_M7M_RETAINED_TOOLING_SOURCE_SHA + "^{commit}"], true).status).not.toBe(0);
-      expect(git(fallbackClone, ["cat-file", "-e", GROUND_GLASS_M7M_BASE_COMMIT_SHA + "^{commit}"], true).status).not.toBe(0);
+      await shallowClone(remote, fallbackClone);
+      expect((await git(fallbackClone, ["cat-file", "-e", GROUND_GLASS_M7M_RETAINED_TOOLING_SOURCE_SHA + "^{commit}"], true)).status).not.toBe(0);
+      expect((await git(fallbackClone, ["cat-file", "-e", GROUND_GLASS_M7M_BASE_COMMIT_SHA + "^{commit}"], true)).status).not.toBe(0);
       expect(existsSync(join(fallbackClone, ".git/objects/info/alternates"))).toBe(false);
       symlinkSync(join(process.cwd(), "node_modules"), join(fallbackClone, "node_modules"), "dir");
-      const beforeFetch = runM7mCli(fallbackClone);
-      expect(beforeFetch.status).toBe(1);
-      expect(beforeFetch.stdout).toContain("retained-normalizer-source-commit-unavailable");
+      const beforeFetch = await runM7mCli(fallbackClone);
+      expect(beforeFetch.status, beforeFetch.stderr).toBe(1);
+      expect(beforeFetch.stdout, beforeFetch.stderr).toContain("retained-normalizer-source-commit-unavailable");
       expect(beforeFetch.stdout).toContain("M7M evidence integrity: FAILED");
 
-      const retainedFetch = spawnSync(process.execPath, [
+      const retainedFetchResult = await run(process.execPath, [
         resolve(process.cwd(), "scripts/fetch-m7k-execution-source.mjs"),
         "--sha=" + GROUND_GLASS_M7M_RETAINED_TOOLING_SOURCE_SHA,
         "--retained-ref=refs/pull/311/head",
@@ -377,13 +390,14 @@ describe("Ground Glass M7M Scene readiness evidence integrity", () => {
         "--verify-path=src/render/testing/groundGlassM7mSceneReadiness.ts",
         "--verify-path=scripts/evaluateM7mSceneReadiness.ts",
         "--verify-path=scripts/run-m7m-scene-readiness.mjs",
-      ], { cwd: fallbackClone, encoding: "utf8" });
+      ], fallbackClone);
+      const retainedFetch = { ...retainedFetchResult, stdout: retainedFetchResult.stdout.toString("utf8") };
       expect(retainedFetch.status).toBe(0);
       expect(retainedFetch.stdout).toContain("retained-ref-history-fallback");
-      expect(git(fallbackClone, ["cat-file", "-e", GROUND_GLASS_M7M_BASE_COMMIT_SHA + "^{commit}"]).status).toBe(0);
-      expect(git(fallbackClone, ["cat-file", "-e", GROUND_GLASS_M7M_RETAINED_TOOLING_SOURCE_SHA + ":scripts/normalize-m7m-playwright-capture.mjs"]).status).toBe(0);
-      expect(git(fallbackClone, ["cat-file", "-e", GROUND_GLASS_M7M_RETAINED_TOOLING_SOURCE_SHA + ":src/render/testing/groundGlassM7mSceneReadiness.ts"]).status).toBe(0);
-      const afterFetch = runM7mCli(fallbackClone);
+      expect((await git(fallbackClone, ["cat-file", "-e", GROUND_GLASS_M7M_BASE_COMMIT_SHA + "^{commit}"])).status).toBe(0);
+      expect((await git(fallbackClone, ["cat-file", "-e", GROUND_GLASS_M7M_RETAINED_TOOLING_SOURCE_SHA + ":scripts/normalize-m7m-playwright-capture.mjs"])).status).toBe(0);
+      expect((await git(fallbackClone, ["cat-file", "-e", GROUND_GLASS_M7M_RETAINED_TOOLING_SOURCE_SHA + ":src/render/testing/groundGlassM7mSceneReadiness.ts"])).status).toBe(0);
+      const afterFetch = await runM7mCli(fallbackClone);
       expect(afterFetch.status).toBe(0);
       expect(afterFetch.stdout).toContain("M7M evidence integrity: PASSED");
       expect(afterFetch.stdout).toContain("M7M original discovery evidence: VERIFIED");
@@ -392,25 +406,26 @@ describe("Ground Glass M7M Scene readiness evidence integrity", () => {
       const invalidReport = readJson(join(fallbackClone, reportPath));
       record(record(invalidReport.sourceProvenance).retainedNormalizer).sourceCommitSha = GROUND_GLASS_M7M_BASE_COMMIT_SHA;
       writeFileSync(join(fallbackClone, invalidReportPath), JSON.stringify(invalidReport, null, 2) + "\n");
-      const wrongSource = runM7mCli(fallbackClone, invalidReportPath);
+      const wrongSource = await runM7mCli(fallbackClone, invalidReportPath);
       expect(wrongSource.status).toBe(1);
       expect(wrongSource.stdout).toContain("source-provenance-role-mismatch");
 
-      git(directory, ["init", "--bare", "--quiet", missingRemote]);
-      git(seed, ["remote", "add", "missing-origin", missingRemote]);
-      git(seed, ["push", "--quiet", "missing-origin", "HEAD:refs/heads/main"]);
-      shallowClone(missingRemote, missingClone);
-      expect(git(missingClone, ["cat-file", "-e", GROUND_GLASS_M7M_RETAINED_TOOLING_SOURCE_SHA + "^{commit}"], true).status).not.toBe(0);
-      const failedFetch = spawnSync(process.execPath, [
+      await git(directory, ["init", "--bare", "--quiet", missingRemote]);
+      await git(seed, ["remote", "add", "missing-origin", missingRemote]);
+      await git(seed, ["push", "--quiet", "missing-origin", "HEAD:refs/heads/main"]);
+      await shallowClone(missingRemote, missingClone);
+      expect((await git(missingClone, ["cat-file", "-e", GROUND_GLASS_M7M_RETAINED_TOOLING_SOURCE_SHA + "^{commit}"], true)).status).not.toBe(0);
+      const failedFetchResult = await run(process.execPath, [
         resolve(process.cwd(), "scripts/fetch-m7k-execution-source.mjs"),
         "--sha=" + GROUND_GLASS_M7M_RETAINED_TOOLING_SOURCE_SHA,
         "--retained-ref=refs/pull/311/head",
         "--force-retained-ref",
-      ], { cwd: missingClone, encoding: "utf8" });
+      ], missingClone);
+      const failedFetch = failedFetchResult;
       expect(failedFetch.status).not.toBe(0);
-      expect(git(missingClone, ["cat-file", "-e", GROUND_GLASS_M7M_RETAINED_TOOLING_SOURCE_SHA + "^{commit}"], true).status).not.toBe(0);
+      expect((await git(missingClone, ["cat-file", "-e", GROUND_GLASS_M7M_RETAINED_TOOLING_SOURCE_SHA + "^{commit}"], true)).status).not.toBe(0);
     } finally {
-      rmSync(directory, { recursive: true, force: true });
+      await rm(directory, { recursive: true, force: true });
     }
   }, 120_000);
 
