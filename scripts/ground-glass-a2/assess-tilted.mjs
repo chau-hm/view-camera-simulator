@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 import { evaluatePixelProvenance } from "../ground-glass-a1/pixel-provenance.mjs";
 import { A2_TILTED_WITNESS_SELECTION, evaluateTiltedReferencePair } from "./tilted-reference.mjs";
 
-const CAPTURE_SOURCE = "947fb2766ff6f6653b1de78f5ea2eb790aa9cd95";
+const CAPTURE_SOURCE = "7fcc33b5240ec948e379c60af12cdda34060d45d";
 const TAGS = Object.freeze({
   stress: Object.freeze({ legacy: "tilted-stress-legacy", extended: "tilted-stress-extended" }),
   calibrated: Object.freeze({ legacy: "tilted-calibrated-legacy", extended: "tilted-calibrated-extended" }),
