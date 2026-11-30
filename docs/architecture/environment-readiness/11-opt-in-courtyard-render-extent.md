@@ -183,3 +183,164 @@ For both 0.01–13.53 m and 0.01–18 m, candidate and restored clear-edge RGB d
 The aggregate independently re-evaluates the five retained application witnesses, the original dual-clip surface-to-surface fixture, and the new raw clear-edge evidence; its result is QUALIFIED. Missing clear evidence, fabricated pass claims, finite depth presented as clear, candidate contamination, an undetected fault, and contradictory clip/depth metadata were rejected in synthetic mutation controls. The earlier discovery capture with changed geometry and saturated clear CoC remains a historical finding, not a substitute for this confirmation.
 
 Current main's Mirror Shift redesign changes only five audited capture-scope Git objects, including two exact shared-registry additions. The source-equivalence check permits only that exact reviewed old/new blob set while requiring all other capture-relevant paths and producer identities to match and tracked inputs to remain clean. This reuses the original capture bytes; it is not a broad scene or path exemption. Historical A1, request ownership and revocation, the 393 recovered samples and exact legacy rollback remain preserved. Production default remains legacy. Full tilted, movement-extrema, scene-compatibility, native WebGPU and broad E2E qualification remain outside this result; seed-sensitive stability and historical-test isolation maintenance have separate dispositions.
+# Independent A2 tilted optical acceptance specification (pre-confirmatory)
+
+**Purpose.** This fixes the optical oracle and acceptance limits for the two required Architecture + Foreground states before either candidate GPU result is evaluated. It reuses the accepted A2 neutral engineering accuracy scale. It is a bounded WebGL2 engineering qualification for these two rendered states, not a formal all-driver shader proof or a general tilt qualification.
+
+No GPU observations were used to select these limits. The prior retained A2 stress guide points are only scale checks; they are not pixel witnesses and are not acceptance targets.
+
+## 1. Fixed scope and physical limits
+
+Capture the two states below at seed 284719/schema 1, standard Ground Glass quality, ordinary WebGL2, processed Ground Glass, Upright Assist, with matched browser/device/viewport/DPR and matched source target dimensions. In each state, capture legacy and validated extended clipping using the same semantic camera state. Record the actual near/far values per frame; retain the accepted 0.01 m near plane and do not assume that the reset 18.00 m far value applies after movement.
+
+| State | Front rise | Front tilt | Focus control | Focal length | Aperture |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Calibrated | +20 mm | +2.0° | 6830 mm | 150 mm | f/11 |
+| High-tilt stress | +20 mm | +6.6° | 7750 mm | 150 mm | f/11 |
+
+For the supported source profile, film sampling is 127 × 101.6 mm over 655 × 524 pixels. Both pitches are equal:
+
+```text
+p = max(127 / 655, 101.6 / 524)
+  = 0.19389312977 mm/source-pixel
+```
+
+Keep the accepted neutral physical accuracy limits unchanged:
+
+```text
+signed CoC diameter absolute error: E_C = p / 16 = 0.01211832061 mm = 1/16 source pixel
+individual footprint radius absolute error: E_R = p / 32 = 0.00605916031 mm = 1/32 source pixel
+```
+
+Use these as additive physical limits around the independently predicted interval. Do not loosen them based on candidate residuals. The f/11 aperture radius is `150 / (2 × 11) = 6.818181818 mm`.
+
+## 2. Coordinate and sign contract
+
+Use world millimetres for positions, millimetres for lengths, and unit vectors for directions. The scene convention is camera right `+X`, up `+Y`, forward `+Z`; verify the actual captured pose rather than assuming it. For the expected movement convention, positive front tilt rotates the lens normal toward `−Y` from `+Z`; the runtime lens centre, normal, and film geometry remain authoritative.
+
+For each selected **actual pixel-centre first hit** `P`, use the captured runtime lens centre `L` and normalized lens normal `nL`:
+
+```text
+U = dot(P − L, nL)                 (lens-normal object distance, mm)
+q = (P − L) − U nL                (off-axis object displacement, mm)
+v = f U / (U − f)                 (Gaussian image distance, mm)
+I = L − v nL − (v / U) q          (independent ideal image point, world mm)
+```
+
+This is the independent thin-lens image of the actual off-axis surface point. Do not use Euclidean distance, camera-forward depth, the focus control value, or a teaching target centre in place of `U` or `P`. The focus control sets the canonical runtime state and film; it is not the object distance of an arbitrary pixel hit.
+
+Determine sign from the side of `I` relative to the captured actual film plane, using the film-normal direction toward the lens. Preserve the accepted convention: foreground/near-side is negative and background/far-side is positive. Compute an interval for this signed result. Require the sign only when the whole independent interval lies outside `[-E_C, +E_C]`; within that near-zero ambiguity band compare absolute value and validity but do not claim a sign.
+
+## 3. Independent physical footprint reference
+
+Use captured runtime lens aperture-plane basis directions and actual film point `F0`, normal `nF`, and orthonormal in-plane basis `(uF, vF)`. Normalize/orthogonalize the captured directions in the reference implementation and reject non-finite or contradictory plane data.
+
+For the circular aperture boundary, parameterize
+
+```text
+A(φ) = L + rA (e1 cos φ + e2 sin φ),  rA = f / (2N)
+```
+
+and independently trace each ray from `A(φ)` through `I` to the actual film plane:
+
+```text
+t(φ) = dot(F0 − A(φ), nF) / dot(I − A(φ), nF)
+Q(φ) = A(φ) + t(φ) (I − A(φ))
+filmPoint(φ) = (dot(Q−F0,uF), dot(Q−F0,vF))
+```
+
+Require finite denominators that stay away from zero across the aperture. A boundary crossing the film-plane horizon is an invalid witness; choose another interior pixel, do not widen the acceptance limit.
+
+The production field is a **local affine** aperture footprint. Derive its independent 2×2 local map by differentiating this ray/plane projection at the aperture centre (or an independently checked symmetric numerical derivative), then use an SVD/eigen-decomposition to obtain major/minor semiaxes and major-axis orientation in the captured film basis. Independently trace the aperture boundary (at least 32 evenly spaced samples) to check that this local ellipse describes the bounded ray bundle to within `E_R` at the selected witness. If the local-to-boundary remainder exceeds `E_R`, the witness does not qualify this local-field contract; select another stable interior pixel. Do not call `computePhysicalBlurFootprint`, shader functions, or the candidate observer to produce the independent expected result.
+
+The independent signed equivalent diameter is the sign above times `2 sqrt(Rmajor Rminor)`. Check that it agrees with the independent area-equivalent aperture projection. Require finite `Rmajor ≥ Rminor ≥ 0`. Convert each radius and orientation to source-pixel vectors using the actual film dimensions and render dimensions. With this profile:
+
+```text
+majorPx = (cos θ · Rmajor · 655/127, −sin θ · Rmajor · 524/101.6)
+minorPx = (−sin θ · Rminor · 655/127, −cos θ · Rminor · 524/101.6)
+```
+
+The `Y` inversion is for top-origin raster coordinates; keep physical film-basis signs intact in the optical reference. Compare the stored alpha orientation after decoding it as `angle = alpha × π`, modulo π. The half-float CoC target's alpha channel is the orientation encoding; do not treat it as a fourth physical distance.
+
+## 4. Uncertainty and storage accounting
+
+### Depth and hit
+
+For each frame, use its witnessed D24 attachment and actual sampled binary32 depth bits. Use the actual policy-specific near/far and the captured projection. Under the conventional WebGL perspective mapping, positive view depth `z` and normalized depth `d` satisfy:
+
+```text
+d = fclip/(fclip−n) − fclip·n/((fclip−n)z)
+z = fclip·n / (fclip − d(fclip−n))
+Δz_code ≈ z²(fclip−n)/(fclip·n(2²⁴−1))
+```
+
+Retain one full local D24 code interval unless that attachment's quantizer rounding is independently established. Add the separate sampled-float32 neighbor/conversion allowance. Do not call a float sample an integer D24 code. Propagate the resulting `z` interval through the exact pixel-centre camera ray and then project the world-position interval onto `nL` to obtain the lens-normal `U` interval. Camera-forward depth and `U` remain separate quantities.
+
+Select stable interior hits on demonstrated constant-camera-forward-depth triangles where available, avoiding silhouette, mixed-coverage, and depth-discontinuity samples. Verify independent hit-to-ray residual and compare the projected independent hit against the sampled D24 interval. Do not open a general arbitrary-triangle interpolation investigation for this packet.
+
+### Reconstruction and optics
+
+Retain the actual GPU replay observer's reconstructed world-position bits as a distinct diagnostic measurement. Independently reconstruct the same pixel from the current projection inverse and camera matrix and bound binary32 operation uncertainty for the actual matrices; the existing `reconstructResetPositionFloat32Candidates` path is reset-specific and cannot be used unchanged for these tilted matrices. The observed replay position must be compatible with the geometry/depth interval and the actual projection/inverse pair.
+
+Propagate the full accepted world-position interval through `U`, `I`, signed diameter, both footprint radii, and orientation. Compute interval extrema with a conservative interval method or establish monotonicity for the selected bounded interval; do not rely only on endpoint evaluation without that check. Apply the independent optics oracle to both (a) the independent geometric/depth interval and (b) the observer's accepted reconstructed position. This keeps depth/reconstruction correctness separate from the optical arithmetic comparison.
+
+Keep four decisions distinct:
+
+1. depth/hit and reconstructed-position compatibility;
+2. physical signed CoC and local footprint accuracy;
+3. production target storage quantization;
+4. local gather/blur behavior.
+
+At each witness, compare observer replay pre-storage CoC and radii to the independent physical prediction at its reconstructed position with `E_C` and `E_R`. This is test-owned shader-function replay, not a direct observation of production shader registers. Separately compare actual production CoC target channels against the geometry/depth-propagated expected intervals expanded by the same physical limits plus one full binary16 ULP per stored channel. Report observer-minus-reference residual, target-minus-observer storage delta, and target gather-radius cap independently. Reject a clamped/encoded fallback target for this bounded contract unless its actual code spacing is demonstrated to fit the same physical limits; do not infer half-float from source declaration alone.
+
+## 5. Orientation decision
+
+Orientation is a line direction modulo π. It is meaningful only when the independently predicted major/minor eigendirections are resolved. Include the propagated depth, reconstruction, and boundary-to-local-map uncertainty in the predicted axis intervals. If the minimum possible major-minus-minor gap is at most `2E_R` plus those uncertainty widths, mark orientation **ambiguous** and do not assert an angle.
+
+For a resolved anisotropic witness, compare the actual stored orientation against the independent reference modulo π. Bound the angle tolerance before candidate evaluation from (1) the maximum independent reference-angle interval width and (2) the angle that displaces a major-axis endpoint by at most `E_R` on the film plane:
+
+```text
+θaccuracy = 2 asin(min(1, E_R / (2 Rmajor_min)))
+```
+
+Then add the independently calculated orientation-storage half-float quantization allowance. If `Rmajor_min` is not positive or the interval is not resolved, orientation is not an acceptance metric for that witness. This makes the orientation tolerance derive from the already accepted film-space accuracy scale and the actual uncertainty, rather than an arbitrary fixed angle or observed candidate output.
+
+## 6. Minimum witness selection and paired-policy rules
+
+Before reading/evaluating candidate CoC values, declare pixel coordinates selected from the fixed 80 × 64 ray survey or equivalent existing survey. For each tilted state, use a small set containing:
+
+- at least one same-surface common visible hit in the legacy and extended frames;
+- one additional common hit at a materially different lens-normal distance if available (prefer near legacy far range);
+- at least one independently confirmed extended-only distant courtyard surface;
+- a foreground or background witness whose reference CoC interval is outside the sign-ambiguity band;
+- where the projected footprint is resolved anisotropic, one orientation witness.
+
+A witness may satisfy several bullets. Choose pixels by geometry/coverage/depth criteria without inspecting candidate CoC. Capture the mesh/object identity, face/triangle, instance and world transforms, actual pixel centre and ray, independent first hit, D24 sample bits, source/final pixel provenance, actual request/policy, camera matrices, lens and film geometry, optics, actual pass completion, and all stored/observer CoC channels.
+
+Compare policies only at hits that are genuinely present in both. The extended-only surface has no legacy CoC value and must not be assigned one. For common hits, require identical intended first-hit identity and compatible world hit/depth; a mismatch is an unexplained geometry/visibility change, not an optical residual. Report actual per-frame clips; do not hard-code 18 m except where the measured request reports it.
+
+## 7. Candidate and sensitivity controls
+
+Use the same fail-closed evaluator for the captured candidate and deterministic comparator mutations. These mutations are synthetic evidence, not actual GPU fault injections. Preserve each unmodified candidate observation and identify the mutation explicitly.
+
+Require rejection of:
+
+- flipped signed CoC for a witness whose independent interval is outside the sign-ambiguity band;
+- zeroed CoC and both radii at a meaningful defocus witness;
+- excessive radii (e.g. doubled axes) and collapsed/contradictory axes at a witness whose physical interval resolves them;
+- a quarter-turn orientation substitution modulo π for an independently resolved anisotropic witness;
+- a projection/inverse pair or matrix from another frame/policy;
+- a depth sample or first-hit triangle/world point moved enough to fall outside the D24/reconstruction envelope;
+- a legacy frame or observer attached to an extended semantic request, and vice versa.
+
+For near-zero or near-circular witnesses, do not demand rejection based solely on sign or orientation; route those through absolute error, finite-value, axis-order, and matching request/depth controls. Candidate, fault, and restored records must be evaluated under identical rules.
+
+## 8. Evidence boundary
+
+This specification qualifies only the two listed Architecture + Foreground states, selected visible interior witnesses, standard 655 × 524 / 127 × 101.6 WebGL2 profile, f/11, and the actual per-frame clips. It does not qualify arbitrary tilted configurations, all movement values, native WebGPU, other storage fallbacks, or the full compatibility matrix. It does not revive historical A0 guide points as exact pixel expectations or change any previously accepted reset result.
+
+## 9. Current capture-path gaps to close without a new framework
+
+Existing A2 capture/witness tools already retain actual frame request and clip, D24 sampled-float bits, the 80 × 64 interior ray/first-hit/triangle ledger, world transforms, full target buffer, and observer `worldX/Y/Z`, signed CoC, major radius, and minor radius. The target buffer retains all four half-float channels, including orientation alpha.
+
+The current `assess-reset.mjs` evaluator is explicitly parallel-only and calls a reset-specific sparse f32 reconstruction helper. It cannot qualify these tilted states unchanged. The current observer does not expose its pre-storage `orientationRad`; add that channel only if reporting/checking observer replay orientation is needed. The actual target alpha is already available. The tilted evaluator must consume the captured actual film basis and matrices, apply per-frame clips to depth uncertainty, and preserve the distinction between observer replay and production target storage. No production shader change or new capture framework is indicated by this independent specification.
