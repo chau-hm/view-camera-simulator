@@ -1,0 +1,298 @@
+{
+  "baselineRevision": "2379ce51952832c28aa848f013974a2b839ca72a",
+  "blockoutRevision": "24a4055716261346217da3a7b9a13185304d4433",
+  "matchedBlockoutRevision": "0c0fb77b6e12ec9f0b51a3ec4c3b492d969f8b71",
+  "target": {
+    "localOriginalFilename": "Editorial Still-Life Photography Studio.png",
+    "lockedFilename": "editorial_still_life_photography_studio.png",
+    "width": 1448,
+    "height": 1086,
+    "sha256": "a685b8efb8ea101827c49945c124c5afa21be1680f53cd18433b55319f1521f9"
+  },
+  "sheetSHA256": {
+    "design-direction.jpg": "cc79239cfcdecd6bbf20c75b4da3835913b4c5d987547c2cf2adffbb78c59923",
+    "matched-observer.jpg": "3ab647ffb6ed250f1d1bca00cb584da3d41742e42910a6bc8e70d63a64933697",
+    "spatial-organization.jpg": "a20f11ce05bbe3e9b8006d416c7f51f13765cae7791637d5031cdda4fd6971e9",
+    "optical-regression.jpg": "2fde6edd9ee8df44befd12a0bb9fe46a71a9782c2b8faf15ba0860d0fd86df7f",
+    "construction-readiness.jpg": "3ec209f0b3c7087aff6e51821862a879db281c4dab402ad70706eaddc149a85d",
+    "technical-evidence.jpg": "42cc78773c899bbbc1c662016b7a2c7e0e5ad17fb36a5ce439c5c23868989fb9"
+  },
+  "captureSHA256": {
+    "baseline": {
+      "film-fixed-reset-processed.png": "c92fb5f73f0ebe5c2d1a6dede6ec7e8765bf2970dbfaf0c8ef7c05a0663596ca",
+      "film-guided-processed.png": "f74f642a4bdb79db77efe6d583838eaa758d3897c83339fc178b3456523cbec8",
+      "film-guided-raw.png": "587e5046555efec922d22e796293838fbb6cf59a0df82126594f88965ab96223",
+      "film-guided-upright.png": "cf119331be378f88fc3e6a48a6db85180c18123e6f8e827fd3a39b61ea425de4",
+      "film-opposite-processed.png": "8c45d8435ab887eef84e39bea20302f8c1a5075f279bb6e4513ae6c49d5a1e7f",
+      "film-reset-processed.png": "c92fb5f73f0ebe5c2d1a6dede6ec7e8765bf2970dbfaf0c8ef7c05a0663596ca",
+      "film-seed-284719-replay.png": "1cf0384210ff2a0e306a8e0c0aa6975aae8f26f8a260798e901ab18aa53f7133",
+      "film-seed-284719.png": "1cf0384210ff2a0e306a8e0c0aa6975aae8f26f8a260798e901ab18aa53f7133",
+      "film-zero-processed.png": "509004a93f16f0c5bdea80f0392386a41db555cd0dcea72c2a3f24bf42cf4744",
+      "observer-camera-inspection.png": "a232aaa21c28eb36ecf1a762f338bbdc6542bd8df235858142c9ed685f0e83f5",
+      "observer-clean.png": "539dc7be2a3713514d1ef9d532b4c867a90c8aea17f1a8e15398639057181bb0",
+      "observer-expanded.png": "a07a5a09f3f29cbf0c9e4d155bff5fe1449340afadb9c939d273235efceb0c45",
+      "observer-fixed-clean.png": "26b0a7860bc5f303f6aee97666169ac15d45ee6628ed252f36f00754e595f3e6",
+      "observer-fixed-teaching.png": "bc5ee63dd585fcffa7cb59c500a4723ee27699c4fb136006c696730321b34a12",
+      "observer-overhead.png": "ba640a6a5136253bda35d4b9df362b5d4268ffeeeb3cf56af4caba360e17ba0e",
+      "observer-reverse-angle.png": "8c3da35776a7f5ea4172bed2a80cb55159ad129555cf4c4e6e5f1675ee890290",
+      "observer-seed-0.png": "d9d307361f2af18a0046f42d8383ecd94b1fcb14a132549ec4ef34df82ed6e52",
+      "observer-seed-284719-replay.png": "bc7f6bfd59863269e7b0a2a10ac13d4fc9c183ea928406085003023b738b2062",
+      "observer-seed-284719.png": "bc7f6bfd59863269e7b0a2a10ac13d4fc9c183ea928406085003023b738b2062",
+      "observer-seed-4294967295.png": "55ebc5ff6dca2b5265b110e1bc553c006d6103d4a1aba7661607459d6eb8b9b4",
+      "observer-teaching.png": "7ef45362f2ad5d6d727ccb4b6d186536e6231f5c0bcfa5dce728dd77ba43a2a4"
+    },
+    "round-1": {
+      "film-fixed-reset-processed.png": "9f7d8618e456045e689950a441d74f48b943de92204e6e60deadf4e92df10d48",
+      "film-guided-processed.png": "c442e81d474f22532b1d81f43575b549f6b26b35939e840964179157213acb3a",
+      "film-guided-raw.png": "0d6975e71295b15a502c4aeed3bf386383e230f12a7046147e1ec07e2bdfdad6",
+      "film-guided-upright.png": "c14b50ddf330c73f35a7a4ecf648e11e53ffbbc477cfc465293f8f5521f87152",
+      "film-opposite-processed.png": "3f6af6ff7c9970abcce5219f549ba9af258fad32ac0da7cfe1a3bc82e700c430",
+      "film-reset-processed.png": "4d57cc30020df3e722308524e3a5605171ce77c94f043e43493ef7d222c3a16f",
+      "film-seed-284719-replay.png": "60527df43d34ac0cba46c9a5baffb4b289d3ad0db813eb7df2431014a600f6aa",
+      "film-seed-284719.png": "60527df43d34ac0cba46c9a5baffb4b289d3ad0db813eb7df2431014a600f6aa",
+      "film-zero-processed.png": "af88887853c68022898184d9b9e3f3d29a9fdd60137ec8628376c3aeec7b5df3",
+      "observer-camera-inspection.png": "445d010542c6f96cc83e6edd019f0bbc9509ffa99bfbf202e7a272378c4c2aed",
+      "observer-clean.png": "f360ed001a073c5cda9b3e754fbd8a8d879ba3fc8efb8a1de035d79116f3a767",
+      "observer-expanded.png": "5299021ec43054fdcd74d8d538239830f5e3adae93083d9845a8873727fd6d5d",
+      "observer-fixed-clean.png": "48bea2cdd343add25f18fe8feda96764cf21b87735dbbf58f7ab331e07a5b8e7",
+      "observer-fixed-teaching.png": "2240800c3740a022b301af01b81f7026c4de0eef02310b9dc8ae53d8d3105e22",
+      "observer-overhead.png": "77f5aab7b4f8e74928f09eb9be7adeb913f41707161aefccb4af0c97884e3407",
+      "observer-reverse-angle.png": "e5b9b757ee4b30792477271af275cd5c32688c50a3a368f1b10237ededaaae35",
+      "observer-seed-0.png": "f007c3df8fa2b28838491939e15a0697e92504578b50970f957254a49a532226",
+      "observer-seed-284719-replay.png": "e6d24f8e11e7496017c26670d5b58606c662699c0ac97f721bc69f75f7f4ec62",
+      "observer-seed-284719.png": "e6d24f8e11e7496017c26670d5b58606c662699c0ac97f721bc69f75f7f4ec62",
+      "observer-seed-4294967295.png": "1db49e98bd3cab5ae7ec2a4a7029497cafd6337e081c106c7bc547b42ec42582",
+      "observer-teaching.png": "7871d44bc8b6f3f3f0366c0d3ae526ebff51eaf6ba7be5e36125873d09a5bd81"
+    }
+  },
+  "captureConditions": {
+    "browser": "149.0.7827.55",
+    "viewport": [
+      1440,
+      1000
+    ],
+    "dpr": 1,
+    "renderQuality": "standard",
+    "observerPositionMeters": [
+      3.6,
+      0.7,
+      1.2
+    ],
+    "observerTargetMeters": [
+      0,
+      -1,
+      4.7
+    ],
+    "matchedFreeSeed": 3992625827,
+    "sceneVariantSchemaVersion": 1
+  },
+  "measurements": {
+    "baseline": {
+      "subject": {
+        "objectCount": 182,
+        "meshCount": 149,
+        "renderableMeshCount": 149,
+        "instancedMeshCount": 0,
+        "lightCount": 0,
+        "lineCount": 0,
+        "pointsCount": 0,
+        "uniqueGeometryCount": 59,
+        "uniqueMaterialCount": 36,
+        "uniqueTextureCount": 29,
+        "triangleCount": 7412,
+        "instancedTriangleCount": 0,
+        "effectiveTriangleCount": 7412,
+        "renderableEffectiveTriangleCount": 7412
+      },
+      "frameCadence": {
+        "p50Ms": 241.5,
+        "p95Ms": 291.5,
+        "approxFps": 4.047408646627025,
+        "count": 60
+      },
+      "rttRenderer": {
+        "calls": 205,
+        "triangles": 13222,
+        "points": 0,
+        "lines": 0,
+        "geometries": 60,
+        "textures": 40,
+        "sampledAtMs": 58767
+      },
+      "observerRenderer": {
+        "frame": 230,
+        "calls": 208,
+        "triangles": 13648,
+        "points": 0,
+        "lines": 0,
+        "geometries": 66,
+        "textures": 33
+      }
+    },
+    "blockout": {
+      "subject": {
+        "objectCount": 214,
+        "meshCount": 174,
+        "renderableMeshCount": 174,
+        "instancedMeshCount": 0,
+        "lightCount": 0,
+        "lineCount": 0,
+        "pointsCount": 0,
+        "uniqueGeometryCount": 83,
+        "uniqueMaterialCount": 42,
+        "uniqueTextureCount": 29,
+        "triangleCount": 8632,
+        "instancedTriangleCount": 0,
+        "effectiveTriangleCount": 8632,
+        "renderableEffectiveTriangleCount": 8632
+      },
+      "frameCadence": {
+        "p50Ms": 227.39999985694885,
+        "p95Ms": 242.90000009536743,
+        "approxFps": 4.446651301031774,
+        "count": 60
+      },
+      "rttRenderer": {
+        "calls": 254,
+        "triangles": 15650,
+        "points": 0,
+        "lines": 0,
+        "geometries": 84,
+        "textures": 40,
+        "sampledAtMs": 58857.200000047684
+      },
+      "observerRenderer": {
+        "frame": 233,
+        "calls": 258,
+        "triangles": 16088,
+        "points": 0,
+        "lines": 0,
+        "geometries": 85,
+        "textures": 33
+      }
+    }
+  },
+  "optics": {
+    "film-zero-processed": {
+      "focusDistribution": {
+        "near-cup": "0",
+        "mid-notebook": "0",
+        "far-book": "84"
+      },
+      "tiltDeg": 0,
+      "focusMm": 6130,
+      "aperture": 11,
+      "presentation": "raw",
+      "rawRttBypass": false,
+      "projectionMatches": true
+    },
+    "film-guided-processed": {
+      "focusDistribution": {
+        "near-cup": "100",
+        "mid-notebook": "100",
+        "far-book": "100"
+      },
+      "tiltDeg": 9,
+      "focusMm": 6130,
+      "aperture": 11,
+      "presentation": "raw",
+      "rawRttBypass": false,
+      "projectionMatches": true
+    },
+    "film-guided-raw": {
+      "focusDistribution": {
+        "near-cup": "100",
+        "mid-notebook": "100",
+        "far-book": "100"
+      },
+      "tiltDeg": 9,
+      "focusMm": 6130,
+      "aperture": 11,
+      "presentation": "raw",
+      "rawRttBypass": true,
+      "projectionMatches": true
+    },
+    "film-guided-upright": {
+      "focusDistribution": {
+        "far-book": "100",
+        "mid-notebook": "100",
+        "near-cup": "100"
+      },
+      "tiltDeg": 9,
+      "focusMm": 6130,
+      "aperture": 11,
+      "presentation": "upright",
+      "rawRttBypass": false,
+      "projectionMatches": true
+    },
+    "film-opposite-processed": {
+      "focusDistribution": {
+        "near-cup": "0",
+        "mid-notebook": "0",
+        "far-book": "0"
+      },
+      "tiltDeg": -9,
+      "focusMm": 6130,
+      "aperture": 11,
+      "presentation": "raw",
+      "rawRttBypass": false,
+      "projectionMatches": true
+    },
+    "film-seed-284719": {
+      "focusDistribution": {
+        "near-cup": "0",
+        "mid-notebook": "100",
+        "far-book": "0"
+      },
+      "tiltDeg": 0,
+      "focusMm": 4600,
+      "aperture": 11,
+      "presentation": "raw",
+      "rawRttBypass": false,
+      "projectionMatches": true
+    },
+    "film-seed-284719-replay": {
+      "focusDistribution": {
+        "near-cup": "0",
+        "mid-notebook": "100",
+        "far-book": "0"
+      },
+      "tiltDeg": 0,
+      "focusMm": 4600,
+      "aperture": 11,
+      "presentation": "raw",
+      "rawRttBypass": false,
+      "projectionMatches": true
+    },
+    "film-fixed-reset-processed": {
+      "tiltDeg": 0,
+      "focusMm": 2000,
+      "aperture": 11,
+      "projectionMatches": true
+    }
+  },
+  "teachingSignatures": {
+    "geometry": "7735a5e6a50c5d52df41f777c1680a12a3e4fa6259a183a6b1c24cfe8a8dfb2c",
+    "registeredRender": "e565777f8211622ddf02c16fa4ce3aae9b86b147108ad94596c8b6b0c67f0f5a"
+  },
+  "sameSeedReplay": {
+    "observer": "e6d24f8e11e7496017c26670d5b58606c662699c0ac97f721bc69f75f7f4ec62",
+    "film": "60527df43d34ac0cba46c9a5baffb4b289d3ad0db813eb7df2431014a600f6aa"
+  },
+  "spaRecovery": {
+    "sameDocument": true,
+    "observerCanvasReplaced": true,
+    "beforeOwner": "ground-glass-rtt-owner-_r_0_",
+    "afterOwner": "ground-glass-rtt-owner-_r_2_",
+    "scene": "interior-corner",
+    "seed": 3992625827,
+    "before": {
+      "geometries": 84,
+      "textures": 40
+    },
+    "after": {
+      "geometries": 84,
+      "textures": 40
+    }
+  }
+}

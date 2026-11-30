@@ -3,6 +3,7 @@ import * as THREE from "three";
 
 type SignatureOptions = Readonly<{
   skipSubtreeNames?: readonly string[];
+  ignoreFinishOnMeshes?: readonly string[];
 }>;
 
 const hashBytes = (bytes: ArrayBufferView): string => createHash("sha256")
@@ -88,11 +89,13 @@ const attributeRecord = (
     .map(([name, attribute]) => [name, attributeSignature(attribute)]),
 );
 
-const geometrySignatureValue = (geometry: THREE.BufferGeometry): unknown => ({
+const geometrySignatureValue = (geometry: THREE.BufferGeometry, ignoreFinish: boolean): unknown => ({
   type: geometry.type,
   parameters: normalizedGeometryParameters(geometry),
   attributes: attributeRecord(
-    geometry.attributes as Record<string, THREE.BufferAttribute | THREE.InterleavedBufferAttribute>,
+    ignoreFinish
+      ? Object.fromEntries(Object.entries(geometry.attributes).filter(([name]) => name !== "uv"))
+      : geometry.attributes,
   ),
   morphAttributes: Object.fromEntries(
     Object.entries(geometry.morphAttributes)
@@ -125,7 +128,9 @@ const geometryManifest = (root: THREE.Object3D, options: SignatureOptions): unkn
     matrix: object.matrix.elements,
     matrixWorld: object.matrixWorld.elements,
     userData: object.userData,
-    geometry: object instanceof THREE.Mesh ? geometrySignatureValue(object.geometry) : null,
+    geometry: object instanceof THREE.Mesh
+      ? geometrySignatureValue(object.geometry, options.ignoreFinishOnMeshes?.includes(object.name) ?? false)
+      : null,
   }));
 };
 
@@ -265,7 +270,7 @@ const materialManifest = (root: THREE.Object3D, options: SignatureOptions): unkn
   };
   const assignments = includedObjects(root, options).map((object) => ({
     path: objectPath(object),
-    materialIds: object instanceof THREE.Mesh
+    materialIds: object instanceof THREE.Mesh && !options.ignoreFinishOnMeshes?.includes(object.name)
       ? (Array.isArray(object.material) ? object.material : [object.material]).map(assignMaterialId)
       : [],
   }));

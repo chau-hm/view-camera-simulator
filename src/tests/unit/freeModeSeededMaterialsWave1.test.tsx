@@ -77,25 +77,33 @@ const hashBytes = (bytes: Uint8Array): string =>
 
 const hash = (value: string): string => createHash("sha256").update(value).digest("hex");
 
-const SEEDED_MATERIAL_BATCHES = [
+const ARCHITECTURE_SEEDED_MATERIAL_BATCHES = [
   {
     label: "seeds 0–3",
     seeds: FROZEN_FAMILY_COVERAGE_SEEDS.slice(0, 4),
     architectureDigest: "e4dfaf9d0c479bd1d14a49d5bff470f60d89a97fbe0fefa539537e73f0ce96d3",
-    tableDigest: "16c42a72bd9c5a1a3550ba0d319d32888d361e549190fe946b06f7ffff1f930e",
   },
   {
     label: "seeds 4–7",
     seeds: FROZEN_FAMILY_COVERAGE_SEEDS.slice(4, 8),
     architectureDigest: "4c2a0fee1262af30407315361a8d2225e2d46ae035603a7466cf1073d7cf4533",
-    tableDigest: "76ca8690a3618fe21599f32e294081ec500a591c4dfe41057d205a5969814871",
   },
   {
     label: "seeds 8–11",
     seeds: FROZEN_FAMILY_COVERAGE_SEEDS.slice(8, 12),
     architectureDigest: "a0fe38f918ffbf5c37f89596d19524e03665e1f25d4d872b668c52c6d4fc2c8b",
-    tableDigest: "8b5b2b48ec66a5c7ed2dd509ca775c745d46ba31a718ea5730b3affe3ba581d4",
   },
+] as const;
+
+// Each seed mounts two independent subjects. Keep the Table Tilt replay cases
+// to two seeds each, using the frozen signatures from the reviewed batches.
+const TABLE_TILT_SEEDED_MATERIAL_PAIRS = [
+  ["seeds 0–1", "d9a1b9a272c0bc67cf9553f949a4b634c8144312f0536353814665953466d8ba"],
+  ["seeds 2–3", "3a30f88a9a241952a40ef5f5f8260c4ffcf58643d7678f1ee0ddf65cf845662e"],
+  ["seeds 4–5", "c3132f3f270ab51d91d68e4c539dcc9d7cc7c2a2c1baa67d94929f521d091ab5"],
+  ["seeds 6–7", "7062c69b7f7cf49f9e2955d189fe74bee12decbabad251a167b427d3ea328cce"],
+  ["seeds 8–9", "ef4d2623ef6079fddb316ccf9355bc6516e165d976d40d68de71df3bcfe3872a"],
+  ["seeds 10–11", "1dd9e2460db4d681b475ca176dd22183a2f85caf31f6238b54a9f240e7c43322"],
 ] as const;
 
 const materialFor = (root: THREE.Group, name: string): THREE.Material => {
@@ -116,10 +124,10 @@ const mapBytesSignature = (root: THREE.Group, names: readonly string[]): string 
     })];
   }));
 
-const disposalSpiesFor = (root: THREE.Group) => {
-  const geometries = new Set<THREE.BufferGeometry>();
-  const materials = new Set<THREE.Material>();
-  const textures = new Set<THREE.Texture>();
+type SubjectResource = THREE.BufferGeometry | THREE.Material | THREE.Texture;
+
+const resourcesFor = (root: THREE.Group) => {
+  const resources = new Set<SubjectResource>();
   const textureSlots = [
     "alphaMap",
     "aoMap",
@@ -135,24 +143,35 @@ const disposalSpiesFor = (root: THREE.Group) => {
 
   root.traverse((object) => {
     if (!(object instanceof THREE.Mesh)) return;
-    geometries.add(object.geometry);
+    resources.add(object.geometry);
     const meshMaterials = Array.isArray(object.material) ? object.material : [object.material];
     meshMaterials.forEach((material) => {
-      materials.add(material);
+      resources.add(material);
       const withTextures = material as THREE.Material &
         Partial<Record<(typeof textureSlots)[number], THREE.Texture | null>>;
       textureSlots.forEach((slot) => {
         const texture = withTextures[slot];
-        if (texture instanceof THREE.Texture) textures.add(texture);
+        if (texture instanceof THREE.Texture) resources.add(texture);
       });
     });
   });
 
-  return [
-    ...[...geometries].map((resource) => vi.spyOn(resource, "dispose")),
-    ...[...materials].map((resource) => vi.spyOn(resource, "dispose")),
-    ...[...textures].map((resource) => vi.spyOn(resource, "dispose")),
-  ];
+  return resources;
+};
+
+const disposalSpiesFor = (root: THREE.Group) =>
+  [...resourcesFor(root)].map((resource) => vi.spyOn(resource, "dispose"));
+
+const watchDisposals = (resources: Set<SubjectResource>) => [...resources].map((resource) => {
+  const observation = { resource, count: 0 };
+  resource.addEventListener("dispose", () => observation.count++);
+  return observation;
+});
+
+const expectDisposalCounts = (observations: ReturnType<typeof watchDisposals>, count: number) => {
+  for (const { resource, count: actual } of observations) {
+    expect(actual, `${resource.type} ${resource.name || resource.uuid}`).toBe(count);
+  }
 };
 
 const architectureRoleNames = [
@@ -177,8 +196,50 @@ const tableRoleNames = [
   "table-tilt-context-middle-canister",
 ] as const;
 
+const expectSeededTimberPixelReuse = (
+  observer: THREE.Group,
+  rtt: THREE.Group,
+  descriptor: SceneVariationDescriptor,
+) => {
+  const replay = createTableTiltGroup({
+    presentation: TABLE_TILT_PRESENTATION,
+    variationDescriptor: descriptorFor(tableTiltScene, descriptor.identity.seed),
+  });
+  try {
+    expect(surfaceMapSignature(replay, tableRoleNames)).toBe(surfaceMapSignature(observer, tableRoleNames));
+    for (const name of ["table-tilt-tabletop", "table-tilt-context-near-tray"]) {
+      const [observerMaterial, rttMaterial, replayMaterial] = [observer, rtt, replay]
+        .map(group => materialFor(group, name));
+      if (
+        !(observerMaterial instanceof THREE.MeshStandardMaterial) ||
+        !(rttMaterial instanceof THREE.MeshStandardMaterial) ||
+        !(replayMaterial instanceof THREE.MeshStandardMaterial)
+      ) throw new Error(`Expected seeded timber materials on ${name}`);
+
+      for (const slot of ["map", "roughnessMap", "normalMap"] as const) {
+        const [observerMap, rttMap, replayMap] = [
+          observerMaterial[slot], rttMaterial[slot], replayMaterial[slot],
+        ];
+        const label = `${name} ${slot}`;
+        if (
+          !(observerMap instanceof THREE.DataTexture) ||
+          !(rttMap instanceof THREE.DataTexture) ||
+          !(replayMap instanceof THREE.DataTexture)
+        ) throw new Error(`Expected a seeded pixel map on ${label}`);
+        expect(observerMap.source === rttMap.source, label).toBe(false);
+        expect(replayMap.source === observerMap.source, label).toBe(false);
+        expect(replayMap.source === rttMap.source, label).toBe(false);
+        expect(observerMap.image.data === rttMap.image.data, label).toBe(true);
+        expect(replayMap.image.data === observerMap.image.data, label).toBe(false);
+      }
+    }
+  } finally {
+    disposeTableTiltGroup(replay);
+  }
+};
+
 const SEEDED_MATERIAL_CASES = [
-  ...SEEDED_MATERIAL_BATCHES.map(({ label, seeds, architectureDigest }) => ({
+  ...ARCHITECTURE_SEEDED_MATERIAL_BATCHES.map(({ label, seeds, architectureDigest }) => ({
     label: `Architecture + Foreground ${label}`,
     sceneId: architectureForegroundScene.id,
     seeds,
@@ -191,11 +252,11 @@ const SEEDED_MATERIAL_CASES = [
     names: architectureRoleNames,
     mapNames: architectureRoleNames,
   })),
-  ...SEEDED_MATERIAL_BATCHES.map(({ label, seeds, tableDigest }) => ({
+  ...TABLE_TILT_SEEDED_MATERIAL_PAIRS.map(([label, digest], index) => ({
     label: `Table Tilt ${label}`,
     sceneId: tableTiltScene.id,
-    seeds,
-    digest: tableDigest,
+    seeds: FROZEN_FAMILY_COVERAGE_SEEDS.slice(index * 2, index * 2 + 2),
+    digest,
     make: (seed: number) => createTableTiltGroup({
       presentation: TABLE_TILT_PRESENTATION,
       variationDescriptor: descriptorFor(tableTiltScene, seed),
@@ -331,10 +392,25 @@ describe("Free Mode seeded material subject factories", () => {
         skipSubtreeNames: ["architecture-foreground-courtyard-environment"],
       })).toBe("5eab841a88899a2e6a69fca2ba7c1bac689a23d963560860a0cc2369cf9445c5");
       expect(renderSubjectSignature(table)).toBe(
-        "3c415e52fede840a64a4ad2fd40957b6d059f3ee237c9c4f4b5415748629164d",
+        "041171c6171937ff9fe68d1e66123eda4db8915f526822885f4cda8f2b524467",
       );
       expect(geometrySignature(table)).toBe(
-        "cd6af7323ca3e7136f95d8a5993bb3d312f896a75e4cf34b0f97f0ffdd16566d",
+        "dc0370cbac7c6f9c7c1dad15cbb3e11c2e132e73a584b7c87c32d08520c6ad56",
+      );
+      // Compare against the reviewed Phase B subject. Only UVs and materials
+      // on the two named surfaces are appearance-only. Structural geometry,
+      // transforms, and all teaching assembly render properties remain signed.
+      const protectedScope = {
+        skipSubtreeNames: [
+          "table-tilt-studio-environment", "table-tilt-context-structure", "table-tilt-tabletop-seams",
+        ],
+        ignoreFinishOnMeshes: ["table-tilt-floor", "table-tilt-tabletop"],
+      };
+      expect(geometrySignature(table, protectedScope)).toBe(
+        "d9d2f2c0185ff2cd81b1234247a05953d3b2daf7a0d721d9d047ff79d428cc86",
+      );
+      expect(renderSubjectSignature(table, protectedScope)).toBe(
+        "bfc50f768c4174401d6825c43501cf0ca1da6e61e816063f62d39b7a2cf8659b",
       );
       expect(architectureForegroundScene.sceneVariation).toEqual({ enabled: true, schemaVersion: 1 });
       expect(tableTiltScene.sceneVariation).toEqual({ enabled: true, schemaVersion: 1 });
@@ -410,9 +486,11 @@ describe("Free Mode seeded material subject factories", () => {
             if (name === "table-tilt-apron-near" || name === "table-tilt-context-middle-canister") {
               expect(textures.every((texture) => texture === null)).toBe(true);
             } else {
-              textures.forEach((texture) => {
+              textures.forEach((texture, index) => {
+                const size = index === 0 ? 512 : 256;
                 expect(texture).toBeInstanceOf(THREE.DataTexture);
-                expect(texture?.image).toMatchObject({ width: 128, height: 128 });
+                expect(texture?.image).toMatchObject({ width: size, height: size });
+                expect(texture?.generateMipmaps).toBe(true);
               });
             }
           } else if (name === "architecture-foreground-ground") {
@@ -484,10 +562,10 @@ describe("Free Mode seeded material subject factories", () => {
           "4294967295": "light-mineral:ce734dd2a7c856678a7e6783bfc0fb84ee084973569b4c6f73a83f651c7793b1",
         },
         "table-tilt": {
-          "0": "medium-teak-like:e58e7a31f680a698538cf958bc9f4943db7f8407c343cee5bf745dbf945ae4d4",
-          "1": "dark-walnut-like:d3cfc73cd1a48c1af0d4d86f49df0cee78f8eb0db0e5bd5a255f57a511723bd2",
-          "284719": "light-oak-like:be906a80e99b36a0afb0d01a5e6ba14375c7e32b4605b687912b448153fa4614",
-          "4294967295": "light-oak-like:5a5dc87e5af354e1adb985890cfddfd5290ed9462aac6b06d1bd75150e7390f9",
+          "0": "medium-teak-like:ac429e4f8542975d2108ca788f31700bd86e0b34da8eeaf46b6b50cf57e3bf10",
+          "1": "dark-walnut-like:3ec419225a15177000cbba63ab513447c02005da6aae580d76739eae8c1c513d",
+          "284719": "light-oak-like:ea37da23d3cb1380cdefb137679c457c1d0fb0e0a6ba5c0fac2c51872af7c30c",
+          "4294967295": "light-oak-like:5a82c87a58aac1bc8d0dda5bfe1d5929e7c560a8df95754543d4d45c84c7187d",
         },
       }
     `);
@@ -549,45 +627,42 @@ describe("Free Mode seeded material subject factories", () => {
       variationDescriptor: descriptor,
     });
     if (!observer || !rtt) throw new Error("Expected both Table Tilt subjects");
-    const observerSpies = disposalSpiesFor(observer);
-    const rttSpies = disposalSpiesFor(rtt);
+    const observerResources = resourcesFor(observer);
+    const rttResources = resourcesFor(rtt);
+    const observerDisposals = watchDisposals(observerResources);
+    const rttDisposals = watchDisposals(rttResources);
 
     try {
-      expect(factory).toHaveBeenCalledTimes(2);
-      expect(factory.mock.calls.map(([request]) => request.variationDescriptor?.identity)).toEqual([
-        descriptor.identity,
-        descriptor.identity,
-      ]);
-      expect(surfaceMapSignature(observer, tableRoleNames)).toBe(
-        surfaceMapSignature(rtt, tableRoleNames),
-      );
-      for (const name of tableRoleNames) {
-        const observerMesh = observer.getObjectByName(name) as THREE.Mesh;
-        const rttMesh = rtt.getObjectByName(name) as THREE.Mesh;
-        expect(observerMesh.geometry).not.toBe(rttMesh.geometry);
-        expect(observerMesh.material).not.toBe(rttMesh.material);
-        const observerMaterial = observerMesh.material as THREE.MeshStandardMaterial;
-        const rttMaterial = rttMesh.material as THREE.MeshStandardMaterial;
-        [observerMaterial.map, observerMaterial.roughnessMap, observerMaterial.normalMap]
-          .forEach((texture, index) => {
-            if (texture) {
-              expect(texture).not.toBe([
-                rttMaterial.map,
-                rttMaterial.roughnessMap,
-                rttMaterial.normalMap,
-              ][index]);
-            }
-          });
+      try {
+        expect(factory).toHaveBeenCalledTimes(2);
+        expect(factory.mock.calls.map(([request]) => request.variationDescriptor?.identity)).toEqual([
+          descriptor.identity,
+          descriptor.identity,
+        ]);
+        expect(surfaceMapSignature(observer, tableRoleNames)).toBe(
+          surfaceMapSignature(rtt, tableRoleNames),
+        );
+        // Set membership compares resource identity without deep comparisons of map pixels.
+        const sharedResources = [...observerResources]
+          .filter((resource) => rttResources.has(resource))
+          .map((resource) => resource.name || resource.uuid);
+        expect(sharedResources).toEqual([]);
+        const observerFrame = materialFor(observer, "table-tilt-apron-near");
+        const observerSupport = materialFor(observer, "table-tilt-support-near-left");
+        expect(observerFrame).toBe(observerSupport);
+        expectSeededTimberPixelReuse(observer, rtt, descriptor);
+        expectDisposalCounts(observerDisposals, 0);
+        expectDisposalCounts(rttDisposals, 0);
+      } finally {
+        view.unmount();
       }
-      const observerFrame = materialFor(observer, "table-tilt-apron-near");
-      const observerSupport = materialFor(observer, "table-tilt-support-near-left");
-      expect(observerFrame).toBe(observerSupport);
+      expectDisposalCounts(observerDisposals, 1);
+      expectDisposalCounts(rttDisposals, 0);
     } finally {
-      view.unmount();
       disposeRegisteredRttSubject("table-tilt", rtt);
-      observerSpies.forEach((spy) => expect(spy).toHaveBeenCalledTimes(1));
-      rttSpies.forEach((spy) => expect(spy).toHaveBeenCalledTimes(1));
     }
+    expectDisposalCounts(observerDisposals, 1);
+    expectDisposalCounts(rttDisposals, 1);
   }, 15_000);
 
   it.each([
@@ -605,20 +680,38 @@ describe("Free Mode seeded material subject factories", () => {
       scene: tableTiltScene,
       make: (seed: number) => createTableTiltGroup({ presentation: TABLE_TILT_PRESENTATION, variationDescriptor: descriptorFor(tableTiltScene, seed) }),
       dispose: disposeTableTiltGroup,
-      protectedNames: ["table-tilt-tabletop-guide-1", "table-tilt-near-cup-focus-card-surface", "table-tilt-near-cup-focus-card-band-1", "table-tilt-mid-notebook-pages", "table-tilt-mid-notebook-line-pattern-surface", "table-tilt-mid-notebook-line-1", "table-tilt-far-book-focus-chart-surface", "table-tilt-far-book-chart-1-1", "table-tilt-far-book-fine-grid-1-1"],
+      protectedNames: ["table-tilt-tabletop-seams", "table-tilt-near-cup-focus-card-surface", "table-tilt-near-cup-focus-card-band-1", "table-tilt-mid-notebook-pages", "table-tilt-mid-notebook-line-pattern-surface", "table-tilt-mid-notebook-line-1", "table-tilt-far-book-focus-chart-surface", "table-tilt-far-book-chart-1-1", "table-tilt-far-book-fine-grid-1-1"],
     },
   ])("leaves $scene.id canonical geometry and focus-critical materials unchanged", ({ scene, make, dispose, protectedNames }) => {
     const canonical = scene.id === "architecture-foreground"
       ? createArchitectureForegroundGroup({ presentation: ARCHITECTURE_FOREGROUND_PRESENTATION })
       : createTableTiltGroup({ presentation: TABLE_TILT_PRESENTATION });
-    const expectedGeometry = geometrySignature(canonical);
+    const protectedGeometryNames = scene.id === "table-tilt"
+      ? [
+        "table-tilt-tabletop",
+        ...tableTiltGeometry.tableSupports.map(support => `table-tilt-support-${support.id}`),
+        ...tableTiltGeometry.subjects.map(subject => `${subject.semanticName}-anchor`),
+      ]
+      : [];
+    const protectedGeometry = (root: THREE.Group) => protectedGeometryNames.map(name => {
+      const object = root.getObjectByName(name);
+      if (!object) throw new Error(`Missing protected geometry ${name}`);
+      return geometrySignature(object);
+    });
+    const expectedGeometry = scene.id === "table-tilt"
+      ? protectedGeometry(canonical)
+      : geometrySignature(canonical);
     const expectedProtectedMaterials = namedRoleSignature(canonical, protectedNames);
 
     try {
       for (const seed of SEEDS) {
         const seeded = make(seed);
         try {
-          expect(geometrySignature(seeded)).toBe(expectedGeometry);
+          if (scene.id === "table-tilt") {
+            expect(protectedGeometry(seeded)).toEqual(expectedGeometry);
+          } else {
+            expect(geometrySignature(seeded)).toBe(expectedGeometry);
+          }
           expect(namedRoleSignature(seeded, protectedNames)).toEqual(expectedProtectedMaterials);
         } finally {
           dispose(seeded);

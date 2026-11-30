@@ -1,0 +1,144 @@
+{
+  "productionCommit": "369049d5",
+  "baseline": "b5b08cdcfe327a5eba4327576810207246445d5d",
+  "capture": {
+    "viewport": [
+      1440,
+      1000
+    ],
+    "dpr": 1,
+    "quality": "standard",
+    "backend": "webgl2",
+    "browser": "158.0.8127.88"
+  },
+  "sameTimber": {
+    "seed": 1,
+    "scope": "tabletopWood and contextWood only, temporary Vite transform",
+    "transformSha256": "06560252edd11b0c2fe027ef7c0287951bdb01ade2117bad2644fc6cb9ad9c0d"
+  },
+  "profiles": {
+    "0": "Material \u00b7 0",
+    "1": "Editorial \u00b7 1",
+    "2": "Photography \u00b7 2",
+    "4294967295": "Art \u00b7 4294967295"
+  },
+  "production": {
+    "0": {
+      "observerSha256": "6ef9b45a59dbf108c5a5034881532c5cda9475e21626b9efea3ff79bc20ffa3b",
+      "filmSha256": "2251176ef757076b61f782a94179fe2e2ace7acfb89fb074eb51b9b1a4079a4e",
+      "capacity": {
+        "objectCount": 306,
+        "meshCount": 225,
+        "renderableMeshCount": 225,
+        "instancedMeshCount": 0,
+        "lightCount": 0,
+        "lineCount": 0,
+        "pointsCount": 0,
+        "uniqueGeometryCount": 141,
+        "uniqueMaterialCount": 81,
+        "uniqueTextureCount": 39,
+        "triangleCount": 45102,
+        "instancedTriangleCount": 0,
+        "effectiveTriangleCount": 45102,
+        "renderableEffectiveTriangleCount": 45102
+      }
+    },
+    "1": {
+      "observerSha256": "b52c0eaff49cb62b2f677dab03ca8e8921445e7de4a29af4903d469261fe18a2",
+      "filmSha256": "379f91b5cdc6aef32df47765be7653fa3301a3c45f80303d723d9d77547c7fa0",
+      "capacity": {
+        "objectCount": 325,
+        "meshCount": 237,
+        "renderableMeshCount": 237,
+        "instancedMeshCount": 0,
+        "lightCount": 0,
+        "lineCount": 0,
+        "pointsCount": 0,
+        "uniqueGeometryCount": 153,
+        "uniqueMaterialCount": 82,
+        "uniqueTextureCount": 48,
+        "triangleCount": 50062,
+        "instancedTriangleCount": 0,
+        "effectiveTriangleCount": 50062,
+        "renderableEffectiveTriangleCount": 50062
+      }
+    },
+    "2": {
+      "observerSha256": "55e02050ef812ff83e8f5c551fb33406f83cf42261f2b96dea8b441d38de80b1",
+      "filmSha256": "eabbbf29e5b08fd0e84fb336c23494d70b4a9652fa4486ba90da5c550092c709",
+      "capacity": {
+        "objectCount": 324,
+        "meshCount": 232,
+        "renderableMeshCount": 232,
+        "instancedMeshCount": 0,
+        "lightCount": 0,
+        "lineCount": 0,
+        "pointsCount": 0,
+        "uniqueGeometryCount": 148,
+        "uniqueMaterialCount": 71,
+        "uniqueTextureCount": 41,
+        "triangleCount": 44454,
+        "instancedTriangleCount": 0,
+        "effectiveTriangleCount": 44454,
+        "renderableEffectiveTriangleCount": 44454
+      }
+    },
+    "4294967295": {
+      "observerSha256": "ac006d6cac4254e349bad6f4319b5004d07a3308fcbade5c81331120c399e4f6",
+      "filmSha256": "7e8776fdc6974fe74c18399ce5716aef207739261ba5303a1491e9552e041568",
+      "capacity": {
+        "objectCount": 310,
+        "meshCount": 226,
+        "renderableMeshCount": 226,
+        "instancedMeshCount": 0,
+        "lightCount": 0,
+        "lineCount": 0,
+        "pointsCount": 0,
+        "uniqueGeometryCount": 142,
+        "uniqueMaterialCount": 78,
+        "uniqueTextureCount": 42,
+        "triangleCount": 46382,
+        "instancedTriangleCount": 0,
+        "effectiveTriangleCount": 46382,
+        "renderableEffectiveTriangleCount": 46382
+      }
+    }
+  },
+  "spa": {
+    "detachedSameDocument": true,
+    "newCanvasSameDocument": true,
+    "beforeOwner": "ground-glass-rtt-owner-_r_0_",
+    "afterOwner": "ground-glass-rtt-owner-_r_2_",
+    "before": {
+      "observer": {
+        "geometries": 144,
+        "textures": 46
+      },
+      "film": {
+        "geometries": 137,
+        "textures": 53
+      }
+    },
+    "after": {
+      "observer": {
+        "geometries": 144,
+        "textures": 46
+      },
+      "film": {
+        "geometries": 137,
+        "textures": 53
+      }
+    }
+  },
+  "replay": {
+    "sameDocument": true,
+    "replacement": 3896877637,
+    "filmByteIdentical": true,
+    "observerPngByteIdentical": true
+  },
+  "sheets": {
+    "d1-before-after.jpg": "3716affad26b846776e5139130f89ffbb091db2ad9036c5d123c5db5cec5a624",
+    "d1-same-timber.jpg": "b39aad730e11fa8591f216ee77808d57fc831e00f636c33b6c2cb0c5f8fe3255",
+    "d1-regions.jpg": "85a2f71ab09847079a6f11c24e02dac43410a62ead778263b57996846f1fb235"
+  }
+}

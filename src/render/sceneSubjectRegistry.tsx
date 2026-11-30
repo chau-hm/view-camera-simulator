@@ -450,7 +450,13 @@ export const sceneSubjectRegistry = {
       disposeRegisteredSceneAsset(TABLE_TILT_ASSET_KEY, group),
     presentationLighting: {
       targetMm: tableTiltLightingTargetMm,
-      keyOffsetWorld: { x: -2.5, y: 3.5, z: -2.5 },
+      keyOffsetWorld: { x: -4.2, y: 1.82, z: 2.04 },
+      profile: {
+        ...TEACHING_PRESENTATION_LIGHTING_PROFILE,
+        id: "table-tilt-studio-daylight",
+        fill: { skyColor: "#fffbf3", groundColor: "#b3a090", intensity: 1.14 },
+        key: { ...TEACHING_PRESENTATION_LIGHTING_PROFILE.key, color: "#ffe7c8", intensity: 1.07 },
+      },
     },
   },
   "shelf-swing": {

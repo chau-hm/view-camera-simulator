@@ -1,0 +1,2582 @@
+{
+  "choice": {
+    "status": "PHASE_C_READY_FOR_HUMAN_REVIEW",
+    "light": "light-editorial",
+    "pose": "pose-balanced",
+    "lightDecision": "L2 warm editorial daylight was selected. The Table Tilt recipe uses a window-directed key offset of (−4.2, 1.82, 2.04) m with warm #ffe7c8 light at 1.07 and a 1.14 hemisphere fill. L1 left the tabletop and film darker. The supported key casts a clear window pattern, with its original PCF edge and shadow settings.",
+    "poseDecision": "O3 raises the Observer and keeps the whole workbench, window and archive in frame at desktop and tablet landscape. The closer O1 trims the window, while O2 includes more of the physical camera at a substantial cost to tabletop scale. O3 keeps the primary subject legible and the physical camera is accessible through the public Camera inspection control.",
+    "integration": "changes only the Table Tilt Observer cameraPlacement in `src/scenes/definitions/table-tilt.ts`, after C2 at `866ae17b`. Selected position (3880, 1300, 1430) mm and target (−120, −880, 4740) mm. The definition's bounds, task preset and optical geometry remain source-identical. The actual app verifies orbit, reset, desktop and tablet landscape, and the Camera inspection view.",
+    "windowCrop": [
+      0.52,
+      0.02,
+      0.22,
+      0.33
+    ],
+    "floorCrop": [
+      0.21,
+      0.51,
+      0.73,
+      0.46
+    ],
+    "wallCrop": [
+      0.05,
+      0.12,
+      0.45,
+      0.5
+    ],
+    "tableCrop": [
+      0.22,
+      0.25,
+      0.63,
+      0.58
+    ],
+    "objectCrop": [
+      0.19,
+      0.3,
+      0.67,
+      0.58
+    ]
+  },
+  "match": {
+    "sources": {
+      "phaseB": "b6d033754a18f3ccbf62b17262a0699da7f24903",
+      "c1": "98b35483dd36ffb84d30785a05cdf0cddf8dfdbb",
+      "c2": "866ae17bf572e8c734fbf55a3a0b8e1de5a06eaf",
+      "selected": "654f3b3a303e440137ca2b23eae476041ab28605"
+    },
+    "stableMatch": {
+      "controls": {
+        "Tilt": "0",
+        "Focus distance": "2000",
+        "Rise": "0",
+        "Swing": "0",
+        "Rear rise": null,
+        "Rear shift": null,
+        "Rear tilt": null,
+        "Rear swing": null
+      },
+      "aperture": "11",
+      "quality": "standard",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "dpr": 1,
+      "execution": "webgl2",
+      "output": "srgb",
+      "toneMapping": "aces-filmic",
+      "exposure": "1.000000",
+      "shadowMap": "pcf"
+    },
+    "lightRig": {
+      "control": [
+        {
+          "id": "fill",
+          "sky": "ffffff",
+          "ground": "64748b",
+          "intensity": 0.55
+        },
+        {
+          "id": "key",
+          "color": "ffffff",
+          "intensity": 1.15,
+          "position": [
+            -2.5,
+            2.4475320167750505,
+            2.1000000000000005
+          ],
+          "target": [
+            0,
+            -1.0524679832249493,
+            4.6000000000000005
+          ],
+          "castsShadow": true,
+          "bias": -0.0002,
+          "normalBias": 0.015,
+          "mapSize": [
+            1024,
+            1024
+          ],
+          "volume": {
+            "left": -8,
+            "right": 8,
+            "top": 8,
+            "bottom": -8,
+            "near": 0.1,
+            "far": 32
+          }
+        }
+      ],
+      "selected": [
+        {
+          "id": "fill",
+          "sky": "fffbf3",
+          "ground": "b3a090",
+          "intensity": 1.14
+        },
+        {
+          "id": "key",
+          "color": "ffe7c8",
+          "intensity": 1.07,
+          "position": [
+            -4.2,
+            0.7675320167750508,
+            6.640000000000001
+          ],
+          "target": [
+            0,
+            -1.0524679832249493,
+            4.6000000000000005
+          ],
+          "castsShadow": true,
+          "bias": -0.0002,
+          "normalBias": 0.015,
+          "mapSize": [
+            1024,
+            1024
+          ],
+          "volume": {
+            "left": -8,
+            "right": 8,
+            "top": 8,
+            "bottom": -8,
+            "near": 0.1,
+            "far": 32
+          }
+        }
+      ]
+    },
+    "pose": {
+      "old": [
+        "3.600000,0.700000,1.200000",
+        "0.000000,-1.000000,4.700000"
+      ],
+      "selected": [
+        "3.880000,1.300000,1.430000",
+        "-0.120000,-0.880000,4.740000"
+      ]
+    },
+    "matchedFilm": [
+      "film-fixed-reset-processed",
+      "film-zero-processed",
+      "film-guided-processed",
+      "film-guided-raw",
+      "film-guided-upright",
+      "film-guided-f5_6",
+      "film-guided-f22",
+      "film-opposite-processed"
+    ],
+    "guided": [
+      [
+        "near-cup",
+        "100"
+      ],
+      [
+        "mid-notebook",
+        "100"
+      ],
+      [
+        "far-book",
+        "100"
+      ]
+    ],
+    "aperture": {
+      "phase-b-detached": [
+        {
+          "fNumber": "5.6",
+          "gain": 3.8584183673469394,
+          "meanDisplayedLuma": 193.05640113184785
+        },
+        {
+          "fNumber": "11",
+          "gain": 1,
+          "meanDisplayedLuma": 52.379357187946205
+        },
+        {
+          "fNumber": "22",
+          "gain": 0.25,
+          "meanDisplayedLuma": 15.544023674237703
+        }
+      ],
+      "selected": [
+        {
+          "fNumber": "5.6",
+          "gain": 3.8584183673469394,
+          "meanDisplayedLuma": 152.27780150758585
+        },
+        {
+          "fNumber": "11",
+          "gain": 1,
+          "meanDisplayedLuma": 41.743266206516275
+        },
+        {
+          "fNumber": "22",
+          "gain": 0.25,
+          "meanDisplayedLuma": 12.859459199888011
+        }
+      ]
+    },
+    "spaRecovery": {
+      "sameDocument": true,
+      "observerCanvasReplaced": true,
+      "beforeOwner": "ground-glass-rtt-owner-_r_0_",
+      "afterOwner": "ground-glass-rtt-owner-_r_2_",
+      "scene": "interior-corner",
+      "seed": 3992625827,
+      "before": {
+        "geometries": 146,
+        "textures": 59
+      },
+      "after": {
+        "geometries": 146,
+        "textures": 59
+      }
+    },
+    "representativeSeeds": [
+      [
+        0,
+        "3bf396f5a9f0e779237e4a1e9238fdb87c53ca6f6e012d963ca092e6b00adb24"
+      ],
+      [
+        1,
+        "3371a4b8215b98247c0c19c7e3ab8d9d7c66f23a32139bb3356bf76b0f8be78f"
+      ],
+      [
+        284719,
+        "0ad7ce376f65a89f113a683c3b4833734d3601fe7e4502a9c54337a2bf8050d8"
+      ],
+      [
+        4294967295,
+        "0339ad1237a86391e9f70864f4961bdd29d8f530ba766e77ef9f5e1b7e351135"
+      ]
+    ],
+    "seedReplay": {
+      "seed": 284719,
+      "observer": "0ad7ce376f65a89f113a683c3b4833734d3601fe7e4502a9c54337a2bf8050d8",
+      "film": "c2c5b4195b82620254877d26b5d9ad3cf601455519db1b7c9e7a4af2ac555072"
+    }
+  },
+  "signatures": {
+    "protectedB": {
+      "exactPhaseB": "9965446a6f33a094f97754f09176511d2e86fd3d280f34ec64c03c6b5a8a0b63",
+      "stableGeometry": "d9d2f2c0185ff2cd81b1234247a05953d3b2daf7a0d721d9d047ff79d428cc86",
+      "stableRender": "bfc50f768c4174401d6825c43501cf0ca1da6e61e816063f62d39b7a2cf8659b"
+    },
+    "materialB": {
+      "structural": {
+        "table-tilt-tabletop": {
+          "position": "25d60992590059ad444fc3643a5fca8b9d477f83c799d01a69f5a2a901b2c956",
+          "normals": "798d023d48e7588ba6cd6cdaf15631e65d49293524eb95271be32c93cc91dcb4",
+          "index": null,
+          "groups": [
+            {
+              "start": 0,
+              "count": 54,
+              "materialIndex": 0
+            },
+            {
+              "start": 54,
+              "count": 54,
+              "materialIndex": 1
+            },
+            {
+              "start": 108,
+              "count": 54,
+              "materialIndex": 2
+            },
+            {
+              "start": 162,
+              "count": 54,
+              "materialIndex": 3
+            },
+            {
+              "start": 216,
+              "count": 54,
+              "materialIndex": 4
+            },
+            {
+              "start": 270,
+              "count": 54,
+              "materialIndex": 5
+            }
+          ],
+          "transform": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            -1.0924679832249493,
+            4.6000000000000005,
+            1
+          ],
+          "geometryType": "RoundedBoxGeometry"
+        },
+        "table-tilt-support-near-left": {
+          "position": "54651c7e1cabbaf032f57b88ce7d2ec7469d6b4324f5bfff64a2a3af9951a5e2",
+          "normals": "798d023d48e7588ba6cd6cdaf15631e65d49293524eb95271be32c93cc91dcb4",
+          "index": null,
+          "groups": [
+            {
+              "start": 0,
+              "count": 54,
+              "materialIndex": 0
+            },
+            {
+              "start": 54,
+              "count": 54,
+              "materialIndex": 1
+            },
+            {
+              "start": 108,
+              "count": 54,
+              "materialIndex": 2
+            },
+            {
+              "start": 162,
+              "count": 54,
+              "materialIndex": 3
+            },
+            {
+              "start": 216,
+              "count": 54,
+              "materialIndex": 4
+            },
+            {
+              "start": 270,
+              "count": 54,
+              "materialIndex": 5
+            }
+          ],
+          "transform": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            -0.9500000000000001,
+            -1.4662339916124747,
+            3.35,
+            1
+          ],
+          "geometryType": "RoundedBoxGeometry"
+        },
+        "table-tilt-support-near-right": {
+          "position": "54651c7e1cabbaf032f57b88ce7d2ec7469d6b4324f5bfff64a2a3af9951a5e2",
+          "normals": "798d023d48e7588ba6cd6cdaf15631e65d49293524eb95271be32c93cc91dcb4",
+          "index": null,
+          "groups": [
+            {
+              "start": 0,
+              "count": 54,
+              "materialIndex": 0
+            },
+            {
+              "start": 54,
+              "count": 54,
+              "materialIndex": 1
+            },
+            {
+              "start": 108,
+              "count": 54,
+              "materialIndex": 2
+            },
+            {
+              "start": 162,
+              "count": 54,
+              "materialIndex": 3
+            },
+            {
+              "start": 216,
+              "count": 54,
+              "materialIndex": 4
+            },
+            {
+              "start": 270,
+              "count": 54,
+              "materialIndex": 5
+            }
+          ],
+          "transform": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0.9500000000000001,
+            -1.4662339916124747,
+            3.35,
+            1
+          ],
+          "geometryType": "RoundedBoxGeometry"
+        },
+        "table-tilt-support-far-left": {
+          "position": "54651c7e1cabbaf032f57b88ce7d2ec7469d6b4324f5bfff64a2a3af9951a5e2",
+          "normals": "798d023d48e7588ba6cd6cdaf15631e65d49293524eb95271be32c93cc91dcb4",
+          "index": null,
+          "groups": [
+            {
+              "start": 0,
+              "count": 54,
+              "materialIndex": 0
+            },
+            {
+              "start": 54,
+              "count": 54,
+              "materialIndex": 1
+            },
+            {
+              "start": 108,
+              "count": 54,
+              "materialIndex": 2
+            },
+            {
+              "start": 162,
+              "count": 54,
+              "materialIndex": 3
+            },
+            {
+              "start": 216,
+              "count": 54,
+              "materialIndex": 4
+            },
+            {
+              "start": 270,
+              "count": 54,
+              "materialIndex": 5
+            }
+          ],
+          "transform": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            -0.9500000000000001,
+            -1.4662339916124747,
+            5.8500000000000005,
+            1
+          ],
+          "geometryType": "RoundedBoxGeometry"
+        },
+        "table-tilt-support-far-right": {
+          "position": "54651c7e1cabbaf032f57b88ce7d2ec7469d6b4324f5bfff64a2a3af9951a5e2",
+          "normals": "798d023d48e7588ba6cd6cdaf15631e65d49293524eb95271be32c93cc91dcb4",
+          "index": null,
+          "groups": [
+            {
+              "start": 0,
+              "count": 54,
+              "materialIndex": 0
+            },
+            {
+              "start": 54,
+              "count": 54,
+              "materialIndex": 1
+            },
+            {
+              "start": 108,
+              "count": 54,
+              "materialIndex": 2
+            },
+            {
+              "start": 162,
+              "count": 54,
+              "materialIndex": 3
+            },
+            {
+              "start": 216,
+              "count": 54,
+              "materialIndex": 4
+            },
+            {
+              "start": 270,
+              "count": 54,
+              "materialIndex": 5
+            }
+          ],
+          "transform": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0.9500000000000001,
+            -1.4662339916124747,
+            5.8500000000000005,
+            1
+          ],
+          "geometryType": "RoundedBoxGeometry"
+        },
+        "table-tilt-floor": {
+          "position": "48aca8eea03e61ffab9c276a1cf2dfec95e34651500755ba226a522a226e6498",
+          "normals": "796f0b940d4268e7d9ccbd67f52dca773c768e372dae64d3c1b1caf59e6c8247",
+          "index": "e6681333c21d3bedc5c5d4ea4503e8acc5b95e8d8e2aabffd97d12425a145443",
+          "groups": [],
+          "transform": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            2.220446049250313e-16,
+            -1,
+            0,
+            0,
+            1,
+            2.220446049250313e-16,
+            0,
+            0,
+            -1.8,
+            4.5,
+            1
+          ],
+          "geometryType": "PlaneGeometry"
+        },
+        "table-tilt-apron-near": {
+          "position": "995a618ec27cde387c53935733a4d0510ca21e604469fd7792846d6f0ab65b06",
+          "normals": "798d023d48e7588ba6cd6cdaf15631e65d49293524eb95271be32c93cc91dcb4",
+          "index": null,
+          "groups": [
+            {
+              "start": 0,
+              "count": 54,
+              "materialIndex": 0
+            },
+            {
+              "start": 54,
+              "count": 54,
+              "materialIndex": 1
+            },
+            {
+              "start": 108,
+              "count": 54,
+              "materialIndex": 2
+            },
+            {
+              "start": 162,
+              "count": 54,
+              "materialIndex": 3
+            },
+            {
+              "start": 216,
+              "count": 54,
+              "materialIndex": 4
+            },
+            {
+              "start": 270,
+              "count": 54,
+              "materialIndex": 5
+            }
+          ],
+          "transform": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            -1.1919679832249492,
+            3.3500000000000005,
+            1
+          ],
+          "geometryType": "RoundedBoxGeometry"
+        },
+        "table-tilt-apron-far": {
+          "position": "995a618ec27cde387c53935733a4d0510ca21e604469fd7792846d6f0ab65b06",
+          "normals": "798d023d48e7588ba6cd6cdaf15631e65d49293524eb95271be32c93cc91dcb4",
+          "index": null,
+          "groups": [
+            {
+              "start": 0,
+              "count": 54,
+              "materialIndex": 0
+            },
+            {
+              "start": 54,
+              "count": 54,
+              "materialIndex": 1
+            },
+            {
+              "start": 108,
+              "count": 54,
+              "materialIndex": 2
+            },
+            {
+              "start": 162,
+              "count": 54,
+              "materialIndex": 3
+            },
+            {
+              "start": 216,
+              "count": 54,
+              "materialIndex": 4
+            },
+            {
+              "start": 270,
+              "count": 54,
+              "materialIndex": 5
+            }
+          ],
+          "transform": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            -1.1919679832249492,
+            5.8500000000000005,
+            1
+          ],
+          "geometryType": "RoundedBoxGeometry"
+        },
+        "table-tilt-side-rail-left": {
+          "position": "d893466260dc9abe634fd5896192ef87f7326b33c193fad7b2339c876f98aa99",
+          "normals": "798d023d48e7588ba6cd6cdaf15631e65d49293524eb95271be32c93cc91dcb4",
+          "index": null,
+          "groups": [
+            {
+              "start": 0,
+              "count": 54,
+              "materialIndex": 0
+            },
+            {
+              "start": 54,
+              "count": 54,
+              "materialIndex": 1
+            },
+            {
+              "start": 108,
+              "count": 54,
+              "materialIndex": 2
+            },
+            {
+              "start": 162,
+              "count": 54,
+              "materialIndex": 3
+            },
+            {
+              "start": 216,
+              "count": 54,
+              "materialIndex": 4
+            },
+            {
+              "start": 270,
+              "count": 54,
+              "materialIndex": 5
+            }
+          ],
+          "transform": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            -0.9500000000000001,
+            -1.1769679832249493,
+            4.6000000000000005,
+            1
+          ],
+          "geometryType": "RoundedBoxGeometry"
+        },
+        "table-tilt-side-rail-right": {
+          "position": "d893466260dc9abe634fd5896192ef87f7326b33c193fad7b2339c876f98aa99",
+          "normals": "798d023d48e7588ba6cd6cdaf15631e65d49293524eb95271be32c93cc91dcb4",
+          "index": null,
+          "groups": [
+            {
+              "start": 0,
+              "count": 54,
+              "materialIndex": 0
+            },
+            {
+              "start": 54,
+              "count": 54,
+              "materialIndex": 1
+            },
+            {
+              "start": 108,
+              "count": 54,
+              "materialIndex": 2
+            },
+            {
+              "start": 162,
+              "count": 54,
+              "materialIndex": 3
+            },
+            {
+              "start": 216,
+              "count": 54,
+              "materialIndex": 4
+            },
+            {
+              "start": 270,
+              "count": 54,
+              "materialIndex": 5
+            }
+          ],
+          "transform": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0.9500000000000001,
+            -1.1769679832249493,
+            4.6000000000000005,
+            1
+          ],
+          "geometryType": "RoundedBoxGeometry"
+        },
+        "table-tilt-context-near-tray": {
+          "position": "556adb2d22fcb16b3eb5bf9c9f56951d6bed9abc08925342b555e9927d57330e",
+          "normals": "40da6ad9865d563b539b16e501f22375dc7d463251e4a04570852289fc0d13ea",
+          "index": null,
+          "groups": [],
+          "transform": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0.81,
+            -1.0174679832249494,
+            3.795,
+            1
+          ],
+          "geometryType": "BufferGeometry"
+        },
+        "table-tilt-context-far-block": {
+          "position": "9045f3fd67aef2a877d8097b7f0b05b02c55e4c8b05acba4b4c72705ab6aa6a3",
+          "normals": "798d023d48e7588ba6cd6cdaf15631e65d49293524eb95271be32c93cc91dcb4",
+          "index": null,
+          "groups": [
+            {
+              "start": 0,
+              "count": 54,
+              "materialIndex": 0
+            },
+            {
+              "start": 54,
+              "count": 54,
+              "materialIndex": 1
+            },
+            {
+              "start": 108,
+              "count": 54,
+              "materialIndex": 2
+            },
+            {
+              "start": 162,
+              "count": 54,
+              "materialIndex": 3
+            },
+            {
+              "start": 216,
+              "count": 54,
+              "materialIndex": 4
+            },
+            {
+              "start": 270,
+              "count": 54,
+              "materialIndex": 5
+            }
+          ],
+          "transform": [
+            0.9971888181122075,
+            0,
+            -0.07492970727274234,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0.07492970727274234,
+            0,
+            0.9971888181122075,
+            0,
+            0.8230000000000001,
+            -1.0219679832249493,
+            6.083,
+            1
+          ],
+          "geometryType": "RoundedBoxGeometry"
+        }
+      },
+      "uvs": {
+        "table-tilt-tabletop": "a6b245258792594424c0166dc92865f9f04bfd210e113b32d2570cd8a0888fbd",
+        "table-tilt-support-near-left": "09f9d9be695ddcb146e692b2f0cf410199e97fdcd9da5538abef0ab25698a03d",
+        "table-tilt-support-near-right": "09f9d9be695ddcb146e692b2f0cf410199e97fdcd9da5538abef0ab25698a03d",
+        "table-tilt-support-far-left": "09f9d9be695ddcb146e692b2f0cf410199e97fdcd9da5538abef0ab25698a03d",
+        "table-tilt-support-far-right": "09f9d9be695ddcb146e692b2f0cf410199e97fdcd9da5538abef0ab25698a03d",
+        "table-tilt-floor": "f3a0a46301c6859e5b64beadee234c4eeec1dec8c4735dc7bf40ea09e762e189",
+        "table-tilt-apron-near": "54826c87e4cdc2c2e322550b6cf0f52a06c71a182e9812b4f0aa0f664621be71",
+        "table-tilt-apron-far": "54826c87e4cdc2c2e322550b6cf0f52a06c71a182e9812b4f0aa0f664621be71",
+        "table-tilt-side-rail-left": "bc7c06e5a15e623826fbe7fed8ae2e10be6a8ca48a1ffd7391c702d452ebb37b",
+        "table-tilt-side-rail-right": "bc7c06e5a15e623826fbe7fed8ae2e10be6a8ca48a1ffd7391c702d452ebb37b",
+        "table-tilt-context-near-tray": "1203f969810b9a5a8d76b4aa4c41449d60c78f4823aeb05d23e40e7431dbdf94",
+        "table-tilt-context-far-block": "ce099358dc19aa49c3b8091bb4cf1e80accbe125f01de388de8222b4ad3595f0"
+      },
+      "teaching": {
+        "table-tilt-near-cup-anchor": "b6f17dd77717b1084259f1d12ea57e7aa07440b80a1474506c72b106e650de7b",
+        "table-tilt-mid-notebook-anchor": "719bc72901b110150bce65e4ffe57d58c172baadfacbda72656aad1f3f30d8dc",
+        "table-tilt-far-book-anchor": "0297504f4574635be8b52dcf88dc0aace7e4aac991798fdcbc7129caa234798d",
+        "table-tilt-tabletop-seams": "a6a9998993bc372f5bdd719a03b5f1e8a17cbc2ba6d426bc96d458f3be6b943f"
+      },
+      "rendered": "16e29df93abc986ab906ade0cca7f61cd1c9a2997ef5c5e514ea324f540b1b1e",
+      "geometry": "a2de7f7b0f6044e9969da2db92334909646f957db38c96099ee927577b447cf0",
+      "teachingUnderHistoricalMask": "9965446a6f33a094f97754f09176511d2e86fd3d280f34ec64c03c6b5a8a0b63",
+      "editorialColorAtlasHash": "f77c53659b8234b1b66ce6c4eda1b12c190b445628ed62be3ee35d829bb70e04",
+      "variationResolverHash": "632d76801c6f570d536a290127973ddfef722d814d71e3b37588d3bc11efdce2",
+      "refSeed3992625827RoleRecipe": {
+        "appearanceFamily": "medium-teak-like",
+        "tabletopWood": {
+          "variationSeed": 817294202,
+          "color": "#945b3d",
+          "repeat": [
+            1.562,
+            3.659
+          ],
+          "roughness": 0.805,
+          "normalStrength": 0.027
+        },
+        "tableFrame": {
+          "variationSeed": 345095672,
+          "color": "#4c4137",
+          "roughness": 0.896
+        },
+        "contextWood": {
+          "variationSeed": 718732783,
+          "color": "#80533e",
+          "repeat": [
+            1.431,
+            3.744
+          ],
+          "roughness": 0.791,
+          "normalStrength": 0.027
+        },
+        "contextAccent": {
+          "variationSeed": 1779052712,
+          "color": "#435968",
+          "roughness": 0.798
+        }
+      },
+      "referenceSeedHashes": {
+        "0": "medium-teak-like:e58e7a31f680a698538cf958bc9f4943db7f8407c343cee5bf745dbf945ae4d4",
+        "1": "dark-walnut-like:d3cfc73cd1a48c1af0d4d86f49df0cee78f8eb0db0e5bd5a255f57a511723bd2",
+        "284719": "light-oak-like:be906a80e99b36a0afb0d01a5e6ba14375c7e32b4605b687912b448153fa4614",
+        "4294967295": "light-oak-like:5a5dc87e5af354e1adb985890cfddfd5290ed9462aac6b06d1bd75150e7390f9"
+      },
+      "roleBatchDigests": [
+        "16c42a72bd9c5a1a3550ba0d319d32888d361e549190fe946b06f7ffff1f930e",
+        "76ca8690a3618fe21599f32e294081ec500a591c4dfe41057d205a5969814871",
+        "8b5b2b48ec66a5c7ed2dd509ca775c745d46ba31a718ea5730b3affe3ba581d4"
+      ]
+    },
+    "finishRoles": [
+      {
+        "stage": "before",
+        "referenceSeedHashes": {
+          "0": "medium-teak-like:e58e7a31f680a698538cf958bc9f4943db7f8407c343cee5bf745dbf945ae4d4",
+          "1": "dark-walnut-like:d3cfc73cd1a48c1af0d4d86f49df0cee78f8eb0db0e5bd5a255f57a511723bd2",
+          "284719": "light-oak-like:be906a80e99b36a0afb0d01a5e6ba14375c7e32b4605b687912b448153fa4614",
+          "4294967295": "light-oak-like:5a5dc87e5af354e1adb985890cfddfd5290ed9462aac6b06d1bd75150e7390f9"
+        },
+        "roleBatchDigests": [
+          "16c42a72bd9c5a1a3550ba0d319d32888d361e549190fe946b06f7ffff1f930e",
+          "76ca8690a3618fe21599f32e294081ec500a591c4dfe41057d205a5969814871",
+          "8b5b2b48ec66a5c7ed2dd509ca775c745d46ba31a718ea5730b3affe3ba581d4"
+        ],
+        "editorialColorAtlasHash": "f77c53659b8234b1b66ce6c4eda1b12c190b445628ed62be3ee35d829bb70e04",
+        "variationResolverHash": "632d76801c6f570d536a290127973ddfef722d814d71e3b37588d3bc11efdce2"
+      },
+      {
+        "stage": "after",
+        "referenceSeedHashes": {
+          "0": "medium-teak-like:ac429e4f8542975d2108ca788f31700bd86e0b34da8eeaf46b6b50cf57e3bf10",
+          "1": "dark-walnut-like:3ec419225a15177000cbba63ab513447c02005da6aae580d76739eae8c1c513d",
+          "284719": "light-oak-like:ea37da23d3cb1380cdefb137679c457c1d0fb0e0a6ba5c0fac2c51872af7c30c",
+          "4294967295": "light-oak-like:5a82c87a58aac1bc8d0dda5bfe1d5929e7c560a8df95754543d4d45c84c7187d"
+        },
+        "roleBatchDigests": [
+          "a086d7888df6c04f7b8af475ca99fa912124fc10a16fc298d3d281f4aa20a436",
+          "13820c06753c4187ac16eb1d5ddbc8a45c44b0ceaef8fcb754462486ce91ca5c",
+          "7772b26f276c723151ac0de80e168f5546f269897a53dc609591e5344ca805fd"
+        ],
+        "editorialColorAtlasHash": "f77c53659b8234b1b66ce6c4eda1b12c190b445628ed62be3ee35d829bb70e04",
+        "variationResolverHash": "632d76801c6f570d536a290127973ddfef722d814d71e3b37588d3bc11efdce2"
+      }
+    ],
+    "selected": {
+      "geometry": "de0ff6e1f751e9ee03578e92e7b8a535780bc48c3e55a2db3ad74fec64374d50",
+      "fullRenderSubject": "716ba17bd117d49eae0ae89f27c212590b1606268a976d5e666fea319bca93b8",
+      "teachingGeometry": "00856a66148f0b66d9750bd9b17ab8c1c08ab59122b3cec29c01554e6cb56a44",
+      "teachingRenderSubject": "113296078ea7b617b73b0c043afcf676352fba777568398de49779db16281e19"
+    }
+  },
+  "historicalFilm": {
+    "tiltDeg": 9,
+    "focusDistanceMm": 6130,
+    "aperture": 11,
+    "coordinateSystem": "Canonical film-plane UV before displayed Raw or Upright transform",
+    "targets": [
+      {
+        "id": "near-cup",
+        "center": {
+          "insideFilm": true,
+          "u": 0.6329535923739293,
+          "v": 0.0446966322067799
+        },
+        "samples": [
+          {
+            "id": "centre",
+            "insideFilm": true,
+            "u": 0.6329535923739293,
+            "v": 0.0446966322067799
+          },
+          {
+            "id": "near-edge",
+            "insideFilm": true,
+            "u": 0.6349749083917768,
+            "v": 0.037774577872873916
+          },
+          {
+            "id": "far-edge",
+            "insideFilm": true,
+            "u": 0.6309919235246314,
+            "v": 0.05141442311135665
+          },
+          {
+            "id": "left-edge",
+            "insideFilm": true,
+            "u": 0.6560495307063148,
+            "v": 0.0446966322067799
+          },
+          {
+            "id": "right-edge",
+            "insideFilm": true,
+            "u": 0.6098576540415439,
+            "v": 0.04469663220677983
+          }
+        ]
+      },
+      {
+        "id": "mid-notebook",
+        "center": {
+          "insideFilm": true,
+          "u": 0.5,
+          "v": 0.18841413004063975
+        },
+        "samples": [
+          {
+            "id": "centre",
+            "insideFilm": true,
+            "u": 0.5,
+            "v": 0.18841413004063975
+          },
+          {
+            "id": "near-edge",
+            "insideFilm": true,
+            "u": 0.4990396655564183,
+            "v": 0.18555402671898955
+          },
+          {
+            "id": "far-edge",
+            "insideFilm": true,
+            "u": 0.500943022101118,
+            "v": 0.19122267310792554
+          },
+          {
+            "id": "left-edge",
+            "insideFilm": true,
+            "u": 0.5256344400734181,
+            "v": 0.18782976178351446
+          },
+          {
+            "id": "right-edge",
+            "insideFilm": true,
+            "u": 0.4744613535792286,
+            "v": 0.18899631456487762
+          }
+        ]
+      },
+      {
+        "id": "far-book",
+        "center": {
+          "insideFilm": true,
+          "u": 0.42906137139099504,
+          "v": 0.2570686437604988
+        },
+        "samples": [
+          {
+            "id": "centre",
+            "insideFilm": true,
+            "u": 0.42906137139099504,
+            "v": 0.2570686437604988
+          },
+          {
+            "id": "near-edge",
+            "insideFilm": true,
+            "u": 0.429318097181702,
+            "v": 0.25521702558114223
+          },
+          {
+            "id": "far-edge",
+            "insideFilm": true,
+            "u": 0.42880850035672086,
+            "v": 0.2588924597581257
+          },
+          {
+            "id": "left-edge",
+            "insideFilm": true,
+            "u": 0.44851779065722036,
+            "v": 0.2574126634946434
+          },
+          {
+            "id": "right-edge",
+            "insideFilm": true,
+            "u": 0.40954969039641664,
+            "v": 0.2567236469131025
+          }
+        ]
+      }
+    ],
+    "tabletopCorners": [
+      {
+        "localX": -1200,
+        "localDepth": -1700,
+        "insideFilm": false,
+        "u": 0.9948231434007444,
+        "v": -0.04248491227917854
+      },
+      {
+        "localX": -1200,
+        "localDepth": 1700,
+        "insideFilm": true,
+        "u": 0.7277757326765332,
+        "v": 0.25028472291910836
+      },
+      {
+        "localX": 1200,
+        "localDepth": -1700,
+        "insideFilm": false,
+        "u": 0.005176856599255537,
+        "v": -0.04248491227917854
+      },
+      {
+        "localX": 1200,
+        "localDepth": 1700,
+        "insideFilm": true,
+        "u": 0.2722242673234669,
+        "v": 0.25028472291910836
+      }
+    ]
+  },
+  "textureMemory": {
+    "before": {
+      "count": 29,
+      "baseBytes": 3080192,
+      "withMips": 4106884,
+      "entries": [
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": "table-tilt-original-studio-editorial-atlas",
+          "width": 512,
+          "height": 512,
+          "baseBytes": 1048576,
+          "withMips": 1398100
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 256,
+          "height": 256,
+          "baseBytes": 262144,
+          "withMips": 349524
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        }
+      ]
+    },
+    "after": {
+      "count": 48,
+      "baseBytes": 11599872,
+      "withMips": 15466432,
+      "entries": [
+        {
+          "name": "table-tilt-studio-oak-floor",
+          "width": 1024,
+          "height": 1024,
+          "baseBytes": 4194304,
+          "withMips": 5592404
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": "table-tilt-original-studio-editorial-atlas",
+          "width": 512,
+          "height": 512,
+          "baseBytes": 1048576,
+          "withMips": 1398100
+        },
+        {
+          "name": "table-tilt-editorial-stock-roughness",
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 256,
+          "height": 256,
+          "baseBytes": 262144,
+          "withMips": 349524
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": "table-tilt-joinery-albedo",
+          "width": 512,
+          "height": 512,
+          "baseBytes": 1048576,
+          "withMips": 1398100
+        },
+        {
+          "name": "table-tilt-joinery-relief",
+          "width": 256,
+          "height": 256,
+          "baseBytes": 262144,
+          "withMips": 349524
+        },
+        {
+          "name": "table-tilt-joinery-roughness",
+          "width": 256,
+          "height": 256,
+          "baseBytes": 262144,
+          "withMips": 349524
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": "table-tilt-joinery-albedo",
+          "width": 512,
+          "height": 512,
+          "baseBytes": 1048576,
+          "withMips": 1398100
+        },
+        {
+          "name": "table-tilt-joinery-relief",
+          "width": 256,
+          "height": 256,
+          "baseBytes": 262144,
+          "withMips": 349524
+        },
+        {
+          "name": "table-tilt-joinery-roughness",
+          "width": 256,
+          "height": 256,
+          "baseBytes": 262144,
+          "withMips": 349524
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 256,
+          "height": 256,
+          "baseBytes": 262144,
+          "withMips": 349524
+        },
+        {
+          "name": null,
+          "width": 256,
+          "height": 256,
+          "baseBytes": 262144,
+          "withMips": 349524
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        },
+        {
+          "name": null,
+          "width": 128,
+          "height": 128,
+          "baseBytes": 65536,
+          "withMips": 87380
+        }
+      ]
+    }
+  },
+  "metrics": [
+    [
+      "Scene-graph objects",
+      182,
+      214,
+      301,
+      323
+    ],
+    [
+      "Renderable meshes",
+      149,
+      174,
+      218,
+      235
+    ],
+    [
+      "Unique geometries",
+      59,
+      83,
+      134,
+      151
+    ],
+    [
+      "Unique materials",
+      36,
+      42,
+      71,
+      82
+    ],
+    [
+      "Unique textures",
+      29,
+      29,
+      29,
+      48
+    ],
+    [
+      "Effective triangles",
+      7412,
+      8632,
+      32200,
+      42504
+    ],
+    [
+      "Observer draw calls",
+      208,
+      258,
+      350,
+      378
+    ],
+    [
+      "Ground Glass draw calls",
+      205,
+      254,
+      338,
+      353
+    ],
+    [
+      "RTT renderer geometry / texture",
+      "60 / 40",
+      "84 / 40",
+      "135 / 40",
+      "146 / 59"
+    ],
+    [
+      "Headless cadence p50, ms",
+      "241.5",
+      "227.4",
+      "246.8",
+      "333.5"
+    ],
+    [
+      "Ground Glass CPU submit p50, ms",
+      "0.4",
+      "0.5",
+      "0.7",
+      "0.8"
+    ]
+  ],
+  "variants": {
+    "light-balanced": {
+      "recipe": {
+        "revision": "98b35483dd36ffb84d30785a05cdf0cddf8dfdbb",
+        "path": "src/render/sceneSubjectRegistry.tsx",
+        "data": {
+          "offset": {
+            "x": -4.2,
+            "y": 1.7,
+            "z": 1.38
+          },
+          "fill": {
+            "skyColor": "#f8fbff",
+            "groundColor": "#9a9185",
+            "intensity": 0.92
+          },
+          "key": {
+            "color": "#fff2df",
+            "intensity": 1.35
+          }
+        }
+      },
+      "sourceHashes": {
+        "src/render/sceneSubjectRegistry.tsx": "2ceaea3efcfc8ebaed6dcf1fac318b35dc7373a1edfe9388db21a1162db15e4b",
+        "src/scenes/definitions/table-tilt.ts": "3aabd38e437e2cebf2600ca2becebfa01c919ef46fdb64adb94821b457c25734"
+      },
+      "lightRig": [
+        {
+          "id": "fill",
+          "sky": "f8fbff",
+          "ground": "9a9185",
+          "intensity": 0.92
+        },
+        {
+          "id": "key",
+          "color": "fff2df",
+          "intensity": 1.35,
+          "position": [
+            -4.2,
+            0.6475320167750507,
+            5.98
+          ],
+          "target": [
+            0,
+            -1.0524679832249493,
+            4.6000000000000005
+          ],
+          "castsShadow": true,
+          "bias": -0.0002,
+          "normalBias": 0.015,
+          "mapSize": [
+            1024,
+            1024
+          ],
+          "volume": {
+            "left": -8,
+            "right": 8,
+            "top": 8,
+            "bottom": -8,
+            "near": 0.1,
+            "far": 32
+          }
+        }
+      ],
+      "captures": {
+        "observer-fixed-teaching": {
+          "viewport": {
+            "width": 1440,
+            "height": 1000
+          },
+          "dpr": 1,
+          "quality": "standard",
+          "position": "3.600000,0.700000,1.200000",
+          "target": "0.000000,-1.000000,4.700000",
+          "controls": {
+            "Tilt": "0",
+            "Focus distance": "2000",
+            "Rise": "0",
+            "Swing": "0",
+            "Rear rise": null,
+            "Rear shift": null,
+            "Rear tilt": null,
+            "Rear swing": null
+          },
+          "aperture": "11"
+        },
+        "film-fixed-reset-processed": {
+          "viewport": {
+            "width": 1440,
+            "height": 1000
+          },
+          "dpr": 1,
+          "quality": "standard",
+          "position": "3.600000,0.700000,1.200000",
+          "target": "0.000000,-1.000000,4.700000",
+          "controls": {
+            "Tilt": "0",
+            "Focus distance": "2000",
+            "Rise": "0",
+            "Swing": "0",
+            "Rear rise": null,
+            "Rear shift": null,
+            "Rear tilt": null,
+            "Rear swing": null
+          },
+          "aperture": "11"
+        },
+        "observer-fixed-clean": {
+          "viewport": {
+            "width": 1440,
+            "height": 1000
+          },
+          "dpr": 1,
+          "quality": "standard",
+          "position": "3.600000,0.700000,1.200000",
+          "target": "0.000000,-1.000000,4.700000",
+          "controls": {
+            "Tilt": "0",
+            "Focus distance": "2000",
+            "Rise": "0",
+            "Swing": "0",
+            "Rear rise": null,
+            "Rear shift": null,
+            "Rear tilt": null,
+            "Rear swing": null
+          },
+          "aperture": "11"
+        },
+        "film-guided-processed": {
+          "viewport": {
+            "width": 1440,
+            "height": 1000
+          },
+          "dpr": 1,
+          "quality": "standard",
+          "position": "3.600000,0.700000,1.200000",
+          "target": "0.000000,-1.000000,4.700000",
+          "controls": {
+            "Tilt": "9",
+            "Focus distance": "6130",
+            "Rise": "0",
+            "Swing": "0",
+            "Rear rise": null,
+            "Rear shift": null,
+            "Rear tilt": null,
+            "Rear swing": null
+          },
+          "aperture": "11"
+        }
+      }
+    },
+    "light-editorial": {
+      "recipe": {
+        "revision": "98b35483dd36ffb84d30785a05cdf0cddf8dfdbb",
+        "path": "src/render/sceneSubjectRegistry.tsx",
+        "data": {
+          "offset": {
+            "x": -4.2,
+            "y": 1.82,
+            "z": 2.04
+          },
+          "fill": {
+            "skyColor": "#fffbf3",
+            "groundColor": "#b3a090",
+            "intensity": 1.14
+          },
+          "key": {
+            "color": "#ffe7c8",
+            "intensity": 1.07
+          }
+        }
+      },
+      "sourceHashes": {
+        "src/render/sceneSubjectRegistry.tsx": "ab70019b0aa45cf960bf157dec34d393b11063c566a66b3dc900c7471953d8ad",
+        "src/scenes/definitions/table-tilt.ts": "3aabd38e437e2cebf2600ca2becebfa01c919ef46fdb64adb94821b457c25734"
+      },
+      "lightRig": [
+        {
+          "id": "fill",
+          "sky": "fffbf3",
+          "ground": "b3a090",
+          "intensity": 1.14
+        },
+        {
+          "id": "key",
+          "color": "ffe7c8",
+          "intensity": 1.07,
+          "position": [
+            -4.2,
+            0.7675320167750508,
+            6.640000000000001
+          ],
+          "target": [
+            0,
+            -1.0524679832249493,
+            4.6000000000000005
+          ],
+          "castsShadow": true,
+          "bias": -0.0002,
+          "normalBias": 0.015,
+          "mapSize": [
+            1024,
+            1024
+          ],
+          "volume": {
+            "left": -8,
+            "right": 8,
+            "top": 8,
+            "bottom": -8,
+            "near": 0.1,
+            "far": 32
+          }
+        }
+      ],
+      "captures": {
+        "observer-fixed-teaching": {
+          "viewport": {
+            "width": 1440,
+            "height": 1000
+          },
+          "dpr": 1,
+          "quality": "standard",
+          "position": "3.600000,0.700000,1.200000",
+          "target": "0.000000,-1.000000,4.700000",
+          "controls": {
+            "Tilt": "0",
+            "Focus distance": "2000",
+            "Rise": "0",
+            "Swing": "0",
+            "Rear rise": null,
+            "Rear shift": null,
+            "Rear tilt": null,
+            "Rear swing": null
+          },
+          "aperture": "11"
+        },
+        "film-fixed-reset-processed": {
+          "viewport": {
+            "width": 1440,
+            "height": 1000
+          },
+          "dpr": 1,
+          "quality": "standard",
+          "position": "3.600000,0.700000,1.200000",
+          "target": "0.000000,-1.000000,4.700000",
+          "controls": {
+            "Tilt": "0",
+            "Focus distance": "2000",
+            "Rise": "0",
+            "Swing": "0",
+            "Rear rise": null,
+            "Rear shift": null,
+            "Rear tilt": null,
+            "Rear swing": null
+          },
+          "aperture": "11"
+        },
+        "observer-fixed-clean": {
+          "viewport": {
+            "width": 1440,
+            "height": 1000
+          },
+          "dpr": 1,
+          "quality": "standard",
+          "position": "3.600000,0.700000,1.200000",
+          "target": "0.000000,-1.000000,4.700000",
+          "controls": {
+            "Tilt": "0",
+            "Focus distance": "2000",
+            "Rise": "0",
+            "Swing": "0",
+            "Rear rise": null,
+            "Rear shift": null,
+            "Rear tilt": null,
+            "Rear swing": null
+          },
+          "aperture": "11"
+        },
+        "film-guided-processed": {
+          "viewport": {
+            "width": 1440,
+            "height": 1000
+          },
+          "dpr": 1,
+          "quality": "standard",
+          "position": "3.600000,0.700000,1.200000",
+          "target": "0.000000,-1.000000,4.700000",
+          "controls": {
+            "Tilt": "9",
+            "Focus distance": "6130",
+            "Rise": "0",
+            "Swing": "0",
+            "Rear rise": null,
+            "Rear shift": null,
+            "Rear tilt": null,
+            "Rear swing": null
+          },
+          "aperture": "11"
+        }
+      }
+    },
+    "pose-editorial": {
+      "recipe": {
+        "revision": "866ae17bf572e8c734fbf55a3a0b8e1de5a06eaf",
+        "path": "src/scenes/definitions/table-tilt.ts",
+        "data": {
+          "position": {
+            "x": 3660,
+            "y": 1320,
+            "z": 1910
+          },
+          "target": {
+            "x": -220,
+            "y": -945,
+            "z": 4930
+          }
+        }
+      },
+      "sourceHashes": {
+        "src/render/sceneSubjectRegistry.tsx": "ab70019b0aa45cf960bf157dec34d393b11063c566a66b3dc900c7471953d8ad",
+        "src/scenes/definitions/table-tilt.ts": "1f3e9bab10f1231abb43fc27a4915244eb27b7084ed7bd39459eac855a61c37a"
+      },
+      "lightRig": [
+        {
+          "id": "fill",
+          "sky": "fffbf3",
+          "ground": "b3a090",
+          "intensity": 1.14
+        },
+        {
+          "id": "key",
+          "color": "ffe7c8",
+          "intensity": 1.07,
+          "position": [
+            -4.2,
+            0.7675320167750508,
+            6.640000000000001
+          ],
+          "target": [
+            0,
+            -1.0524679832249493,
+            4.6000000000000005
+          ],
+          "castsShadow": true,
+          "bias": -0.0002,
+          "normalBias": 0.015,
+          "mapSize": [
+            1024,
+            1024
+          ],
+          "volume": {
+            "left": -8,
+            "right": 8,
+            "top": 8,
+            "bottom": -8,
+            "near": 0.1,
+            "far": 32
+          }
+        }
+      ],
+      "captures": {
+        "observer-fixed-teaching": {
+          "viewport": {
+            "width": 1440,
+            "height": 1000
+          },
+          "dpr": 1,
+          "quality": "standard",
+          "position": "3.660000,1.320000,1.910000",
+          "target": "-0.220000,-0.945000,4.930000",
+          "controls": {
+            "Tilt": "0",
+            "Focus distance": "2000",
+            "Rise": "0",
+            "Swing": "0",
+            "Rear rise": null,
+            "Rear shift": null,
+            "Rear tilt": null,
+            "Rear swing": null
+          },
+          "aperture": "11"
+        },
+        "film-fixed-reset-processed": {
+          "viewport": {
+            "width": 1440,
+            "height": 1000
+          },
+          "dpr": 1,
+          "quality": "standard",
+          "position": "3.660000,1.320000,1.910000",
+          "target": "-0.220000,-0.945000,4.930000",
+          "controls": {
+            "Tilt": "0",
+            "Focus distance": "2000",
+            "Rise": "0",
+            "Swing": "0",
+            "Rear rise": null,
+            "Rear shift": null,
+            "Rear tilt": null,
+            "Rear swing": null
+          },
+          "aperture": "11"
+        },
+        "observer-fixed-clean": {
+          "viewport": {
+            "width": 1440,
+            "height": 1000
+          },
+          "dpr": 1,
+          "quality": "standard",
+          "position": "3.660000,1.320000,1.910000",
+          "target": "-0.220000,-0.945000,4.930000",
+          "controls": {
+            "Tilt": "0",
+            "Focus distance": "2000",
+            "Rise": "0",
+            "Swing": "0",
+            "Rear rise": null,
+            "Rear shift": null,
+            "Rear tilt": null,
+            "Rear swing": null
+          },
+          "aperture": "11"
+        },
+        "observer-tablet-clean": {
+          "viewport": {
+            "width": 1100,
+            "height": 800
+          },
+          "dpr": 1,
+          "quality": "standard",
+          "position": "3.660000,1.320000,1.910000",
+          "target": "-0.220000,-0.945000,4.930000",
+          "controls": {
+            "Tilt": "0",
+            "Focus distance": "2000",
+            "Rise": "0",
+            "Swing": "0",
+            "Rear rise": null,
+            "Rear shift": null,
+            "Rear tilt": null,
+            "Rear swing": null
+          },
+          "aperture": "11"
+        }
+      }
+    },
+    "pose-context": {
+      "recipe": {
+        "revision": "866ae17bf572e8c734fbf55a3a0b8e1de5a06eaf",
+        "path": "src/scenes/definitions/table-tilt.ts",
+        "data": {
+          "position": {
+            "x": 6650,
+            "y": 1860,
+            "z": -580
+          },
+          "target": {
+            "x": -215,
+            "y": -930,
+            "z": 3000
+          }
+        }
+      },
+      "sourceHashes": {
+        "src/render/sceneSubjectRegistry.tsx": "ab70019b0aa45cf960bf157dec34d393b11063c566a66b3dc900c7471953d8ad",
+        "src/scenes/definitions/table-tilt.ts": "301e1d262440f17414f4498411347df6174f320cb39666c6c45488979be70b53"
+      },
+      "lightRig": [
+        {
+          "id": "fill",
+          "sky": "fffbf3",
+          "ground": "b3a090",
+          "intensity": 1.14
+        },
+        {
+          "id": "key",
+          "color": "ffe7c8",
+          "intensity": 1.07,
+          "position": [
+            -4.2,
+            0.7675320167750508,
+            6.640000000000001
+          ],
+          "target": [
+            0,
+            -1.0524679832249493,
+            4.6000000000000005
+          ],
+          "castsShadow": true,
+          "bias": -0.0002,
+          "normalBias": 0.015,
+          "mapSize": [
+            1024,
+            1024
+          ],
+          "volume": {
+            "left": -8,
+            "right": 8,
+            "top": 8,
+            "bottom": -8,
+            "near": 0.1,
+            "far": 32
+          }
+        }
+      ],
+      "captures": {
+        "observer-fixed-teaching": {
+          "viewport": {
+            "width": 1440,
+            "height": 1000
+          },
+          "dpr": 1,
+          "quality": "standard",
+          "position": "6.650000,1.860000,-0.580000",
+          "target": "-0.215000,-0.930000,3.000000",
+          "controls": {
+            "Tilt": "0",
+            "Focus distance": "2000",
+            "Rise": "0",
+            "Swing": "0",
+            "Rear rise": null,
+            "Rear shift": null,
+            "Rear tilt": null,
+            "Rear swing": null
+          },
+          "aperture": "11"
+        },
+        "film-fixed-reset-processed": {
+          "viewport": {
+            "width": 1440,
+            "height": 1000
+          },
+          "dpr": 1,
+          "quality": "standard",
+          "position": "6.650000,1.860000,-0.580000",
+          "target": "-0.215000,-0.930000,3.000000",
+          "controls": {
+            "Tilt": "0",
+            "Focus distance": "2000",
+            "Rise": "0",
+            "Swing": "0",
+            "Rear rise": null,
+            "Rear shift": null,
+            "Rear tilt": null,
+            "Rear swing": null
+          },
+          "aperture": "11"
+        },
+        "observer-fixed-clean": {
+          "viewport": {
+            "width": 1440,
+            "height": 1000
+          },
+          "dpr": 1,
+          "quality": "standard",
+          "position": "6.650000,1.860000,-0.580000",
+          "target": "-0.215000,-0.930000,3.000000",
+          "controls": {
+            "Tilt": "0",
+            "Focus distance": "2000",
+            "Rise": "0",
+            "Swing": "0",
+            "Rear rise": null,
+            "Rear shift": null,
+            "Rear tilt": null,
+            "Rear swing": null
+          },
+          "aperture": "11"
+        },
+        "observer-tablet-clean": {
+          "viewport": {
+            "width": 1100,
+            "height": 800
+          },
+          "dpr": 1,
+          "quality": "standard",
+          "position": "6.650000,1.860000,-0.580000",
+          "target": "-0.215000,-0.930000,3.000000",
+          "controls": {
+            "Tilt": "0",
+            "Focus distance": "2000",
+            "Rise": "0",
+            "Swing": "0",
+            "Rear rise": null,
+            "Rear shift": null,
+            "Rear tilt": null,
+            "Rear swing": null
+          },
+          "aperture": "11"
+        }
+      }
+    },
+    "pose-balanced": {
+      "recipe": {
+        "revision": "866ae17bf572e8c734fbf55a3a0b8e1de5a06eaf",
+        "path": "src/scenes/definitions/table-tilt.ts",
+        "data": {
+          "position": {
+            "x": 3880,
+            "y": 1300,
+            "z": 1430
+          },
+          "target": {
+            "x": -120,
+            "y": -880,
+            "z": 4740
+          }
+        }
+      },
+      "sourceHashes": {
+        "src/render/sceneSubjectRegistry.tsx": "ab70019b0aa45cf960bf157dec34d393b11063c566a66b3dc900c7471953d8ad",
+        "src/scenes/definitions/table-tilt.ts": "57ba930c7cb9eb6c8ddbf75eb10dcc6670b64e7f3cf38c43e17cd2e07abbefad"
+      },
+      "lightRig": [
+        {
+          "id": "fill",
+          "sky": "fffbf3",
+          "ground": "b3a090",
+          "intensity": 1.14
+        },
+        {
+          "id": "key",
+          "color": "ffe7c8",
+          "intensity": 1.07,
+          "position": [
+            -4.2,
+            0.7675320167750508,
+            6.640000000000001
+          ],
+          "target": [
+            0,
+            -1.0524679832249493,
+            4.6000000000000005
+          ],
+          "castsShadow": true,
+          "bias": -0.0002,
+          "normalBias": 0.015,
+          "mapSize": [
+            1024,
+            1024
+          ],
+          "volume": {
+            "left": -8,
+            "right": 8,
+            "top": 8,
+            "bottom": -8,
+            "near": 0.1,
+            "far": 32
+          }
+        }
+      ],
+      "captures": {
+        "observer-fixed-teaching": {
+          "viewport": {
+            "width": 1440,
+            "height": 1000
+          },
+          "dpr": 1,
+          "quality": "standard",
+          "position": "3.880000,1.300000,1.430000",
+          "target": "-0.120000,-0.880000,4.740000",
+          "controls": {
+            "Tilt": "0",
+            "Focus distance": "2000",
+            "Rise": "0",
+            "Swing": "0",
+            "Rear rise": null,
+            "Rear shift": null,
+            "Rear tilt": null,
+            "Rear swing": null
+          },
+          "aperture": "11"
+        },
+        "observer-fixed-clean": {
+          "viewport": {
+            "width": 1440,
+            "height": 1000
+          },
+          "dpr": 1,
+          "quality": "standard",
+          "position": "3.880000,1.300000,1.430000",
+          "target": "-0.120000,-0.880000,4.740000",
+          "controls": {
+            "Tilt": "0",
+            "Focus distance": "2000",
+            "Rise": "0",
+            "Swing": "0",
+            "Rear rise": null,
+            "Rear shift": null,
+            "Rear tilt": null,
+            "Rear swing": null
+          },
+          "aperture": "11"
+        },
+        "observer-tablet-clean": {
+          "viewport": {
+            "width": 1100,
+            "height": 800
+          },
+          "dpr": 1,
+          "quality": "standard",
+          "position": "3.880000,1.300000,1.430000",
+          "target": "-0.120000,-0.880000,4.740000",
+          "controls": {
+            "Tilt": "0",
+            "Focus distance": "2000",
+            "Rise": "0",
+            "Swing": "0",
+            "Rear rise": null,
+            "Rear shift": null,
+            "Rear tilt": null,
+            "Rear swing": null
+          },
+          "aperture": "11"
+        }
+      }
+    }
+  },
+  "sheetHashes": {
+    "design-evolution.jpg": "6f1e3ad50476580451ea22d27d33c844c3e6a6cb88f570ebd2987e210fac627a",
+    "environmental-materials.jpg": "572135470270cf42f41f64ed1dd4514ea96149556a6cc991302c65560ace77ab",
+    "window-and-exterior.jpg": "3d6c73e5cf5c491aef8d705d5857828ca3a019e118f3048300c78ffcd9ff7c4e",
+    "material-details.jpg": "15e4e910337dd3edc94118517d69852535668d7575d18353c8b000eb8074f248",
+    "lighting-study.jpg": "57652017a31d7ec32584fc0a838fc66a696a0f2b1ac978de0d13ed4242993fdd",
+    "observer-presentation.jpg": "3c8b862a5c30dcd9e36a6d3601ffe5464cee0384857633a63a7080ecef080338",
+    "ground-glass-regression.jpg": "4ddd6622d538e423b670263a103e2d88328c863ad28d4571d404217e795fdaa2",
+    "technical-evidence.jpg": "41466e03ffd0119fff93fbd930287fd01362d1e9bdf19eecdadfa896d7765254"
+  },
+  "sourceHashes": {
+    "../baseline/observer-fixed-clean.png": "26b0a7860bc5f303f6aee97666169ac15d45ee6628ed252f36f00754e595f3e6",
+    "c2/observer-fixed-clean.png": "c79e4d8fb2220cd6ef2026e16c7a4e3b4d99c29bbe43e9f0245b628e79de0c1d",
+    "../phase-b/phase-a/observer-fixed-clean.png": "48bea2cdd343add25f18fe8feda96764cf21b87735dbbf58f7ab331e07a5b8e7",
+    "phase-b-detached/observer-fixed-clean.png": "e07472cf9f7946db442bd90a53f19c71c683fa26d41036bd6f3b82e554a49d31",
+    "selected/observer-fixed-clean.png": "d8c241d7ce84b8c45d6ebb0d6130b67030b1ffa2207d7ae3664374aff2157dd4",
+    "../editorial_still_life_photography_studio.png": "a685b8efb8ea101827c49945c124c5afa21be1680f53cd18433b55319f1521f9",
+    "c1/observer-fixed-clean.png": "cb3c572bb856e68bd66996f84ac36f6a188574ea93c6367cbbaf324198e49108",
+    "../phase-b/round-2/observer-expanded.png": "014a47d18bd225870bcb71718d395f5b15ca25e20bd28a3093d2db977200df74",
+    "selected/observer-overhead.png": "ceab8aba30ad7381cbbc53dc4ca594612d7de5ad5dbd3cb9eb6496ed79295d0a",
+    "selected/observer-expanded.png": "1760339a832fccea14c0838542a60bf7bbfc9453c3e2e28882db320c811ea20f",
+    "round2-detail/observer-expanded.png": "25009238f0ec05028c28f54d598d2c7f077179c582c6a06b8cd0883838f92dfc",
+    "selected/observer-reverse-angle.png": "2a873c9b4fa1e9e1c61d1d4a5042de97dbe6eb88c11e4a6ed0dbd3a600329dc6",
+    "light-balanced/observer-fixed-clean.png": "870cea3cf07f5fcbfe378a0f2f6e974555ad2e07cd9d082e0751e7e6c65e132b",
+    "light-editorial/observer-fixed-clean.png": "f1bb0b2ce56fdd41b04c21e8b43c909446d97c957cb179afb7ee5230e81ae83e",
+    "light-editorial/film-fixed-reset-processed.png": "ec2673a06ec92e7f3676763d27479b05b6f22d62188ab2c6f3701a695def108a",
+    "light-balanced/film-fixed-reset-processed.png": "0c10d70057940ddda1a0ff2bde41b16038a4df9c751fc459f272f0e9b0e4c531",
+    "c1/film-fixed-reset-processed.png": "31379b024798a3d4bf0d3134830cbdd131a851ea6f992c5eea22f97c0ed932b2",
+    "c2/observer-tablet-clean.png": "ad9ca1d8d3ed8c4c2590b6717cd316a01fd729fe90f9313c1781ea319dd7e750",
+    "pose-editorial/observer-tablet-clean.png": "65fd1cd1b9eb5432875ef16a35ec1f55aaa09a642bd5f05675a969efa9375e45",
+    "pose-context/observer-tablet-clean.png": "484dd73edef8a0f79cb0e1b9358863524db7067b65767dfbc4884434b5debcfb",
+    "pose-context/observer-fixed-clean.png": "f9f817cbf602a21f8f8cfb574c4c8bff910cd1e5a8ba95538dd32f9e57a8e6d6",
+    "pose-balanced/observer-fixed-clean.png": "97f6b844ed86e043521e0e9f59de18dc9b24b82deb97c00be6f7c68402c30855",
+    "pose-balanced/observer-tablet-clean.png": "30e6acc1789ae9b76b9ed56956cbde4ef1a5a707a7163f3b7e4ba9a5b5322f65",
+    "pose-editorial/observer-fixed-clean.png": "191f73889b4bc00911a887d7d71dff67f1e35dd37d143ef3c4f3578e5a08bcad",
+    "selected/observer-fixed-teaching.png": "75469975096adecc819fadbb13d3f373754587152fcc5837e46883f5098a15c1",
+    "selected/observer-tablet-teaching.png": "bb84aa376bd8587f975265674f4e743c0c7a9bbeea7fd1a2318034acfea3fe29",
+    "selected/observer-camera-inspection.png": "ad1262090a5dd8a8ec8e6835d6c7d890d496f2270be8337a311a450545101dc5",
+    "phase-b-detached/film-fixed-reset-processed.png": "1bc6f68f36fe6ea4d9f25a3d525f2a773abf273d8775fc0f9a3f91e005f614a7",
+    "selected/film-fixed-reset-processed.png": "ec2673a06ec92e7f3676763d27479b05b6f22d62188ab2c6f3701a695def108a",
+    "selected/film-zero-processed.png": "7fafc7457cfc7af09d8f38483c59deb437fc8a8253d394f769262c35e7719712",
+    "selected/film-guided-processed.png": "5cb705a887487678bfc6ad00a421975f26783833945ee667d42d905cdc763b04",
+    "../phase-b/round-2/film-opposite-processed.png": "17f140d784d6c1a2653c346a803109d13c67c21042fca2ff2aaf6b2e86fc0a55",
+    "phase-b-detached/film-zero-processed.png": "3e892614c6a321d9af8120e6ad87f8e21d153cf60dc3832bf520d5959bff44be",
+    "phase-b-detached/film-guided-processed.png": "6c5acabd03e9bf3abd24689d8c59688ce94cb07626acf8b4f2f77e67bcad004f",
+    "selected/film-opposite-processed.png": "b3e7c6ecfd98dbb890044b291993bbfa1e4fda728672180fdcefcc2049fd7df9",
+    "selected/film-guided-raw.png": "e383aa2eb65c177d2e32d605d3f1ab95f6aa37419215cadc555fef818d32aa59",
+    "phase-b-detached/film-guided-upright.png": "845aca50da95109fd438b96766c77665ea87e67f0c09456b7e4e7077ce7d0fb0",
+    "phase-b-detached/film-guided-raw.png": "c16c17b72b6499166d28c2725f5360df7dc9fd207c690ef66dff87d8df01fd60",
+    "selected/film-guided-upright.png": "d0f7071e826394d9921ce2b39c19e09c40eb7d9118c13b0e17e3ca7470cb272a",
+    "selected/film-guided-f5_6.png": "ccd0cfca5b18a5d198bec227577ea21e7cdd4d814785a4c860ccde112fb2c790",
+    "phase-b-detached/film-guided-f5_6.png": "7e7b083da94a65e2e15e65341a46f65e8c7e8452e6a988144a086cf0d5e7bc39",
+    "phase-b-detached/film-guided-f22.png": "3804652135e179fdbe73786da085ebdc0942e9a4bee9131b48a544f8a3c12c00",
+    "selected/film-guided-f22.png": "309d6ef6eeb3dcb0823fa798b1dd64b9ba98b72e2ed36ff6b9b24637c4e0c3b4",
+    "selected/observer-seed-0.png": "3bf396f5a9f0e779237e4a1e9238fdb87c53ca6f6e012d963ca092e6b00adb24",
+    "selected-spa/observer-seed-1.png": "3371a4b8215b98247c0c19c7e3ab8d9d7c66f23a32139bb3356bf76b0f8be78f",
+    "selected/observer-seed-4294967295.png": "0339ad1237a86391e9f70864f4961bdd29d8f530ba766e77ef9f5e1b7e351135",
+    "selected/observer-seed-284719.png": "0ad7ce376f65a89f113a683c3b4833734d3601fe7e4502a9c54337a2bf8050d8"
+  },
+  "target": {
+    "sha256": "a685b8efb8ea101827c49945c124c5afa21be1680f53cd18433b55319f1521f9",
+    "size": [
+      1448,
+      1086
+    ]
+  },
+  "conditions": {
+    "seed": 3992625827,
+    "schema": 1,
+    "viewport": [
+      1440,
+      1000
+    ],
+    "tablet": [
+      1100,
+      800
+    ],
+    "dpr": 1,
+    "quality": "standard",
+    "backend": "WebGL2",
+    "version": "149.0.7827.55"
+  }
+}
