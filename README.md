@@ -515,9 +515,104 @@ issuer for a real validated candidate, inspect its evidence, repeat exact
 read-only verification and qualified-only selection, and confirm no rebuild,
 requalification, deployment authorization, or production change.
 
-The next stage is durable retention of selected releases and a minimal manual
-deployment path; rollback will use that same path. Operational cutover and
-legacy retirement remain separate and require explicit authorization. A local
+### Retained release preparation (non-publishing until cutover)
+
+After this workflow is merged, select a qualified candidate to retain by opening
+**Retain or rehearse a qualified Pages release**, choosing `retain`, and
+optionally providing its full source SHA (blank selects the latest qualified
+source). The workflow verifies the qualified Actions artifact, preserves its ZIP
+unchanged, and creates a draft then published GitHub Release with
+an annotated `vcs-<source-sha>` tag pointing to that source and
+`qualified-pages.zip` and `release.json`. The tag binds the descriptor, archive,
+record and retention-run identities. A draft,
+failed retention or conflicting existing release is not accepted. The original
+qualified Actions artifact must still be available when retention starts.
+
+Before publishing the draft, retention downloads both uploaded assets and checks
+their exact bytes, digests, inventory, tag binding and invalidation policy. It
+then reads back the published release and checks the same identities again.
+Publication alone is not completed retention: the originating workflow must also
+finish successfully. A duplicate completed release is verified and never
+overwritten.
+
+If retention is interrupted, inspect the failed workflow run, exact annotated
+tag and binding, release draft state and uploaded asset identities, and check
+whether that release was ever successfully retained or deployed. An orphan tag,
+incomplete or unpublished draft, or uncertain published release requires manual
+investigation. Do not automatically adopt, overwrite or delete it. Any deletion
+of a draft, tag or release requires separate operator review and authorization;
+a failed run alone does not authorize deleting a published release.
+For example, use `gh run view <run-id> --repo chau-hm/view-camera-simulator`,
+`gh api repos/chau-hm/view-camera-simulator/git/ref/tags/<tag>` followed by
+`gh api repos/chau-hm/view-camera-simulator/git/tags/<tag-object-sha>`, and
+`gh api repos/chau-hm/view-camera-simulator/releases/tags/<tag>` to inspect
+the binding and assets. Inspect the repository's deployment history before
+deciding whether a release was used. An unavailable API response is not proof
+that a tag or release is absent.
+
+To rehearse an existing release, dispatch the same workflow with `operation`
+`rehearse` and its exact `release_tag`. For a prospective rollback, select
+`intent: redeploy` and supply the run ID of a previous successful deployment
+of that exact release and payload. The workflow authenticates the canonical
+retention run and GitHub Release metadata, checks current invalidations,
+verifies the retained ZIP and content, and checks the actual Pages upload after
+retrieval. It does not rerun qualification or rebuild. Rehearsal grants no
+deployment authority. Preparing a package is not a successful deployment.
+
+The release verifier no longer needs the original Actions artifact or original
+issuer logs after retention, but does require the retention run and job metadata
+to remain available. GitHub Releases are mutable unless separately protected:
+authorized release writers and canonical workflow changes are trusted, and
+asset digests and an annotated tag do not make mutable releases or tags immutable.
+GitHub immutable releases could strengthen protection if separately enabled;
+this change neither verifies that account setting nor enables it. Deletion of
+retention metadata, a release, or an asset fails closed. GH Actions provides finite staging
+retention; GitHub Releases are the selected durable storage, subject to those
+administrative limits.
+
+**Publication remains hard-disabled in this implementation.** Before a later
+cutover, separately configure and review `github-pages` approval and branch
+rules, reconcile concurrency and authority with the legacy `production`
+workflow, and authorize the exact release, source and payload digest shown in
+the workflow summary. At review time the environment allowed only the
+`production` branch and had no required reviewer; this main-only workflow cannot be enabled without a
+separately authorized branch-policy and approval change. A future enabled
+deployment rechecks release and invalidation after
+approval, verifies the exact same-run Pages package, deploys it, and checks the
+public index; failed or unresolved outcomes require investigation before another
+publication. Previous successful deployments are checked using GitHub run and
+job evidence. The legacy production payload has no known retained exact archive,
+so exact rollback to it is not established. Do not retire the legacy path until
+actual retention, hosted rehearsal, publication and redeployment are accepted.
+Cutover must introduce a distinct deploy operation: rehearsal must stay
+non-publishing. It must also reconcile uncertain deployments from earlier
+attempts of the same workflow run before enabling deployment.
+
+Canonical hosted acceptance after merge: first dispatch `retained-release.yml`
+with `operation=retain` and the selected qualified source while the original
+artifact is available. Verify the completed run and GitHub Release assets. Then
+dispatch the same workflow with `operation=rehearse`, `intent=deploy` and the
+exact resulting release tag, and verify the retrieved Pages package digest,
+`NOT_GRANTED` and `NOT_DEPLOYED`. No production publication or settings change
+is part of this acceptance. A later first publication and a subsequent verified
+redeployment each require separate authorization. For the already verified
+candidate, while it remains available, the explicit post-merge commands are:
+First verify exact-source selection still resolves to qualified artifact
+`15387829800` and its accepted record and archive digests. If another
+qualification would be selected for that source, stop and resolve the intended
+identity before dispatch.
+
+```bash
+gh workflow run retained-release.yml --repo chau-hm/view-camera-simulator --ref main \
+  -f operation=retain -f intent=deploy -f source_sha=b378977a5eb60702e60c49b649b7c02f6b083801
+gh workflow run retained-release.yml --repo chau-hm/view-camera-simulator --ref main \
+  -f operation=rehearse -f intent=deploy -f release_tag=vcs-b378977a5eb60702e60c49b649b7c02f6b083801
+```
+
+Run the second command only after the retention workflow has completed
+successfully and its release and asset identities have been inspected.
+
+A local
 non-publishing content check is available with `node scripts/release-pages-rehearsal.mjs
 <candidate-directory> <independent-pin.json>`; it packages and rechecks a tar
 from an already verified retained candidate. This check does not independently
