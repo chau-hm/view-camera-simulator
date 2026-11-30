@@ -332,6 +332,10 @@
       "owner": "ordinary-ci:unit-tests"
     },
     {
+      "path": "scripts/ground-glass-a2/capture-tilted.mjs",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
       "path": "scripts/ground-glass-a2/clear-edge-assessment.ts",
       "owner": "ordinary-ci:unit-tests"
     },
