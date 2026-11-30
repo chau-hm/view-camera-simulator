@@ -10,6 +10,7 @@ import {
 import { configureGroundGlassCamera } from "../../render/configureGroundGlassCamera";
 import { getGroundGlassClipRangeWorld } from "../../render/groundGlassRttScenes";
 import { toWorld } from "../../render/rttUtils";
+import { resolveTableTiltComposition } from "../../render/table-tilt/TableTiltStudioComposition";
 import { getSceneSubjectRegistration } from "../../render/sceneSubjectRegistry";
 import { TEACHING_PRESENTATION_LIGHTING_PROFILE } from "../../render/presentationLightingContract";
 import { tableTiltScene } from "../../scenes/definitions/table-tilt";
@@ -127,7 +128,18 @@ describe("the registered Table Tilt subject seen by the physical lens", () => {
     });
   });
 
-  it.each([undefined, 0, 284719, 0xffff_ffff])(
+  const profiles = new Map<string, number>();
+  for (const seed of [0, 1, 284719, 0xffff_ffff, 3992625827, ...Array.from({ length: 128 }, (_, index) => index)]) {
+    const descriptor = resolveSceneVariationDescriptor(
+      tableTiltScene, createSceneVariantIdentity(tableTiltScene.id, seed, 1),
+    );
+    if (!descriptor) throw new Error(`Missing Table Tilt schema-v1 seed ${seed}`);
+    const profile = resolveTableTiltComposition(descriptor)!.profile;
+    if (!profiles.has(profile)) profiles.set(profile, seed);
+  }
+  const denseSeeds = [...new Set([undefined, 0, 1, 284719, 0xffff_ffff, 3992625827, ...profiles.values()])];
+
+  it.each(denseSeeds)(
     "keeps a dense lens view of each chart with schema-v1 seed %s",
     (seed) => {
       withMountedTableTilt((root) => {

@@ -686,14 +686,32 @@ describe("Free Mode seeded material subject factories", () => {
     const canonical = scene.id === "architecture-foreground"
       ? createArchitectureForegroundGroup({ presentation: ARCHITECTURE_FOREGROUND_PRESENTATION })
       : createTableTiltGroup({ presentation: TABLE_TILT_PRESENTATION });
-    const expectedGeometry = geometrySignature(canonical);
+    const protectedGeometryNames = scene.id === "table-tilt"
+      ? [
+        "table-tilt-tabletop",
+        ...tableTiltGeometry.tableSupports.map(support => `table-tilt-support-${support.id}`),
+        ...tableTiltGeometry.subjects.map(subject => `${subject.semanticName}-anchor`),
+      ]
+      : [];
+    const protectedGeometry = (root: THREE.Group) => protectedGeometryNames.map(name => {
+      const object = root.getObjectByName(name);
+      if (!object) throw new Error(`Missing protected geometry ${name}`);
+      return geometrySignature(object);
+    });
+    const expectedGeometry = scene.id === "table-tilt"
+      ? protectedGeometry(canonical)
+      : geometrySignature(canonical);
     const expectedProtectedMaterials = namedRoleSignature(canonical, protectedNames);
 
     try {
       for (const seed of SEEDS) {
         const seeded = make(seed);
         try {
-          expect(geometrySignature(seeded)).toBe(expectedGeometry);
+          if (scene.id === "table-tilt") {
+            expect(protectedGeometry(seeded)).toEqual(expectedGeometry);
+          } else {
+            expect(geometrySignature(seeded)).toBe(expectedGeometry);
+          }
           expect(namedRoleSignature(seeded, protectedNames)).toEqual(expectedProtectedMaterials);
         } finally {
           dispose(seeded);
