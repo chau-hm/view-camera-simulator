@@ -165,6 +165,7 @@ describe("independent A2 tilted optical reference", () => {
     expect(A2_TILTED_WITNESS_SELECTION.states.stress.commonNear).toMatchObject({ row: 41, col: 43, pixelX: 356, pixelY: 184 });
     expect(A2_TILTED_WITNESS_SELECTION.states.stress.commonFar).toMatchObject({ row: 45, col: 69, pixelX: 569, pixelY: 151 });
     expect(A2_TILTED_WITNESS_SELECTION.states.stress.recovered).toMatchObject({ row: 49, col: 8, pixelX: 69, pixelY: 118 });
+    expect(A2_TILTED_WITNESS_SELECTION.states.calibrated.commonFar).toMatchObject({ row: 42, col: 76, pixelX: 626, pixelY: 176, faceIndex: 501 });
   });
 
   it("derives lens-normal image position, foreground/background sign, and finite aperture axes independently", () => {

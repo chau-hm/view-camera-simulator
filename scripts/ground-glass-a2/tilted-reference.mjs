@@ -56,7 +56,7 @@ export const A2_TILTED_WITNESS_SELECTION = Object.freeze({
     }),
     calibrated: Object.freeze({
       commonNear: Object.freeze({ row: 41, col: 43, pixelX: 356, pixelY: 184, name: "architecture-foreground-building", faceIndex: 46 }),
-      commonFar: Object.freeze({ row: 45, col: 69, pixelX: 569, pixelY: 151, name: "courtyard-building-west-return-courtyard-limestone", faceIndex: 817 }),
+      commonFar: Object.freeze({ row: 42, col: 76, pixelX: 626, pixelY: 176, name: "courtyard-building-west-return-courtyard-limestone", faceIndex: 501 }),
       recovered: Object.freeze({ row: 49, col: 8, pixelX: 69, pixelY: 118, name: "courtyard-building-east-return-courtyard-limestone", faceIndex: 6 }),
     }),
   }),
@@ -437,6 +437,35 @@ const dotInterval = (a, b) => {
   return sum;
 };
 
+const minAbsolute = (range) => range.min <= 0 && range.max >= 0 ? 0 : Math.min(Math.abs(range.min), Math.abs(range.max));
+const maxAbsolute = (range) => Math.max(Math.abs(range.min), Math.abs(range.max));
+const vectorNormUpper = (vector) => Math.hypot(maxAbsolute(vector.x), maxAbsolute(vector.y), maxAbsolute(vector.z));
+
+/** Analytic full-aperture bound for the nonlinear ray/plane remainder over the entire image-point interval. */
+const boundIntervalBoundaryRemainder = (frame, optical) => {
+  const { lensCenterMm: lens, lensBasis, filmPointMm: film, filmBasis } = frame;
+  const imageFromLens = isubVec(optical.imagePointMm, toIntervalVec(lens));
+  const d = dotInterval(imageFromLens, filmBasis.normal);
+  const cValue = vdot(vsub(film, lens), filmBasis.normal);
+  const c = interval(cValue, cValue);
+  const k = isub(d, c);
+  const apertureProjection = Math.hypot(vdot(lensBasis.x, filmBasis.normal), vdot(lensBasis.y, filmBasis.normal));
+  const sMax = optical.apertureRadiusMm * apertureProjection;
+  const denominatorMin = minAbsolute(d);
+  const boundaryDenominatorMin = denominatorMin - sMax;
+  if (!(denominatorMin > 1e-6 && boundaryDenominatorMin > 1e-6)) fail("accepted depth interval lets the aperture boundary cross the film-plane horizon");
+  const kMax = maxAbsolute(k);
+  const centerRayVector = isubVec(toIntervalVec(lens), optical.imagePointMm);
+  const centerRayLengthMax = vectorNormUpper(centerRayVector);
+  const firstOrderResidual = kMax * sMax * sMax * centerRayLengthMax /
+    (denominatorMin * denominatorMin * boundaryDenominatorMin);
+  const secondOrderResidual = kMax * sMax * optical.apertureRadiusMm /
+    (denominatorMin * boundaryDenominatorMin);
+  const bound = firstOrderResidual + secondOrderResidual;
+  if (!finite(bound) || bound < 0) fail("analytic aperture boundary remainder bound is invalid");
+  return bound;
+};
+
 const moduloPiDifference = (a, b) => {
   const raw = Math.abs(a - b) % Math.PI;
   return Math.min(raw, Math.PI - raw);
@@ -598,9 +627,8 @@ const minimumBarycentricCoordinate = (point, triangle) => {
 
 const verifyCellGeometry = ({ cell, observation, frame, camera, depth }) => {
   if (!Number.isInteger(cell?.row) || !Number.isInteger(cell?.col) || cell.row < 0 || cell.row >= 64 || cell.col < 0 || cell.col >= 80) fail("cell must identify a selected 80 × 64 survey coordinate");
-  const expected = A2_TILTED_WITNESS_SELECTION.states[frame.state.name][
-    cell.row === 41 && cell.col === 43 ? "commonNear" : cell.row === 45 && cell.col === 69 ? "commonFar" : cell.row === 49 && cell.col === 8 ? "recovered" : ""
-  ];
+  const expected = Object.values(A2_TILTED_WITNESS_SELECTION.states[frame.state.name])
+    .find((selection) => selection.row === cell.row && selection.col === cell.col);
   if (!expected || cell.pixelX !== expected.pixelX || cell.pixelY !== expected.pixelY || cell.name !== expected.name || cell.faceIndex !== expected.faceIndex) {
     fail("cell does not match the predeclared geometry-only witness selection");
   }
@@ -762,7 +790,11 @@ export const evaluateTiltedReferenceWitness = (observation, cell) => {
     const geometricRange = evaluatedIntervalOptics(frame, geometry);
     const atHit = evaluateAtPosition(frame, geometry.hitMm);
     const atObserver = evaluateAtPosition(frame, geometry.observerPositionMm);
-    const boundaryResidualUpperMm = Math.max(atHit.maximumAffineBoundaryResidualMm, atObserver.maximumAffineBoundaryResidualMm);
+    const boundaryResidualUpperMm = boundIntervalBoundaryRemainder(frame, geometricRange);
+    if (atHit.maximumAffineBoundaryResidualMm > boundaryResidualUpperMm + 1e-9 ||
+        atObserver.maximumAffineBoundaryResidualMm > boundaryResidualUpperMm + 1e-9) {
+      fail("analytic aperture remainder bound failed its independent pointwise cross-check");
+    }
     const qualifiedGeometryRange = widenOpticsForBoundaryRemainder(geometricRange, boundaryResidualUpperMm);
     const observer = geometry.gpuObserver;
     const stored = {
