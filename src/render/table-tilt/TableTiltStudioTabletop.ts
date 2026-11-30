@@ -165,7 +165,7 @@ function addMiddleStudy(
     const lens = place("middle-spare-lens", -891, 288, 0.1);
     addStudioSpareLens(lens, housing, alloy, rubber, opticalGlass);
   } else if (composition.middle.kind === "art") {
-    const sculpture = place("middle-art-sculpture", -640, 280, 0.22);
+    const sculpture = place("middle-art-sculpture", -920, 280, 0.22);
     const ceramic = surface("#bd684f", 0.48);
     const plinth = surface("#d5c6a9", 0.9);
     addStudioKnot(sculpture, ceramic, plinth);
