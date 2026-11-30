@@ -14,6 +14,24 @@ npm run ci:local
 
 Start the server with `dev`. During implementation choose a real test file or an owner ID from `scripts/local-ci/owners.json` for quick feedback. Fetch the actual intended integration base (use it instead of `origin/main` for an integration-branch PR) and use Affected when the changed scope is understood; it includes committed and worktree changes. Read its report: provisional or unmapped ownership, missing required browser checks, unstable source, or other limitations may make the result `INCOMPLETE`, not a full pass. Inspect changed paths, selected owners and tests, browser contracts and executed/verified evidence, fallback, incomplete reasons, and exact source identity. Provisional or unmapped ownership retains full Vitest fallback and `INCOMPLETE`; a passing fallback does not prove ownership or browser/native qualification. Use `--with-e2e` when mapped owner-required browser coverage is needed. Add explicit browser/native proof where the contract requires it. Run full local CI when appropriate for the change; it covers CSS, lint, typecheck, full Vitest and build, but not browser, historical, or native qualification. GitHub PR validation is independently authoritative. Do not run the full suite after every small iteration.
 
+### Vitest worker RPC troubleshooting
+
+Vitest 3.2.7 runs test files in isolated fork workers by default. Its internal
+`onTaskUpdate` RPC has a 60-second timeout independent of an individual test's
+timeout. A long synchronous operation can prevent a worker from processing an
+already-received reply; the test may pass while Vitest correctly exits nonzero
+for the unhandled RPC error. The M7M shallow-checkout fixture uses asynchronous
+file and child-process operations so the worker can process RPC replies while
+it waits. Its evidence checks and 120-second test deadline remain unchanged.
+See [Vitest issue #8164](https://github.com/vitest-dev/vitest/issues/8164).
+
+If this error recurs, retain the complete failing log, compare slow individual
+cases and worker-blocking synchronous work, and check whether an RPC timed out;
+do not interpret passing assertions as a successful suite or raise the ordinary
+test timeout as a substitute. Host load or another blocked process can also
+produce similar symptoms and should be investigated independently. Focused,
+affected and hosted full-suite commands use the same worker configuration.
+
 ## Tier 2: specialized validation
 
 `npm run test` is the full Vitest runner; it accepts Vitest arguments. `npm run lint`, `npm run typecheck`, `npm run check:css`, and `npm run build` are individual checks (`build` includes typechecking). `npm run test:e2e` is the low-level Playwright entry point and can run a broad browser suite. `npm run ci:local:e2e` orchestrates full local CI plus the extended serial development E2E suite and may be expensive. Use a specific browser target for the changed contract. Reserve the extended matrix for an explicit packet or reviewed qualification requirement, broad risk that targeted suites cannot reasonably contain, or unbounded browser ownership. `npm run ci:local:core` is a non-authoritative pilot, not a replacement for full Vitest. These commands differ in scope and none substitutes for the authoritative GitHub PR job.
