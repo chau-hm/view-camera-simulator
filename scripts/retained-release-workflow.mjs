@@ -4,7 +4,7 @@ import { appendFileSync, mkdtempSync, readFileSync, readdirSync, realpathSync, r
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { prepareQualifiedArchive, inspectRetainedArchive } from './retained-qualified-archive.mjs';
-import { verifyPreviousPagesOutcome, verifyPriorDeployment, verifyRetainedRelease } from './retained-release.mjs';
+import { verifyPreviousPagesOutcome, verifyPriorDeployment, verifyRetainedRelease, verifyReleaseContents } from './retained-release.mjs';
 import { verifyPinned, verify } from './pages-artifact.mjs';
 import { checkArchive } from './release-artifact-preflight.mjs';
 
@@ -68,33 +68,78 @@ function prepare() {
 export function assertMatchingRetainedRelease(retained, archiveHash, recordSha256) {
   if (retained?.status !== 'RETAINED_RELEASE_VERIFIED' || retained.archiveSha256 !== archiveHash || retained.descriptor?.recordSha256 !== recordSha256) fail('retained-release-conflict');
 }
-function publish(stage, descriptorHash, archiveHash) {
-  const { descriptor } = checkedStage(stage, descriptorHash, archiveHash);
-  if (descriptor.retention?.source !== process.env.GITHUB_SHA || descriptor.retention?.runId !== process.env.GITHUB_RUN_ID || descriptor.retention?.attempt !== process.env.GITHUB_RUN_ATTEMPT || descriptor.retention?.workflow !== '.github/workflows/retained-release.yml') fail('retention-provenance-mismatch');
+// Operates on a checked stage. Dependencies are injectable so tests exercise the
+// actual creation order without creating remote tags or releases.
+export function createRetention({ descriptor, descriptorBytes, bytes, descriptorHash, archiveHash, invalidations }, ops) {
   const tag = `vcs-${descriptor.source}`;
-  // Never overwrite a tag or existing release. A previous successful identical
-  // retention is identified explicitly; a conflicting one fails closed.
-  const existing = spawnSync('gh', ['release', 'view', tag, '--repo', repo, '--json', 'id'], { encoding: 'utf8' });
-  if (existing.status === 0) {
-    const retained = verifyRetainedRelease(tag, { invalidations: policy() });
-    assertMatchingRetainedRelease(retained, archiveHash, descriptor.recordSha256);
-    console.log(`Existing identical release: ${tag}`); return;
+  const context = `tag=${tag} current_run=${descriptor.retention.runId} current_attempt=${descriptor.retention.attempt}`;
+  const stop = (kind, detail) => fail(`${kind}: ${context} ${detail}; inspect the run, release and tag; manual recovery requires separate authorization`);
+  let existing;
+  try { existing = ops.lookupRelease(tag); } catch { stop('RETENTION_OUTCOME_UNVERIFIED', 'release metadata unavailable'); }
+  if (existing) {
+    if (existing.draft === true) {
+      const names = Array.isArray(existing.assets) ? existing.assets.map((asset) => asset.name) : [];
+      const detail = names.length === 2 && names.includes('release.json') && names.includes('qualified-pages.zip') ? 'complete asset inventory but unpublished draft' : 'draft missing or unexpected assets';
+      stop('RETENTION_INCOMPLETE', `release=${existing.id ?? 'unknown'} draft=true ${detail}`);
+    }
+    let retained;
+    try { retained = ops.verifyCompleted(tag); } catch { stop('RETENTION_OUTCOME_UNVERIFIED', `release=${existing.id ?? 'unknown'} draft=${existing.draft} originating run and completed retention or evidence unverified; inspect release.json and its tag binding`); }
+    if (!id(String(existing.id)) || retained.releaseId !== String(existing.id)) stop('RETENTION_OUTCOME_UNVERIFIED', 'release identity changed during verification');
+    try { assertMatchingRetainedRelease(retained, archiveHash, descriptor.recordSha256); } catch { stop('RETENTION_CONFLICT', `release=${existing.id ?? 'unknown'} archive or record differs`); }
+    return { status: 'RETENTION_ALREADY_COMPLETE', tag, releaseId: String(existing.id), deploymentAuthorization: 'NOT_GRANTED', deployment: 'NOT_DEPLOYED' };
   }
-  if (!/404|not found/i.test(existing.stderr ?? '')) fail('retained-release-lookup-unavailable');
-  const ref = spawnSync('gh', ['api', `repos/${repo}/git/ref/tags/${tag}`], { encoding: 'utf8' });
-  if (ref.status === 0) fail('retained-release-tag-already-exists');
-  if (!/404|not found/i.test(ref.stderr ?? '')) fail('retained-release-tag-lookup-unavailable');
-  // The annotated tag independently binds the exact descriptor and archive to
-  // the selected application commit; never replace an existing ref.
-  const binding = JSON.stringify({ schemaVersion: 1, descriptorSha256: descriptorHash, archiveSha256: archiveHash, recordSha256: descriptor.recordSha256, retentionRun: process.env.GITHUB_RUN_ID, retentionAttempt: process.env.GITHUB_RUN_ATTEMPT });
-  const tagObject = JSON.parse(gh('api', '--method', 'POST', `repos/${repo}/git/tags`, '-f', `tag=${tag}`, '-f', `message=${binding}`, '-f', `object=${descriptor.source}`, '-f', 'type=commit', '-f', 'tagger[name]=github-actions[bot]', '-f', 'tagger[email]=41898282+github-actions[bot]@users.noreply.github.com').toString('utf8'));
-  if (!sha(tagObject.sha) || tagObject.object?.sha !== descriptor.source || tagObject.object?.type !== 'commit') fail('retained-tag-creation-invalid');
-  gh('api', '--method', 'POST', `repos/${repo}/git/refs`, '-f', `ref=refs/tags/${tag}`, '-f', `sha=${tagObject.sha}`);
-  gh('release', 'create', tag, join(stage, 'qualified-pages.zip'), join(stage, 'release.json'), '--repo', repo, '--verify-tag', '--title', `Qualified release ${descriptor.source.slice(0, 12)}`, '--notes', `Qualified source ${descriptor.source}; payload ${descriptor.contentDigest}.`, '--draft');
-  // A draft or failed run is never accepted as a completed retention.
-  gh('release', 'edit', tag, '--repo', repo, '--draft=false');
-  console.log(`Retained ${tag}; qualification is not deployment authorization.`);
+  let ref;
+  try { ref = ops.lookupTag(tag); } catch { stop('RETENTION_OUTCOME_UNVERIFIED', 'tag metadata unavailable'); }
+  if (ref) stop('RETENTION_INCOMPLETE', 'annotated tag exists without a release');
+  const binding = JSON.stringify({ schemaVersion: 1, descriptorSha256: descriptorHash, archiveSha256: archiveHash, recordSha256: descriptor.recordSha256, retentionRun: descriptor.retention.runId, retentionAttempt: descriptor.retention.attempt });
+  let releaseId, publicationAttempted = false;
+  try {
+    const tagObject = ops.createTag(tag, descriptor.source, binding);
+    if (!sha(tagObject.sha) || tagObject.object?.sha !== descriptor.source || tagObject.object?.type !== 'commit') fail('retained-tag-creation-invalid');
+    ops.createRef(tag, tagObject.sha);
+    const created = ops.createDraft(tag, descriptor);
+    if (!id(String(created.id)) || created.tag_name !== tag || created.draft !== true) fail('retained-draft-creation-invalid');
+    releaseId = String(created.id);
+    ops.uploadAssets(tag);
+    const draft = ops.readRelease(releaseId);
+    const check = verifyReleaseContents(tag, draft, { readApi: ops.readApi, download: ops.download, invalidations, draft: true, expectedId: releaseId, expectedDescriptor: descriptorBytes, expectedArchive: bytes, expectedTagObject: tagObject.sha });
+    const identities = [check.descriptorAsset.asset, check.archive.asset].map(({ id: assetId, name, size, digest: assetDigest }) => ({ id: String(assetId), name, size, digest: assetDigest }));
+    publicationAttempted = true;
+    ops.publishDraft(tag);
+    const published = ops.readRelease(releaseId);
+    const after = verifyReleaseContents(tag, published, { readApi: ops.readApi, download: ops.download, invalidations, draft: false, expectedId: releaseId, expectedDescriptor: descriptorBytes, expectedArchive: bytes, expectedTagObject: tagObject.sha });
+    const current = [after.descriptorAsset.asset, after.archive.asset].map(({ id: assetId, name, size, digest: assetDigest }) => ({ id: String(assetId), name, size, digest: assetDigest }));
+    if (JSON.stringify(identities) !== JSON.stringify(current)) fail('retained-release-assets-changed');
+    return { status: 'RETENTION_PUBLISHED_PENDING_WORKFLOW', tag, releaseId, deploymentAuthorization: 'NOT_GRANTED', deployment: 'NOT_DEPLOYED' };
+  } catch (error) {
+    stop('RETENTION_OUTCOME_UNVERIFIED', `release=${releaseId ?? 'unknown'} draft=${releaseId ? (publicationAttempted ? 'unknown' : 'expected') : 'unknown'} ${publicationAttempted ? 'publication outcome requires inspection' : 'creation or draft verification could not be established'}: ${error.message}`);
+  }
 }
+function optionalRead(path) {
+  const result = spawnSync('gh', ['api', `repos/${repo}/${path}`], { encoding: 'utf8' });
+  if (result.status === 0) return JSON.parse(result.stdout);
+  if (/HTTP 404/.test(result.stderr ?? '')) return null;
+  fail('github-metadata-unavailable');
+}
+function publish(stage, descriptorHash, archiveHash) {
+  const { descriptor, descriptorBytes, bytes } = checkedStage(stage, descriptorHash, archiveHash);
+  if (descriptor.retention?.source !== process.env.GITHUB_SHA || descriptor.retention?.runId !== process.env.GITHUB_RUN_ID || descriptor.retention?.attempt !== process.env.GITHUB_RUN_ATTEMPT || descriptor.retention?.workflow !== '.github/workflows/retained-release.yml') fail('retention-provenance-mismatch');
+  const invalidations = policy();
+  const result = createRetention({ descriptor, descriptorBytes, bytes, descriptorHash, archiveHash, invalidations }, {
+    lookupRelease: (tag) => optionalRead(`releases/tags/${tag}`),
+    lookupTag: (tag) => optionalRead(`git/ref/tags/${tag}`),
+    verifyCompleted: (tag) => verifyRetainedRelease(tag, { invalidations }),
+    createTag: (tag, source, binding) => JSON.parse(gh('api', '--method', 'POST', `repos/${repo}/git/tags`, '-f', `tag=${tag}`, '-f', `message=${binding}`, '-f', `object=${source}`, '-f', 'type=commit', '-f', 'tagger[name]=github-actions[bot]', '-f', 'tagger[email]=41898282+github-actions[bot]@users.noreply.github.com').toString('utf8')),
+    createRef: (tag, object) => gh('api', '--method', 'POST', `repos/${repo}/git/refs`, '-f', `ref=refs/tags/${tag}`, '-f', `sha=${object}`),
+    createDraft: (tag, d) => JSON.parse(gh('api', '--method', 'POST', `repos/${repo}/releases`, '-f', `tag_name=${tag}`, '-f', `name=Qualified release ${d.source.slice(0, 12)}`, '-f', `body=Qualified source ${d.source}; payload ${d.contentDigest}.`, '-F', 'draft=true').toString('utf8')),
+    uploadAssets: (tag) => gh('release', 'upload', tag, join(stage, 'qualified-pages.zip'), join(stage, 'release.json'), '--repo', repo),
+    readRelease: (releaseId) => api(`releases/${releaseId}`), readApi: api,
+    download: (asset) => gh('api', '-H', 'Accept: application/octet-stream', `repos/${repo}/releases/assets/${asset}`),
+    publishDraft: (tag) => gh('release', 'edit', tag, '--repo', repo, '--draft=false'),
+  });
+  console.log(JSON.stringify(result));
+}
+
 function checkIntent(tag, descriptor) {
   const intent = process.env.RELEASE_INTENT;
   if (!['deploy', 'redeploy'].includes(intent)) fail('release-intent-invalid');

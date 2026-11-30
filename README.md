@@ -528,6 +528,28 @@ record and retention-run identities. A draft,
 failed retention or conflicting existing release is not accepted. The original
 qualified Actions artifact must still be available when retention starts.
 
+Before publishing the draft, retention downloads both uploaded assets and checks
+their exact bytes, digests, inventory, tag binding and invalidation policy. It
+then reads back the published release and checks the same identities again.
+Publication alone is not completed retention: the originating workflow must also
+finish successfully. A duplicate completed release is verified and never
+overwritten.
+
+If retention is interrupted, inspect the failed workflow run, exact annotated
+tag and binding, release draft state and uploaded asset identities, and check
+whether that release was ever successfully retained or deployed. An orphan tag,
+incomplete or unpublished draft, or uncertain published release requires manual
+investigation. Do not automatically adopt, overwrite or delete it. Any deletion
+of a draft, tag or release requires separate operator review and authorization;
+a failed run alone does not authorize deleting a published release.
+For example, use `gh run view <run-id> --repo chau-hm/view-camera-simulator`,
+`gh api repos/chau-hm/view-camera-simulator/git/ref/tags/<tag>` followed by
+`gh api repos/chau-hm/view-camera-simulator/git/tags/<tag-object-sha>`, and
+`gh api repos/chau-hm/view-camera-simulator/releases/tags/<tag>` to inspect
+the binding and assets. Inspect the repository's deployment history before
+deciding whether a release was used. An unavailable API response is not proof
+that a tag or release is absent.
+
 To rehearse an existing release, dispatch the same workflow with `operation`
 `rehearse` and its exact `release_tag`. For a prospective rollback, select
 `intent: redeploy` and supply the run ID of a previous successful deployment
@@ -562,6 +584,9 @@ publication. Previous successful deployments are checked using GitHub run and
 job evidence. The legacy production payload has no known retained exact archive,
 so exact rollback to it is not established. Do not retire the legacy path until
 actual retention, hosted rehearsal, publication and redeployment are accepted.
+Cutover must introduce a distinct deploy operation: rehearsal must stay
+non-publishing. It must also reconcile uncertain deployments from earlier
+attempts of the same workflow run before enabling deployment.
 
 Canonical hosted acceptance after merge: first dispatch `retained-release.yml`
 with `operation=retain` and the selected qualified source while the original
@@ -572,6 +597,10 @@ exact resulting release tag, and verify the retrieved Pages package digest,
 is part of this acceptance. A later first publication and a subsequent verified
 redeployment each require separate authorization. For the already verified
 candidate, while it remains available, the explicit post-merge commands are:
+First verify exact-source selection still resolves to qualified artifact
+`15387829800` and its accepted record and archive digests. If another
+qualification would be selected for that source, stop and resolve the intended
+identity before dispatch.
 
 ```bash
 gh workflow run retained-release.yml --repo chau-hm/view-camera-simulator --ref main \

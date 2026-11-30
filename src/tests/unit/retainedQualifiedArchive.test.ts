@@ -9,7 +9,7 @@ import { inspectRetainedArchive, prepareQualifiedArchive } from "../../../script
 // @ts-expect-error JavaScript module has no declaration
 import { verifyPreviousPagesOutcome, verifyPriorDeployment, verifyRetainedRelease } from "../../../scripts/retained-release.mjs";
 // @ts-expect-error JavaScript module has no declaration
-import { assertMatchingRetainedRelease, verifyPackage } from "../../../scripts/retained-release-workflow.mjs";
+import { assertMatchingRetainedRelease, createRetention, verifyPackage } from "../../../scripts/retained-release-workflow.mjs";
 // @ts-expect-error Existing JavaScript helper has no declaration
 import { candidateIdentity, contentDigest, inventory } from "../../../scripts/pages-artifact.mjs";
 
@@ -93,6 +93,56 @@ describe("retained qualified archive content", () => {
     release.assets[1].digest = `sha256:${"f".repeat(64)}`;
     expect(() => verifyRetainedRelease(tag, options)).toThrow("asset-corrupt");
     release.assets.pop(); expect(() => verifyRetainedRelease(tag, options)).toThrow("assets-invalid");
+  });
+
+  it("reads uploaded draft bytes and tag before publication, then rechecks the published release", () => {
+    const f = fixture(), tag = `vcs-${f.descriptor.source}`, tagId = "f".repeat(40);
+    const descriptor = { ...f.descriptor, retention: { workflow: ".github/workflows/retained-release.yml", source: "c".repeat(40), runId: "81", attempt: "1" } };
+    const descriptorBytes = Buffer.from(JSON.stringify(descriptor)), events: string[] = [];
+    const asset = (id: number, name: string, bytes: Buffer) => ({ id, name, size: bytes.length, digest: `sha256:${hash(bytes)}`, state: "uploaded", uploader: { login: "github-actions[bot]" } });
+    const release = { id: 42, tag_name: tag, draft: true, prerelease: false, author: { login: "github-actions[bot]" }, assets: [asset(11, "release.json", descriptorBytes), asset(12, "qualified-pages.zip", f.bytes)] };
+    const ref = { ref: `refs/tags/${tag}`, object: { type: "tag", sha: tagId } };
+    const object = { sha: tagId, tag, object: { type: "commit", sha: f.descriptor.source }, message: "" };
+    let existing: typeof release | null = null, existingRef: typeof ref | null = null;
+    let failPublish = false, failReadback = false, assetMismatch = false;
+    const ops = {
+      lookupRelease: () => existing, lookupTag: () => existingRef,
+      verifyCompleted: () => ({ status: "RETAINED_RELEASE_VERIFIED", releaseId: "42", archiveSha256: hash(f.bytes), descriptor: { recordSha256: descriptor.recordSha256 } }),
+      createTag: (_tag: string, _source: string, binding: string) => { events.push("tag"); object.message = binding; return object; },
+      createRef: () => { events.push("ref"); }, createDraft: () => { events.push("draft"); return release; },
+      uploadAssets: () => { events.push("upload"); },
+      readRelease: () => { events.push(release.draft ? "read-draft" : "read-published"); if (!release.draft && failReadback) throw Error("unavailable"); return release; },
+      readApi: (path: string) => path.startsWith("git/ref/") ? ref : object,
+      download: (id: string) => { events.push(`download-${id}`); return id === "11" ? descriptorBytes : assetMismatch ? Buffer.from("wrong") : f.bytes; },
+      publishDraft: () => { events.push("publish"); if (failPublish) throw Error("publish unavailable"); release.draft = false; },
+    };
+    const input = { descriptor, descriptorBytes, bytes: f.bytes, descriptorHash: hash(descriptorBytes), archiveHash: hash(f.bytes), invalidations };
+    expect(createRetention(input, ops).status).toBe("RETENTION_PUBLISHED_PENDING_WORKFLOW");
+    expect(events.indexOf("download-12")).toBeLessThan(events.indexOf("publish"));
+    expect(events.indexOf("read-published")).toBeGreaterThan(events.indexOf("publish"));
+    expect(events.filter((event) => event === "download-12")).toHaveLength(2);
+    const reset = () => { events.length = 0; release.draft = true; failPublish = false; failReadback = false; assetMismatch = false; };
+    reset(); assetMismatch = true; expect(() => createRetention(input, ops)).toThrow("asset-corrupt"); expect(events).not.toContain("publish");
+    reset(); assetMismatch = true; const replacement = Buffer.from("wrong"); const originalAsset = release.assets[1]; release.assets[1] = asset(12, "qualified-pages.zip", replacement); expect(() => createRetention(input, ops)).toThrow("asset-corrupt"); expect(events).not.toContain("publish"); release.assets[1] = originalAsset;
+    reset(); const changedAfter = { ...ops, publishDraft: () => { events.push("publish"); release.draft = false; release.assets[1].id = 13; } }; expect(() => createRetention(input, changedAfter)).toThrow("RETENTION_OUTCOME_UNVERIFIED"); release.assets[1].id = 12;
+    reset(); release.assets.pop(); expect(() => createRetention(input, ops)).toThrow("assets-invalid"); expect(events).not.toContain("publish"); release.assets.push(asset(12, "qualified-pages.zip", f.bytes));
+    reset(); release.assets[1].id = 11; expect(() => createRetention(input, ops)).toThrow("assets-invalid"); expect(events).not.toContain("publish"); release.assets[1].id = 12;
+    reset(); release.assets.push(asset(13, "unexpected", Buffer.from("extra"))); expect(() => createRetention(input, ops)).toThrow("assets-invalid"); expect(events).not.toContain("publish"); release.assets.pop();
+    reset(); const wrongSourceOps = { ...ops, readApi: (path: string) => path.startsWith("git/ref/") ? ref : { ...object, object: { ...object.object, sha: "e".repeat(40) } } }; expect(() => createRetention(input, wrongSourceOps)).toThrow("tag-mismatch"); expect(events).not.toContain("publish");
+    reset(); const wrongOps = { ...ops, readApi: (path: string) => path.startsWith("git/ref/") ? ref : { ...object, message: "{}" } }; expect(() => createRetention(input, wrongOps)).toThrow("tag-binding-invalid"); expect(events).not.toContain("publish");
+    reset(); const wrongDescriptorOps = { ...ops, download: (assetId: string) => assetId === "11" ? Buffer.from("wrong") : f.bytes }; expect(() => createRetention(input, wrongDescriptorOps)).toThrow("asset-corrupt"); expect(events).not.toContain("publish");
+    reset(); release.assets[1].size++; expect(() => createRetention(input, ops)).toThrow("asset-corrupt"); expect(events).not.toContain("publish"); release.assets[1].size--;
+    reset(); release.assets[1].digest = `sha256:${"a".repeat(64)}`; expect(() => createRetention(input, ops)).toThrow("asset-corrupt"); expect(events).not.toContain("publish"); release.assets[1].digest = `sha256:${hash(f.bytes)}`;
+    reset(); expect(() => createRetention({ ...input, invalidations: { schemaVersion: 1, invalidations: [{ recordSha256: descriptor.recordSha256, reason: "revoked" }] } }, ops)).toThrow("invalidated"); expect(events).not.toContain("publish");
+    reset(); failPublish = true; expect(() => createRetention(input, ops)).toThrow("RETENTION_OUTCOME_UNVERIFIED");
+    reset(); failReadback = true; expect(() => createRetention(input, ops)).toThrow("RETENTION_OUTCOME_UNVERIFIED");
+    reset(); existingRef = ref; expect(() => createRetention(input, ops)).toThrow(/RETENTION_INCOMPLETE.*tag exists/); expect(events).toEqual([]); existingRef = null;
+    existing = release; expect(() => createRetention(input, ops)).toThrow("unpublished draft"); release.assets.pop(); expect(() => createRetention(input, ops)).toThrow("missing or unexpected"); release.assets.push(asset(12, "qualified-pages.zip", f.bytes));
+    release.draft = false;
+    expect(() => createRetention(input, { ...ops, verifyCompleted: () => { throw Error("failed workflow"); } })).toThrow("RETENTION_OUTCOME_UNVERIFIED");
+    expect(() => createRetention(input, { ...ops, lookupRelease: () => { throw Error("API unavailable"); } })).toThrow("metadata unavailable");
+    expect(createRetention(input, ops).status).toBe("RETENTION_ALREADY_COMPLETE"); expect(events).toEqual([]);
+    expect(() => createRetention({ ...input, archiveHash: "e".repeat(64) }, ops)).toThrow("RETENTION_CONFLICT");
   });
 
   it("accepts only a prior completed deployment of the exact release and payload", () => {
