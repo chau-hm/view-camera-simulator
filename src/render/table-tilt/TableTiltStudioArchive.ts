@@ -114,8 +114,8 @@ function addCameraAndCase(
     studioMesh(equipment, "archive-box-lower-lid", easedBox(332, 14, 217, 3), cap, [0, 111, 0]);
     studioMesh(equipment, "archive-box-upper", easedBox(292, 104, 195, 5), archiveCloth, [0, 170, 0]);
     studioMesh(equipment, "archive-box-upper-lid", easedBox(296, 14, 199, 3), hardware, [0, 229, 0]);
-    for (const [y, width] of [[60, 84], [177, 72]] as const) {
-      studioMesh(equipment, "archive-box-label", easedBox(width, 23, 5, 1), brass, [0, y, -108]);
+    for (const [y, width, z] of [[60, 84, -108], [177, 72, -100]] as const) {
+      studioMesh(equipment, "archive-box-label", easedBox(width, 23, 5, 1), brass, [0, y, z]);
     }
   } else {
     studioMesh(equipment, "case-shell", easedBox(328, 84, 213, 8), caseCloth, [0, 42, 0]);
