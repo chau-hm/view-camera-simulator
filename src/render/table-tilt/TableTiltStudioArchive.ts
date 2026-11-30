@@ -108,26 +108,39 @@ function addCameraAndCase(
   cap.color.set("#a09787");
   cap.roughness = 0.8;
   const equipment = studioGroup(top, "archive-case", [732, 0, 351]);
-  studioMesh(equipment, "case-shell", easedBox(328, 84, 213, 8), caseCloth, [0, 42, 0]);
-  studioMesh(equipment, "case-rim", easedBox(327, 6, 212, 2), hardware, [0, 86, 0]);
-  studioMesh(equipment, "case-lid", easedBox(330, 23, 215, 5), cap, [0, 100.5, 0]);
-  for (const x of [-105, 105]) {
-    studioMesh(equipment, "case-latch", easedBox(27, 32, 8, 2), brass, [x, 85, -107]);
-    studioMesh(equipment, "case-latch-tab", easedBox(20, 8, 6, 1), hardware, [x, 81, -111]);
+  if (composition?.archive.kind === "photography") {
+    const archiveCloth = new THREE.MeshStandardMaterial({ color: "#484743", roughness: 0.91 });
+    studioMesh(equipment, "archive-box-lower", easedBox(328, 104, 213, 5), caseCloth, [0, 52, 0]);
+    studioMesh(equipment, "archive-box-lower-lid", easedBox(332, 14, 217, 3), cap, [0, 111, 0]);
+    studioMesh(equipment, "archive-box-upper", easedBox(292, 104, 195, 5), archiveCloth, [0, 170, 0]);
+    studioMesh(equipment, "archive-box-upper-lid", easedBox(296, 14, 199, 3), hardware, [0, 229, 0]);
+    for (const [y, width] of [[60, 84], [177, 72]] as const) {
+      studioMesh(equipment, "archive-box-label", easedBox(width, 23, 5, 1), brass, [0, y, -108]);
+    }
+  } else {
+    studioMesh(equipment, "case-shell", easedBox(328, 84, 213, 8), caseCloth, [0, 42, 0]);
+    studioMesh(equipment, "case-rim", easedBox(327, 6, 212, 2), hardware, [0, 86, 0]);
+    studioMesh(equipment, "case-lid", easedBox(330, 23, 215, 5), cap, [0, 100.5, 0]);
+    for (const x of [-105, 105]) {
+      studioMesh(equipment, "case-latch", easedBox(27, 32, 8, 2), brass, [x, 85, -107]);
+      studioMesh(equipment, "case-latch-tab", easedBox(20, 8, 6, 1), hardware, [x, 81, -111]);
+    }
+    const gripCurve = new THREE.CatmullRomCurve3([
+      [-43, 112, 0], [-37, 124, 0], [-24, 134, 0], [24, 134, 0], [37, 124, 0], [43, 112, 0],
+    ].map(([x, y, z]) => new THREE.Vector3(toWorld(x), toWorld(y), toWorld(z))));
+    studioMesh(equipment, "case-handle",
+      new THREE.TubeGeometry(gripCurve, 14, toWorld(5), 6, false), hardware, [0, 0, 0]);
   }
-  const gripCurve = new THREE.CatmullRomCurve3([
-    [-43, 112, 0], [-37, 124, 0], [-24, 134, 0], [24, 134, 0], [37, 124, 0], [43, 112, 0],
-  ].map(([x, y, z]) => new THREE.Vector3(toWorld(x), toWorld(y), toWorld(z))));
-  studioMesh(equipment, "case-handle",
-    new THREE.TubeGeometry(gripCurve, 14, toWorld(5), 6, false), hardware, [0, 0, 0]);
   batchStudioParts(equipment);
 
   if (composition?.archive.kind === "materials") {
     const samples = studioGroup(top, "archive-material-samples", [724, 0, 133]);
     const stone = new THREE.MeshStandardMaterial({ color: "#aaa496", roughness: 0.87 });
     const clay = new THREE.MeshStandardMaterial({ color: "#a27059", roughness: 0.8 });
-    studioMesh(samples, "archive-stone-sample", easedBox(190, 18, 130, 3), stone, [0, 9, 0]);
-    studioMesh(samples, "archive-clay-sample", easedBox(142, 23, 95, 4), clay, [8, 29.5, 4]);
+    const backing = new THREE.MeshStandardMaterial({ color: "#b7a081", roughness: 0.9 });
+    studioMesh(samples, "archive-sample-base", easedBox(230, 12, 125, 3), backing, [0, 6, 0]);
+    studioMesh(samples, "archive-stone-sample", easedBox(105, 252, 24, 3), stone, [-55, 138, 10]);
+    studioMesh(samples, "archive-clay-sample", easedBox(100, 208, 26, 4), clay, [54, 116, 10]);
     return;
   }
 

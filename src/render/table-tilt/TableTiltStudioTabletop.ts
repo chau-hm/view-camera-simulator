@@ -131,13 +131,18 @@ function addMiddleStudy(
 
   const housing = surface("#373b3a", 0.59);
   const alloy = surface("#bab3a4", 0.35, 0.54);
-  if (!composition || composition.middle.kind !== "materials") {
+  if (!composition || (composition.middle.kind !== "materials" && composition.middle.kind !== "art")) {
     const rubber = surface("#242825", 0.94);
     const opticalGlass = surface("#253c41", 0.18, 0.15);
     const camera = place("middle-film-camera", -649, 355, 0.22);
     addStudioFilmCamera(camera, housing, alloy, rubber, opticalGlass);
     const lens = place("middle-spare-lens", -891, 288, 0.1);
     addStudioSpareLens(lens, housing, alloy, rubber, opticalGlass);
+  } else if (composition.middle.kind === "art") {
+    const sculpture = place("middle-art-sculpture", -649, 355, 0.22);
+    const ceramic = surface("#bd684f", 0.48);
+    const plinth = surface("#d5c6a9", 0.9);
+    addStudioKnot(sculpture, ceramic, plinth);
   } else {
     const study = place("middle-material-board", -649, 355, 0.22);
     const oak = surface("#a68463", 0.84);
@@ -221,6 +226,20 @@ export function addTableTiltStudioTabletop(
   const place: PlaceEditorial = (name, localX, localDepth, yaw = 0) => {
     const group = new THREE.Group();
     group.name = `table-tilt-editorial-${name}`;
+    const profile = composition?.profile;
+    if (profile === "photographers-archive") {
+      if (name === "near-proofs") localDepth -= 85;
+      if (name === "middle-volume") localDepth += 80;
+      if (name === "far-print-editions") localDepth += 95;
+    } else if (profile === "material-atelier") {
+      if (name === "near-proofs") localDepth -= 65;
+      if (name === "middle-samples") localDepth += 75;
+      if (name === "far-print-editions") localDepth += 90;
+    } else if (profile === "art-editorial") {
+      if (name === "near-proofs") localDepth -= 90;
+      if (name === "middle-volume") localDepth += 95;
+      if (name === "far-print-editions") localDepth += 110;
+    }
     group.position.set(...vecToWorld(geometry.tabletopLocalToWorld({ localX, localDepth })));
     group.rotation.set(geometry.tabletop.tiltAngleRad, yaw, 0);
     parent.add(group);

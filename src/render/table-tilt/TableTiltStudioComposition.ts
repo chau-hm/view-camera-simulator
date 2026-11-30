@@ -15,7 +15,7 @@ const profiles: readonly TableTiltStudioProfile[] = [
 ];
 
 type ProfileDirection = {
-  middle: "photography" | "materials" | "mixed";
+  middle: "photography" | "materials" | "art" | "mixed";
   near: "proofs" | "materials";
   far: "books" | "objects";
   editions: readonly [StudioArtwork, StudioArtwork, StudioArtwork];
@@ -36,7 +36,7 @@ const directions: Record<TableTiltStudioProfile, ProfileDirection> = {
     editions: ["forms", "botany", "field"], archive: "materials",
   },
   "art-editorial": {
-    near: "proofs", middle: "mixed", far: "books",
+    near: "proofs", middle: "art", far: "books",
     editions: ["method", "shore", "volumes"], archive: "editorial",
   },
 };
