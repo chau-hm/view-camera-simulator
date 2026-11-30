@@ -303,7 +303,7 @@ For a resolved anisotropic witness, compare the actual stored orientation agains
 θaccuracy = 2 asin(min(1, E_R / (2 Rmajor_min)))
 ```
 
-Then add the independently calculated orientation-storage half-float quantization allowance. If `Rmajor_min` is not positive or the interval is not resolved, orientation is not an acceptance metric for that witness. This makes the orientation tolerance derive from the already accepted film-space accuracy scale and the actual uncertainty, rather than an arbitrary fixed angle or observed candidate output.
+Then add one full binary16 ULP of the normalized stored alpha, converted to an angle by multiplying by π. If `Rmajor_min` is not positive or the interval is not resolved, orientation is not an acceptance metric for that witness. This makes the orientation tolerance derive from the already accepted film-space accuracy scale and the actual uncertainty, rather than an arbitrary fixed angle or observed candidate output.
 
 ## 6. Minimum witness selection and paired-policy rules
 
