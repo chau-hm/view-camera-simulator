@@ -486,20 +486,34 @@ node scripts/qualified-artifact-verify.mjs --latest
 node scripts/qualified-artifact-verify.mjs --source <full-source-sha>
 ```
 
-Verification authenticates the reviewed issuer run and its dependency blobs,
-checks the explicit invalidation list, safely extracts the retained candidate,
-and verifies its original manifest and payload identity. It does not rerun
-historical validators, fetch their pins, create a source worktree, install
-dependencies, rebuild, or compare the old candidate against later historical
-policy. GitHub Actions retention is finite: missing or expired artifacts fail
-closed, and this is not durable production storage. The `list` and `--latest`
-commands consider retained qualified artifacts only; validated but pending
-candidates remain visible through `release-candidate.mjs list`. An unverified
-retained qualification stops selection rather than silently selecting another.
-A record cannot authorize
-deployment. Successful PR CI does not establish actual hosted issuance; after
-merge dispatch the canonical issuer for a real candidate, verify its complete
-report, then repeat verification and confirm production remains unchanged.
+Verification authenticates GitHub's canonical repository, the issuer workflow
+identity, the exact successful run, attempt, required job and steps, and the
+retained artifact association. The issuer commit must be on canonical main's
+first-parent history. Authorized main writers and GitHub's authenticated run
+metadata are trusted; this is not an attestation against a compromised runner
+or administrator. The supported record schema is version 1; unknown versions
+fail closed. Historical policy files are not pinned by the verifier, so ordinary
+policy changes do not invalidate existing records. Explicit reviewed invalidation
+remains effective.
+
+Qualified discovery opens each unexpired retained archive to identify its source
+and detect revocation; the current single-archive format requires those downloads.
+It verifies only the selected payload for `--source` and `--latest`, then checks
+that its record identity still matches the discovery result. A known revoked
+record is reported by `list` and excluded from selection. An unreadable record
+whose source cannot be established stops discovery; a selected verification
+failure never causes fallback. Expired records are reported separately. API
+pagination count and uniqueness checks cannot provide an atomic snapshot.
+
+Verification does not rerun historical validators, fetch their pins, create a
+source worktree, install dependencies, rebuild, or compare an old candidate
+against later historical policy. Actions retention is finite, and this is not
+durable production storage. Pending candidates remain visible through
+`release-candidate.mjs list`. A record cannot authorize deployment. Successful
+PR CI does not establish hosted issuance: after merge, dispatch the canonical
+issuer for a real validated candidate, inspect its evidence, repeat exact
+read-only verification and qualified-only selection, and confirm no rebuild,
+requalification, deployment authorization, or production change.
 
 The next stage is durable retention of selected releases and a minimal manual
 deployment path; rollback will use that same path. Operational cutover and
