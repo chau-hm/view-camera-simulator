@@ -143,7 +143,8 @@ describe("Table Tilt seeded studio composition", () => {
     }
   });
 
-  it("replays mounted regional arrangements for independently resolved descriptors", () => {
+  it("replays distinct mounted regional arrangements for independently resolved descriptors", () => {
+    const signatures = new Set<string>();
     for (const seed of representatives.values()) {
       const first = mounted(seed);
       const second = mounted(seed);
@@ -153,11 +154,14 @@ describe("Table Tilt seeded studio composition", () => {
           bounds: [bounds(group).min.toArray(), bounds(group).max.toArray()],
           children: group.children.map(child => child.name),
         }));
-        expect(signature(second)).toEqual(signature(first));
+        const firstSignature = signature(first);
+        expect(signature(second)).toEqual(firstSignature);
+        signatures.add(JSON.stringify(firstSignature));
       } finally {
         disposeRegisteredSceneAsset(TABLE_TILT_ASSET_KEY, first);
         disposeRegisteredSceneAsset(TABLE_TILT_ASSET_KEY, second);
       }
     }
+    expect(signatures.size).toBe(profileNames.length);
   });
 });
