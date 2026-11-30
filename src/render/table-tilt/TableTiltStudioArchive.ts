@@ -110,13 +110,19 @@ function addCameraAndCase(
   const equipment = studioGroup(top, "archive-case", [732, 0, 351]);
   if (composition?.archive.kind === "photography") {
     const archiveCloth = new THREE.MeshStandardMaterial({ color: "#484743", roughness: 0.91 });
-    studioMesh(equipment, "archive-box-lower", easedBox(328, 104, 213, 5), caseCloth, [0, 52, 0]);
-    studioMesh(equipment, "archive-box-lower-lid", easedBox(332, 14, 217, 3), cap, [0, 111, 0]);
-    studioMesh(equipment, "archive-box-upper", easedBox(292, 104, 195, 5), archiveCloth, [0, 170, 0]);
-    studioMesh(equipment, "archive-box-upper-lid", easedBox(296, 14, 199, 3), hardware, [0, 229, 0]);
-    for (const [y, width, z] of [[60, 84, -108], [177, 72, -100]] as const) {
+    studioMesh(equipment, "archive-box-lower", easedBox(400, 126, 235, 5), caseCloth, [0, 63, 0]);
+    studioMesh(equipment, "archive-box-lower-lid", easedBox(404, 14, 239, 3), cap, [0, 133, 0]);
+    studioMesh(equipment, "archive-box-upper", easedBox(360, 112, 213, 5), archiveCloth, [0, 196, 0]);
+    studioMesh(equipment, "archive-box-upper-lid", easedBox(364, 14, 217, 3), hardware, [0, 259, 0]);
+    for (const [y, width, z] of [[68, 84, -119], [200, 72, -108]] as const) {
       studioMesh(equipment, "archive-box-label", easedBox(width, 23, 5, 1), brass, [0, y, z]);
     }
+  } else if (composition?.profile === "art-editorial") {
+    studioMesh(equipment, "display-plinth", easedBox(330, 26, 208, 5), caseCloth, [0, 13, 0]);
+    studioMesh(equipment, "art-panel-back", easedBox(284, 268, 22, 4), hardware, [0, 160, 40]);
+    studioMesh(equipment, "art-panel-mount", easedBox(250, 232, 6, 2), cap, [0, 160, 26]);
+    const art = new THREE.MeshStandardMaterial({ color: "#a54f3f", roughness: 0.8 });
+    studioMesh(equipment, "art-panel-print", easedBox(199, 180, 4, 2), art, [0, 160, 21]);
   } else {
     studioMesh(equipment, "case-shell", easedBox(328, 84, 213, 8), caseCloth, [0, 42, 0]);
     studioMesh(equipment, "case-rim", easedBox(327, 6, 212, 2), hardware, [0, 86, 0]);
@@ -138,9 +144,9 @@ function addCameraAndCase(
     const stone = new THREE.MeshStandardMaterial({ color: "#aaa496", roughness: 0.87 });
     const clay = new THREE.MeshStandardMaterial({ color: "#a27059", roughness: 0.8 });
     const backing = new THREE.MeshStandardMaterial({ color: "#b7a081", roughness: 0.9 });
-    studioMesh(samples, "archive-sample-base", easedBox(230, 12, 125, 3), backing, [0, 6, 0]);
-    studioMesh(samples, "archive-stone-sample", easedBox(105, 252, 24, 3), stone, [-55, 138, 10]);
-    studioMesh(samples, "archive-clay-sample", easedBox(100, 208, 26, 4), clay, [54, 116, 10]);
+    studioMesh(samples, "archive-sample-base", easedBox(260, 12, 125, 3), backing, [0, 6, 0]);
+    studioMesh(samples, "archive-stone-sample", easedBox(116, 348, 24, 3), stone, [-63, 186, 10]);
+    studioMesh(samples, "archive-clay-sample", easedBox(110, 294, 26, 4), clay, [61, 159, 10]);
     return;
   }
 
