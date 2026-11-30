@@ -83,7 +83,7 @@ export async function main(args, overrides = {}) {
   const getPages = overrides.pages ?? pages;
   const gate = overrides.gate ?? verifyReleaseBContract;
   const qualify = overrides.qualify ?? qualifyCandidate;
-  if (!['list', 'qualify'].includes(action) || (action === 'list' && args.length !== 1) || (action === 'qualify' && !((option === '--latest' && args.length === 2) || (option === '--source' && args.length === 3 && SHA.test(value ?? ''))))) throw new Error('Usage: node scripts/release-candidate.mjs list | qualify --latest | qualify --source <full-sha>');
+  if (!['list', 'qualify', 'request'].includes(action) || (action === 'list' && args.length !== 1) || (action !== 'list' && !((option === '--latest' && args.length === 2) || (option === '--source' && args.length === 3 && SHA.test(value ?? ''))))) throw new Error('Usage: node scripts/release-candidate.mjs list | qualify|request --latest | qualify|request --source <full-sha>');
   const refs = gitCall('ls-remote', '--heads', 'origin', 'refs/heads/main').split(/\s+/);
   const mainSha = refs[0];
   if (!SHA.test(mainSha ?? '') || refs[1] !== 'refs/heads/main' || gitCall('rev-parse', 'refs/remotes/origin/main') !== mainSha) throw new Error('fetch-origin-main-before-selection');
@@ -174,6 +174,12 @@ export async function main(args, overrides = {}) {
   const c = selection.candidate;
   c.sourceTree = gitCall('rev-parse', `${c.source}^{tree}`);
   if (!SHA.test(c.sourceTree)) throw new Error('candidate-source-tree-unverified');
+  if (action === 'request') {
+    const current = gitCall('ls-remote', '--heads', 'origin', 'refs/heads/main').split(/\s+/);
+    if (current[0] !== mainSha || current[1] !== 'refs/heads/main') throw new Error('main-moved-during-selection');
+    const fields = [['source_sha', c.source], ['ci_run', c.ciId], ['ci_attempt', c.ciAttempt], ['producer_run', c.producerId], ['producer_attempt', c.producerAttempt], ['artifact_id', c.artifactId]];
+    return { status: 'QUALIFICATION_REQUEST', selection, command: ['gh', 'workflow', 'run', 'qualified-artifact.yml', '--repo', REPO, '--ref', 'main', ...fields.flatMap(([name, value]) => ['-f', `${name}=${value}`])], qualification: 'PENDING', deployment: 'NOT_DEPLOYED' };
+  }
   const pinnedPreflight = (identifiers) => {
     const verified = runPreflight(identifiers);
     if (verified.main !== mainSha || verified.source !== c.source || verified.tree !== c.sourceTree || verified.policy !== c.policy || verified.repository !== c.repository || verified.artifact.id !== c.artifactId || verified.artifact.transportDigest !== c.transportDigest || verified.artifact.transportSize !== c.transportSize || verified.artifact.createdAt !== c.createdAt || verified.artifact.expiresAt !== c.expiresAt) throw new Error('candidate-selected-identity-changed');
@@ -203,6 +209,7 @@ export function parseOutputOptions(args, isTTY = false) {
 
 const printable = (value) => String(value ?? 'UNAVAILABLE').replace(/[\x00-\x1f\x7f-\x9f]/g, ' ');
 export function formatSummary(output) {
+  if (output?.status === 'QUALIFICATION_REQUEST') return `QUALIFICATION REQUEST\n\nSource: ${printable(output.selection?.selectedSource)}\nCurrent main: ${printable(output.selection?.main)}\nCurrent main tip: ${output.selection?.isMainTip === true ? 'YES' : 'NO'}\nNewer ineligible: ${(output.selection?.newerIneligible ?? []).map((entry) => `${printable(entry.source)} (${printable(entry.reason)})`).join(', ') || 'none'}\nArtifact: ${printable(output.selection?.candidate?.artifactId)}\nQualification: PENDING\nDeployment: NOT_DEPLOYED\n\n${output.command.map(printable).join(' ')}`;
   if (output?.status === 'CANDIDATE_DISCOVERY') {
     const candidates = Array.isArray(output.artifacts) ? output.artifacts : [];
     return `RELEASE CANDIDATES\n\nCurrent main: ${printable(output.main)}\n${candidates.map((candidate) => `${printable(candidate.id)}  ${printable(candidate.source)}  ${candidate.expired ? 'EXPIRED' : 'retained'}`).join('\n')}\n\nDeployment: NOT_DEPLOYED`;

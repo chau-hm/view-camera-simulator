@@ -74,6 +74,16 @@ describe("release artifact historical qualification", () => {
     await expect(qualifyCandidate(args, f)).rejects.toThrow("source-era-ordinary-ci-unverified");
     expect(f.execute).not.toHaveBeenCalled();
   });
+  it("accepts only complete same-source reused browser evidence", async () => {
+    const f = fixture();
+    const browserEvidence = { status: "MIRROR_SHIFT_SOURCE_RUN_VERIFIED", source, tree, reflection: "EXECUTED", sharedGather: "EXECUTED", runId: "41", attempt: 1 };
+    const sourceEra = async () => ({ status: "SOURCE_ERA_ORDINARY_CI_VERIFIED", currentOnlyOwnerStatus: "SOURCE_RUN_EXECUTED", browserEvidence });
+    expect((await qualifyCandidate(args, { ...f, sourceEra })).status).toBe("RELEASE_HISTORICALLY_QUALIFIED");
+    browserEvidence.source = main;
+    await expect(qualifyCandidate(args, { ...f, sourceEra })).rejects.toThrow("source-era-ordinary-ci-unverified");
+    browserEvidence.source = source; browserEvidence.sharedGather = "SKIPPED";
+    await expect(qualifyCandidate(args, { ...f, sourceEra })).rejects.toThrow("source-era-ordinary-ci-unverified");
+  });
   it.each(["source", "tree", "artifact", "producer", "plan-source", "unresolved", "validator", "fetch", "execution-source", "main-moved"]) ("rejects %s mismatch without deployment", async (mode) => {
     const f = fixture();
     if (mode === "source") f.candidate.source = main;
