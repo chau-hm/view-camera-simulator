@@ -83,7 +83,7 @@ export function createRetention({ descriptor, descriptorBytes, bytes, descriptor
       stop('RETENTION_INCOMPLETE', `release=${existing.id ?? 'unknown'} draft=true ${detail}`);
     }
     let retained;
-    try { retained = ops.verifyCompleted(tag); } catch { stop('RETENTION_OUTCOME_UNVERIFIED', `release=${existing.id ?? 'unknown'} draft=${existing.draft} originating run and completed retention or evidence unverified; inspect release.json and its tag binding`); }
+    try { retained = ops.verifyCompleted(tag); } catch (error) { stop('RETENTION_OUTCOME_UNVERIFIED', `release=${existing.id ?? 'unknown'} draft=${existing.draft} originating run and completed retention or evidence unverified (${error.message}); inspect release.json and its tag binding`); }
     if (!id(String(existing.id)) || retained.releaseId !== String(existing.id)) stop('RETENTION_OUTCOME_UNVERIFIED', 'release identity changed during verification');
     try { assertMatchingRetainedRelease(retained, archiveHash, descriptor.recordSha256); } catch { stop('RETENTION_CONFLICT', `release=${existing.id ?? 'unknown'} archive or record differs`); }
     return { status: 'RETENTION_ALREADY_COMPLETE', tag, releaseId: String(existing.id), deploymentAuthorization: 'NOT_GRANTED', deployment: 'NOT_DEPLOYED' };

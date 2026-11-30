@@ -139,7 +139,7 @@ describe("retained qualified archive content", () => {
     reset(); existingRef = ref; expect(() => createRetention(input, ops)).toThrow(/RETENTION_INCOMPLETE.*tag exists/); expect(events).toEqual([]); existingRef = null;
     existing = release; expect(() => createRetention(input, ops)).toThrow("unpublished draft"); release.assets.pop(); expect(() => createRetention(input, ops)).toThrow("missing or unexpected"); release.assets.push(asset(12, "qualified-pages.zip", f.bytes));
     release.draft = false;
-    expect(() => createRetention(input, { ...ops, verifyCompleted: () => { throw Error("failed workflow"); } })).toThrow("RETENTION_OUTCOME_UNVERIFIED");
+    expect(() => createRetention(input, { ...ops, verifyCompleted: () => { throw Error("failed workflow"); } })).toThrow(/RETENTION_OUTCOME_UNVERIFIED.*failed workflow/);
     expect(() => createRetention(input, { ...ops, lookupRelease: () => { throw Error("API unavailable"); } })).toThrow("metadata unavailable");
     expect(createRetention(input, ops).status).toBe("RETENTION_ALREADY_COMPLETE"); expect(events).toEqual([]);
     expect(() => createRetention({ ...input, archiveHash: "e".repeat(64) }, ops)).toThrow("RETENTION_CONFLICT");
