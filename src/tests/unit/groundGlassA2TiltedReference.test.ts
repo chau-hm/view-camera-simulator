@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   A2_TILTED_WITNESS_SELECTION,
   deriveTiltedOpticalReference,
+  evaluateTiltedReferencePair,
   evaluateTiltedReferenceWitness,
 } from "../../../scripts/ground-glass-a2/tilted-reference.mjs";
 import { depth01FromViewDepthMm } from "../../../scripts/ground-glass-a2/optical-reference.mjs";
@@ -20,6 +21,8 @@ const lensBasisX = { x: 1, y: 0, z: 0 };
 const lensBasisY = { x: 0, y: Math.cos(tilt), z: Math.sin(tilt) };
 const focus = 7750;
 const imageDistance = FOCAL_MM * focus / (focus - FOCAL_MM);
+const filmPointZ = -imageDistance * Math.cos(tilt);
+const axialLensFilmDistance = Math.abs(-20 * lensNormal.y + filmPointZ * lensNormal.z);
 
 const float32Bits = (value: number) => {
   const view = new DataView(new ArrayBuffer(4));
@@ -36,7 +39,7 @@ const physicalAt = (pointWorldMm: { x: number; y: number; z: number }) => derive
   lensNormalWorldUnit: lensNormal,
   apertureBasisXWorldUnit: lensBasisX,
   apertureBasisYWorldUnit: lensBasisY,
-  filmPointWorldMm: { x: 0, y: 0.02, z: -imageDistance },
+  filmPointWorldMm: { x: 0, y: 0, z: filmPointZ },
   filmNormalWorldUnit: { x: 0, y: 0, z: 1 },
   filmBasisXWorldUnit: { x: 1, y: 0, z: 0 },
   filmBasisYWorldUnit: { x: 0, y: 1, z: 0 },
@@ -114,9 +117,9 @@ const makeCandidate = () => {
     preparationFinite: true,
     preparation: {
       lens: { centerWorldM: { x: 0, y: 0.02, z: 0 }, planeNormal: lensNormal, planeBasisX: lensBasisX, planeBasisY: lensBasisY },
-      film: { planePointWorldM: { x: 0, y: 0.02, z: -imageDistance / 1000 }, planeNormal: { x: 0, y: 0, z: 1 },
+      film: { planePointWorldM: { x: 0, y: 0, z: filmPointZ / 1000 }, planeNormal: { x: 0, y: 0, z: 1 },
         planeBasisX: { x: 1, y: 0, z: 0 }, planeBasisY: { x: 0, y: 1, z: 0 }, sampledWidthMm: 127, sampledHeightMm: 101.6 },
-      optics: { focalLengthMm: FOCAL_MM, apertureFNumber: F_NUMBER },
+      optics: { focalLengthMm: FOCAL_MM, apertureFNumber: F_NUMBER, imageDistanceMm: axialLensFilmDistance },
     },
     pose: { positionWorld: [0, 0.02, 0], forwardWorld: [0, 0, 1], upWorld: [0, 1, 0] },
     cameraState: { activeSceneId: "architecture-foreground", frontRiseMm: 20, frontTiltDeg: 6.6,
@@ -127,7 +130,7 @@ const makeCandidate = () => {
     cameraWorld,
     request,
     frameId: "renderer-1:frame:1",
-    completion: { status: "completed", frameId: "renderer-1:frame:1", request, generation: { generationId: "renderer-1" } },
+    completion: { status: "completed", frameId: "renderer-1:frame:1", request, generation: { generationId: "renderer-1", channelId: "default" }, requiredOperations: "all-completed" },
     subjectGeneration: 12,
     expectedSubjectGeneration: 12,
     passes: ["sceneRender", "cocFootprint", "farGather", "nearGather", "composite", "display"],
@@ -244,5 +247,66 @@ describe("independent A2 tilted optical reference", () => {
     const wrongDepth = Math.fround(depth01FromViewDepthMm(10_500, NEAR_M * 1000, FAR_M * 1000));
     const wrongDepthCell = { ...candidate.cell, sampledDepthBits: float32Bits(wrongDepth), normalizedDepth: wrongDepth };
     expect(evaluateTiltedReferenceWitness(candidate.observation, wrongDepthCell).accepted).toBe(false);
+  });
+
+  it("rejects inconsistent completed-request semantics, canonical rise, or rear-film conjugacy", () => {
+    const candidate = makeCandidate();
+    const mismatchedCompletion = structuredClone(candidate.observation);
+    mismatchedCompletion.completion.request.channelId = "other";
+    expect(evaluateTiltedReferenceWitness(mismatchedCompletion, candidate.cell).accepted).toBe(false);
+
+    const wrongRise = structuredClone(candidate.observation);
+    wrongRise.preparation.lens.centerWorldM.y += 0.001;
+    expect(evaluateTiltedReferenceWitness(wrongRise, candidate.cell).issues?.[0]).toMatch(/canonical front rise/);
+
+    const wrongConjugacy = structuredClone(candidate.observation);
+    wrongConjugacy.preparation.film.planePointWorldM.z -= 0.001;
+    expect(evaluateTiltedReferenceWitness(wrongConjugacy, candidate.cell).issues?.[0]).toMatch(/zero-movement conjugate/);
+  });
+
+  it("rejects contradictory stored or replay area-equivalent CoC and footprint axes", () => {
+    const candidate = makeCandidate();
+    const wrongStoredArea = { ...candidate.cell, cocRgbaHalfFloat: [...candidate.cell.cocRgbaHalfFloat] };
+    wrongStoredArea.cocRgbaHalfFloat[0] *= 3;
+    expect(evaluateTiltedReferenceWitness(candidate.observation, wrongStoredArea).issues?.[0]).toMatch(/stored CoC is inconsistent/);
+
+    const wrongReplayArea = structuredClone(candidate.observation);
+    const index = (63 - candidate.cell.row) * 80 + candidate.cell.col;
+    const bytes = Buffer.from(wrongReplayArea.a2GpuObserver.majorRadiusMm, "base64");
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    view.setFloat32(index * 4, view.getFloat32(index * 4, true) + 0.003, true);
+    wrongReplayArea.a2GpuObserver.majorRadiusMm = bytes.toString("base64");
+    expect(evaluateTiltedReferenceWitness(wrongReplayArea, candidate.cell).issues?.[0]).toMatch(/replay CoC is inconsistent/);
+  });
+
+  it("rejects wrong legacy/extended pair semantics and invalid hidden recovered-surface evidence", () => {
+    const candidate = makeCandidate();
+    const hiddenCell = {
+      ...candidate.cell,
+      row: 49,
+      col: 8,
+      pixelX: 69,
+      pixelY: 118,
+      kind: "clipped",
+      name: "courtyard-building-east-return-courtyard-limestone",
+      faceIndex: 6,
+    };
+    const wrongPolicyPair = evaluateTiltedReferencePair({
+      legacy: { observation: candidate.observation, cell: hiddenCell },
+      extended: { observation: candidate.observation, cell: candidate.cell },
+      role: "recovered",
+    });
+    expect((wrongPolicyPair.issues ?? []).join(" ")).toMatch(/distinct-legacy-and-extended/);
+    const wrongPolicyLegacyIssues = (wrongPolicyPair.legacy as { issues?: readonly string[] } | undefined)?.issues;
+    expect(wrongPolicyLegacyIssues?.join(" ")).toMatch(/triangle|transform|first-hit|ray/);
+
+    const wrongHiddenCoordinate = { ...hiddenCell, col: 9 };
+    const invalidHiddenPair = evaluateTiltedReferencePair({
+      legacy: { observation: candidate.observation, cell: wrongHiddenCoordinate },
+      extended: { observation: candidate.observation, cell: candidate.cell },
+      role: "recovered",
+    });
+    const invalidHiddenLegacyIssues = (invalidHiddenPair.legacy as { issues?: readonly string[] } | undefined)?.issues;
+    expect(invalidHiddenLegacyIssues?.[0]).toMatch(/predeclared coordinate\/ray\/triangle identity/);
   });
 });

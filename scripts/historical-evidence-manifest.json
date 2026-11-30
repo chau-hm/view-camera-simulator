@@ -332,6 +332,22 @@
       "owner": "ordinary-ci:unit-tests"
     },
     {
+      "path": "scripts/ground-glass-a2/tilted-reference.mjs",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "scripts/ground-glass-a2/tilted-reference.d.mts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "scripts/ground-glass-a2/assess-tilted.mjs",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/unit/groundGlassA2TiltedReference.test.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
       "path": "src/tests/unit/groundGlassA2Compatibility.test.ts",
       "owner": "ordinary-ci:unit-tests"
     },

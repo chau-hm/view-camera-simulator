@@ -292,6 +292,23 @@ const verifyFrame = (observation) => {
   const policy = observation?.a2Policy;
   if (policy !== "legacy" && policy !== "extended") fail("effective A2 policy is missing or unsupported");
   if (ui?.["data-rtt-render-extent-policy"] !== policy) fail("accepted runtime policy contradicts capture policy");
+  if (observation.request?.sceneId !== "architecture-foreground" || observation.request?.channelId !== "default" ||
+      observation.completion?.request?.requestId !== observation.request?.requestId ||
+      JSON.stringify(observation.completion?.request) !== JSON.stringify(observation.request)) {
+    fail("completed request semantics do not match the accepted scene/channel request identity");
+  }
+  const extentIdentity = ui?.["data-rtt-render-extent-identity"];
+  const effectivePolicyIdentity = observation.request?.effectiveRenderExtentPolicyIdentity;
+  if (policy === "extended") {
+    let decoded;
+    try { decoded = JSON.parse(effectivePolicyIdentity); } catch { fail("extended request lacks a valid effective policy fingerprint"); }
+    if (typeof extentIdentity !== "string" || extentIdentity.length === 0 ||
+        JSON.stringify(decoded) !== JSON.stringify(["ground-glass-render-extent-policy-v1", "architecture-foreground", "extended", extentIdentity])) {
+      fail("extended request fingerprint does not bind the accepted mounted extent identity");
+    }
+  } else if (extentIdentity !== undefined || effectivePolicyIdentity !== undefined) {
+    fail("legacy request carries an extended extent identity");
+  }
   if (ui?.["data-actual-execution-api"] !== "webgl2" || typeof observation.adapter !== "string" || observation.adapter.length === 0) fail("actual WebGL2 execution and adapter evidence are required");
   if (observation.attachmentDepthBits !== D24_BITS || observation.depthEncoding !== "float32-bits-rgba8-le" ||
       observation.depthSampling !== "texelFetch-pixel-center" || observation.depthOrigin !== "bottom-left") fail("actual sampled D24 binary32 depth witness is required");
@@ -326,6 +343,7 @@ const verifyFrame = (observation) => {
       observation.acceptedUi?.["data-last-completed-request-id"] !== requestId ||
       completion?.generation?.generationId !== observation.acceptedUi?.["data-renderer-generation"] ||
       observation.expectedSubjectGeneration !== observation.subjectGeneration ||
+      completion.requiredOperations !== "all-completed" || completion.generation?.channelId !== observation.request?.channelId ||
       !["sceneRender", "cocFootprint", "farGather", "nearGather", "composite", "display"].every((pass) => observation.passes?.includes(pass))) {
     fail("frame request, subject/renderer generation, or completed production pass identity is contradictory");
   }
@@ -340,6 +358,15 @@ const verifyFrame = (observation) => {
   const filmBasis = orthogonalBasis("film", film.planeNormal, film.planeBasisX, film.planeBasisY);
   const lensCenterMm = pointFromPlane("lens", lens);
   const filmPointMm = pointFromPlane("film", film);
+  const expectedLensCenterM = {
+    x: stateData.frontShiftMm / 1000,
+    y: stateData.frontRiseMm / 1000,
+    z: 0,
+  };
+  if (vlength(vsub(lensCenterMm, vmul(expectedLensCenterM, 1000))) > 1e-6 ||
+      vlength(vsub(lensCenterMm, vmul(arrayVec3("camera position", observation.pose.positionWorld), 1000))) > 1e-6) {
+    fail("mounted lens centre does not match the canonical front rise/shift and actual camera pose");
+  }
   const normalDot = vdot(lensBasis.normal, camera.forward);
   const tiltAngleDeg = Math.acos(clamp(normalDot, -1, 1)) * 180 / Math.PI;
   if (normalDot <= 0 || vdot(lensBasis.normal, camera.up) >= 0 || Math.abs(tiltAngleDeg - state.tilt) > 0.03) {
@@ -349,6 +376,20 @@ const verifyFrame = (observation) => {
   const optics = observation.preparation.optics;
   if (optics?.focalLengthMm !== 150 || optics?.apertureFNumber !== 11 || !close(observation.focalLengthMm, 150)) {
     fail("captured preparation disagrees with the fixed optical profile");
+  }
+  const focusImageDistanceMm = 150 * state.focus / (state.focus - 150);
+  const expectedOnAxisImagePointMm = vsub(lensCenterMm, vmul(lensBasis.normal, focusImageDistanceMm));
+  const canonicalFilmNormal = { x: 0, y: 0, z: 1 };
+  const canonicalFilmX = { x: 1, y: 0, z: 0 };
+  const canonicalFilmY = { x: 0, y: 1, z: 0 };
+  const planeResidualMm = vdot(vsub(expectedOnAxisImagePointMm, filmPointMm), filmBasis.normal);
+  const projectedFilmDistanceMm = Math.abs(vdot(vsub(filmPointMm, lensCenterMm), lensBasis.normal));
+  if (Math.abs(planeResidualMm) > 1e-6 ||
+      vlength(vsub(filmBasis.normal, canonicalFilmNormal)) > 1e-8 ||
+      vlength(vsub(filmBasis.x, canonicalFilmX)) > 1e-8 ||
+      vlength(vsub(filmBasis.y, canonicalFilmY)) > 1e-8 ||
+      Math.abs(projectedFilmDistanceMm - optics.imageDistanceMm) > 1e-6) {
+    fail("rear film plane is not the independently derived zero-movement conjugate for the captured focus state");
   }
   return { state, policy, camera, lensCenterMm, lensBasis, filmPointMm, filmBasis, optics };
 };
@@ -374,19 +415,20 @@ const worldAtDepthInterval = ({ camera, originMm, direction, depthInterval }) =>
   };
 };
 
-const intervalOptics = ({ pointMm, lensCenterMm, lensNormal, lensBasis, filmPointMm, filmBasis, focalLengthMm, apertureFNumber }) => {
+const intervalOptics = ({ pointMm, objectDistanceMm, lensCenterMm, lensNormal, lensBasis, filmPointMm, filmBasis, focalLengthMm, apertureFNumber }) => {
   const delta = isubVec(pointMm, toIntervalVec(lensCenterMm));
-  const u = dotInterval(delta, lensNormal);
+  const u = objectDistanceMm ?? dotInterval(delta, lensNormal);
   if (u.min <= focalLengthMm + 1e-4) fail("object-distance interval intersects the focal-length singularity");
-  const q = isubVec(delta, iscaleVec(toIntervalVec(lensNormal), u));
-  const v = idiv(iscale(u, focalLengthMm), isub(u, interval(focalLengthMm, focalLengthMm)));
-  const qScale = idiv(v, u);
-  const exactImagePoint = isubVec(isubVec(toIntervalVec(lensCenterMm), iscaleVec(toIntervalVec(lensNormal), v)), iscaleVec(q, qScale));
+  // Algebraically combine v*n + (v/U)*q before interval evaluation:
+  // v*n + (v/U)*(delta-U*n) = f/(U-f)*delta. Keeping this identity avoids
+  // destroying the shared U dependency through interval subtraction/addition.
+  const imageScale = idiv(interval(-focalLengthMm, -focalLengthMm), isub(u, interval(focalLengthMm, focalLengthMm)));
+  const imageVector = iscaleVec(delta, imageScale);
+  const exactImagePoint = iaddVec(toIntervalVec(lensCenterMm), imageVector);
   const side = dotInterval(isubVec(exactImagePoint, toIntervalVec(filmPointMm)), filmBasis.normal);
 
   const f0MinusLens = vsub(filmPointMm, lensCenterMm);
   const c = interval(vdot(f0MinusLens, filmBasis.normal), vdot(f0MinusLens, filmBasis.normal));
-  const imageVector = isubVec(exactImagePoint, toIntervalVec(lensCenterMm));
   const d = dotInterval(imageVector, filmBasis.normal);
   if (d.min <= 1e-6 && d.max >= -1e-6) fail("aperture-centre ray approaches the film-plane horizon");
   const t = idiv(c, d);
@@ -691,11 +733,73 @@ const verifyCellGeometry = ({ cell, observation, frame, camera, depth }) => {
     if (observerPositionMm[key] < min || observerPositionMm[key] > max) fail(`observer ${key} position contradicts the independent depth/ray/geometry envelope`);
   }
   const geometryPosition = {
-    x: interval(Math.min(recoveredPosition.point.x.min, reconstruction.x.min, hitMm.x), Math.max(recoveredPosition.point.x.max, reconstruction.x.max, hitMm.x)),
-    y: interval(Math.min(recoveredPosition.point.y.min, reconstruction.y.min, hitMm.y), Math.max(recoveredPosition.point.y.max, reconstruction.y.max, hitMm.y)),
-    z: interval(Math.min(recoveredPosition.point.z.min, reconstruction.z.min, hitMm.z), Math.max(recoveredPosition.point.z.max, reconstruction.z.max, hitMm.z)),
+    // Keep the exact pixel-centre ray's D24 uncertainty correlated. Matrix
+    // reconstruction arithmetic is retained and checked separately above.
+    x: interval(Math.min(recoveredPosition.point.x.min, hitMm.x), Math.max(recoveredPosition.point.x.max, hitMm.x)),
+    y: interval(Math.min(recoveredPosition.point.y.min, hitMm.y), Math.max(recoveredPosition.point.y.max, hitMm.y)),
+    z: interval(Math.min(recoveredPosition.point.z.min, hitMm.z), Math.max(recoveredPosition.point.z.max, hitMm.z)),
   };
-  return { expected, originM, direction, hitMm, hitForwardDepthMm, rayHitResidualMm, triangleDepthSpreadMm, barycentricInterior, projectedHit, recoveredPosition, gpuObserver, observerPositionMm, reconstruction, geometryPosition };
+  const lensNormal = frame.lensBasis.normal;
+  const lensCenter = frame.lensCenterMm;
+  const endpointObjectDistances = recoveredPosition.endpoints.map((point) => vdot(vsub(point, lensCenter), lensNormal));
+  const geometricLensNormalObjectDistanceMm = interval(Math.min(...endpointObjectDistances), Math.max(...endpointObjectDistances));
+  return { expected, originM, direction, hitMm, hitForwardDepthMm, rayHitResidualMm, triangleDepthSpreadMm, barycentricInterior, projectedHit, recoveredPosition, gpuObserver, observerPositionMm, reconstruction, geometryPosition, geometricLensNormalObjectDistanceMm };
+};
+
+const verifyRecoveredHiddenCell = (observation, cell, expectedStateName) => {
+  const frame = verifyFrame(observation);
+  if (frame.state.name !== expectedStateName) fail("legacy clipped witness belongs to a different tilted state");
+  const expected = A2_TILTED_WITNESS_SELECTION.states[expectedStateName].recovered;
+  if (!cell || cell.kind !== "clipped" || cell.row !== expected.row || cell.col !== expected.col ||
+      cell.pixelX !== expected.pixelX || cell.pixelY !== expected.pixelY ||
+      cell.name !== expected.name || cell.faceIndex !== expected.faceIndex) {
+    fail("legacy hidden witness does not match its predeclared coordinate/ray/triangle identity");
+  }
+  if (!Array.isArray(cell.triangleWorldM) || cell.triangleWorldM.length !== 3 ||
+      !Array.isArray(cell.objectWorldMatrix) || cell.objectWorldMatrix.length !== 16 || !cell.objectWorldMatrix.every(finite)) {
+    fail("legacy hidden witness lacks its actual triangle or object transform");
+  }
+  if (cell.firstHit && (cell.firstHit.name !== expected.name || cell.firstHit.faceIndex !== expected.faceIndex ||
+      !Array.isArray(cell.firstHit.hitWorldM) || cell.firstHit.hitWorldM.length !== 3)) {
+    fail("legacy hidden witness first-hit identity contradicts its selected courtyard surface");
+  }
+  const originM = arrayVec3("legacy hidden ray origin", cell.rayOriginWorldM);
+  const direction = normalized("legacy hidden pixel-centre ray", arrayVec3("legacy hidden ray direction", cell.rayDirectionWorld));
+  const hitM = arrayVec3("legacy hidden first hit", cell.hitWorldM);
+  const originMm = vmul(originM, 1000), hitMm = vmul(hitM, 1000);
+  if (vlength(vsub(originM, frame.camera.originM)) > 1e-8) fail("legacy hidden ray origin differs from the actual camera position");
+  const alongRayMm = vdot(vsub(hitMm, originMm), direction);
+  const rayResidualMm = vlength(vsub(hitMm, vadd(originMm, vmul(direction, alongRayMm))));
+  if (!(alongRayMm > 0) || rayResidualMm > RAY_HIT_TOLERANCE_MM) fail("legacy hidden courtyard first hit contradicts its selected pixel-centre ray");
+  const triangleMm = cell.triangleWorldM.map((point, index) => vmul(arrayVec3(`legacy hidden triangle[${index}]`, point), 1000));
+  const depths = triangleMm.map((point) => vdot(vsub(point, vmul(frame.camera.originM, 1000)), frame.camera.forward));
+  const hitForwardDepthMm = vdot(vsub(hitMm, vmul(frame.camera.originM, 1000)), frame.camera.forward);
+  if (Math.max(...depths) - Math.min(...depths) > CONSTANT_DEPTH_TRIANGLE_TOLERANCE_MM ||
+      minimumBarycentricCoordinate(hitMm, triangleMm) < MINIMUM_BARYCENTRIC_INTERIOR) {
+    fail("legacy hidden courtyard witness is not an interior constant-depth triangle hit");
+  }
+  const projected = projectedDepth01(hitM, frame.camera);
+  const pixelNdcX = 2 * (cell.pixelX + 0.5) / observation.width - 1;
+  const pixelNdcY = 2 * (cell.pixelY + 0.5) / observation.height - 1;
+  if (Math.abs(projected.ndcX - pixelNdcX) > 1e-5 || Math.abs(projected.ndcY - pixelNdcY) > 1e-5 ||
+      !(hitForwardDepthMm > frame.camera.farMm) || !(projected.view[2] * -1000 > frame.camera.farMm)) {
+    fail("legacy hidden courtyard first hit is not the selected pixel beyond the actual far plane");
+  }
+  if (cell.firstHit && vlength(vsub(arrayVec3("legacy actual first hit", cell.firstHit.hitWorldM), hitM)) > 1e-8) {
+    fail("legacy hidden selected hit contradicts the retained actual raycaster first-hit point");
+  }
+  const ndcNear = matrixVector(frame.camera.inverseProjection, [pixelNdcX, pixelNdcY, 0, 1]);
+  if (Math.abs(ndcNear[3]) < 1e-12) fail("legacy hidden projection ray has an invalid homogeneous divisor");
+  const viewRay = { x: ndcNear[0] / ndcNear[3], y: ndcNear[1] / ndcNear[3], z: ndcNear[2] / ndcNear[3] };
+  const worldRay = matrixVector(frame.camera.cameraWorld, [viewRay.x, viewRay.y, viewRay.z, 1]);
+  const matrixRay = normalized("legacy hidden matrix ray", {
+    x: worldRay[0] / worldRay[3] - originM.x,
+    y: worldRay[1] / worldRay[3] - originM.y,
+    z: worldRay[2] / worldRay[3] - originM.z,
+  });
+  if (vdot(matrixRay, direction) < 1 - 1e-8) fail("legacy hidden selected ray contradicts its actual projection and camera matrices");
+  return { accepted: true, row: cell.row, col: cell.col, name: cell.name, faceIndex: cell.faceIndex,
+    cameraForwardDepthMm: hitForwardDepthMm, actualFarMm: frame.camera.farMm, rayHitResidualMm: rayResidualMm };
 };
 
 const decodeObserverCell = (observer, row, col) => {
@@ -741,6 +845,7 @@ const compareIntervalValue = (actual, range, tolerance, name) => {
 
 const evaluatedIntervalOptics = (frame, cellGeometry) => intervalOptics({
   pointMm: cellGeometry.geometryPosition,
+  objectDistanceMm: cellGeometry.geometricLensNormalObjectDistanceMm,
   lensCenterMm: frame.lensCenterMm,
   lensNormal: frame.lensBasis.normal,
   lensBasis: frame.lensBasis,
@@ -808,6 +913,20 @@ export const evaluateTiltedReferenceWitness = (observation, cell) => {
     }
     for (const key of ["signedCoCDiameterMm", "majorRadiusMm", "minorRadiusMm"]) if (!finite(observer[key])) fail(`observer ${key} is missing`);
     if (observer.majorRadiusMm < observer.minorRadiusMm || observer.minorRadiusMm < 0) fail("test-owned replay footprint axes are collapsed or contradictory");
+    const signedAreaEquivalent = (signedDiameter, major, minor) => Math.sign(signedDiameter) * 2 * Math.sqrt(major * minor);
+    const replayAreaEquivalentMm = signedAreaEquivalent(observer.signedCoCDiameterMm, observer.majorRadiusMm, observer.minorRadiusMm);
+    const replayAreaToleranceMm = Math.max(1e-7, Math.abs(observer.signedCoCDiameterMm) * 2 ** -20);
+    if (Math.abs(observer.signedCoCDiameterMm - replayAreaEquivalentMm) > replayAreaToleranceMm) {
+      fail("test-owned replay CoC is inconsistent with its major/minor area-equivalent axes");
+    }
+    const targetAreaEquivalentMm = signedAreaEquivalent(stored.signedCoCDiameterMm, stored.majorRadiusMm, stored.minorRadiusMm);
+    const targetAreaToleranceMm = DIAMETER_ERROR_MM + binary16UlpMm(stored.signedCoCDiameterMm) +
+      Math.abs(targetAreaEquivalentMm - signedAreaEquivalent(stored.signedCoCDiameterMm,
+        stored.majorRadiusMm + binary16UlpMm(stored.majorRadiusMm),
+        stored.minorRadiusMm + binary16UlpMm(stored.minorRadiusMm)));
+    if (Math.abs(stored.signedCoCDiameterMm - targetAreaEquivalentMm) > targetAreaToleranceMm) {
+      fail("stored CoC is inconsistent with its major/minor area-equivalent axes");
+    }
 
     const diagnostic = {
       signedCoCDiameter: compareIntervalValue(observer.signedCoCDiameterMm, {
@@ -899,27 +1018,37 @@ export const evaluateTiltedReferenceWitness = (observation, cell) => {
 
 export const evaluateTiltedReferencePair = ({ legacy, extended, role }) => {
   const legacyResult = role === "recovered"
-    ? { accepted: legacy?.cell?.kind === "clipped", issues: legacy?.cell?.kind === "clipped" ? [] : ["legacy-frame-does-not-show-clipped-recovered-surface"] }
+    ? (() => {
+      try {
+        const hidden = verifyRecoveredHiddenCell(legacy?.observation, legacy?.cell, expectedState(legacy?.observation?.tag).name);
+        return { accepted: hidden.accepted, hidden, issues: [] };
+      } catch (error) {
+        return { accepted: false, issues: [error instanceof Error ? error.message : String(error)] };
+      }
+    })()
     : evaluateTiltedReferenceWitness(legacy.observation, legacy.cell);
   const extendedResult = evaluateTiltedReferenceWitness(extended.observation, extended.cell);
   const issues = [];
+  try {
+    const legacyFrame = verifyFrame(legacy.observation), extendedFrame = verifyFrame(extended.observation);
+    if (legacyFrame.policy !== "legacy" || extendedFrame.policy !== "extended") issues.push("pair-does-not-contain-the-required-distinct-legacy-and-extended-policies");
+    if (legacyFrame.state.name !== extendedFrame.state.name) issues.push("pair-contains-different-tilted-reference-states");
+  } catch (error) {
+    issues.push(`pair-request-semantics-invalid:${error instanceof Error ? error.message : String(error)}`);
+  }
   if (!legacyResult.accepted) issues.push(`legacy:${legacyResult.issues?.join(";") ?? "rejected"}`);
   if (!extendedResult.accepted) issues.push(`extended:${extendedResult.issues?.join(";") ?? "rejected"}`);
   if (legacyResult.accepted && extendedResult.accepted) {
     const a = legacy.cell, b = extended.cell;
     if (role !== "recovered" && (a.name !== b.name || a.faceIndex !== b.faceIndex ||
-        !vec3(a.hitWorldM) || !vec3(b.hitWorldM) || vlength(vsub(arrayVec3("legacy hit", a.hitWorldM), arrayVec3("extended hit", b.hitWorldM))) > 1e-5)) {
+        !Array.isArray(a.hitWorldM) || a.hitWorldM.length !== 3 || !a.hitWorldM.every(finite) ||
+        !Array.isArray(b.hitWorldM) || b.hitWorldM.length !== 3 || !b.hitWorldM.every(finite) ||
+        vlength(vsub(arrayVec3("legacy hit", a.hitWorldM), arrayVec3("extended hit", b.hitWorldM))) > 1e-5)) {
       issues.push("common-policy-first-hit-identity-or-position-mismatch");
     }
     if (role === "recovered" && (legacy.cell.kind !== "clipped" || extended.cell.kind !== "architecture" ||
         extended.cell.name !== legacy.cell.name || extended.cell.faceIndex !== legacy.cell.faceIndex)) {
       issues.push("extended-only-recovered-surface-transition-mismatch");
-    }
-    if (role === "recovered") {
-      const legacyFrame = verifyFrame(legacy.observation);
-      const hiddenHit = arrayVec3("legacy clipped first hit", legacy.cell.hitWorldM);
-      const hiddenDepthMm = vdot(vsub(vmul(hiddenHit, 1000), vmul(legacyFrame.camera.originM, 1000)), legacyFrame.camera.forward);
-      if (!(hiddenDepthMm > legacyFrame.camera.farMm)) issues.push("legacy-clipped-surface-is-not-beyond-actual-far-plane");
     }
   }
   return { accepted: issues.length === 0 && legacyResult.accepted && extendedResult.accepted, role, issues, legacy: legacyResult, extended: extendedResult };
