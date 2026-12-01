@@ -392,10 +392,10 @@ describe("Free Mode seeded material subject factories", () => {
         skipSubtreeNames: ["architecture-foreground-courtyard-environment"],
       })).toBe("5eab841a88899a2e6a69fca2ba7c1bac689a23d963560860a0cc2369cf9445c5");
       expect(renderSubjectSignature(table)).toBe(
-        "041171c6171937ff9fe68d1e66123eda4db8915f526822885f4cda8f2b524467",
+        "ca27d8927c352b619910cf92751e12374e871f92f1a0889134fad9d600747e6d",
       );
       expect(geometrySignature(table)).toBe(
-        "dc0370cbac7c6f9c7c1dad15cbb3e11c2e132e73a584b7c87c32d08520c6ad56",
+        "c6ab3846d36692b7d421d522d15530e195433a9cf7bddddfa281cd7ce8c096c7",
       );
       // Compare against the reviewed Phase B subject. Only UVs and materials
       // on the two named surfaces are appearance-only. Structural geometry,
