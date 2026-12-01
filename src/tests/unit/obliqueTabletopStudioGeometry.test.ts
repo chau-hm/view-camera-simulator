@@ -329,9 +329,9 @@ test("the studio covers the measured Observer views and keeps the station in sig
     const blocked: string[] = [];
     const stationCenter = worldPoint(geometry.subjectBoard.center);
 
-    for (const [label, position, aspect] of measuredObserverViews) {
+    for (const [label, [cameraX, cameraY, cameraZ], aspect] of measuredObserverViews) {
       const camera = new THREE.PerspectiveCamera(45, aspect, 0.01, 200);
-      camera.position.set(...position);
+      camera.position.set(cameraX, cameraY, cameraZ);
       camera.lookAt(worldPoint(geometry.observerCamera.target));
       camera.updateMatrixWorld();
 
