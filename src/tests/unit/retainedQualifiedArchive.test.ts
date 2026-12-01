@@ -9,7 +9,9 @@ import { inspectRetainedArchive, prepareQualifiedArchive } from "../../../script
 // @ts-expect-error JavaScript module has no declaration
 import { verifyPreviousPagesOutcome, verifyPriorDeployment, verifyRetainedRelease } from "../../../scripts/retained-release.mjs";
 // @ts-expect-error JavaScript module has no declaration
-import { assertMatchingRetainedRelease, createRetention, verifyPackage, verifyPublicationEnvironment } from "../../../scripts/retained-release-workflow.mjs";
+import { assertMatchingRetainedRelease, createRetention, verifyPackage, verifyPublicationEnvironment, verifyRecoveryPublicState } from "../../../scripts/retained-release-workflow.mjs";
+// @ts-expect-error JavaScript module has no declaration
+import { verifyPublishedPages } from "../../../scripts/verify-published-pages.mjs";
 // @ts-expect-error Existing JavaScript helper has no declaration
 import { candidateIdentity, contentDigest, inventory } from "../../../scripts/pages-artifact.mjs";
 
@@ -20,6 +22,7 @@ function fixture() {
   const root = mkdtempSync(join(tmpdir(), "retained-archive-test-")); dirs.push(root);
   const candidate = join(root, "candidate"), payload = join(candidate, "payload"); mkdirSync(payload, { recursive: true });
   writeFileSync(join(payload, "index.html"), "site"); writeFileSync(join(payload, "404.html"), "site");
+  mkdirSync(join(payload, "assets")); writeFileSync(join(payload, "assets/main-abcdef.js"), "asset");
   writeFileSync(join(payload, ".nojekyll"), ""); mkdirSync(join(payload, ".well-known")); writeFileSync(join(payload, ".well-known", "proof"), "public");
   const source = "a".repeat(40), tree = "b".repeat(40), files = inventory(payload);
   writeFileSync(join(candidate, "manifest.json"), JSON.stringify({ schemaVersion: 1, repository: "chau-hm/view-camera-simulator", sourceCommit: source, sourceTree: tree, buildConfiguration: "vite-pages-v1", basePath: "/view-camera-simulator/", mode: "production", nodeVersion: "v24.3.0", packageLockSha256: "d".repeat(64), buildCommand: "npm run build -- --base=<basePath>", files, contentDigest: contentDigest(files) }));
@@ -219,6 +222,77 @@ describe("retained qualified archive content", () => {
     failedJob.steps[0].conclusion = "failure"; expect(() => verifyPreviousPagesOutcome("81", { currentJob: "1", readApi: withFailedPreparation })).toThrow("unresolved");
     prior[0].state = "in_progress"; expect(() => verifyPreviousPagesOutcome("81", { currentJob: "1", readApi })).toThrow("unresolved");
     prior.length = 0; expect(() => verifyPreviousPagesOutcome("81", { currentJob: "1", readApi })).toThrow("unavailable");
+  });
+
+  it("builds recovery public proof from the retained archive and rechecks its identity", async () => {
+    const f = fixture(), tag = `vcs-${f.descriptor.source}`;
+    const response = async (url: URL) => new Response(readFileSync(join(f.root, "candidate/payload", url.pathname.endsWith(".js") ? "assets/main-abcdef.js" : "index.html"), "utf8"));
+    const retained = { releaseId: "44", tagObjectId: "f".repeat(40), archiveAssetId: "45", descriptorSha256: "a".repeat(64), archiveSha256: f.descriptor.archiveSha256, descriptor: f.descriptor, archive: f.bytes };
+    const recovery = { currentTag: tag, currentReleaseId: "44", currentTagObject: retained.tagObjectId, currentArchive: retained.archiveSha256, currentRecord: f.descriptor.recordSha256, currentDigest: f.descriptor.contentDigest };
+    let calls = 0;
+    const verifyRetained = () => { calls++; return retained; };
+    const checkPublic = (actual: { contentDigest: string }) => { expect(actual.contentDigest).toBe(f.descriptor.contentDigest); return verifyPublishedPages(actual, { request: response }); };
+    const options = { verifyRetained, checkPublic, tempRoot: tmpdir(), invalidations };
+    expect(await verifyRecoveryPublicState(recovery, options)).toMatchObject({ status: "PUBLICATION_VERIFIED", tag, contentDigest: f.descriptor.contentDigest });
+    expect(calls).toBe(2);
+    const observedIndex = '<script src="/view-camera-simulator/assets/a-abcdef.js"></script><link href="/view-camera-simulator/assets/b-abcdef.css">';
+    const observation = { files: [{ path: "index.html", size: Buffer.byteLength(observedIndex), sha256: hash(Buffer.from(observedIndex)) }, { path: "assets/a-abcdef.js", size: 1, sha256: hash(Buffer.from("a")) }, { path: "assets/b-abcdef.css", size: 1, sha256: hash(Buffer.from("b")) }] };
+    const observe = async (url: URL) => new Response(url.pathname.endsWith(".js") ? "a" : url.pathname.endsWith(".css") ? "b" : observedIndex);
+    const checkObserved = (m: unknown, args: { requireReferencedAssets: boolean }) => verifyPublishedPages(m, { ...args, request: observe, attempts: 1 });
+    expect(await verifyRecoveryPublicState({ observation }, { checkPublic: checkObserved })).toEqual({ status: "PUBLICATION_VERIFIED", kind: "OBSERVED_NOT_IDENTIFIED", observationSha256: hash(Buffer.from(JSON.stringify(observation))) });
+    await expect(verifyRecoveryPublicState({ observation }, { checkPublic: (m: unknown, args: { requireReferencedAssets: boolean }) => verifyPublishedPages(m, { ...args, request: async () => new Response("different"), attempts: 1 }) })).rejects.toThrow("public-content-mismatch");
+
+    await expect(verifyRecoveryPublicState({ ...recovery, currentArchive: "9".repeat(64) }, options)).rejects.toThrow("current-release-mismatch");
+    await expect(verifyRecoveryPublicState(recovery, { ...options, checkPublic: async () => ({ status: "UNKNOWN" }) })).rejects.toThrow("public-state-unverified");
+    calls = 0;
+    await expect(verifyRecoveryPublicState(recovery, { ...options, verifyRetained: () => { calls++; return calls === 1 ? retained : { ...retained, archiveAssetId: "46" }; } })).rejects.toThrow("current-release-changed");
+    await expect(verifyRecoveryPublicState(recovery, { ...options, invalidations: { schemaVersion: 1, invalidations: [{ recordSha256: recovery.currentRecord, reason: "revoked" }] }, verifyRetained: (_tag: string, args: { invalidations: { invalidations: { recordSha256: string }[] } }) => { if (args.invalidations.invalidations.some((entry) => entry.recordSha256 === recovery.currentRecord)) throw Error("invalidated"); return retained; } })).rejects.toThrow("invalidated");
+  });
+
+  it("permits only an incident-bound recovery after terminal Pages and public-state evidence", async () => {
+    const repo = "chau-hm/view-camera-simulator", path = ".github/workflows/retained-release.yml", head = "c".repeat(40), pagesId = "d".repeat(40);
+    const f = fixture(), selectedTag = `vcs-${"4".repeat(40)}`, selectedDigest = "b".repeat(64), currentTag = `vcs-${f.descriptor.source}`;
+    const recovery = { schemaVersion: 1, deploymentId: "8", statusId: "12", environmentState: "failure", runId: "80", attempt: "2", jobId: "55", pagesId, pagesStatus: "deployment_failed", selectedTag, selectedDigest, currentTag, currentReleaseId: "44", currentTagObject: "f".repeat(40), currentArchive: f.descriptor.archiveSha256, currentRecord: f.descriptor.recordSha256, currentDigest: f.descriptor.contentDigest, reason: "Reviewed terminal failure" };
+    const retained = { releaseId: "44", tagObjectId: recovery.currentTagObject, archiveAssetId: "45", descriptorSha256: "5".repeat(64), archiveSha256: recovery.currentArchive, descriptor: f.descriptor, archive: f.bytes };
+    const publicProof = await verifyRecoveryPublicState(recovery, { verifyRetained: () => retained, tempRoot: tmpdir(), invalidations, checkPublic: (manifest: unknown, options: { requireNoRedirect: boolean }) => verifyPublishedPages(manifest, { ...options, request: async (url: URL) => new Response(readFileSync(join(f.root, "candidate/payload", url.pathname.endsWith(".js") ? "assets/main-abcdef.js" : "index.html"), "utf8")), attempts: 1 }) });
+    const deployments = [{ id: 9, environment: "github-pages", created_at: "2026-12-01T00:00:02Z" }, { id: 8, environment: "github-pages", sha: head, created_at: "2026-12-01T00:00:01Z" }];
+    const own = [{ id: 13, state: "in_progress", created_at: "2026-12-01T00:00:03Z", log_url: `https://github.com/${repo}/actions/runs/81/job/66` }];
+    const previous = [{ id: 12, state: "failure", created_at: "2026-12-01T00:00:02Z", log_url: `https://github.com/${repo}/actions/runs/80/job/55` }];
+    const deploy = { name: "Deploy approved Pages package", number: 7, status: "completed", conclusion: "failure" };
+    const publicCheck = { name: "Verify public index bytes", number: 8, status: "completed", conclusion: "skipped" };
+    const job = { id: 55, name: `Publish ${selectedTag} / ${selectedDigest}`, run_id: 80, run_attempt: 2, head_sha: head, status: "completed", conclusion: "failure", steps: [deploy, publicCheck] };
+    const run = { id: 80, run_attempt: 2, workflow_id: 3, head_sha: head, status: "completed", conclusion: "failure", path, event: "workflow_dispatch", head_branch: "main", repository: { full_name: repo }, head_repository: { full_name: repo } };
+    const page = { status: "deployment_failed" }, requests: string[] = [];
+    const readApi = (endpoint: string) => { requests.push(endpoint); if (endpoint.startsWith("deployments?")) return deployments; if (endpoint.includes("/9/")) return own; if (endpoint.includes("/8/") || endpoint.includes("/7/")) return previous; if (endpoint.startsWith("actions/jobs/")) return job; if (endpoint.startsWith("actions/runs/")) return run; if (endpoint.startsWith("actions/workflows/")) return { id: 3, path }; if (endpoint.startsWith("pages/deployments/")) return page; throw Error(endpoint); };
+    const options = { currentJob: "66", recovery, selectedTag, selectedDigest, publicProof, readApi, canonical: (source: string) => source === head, readLog: () => `Created deployment for ${head}, ID: ${pagesId}` };
+    expect(() => verifyPreviousPagesOutcome("81", { currentJob: "66", readApi })).toThrow("unresolved");
+    expect(verifyPreviousPagesOutcome("81", options)).toMatchObject({ status: "PREVIOUS_DEPLOYMENT_RECONCILED", deploymentId: "8", priorOutcome: "deployment_failed" });
+    const index = '<script src="/view-camera-simulator/assets/a-abcdef.js"></script><link href="/view-camera-simulator/assets/b-abcdef.css">';
+    const observation = { files: [{ path: "index.html", size: Buffer.byteLength(index), sha256: hash(Buffer.from(index)) }, { path: "assets/a-abcdef.js", size: 1, sha256: hash(Buffer.from("a")) }, { path: "assets/b-abcdef.css", size: 1, sha256: hash(Buffer.from("b")) }] };
+    const common = Object.fromEntries(Object.entries(recovery).filter(([key]) => !["currentTag", "currentReleaseId", "currentTagObject", "currentArchive", "currentRecord", "currentDigest"].includes(key)));
+    const observedRecovery = { ...common, observation };
+    const observedProof = { status: "PUBLICATION_VERIFIED", kind: "OBSERVED_NOT_IDENTIFIED", observationSha256: hash(Buffer.from(JSON.stringify(observation))) };
+    expect(verifyPreviousPagesOutcome("81", { ...options, recovery: observedRecovery, publicProof: observedProof })).toMatchObject({ publicState: "OBSERVED_NOT_IDENTIFIED" });
+    expect(() => verifyPreviousPagesOutcome("81", { ...options, recovery: { ...observedRecovery, observation: { files: observation.files.slice(0, 2) } }, publicProof: observedProof })).toThrow("observation-invalid");
+    expect(() => verifyPreviousPagesOutcome("81", { ...options, recovery: observedRecovery, publicProof: { ...observedProof, observationSha256: "0".repeat(64) } })).toThrow("public-state-unverified");
+
+    expect(requests.every((endpoint) => !/^(POST|PATCH|DELETE)/.test(endpoint))).toBe(true);
+    expect(() => verifyPreviousPagesOutcome("81", { ...options, recovery: { ...recovery, force: true } })).toThrow("authorization-invalid");
+    previous[0].log_url = `https://github.com/${repo}/actions/runs/81/job/55`; job.run_id = 81; run.id = 81;
+    expect(verifyPreviousPagesOutcome("81", { ...options, recovery: { ...recovery, runId: "81" } }).status).toBe("PREVIOUS_DEPLOYMENT_RECONCILED");
+    previous[0].log_url = `https://github.com/${repo}/actions/runs/80/job/55`; job.run_id = 80; run.id = 80;
+    for (const [key, value] of Object.entries({ deploymentId: "7", statusId: "99", runId: "79", attempt: "1", jobId: "56", selectedTag: currentTag, pagesId: "other", currentReleaseId: "99" })) {
+      expect(() => verifyPreviousPagesOutcome("81", { ...options, recovery: { ...recovery, [key]: value } })).toThrow();
+    }
+    expect(() => verifyPreviousPagesOutcome("81", { ...options, publicProof: { ...publicProof, status: "UNKNOWN" } })).toThrow("public-state-unverified");
+    expect(() => verifyPreviousPagesOutcome("81", { ...options, readLog: () => "missing" })).toThrow("pages-association-unverified");
+    page.status = "deployment_queued"; expect(() => verifyPreviousPagesOutcome("81", options)).toThrow("pages-outcome-unverified"); page.status = "deployment_failed";
+    previous[0].state = "in_progress"; expect(() => verifyPreviousPagesOutcome("81", options)).toThrow("incident-changed"); previous[0].state = "failure";
+    deployments.splice(1, 0, { id: 7, environment: "github-pages", created_at: "2026-12-01T00:00:01.500Z" });
+    expect(() => verifyPreviousPagesOutcome("81", options)).toThrow("recovery-incident-changed"); deployments.splice(1, 1);
+    deploy.conclusion = "success"; publicCheck.conclusion = "failure"; page.status = "succeed";
+    expect(verifyPreviousPagesOutcome("81", { ...options, recovery: { ...recovery, pagesStatus: "succeed" } }).status).toBe("PREVIOUS_DEPLOYMENT_RECONCILED");
+    publicCheck.conclusion = "skipped"; expect(() => verifyPreviousPagesOutcome("81", { ...options, recovery: { ...recovery, pagesStatus: "succeed" } })).toThrow("public-failure-unverified");
   });
 
   it("checks the exact Pages artifact and rejects a changed package identity", () => {

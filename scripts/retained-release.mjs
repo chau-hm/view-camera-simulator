@@ -93,19 +93,60 @@ export function verifyPriorDeployment(runId, tag, contentDigest, { attempt, read
   return { status: 'PRIOR_DEPLOYMENT_VERIFIED', runId: String(runId), attempt: run.run_attempt, tag, contentDigest };
 }
 
+export function validateRecoveryRequest(recovery, selectedTag, selectedDigest) {
+  const common = ['schemaVersion', 'deploymentId', 'statusId', 'environmentState', 'runId', 'attempt', 'jobId', 'pagesId', 'pagesStatus', 'selectedTag', 'selectedDigest', 'reason'];
+  const observed = Object.hasOwn(recovery ?? {}, 'observation');
+  const keys = common.concat(observed ? ['observation'] : ['currentTag', 'currentReleaseId', 'currentTagObject', 'currentRecord', 'currentArchive', 'currentDigest']);
+  if (!recovery || typeof recovery !== 'object' || Array.isArray(recovery) || recovery.schemaVersion !== 1 || Object.keys(recovery).sort().join(',') !== keys.sort().join(',') || !id(recovery.deploymentId) || !id(recovery.statusId) || !id(recovery.runId) || !id(recovery.attempt) || !id(recovery.jobId) || !/^vcs-[a-f0-9]{40}$/.test(recovery.selectedTag ?? '') || recovery.selectedTag !== selectedTag || recovery.selectedDigest !== selectedDigest || !/^[a-f0-9]{64}$/.test(recovery.selectedDigest ?? '') || !/^[A-Za-z0-9_-]{1,100}$/.test(recovery.pagesId ?? '') || !['failure', 'error'].includes(recovery.environmentState) || !['deployment_failed', 'deployment_perms_error', 'deployment_content_failed', 'succeed'].includes(recovery.pagesStatus) || typeof recovery.reason !== 'string' || recovery.reason.trim().length < 12 || recovery.reason.length > 500 || /[\r\n`]/.test(recovery.reason)) fail('recovery-authorization-invalid');
+  if (observed) {
+    const files = recovery.observation?.files;
+    if (Object.keys(recovery.observation ?? {}).join(',') !== 'files' || !Array.isArray(files) || files.length !== 3 || new Set(files.map((entry) => entry?.path)).size !== 3 || files.filter((entry) => entry?.path === 'index.html').length !== 1 || files.filter((entry) => /^assets\/[A-Za-z0-9._-]+-[A-Za-z0-9_-]+\.(js|css)$/.test(entry?.path ?? '')).length !== 2 || files.some((entry) => !entry || Object.keys(entry).sort().join(',') !== 'path,sha256,size' || !Number.isSafeInteger(entry.size) || entry.size < 1 || entry.size > 20 * 1024 * 1024 || !/^[a-f0-9]{64}$/.test(entry.sha256 ?? ''))) fail('recovery-observation-invalid');
+  } else if (!/^vcs-[a-f0-9]{40}$/.test(recovery.currentTag ?? '') || !id(recovery.currentReleaseId) || !sha(recovery.currentTagObject) || !/^[a-f0-9]{64}$/.test(recovery.currentRecord ?? '') || !/^[a-f0-9]{64}$/.test(recovery.currentArchive ?? '') || !/^[a-f0-9]{64}$/.test(recovery.currentDigest ?? '')) fail('recovery-authorization-invalid');
+  return recovery;
+}
+
 // Fail closed if the latest earlier Pages deployment has no confirmed success.
 // The environment creates a deployment for the current job before steps run;
 // identify it by GitHub's status log URL and do not confuse it with a previous
 // unresolved publication. An operator must reconcile failures before retrying.
-export function verifyPreviousPagesOutcome(currentRun, { currentJob, readApi = api } = {}) {
+export function verifyPreviousPagesOutcome(currentRun, { currentJob, readApi = api, recovery, selectedTag, selectedDigest, publicProof, readLog, canonical = (source) => git('rev-list', '--first-parent', 'refs/remotes/origin/main').split('\n').includes(source) } = {}) {
   if (!id(currentRun) || !id(currentJob)) fail('deployment-reconciliation-run-invalid');
   const deployments = readApi('deployments?environment=github-pages&per_page=100');
   if (!Array.isArray(deployments) || deployments.some((entry) => !id(entry?.id) || entry.environment !== 'github-pages') || new Set(deployments.map((entry) => String(entry.id))).size !== deployments.length) fail('deployment-reconciliation-inventory-invalid');
+  if (recovery && deployments.length === 100) fail('recovery-deployment-inventory-incomplete');
+  if (recovery && (deployments.some((entry) => !Number.isFinite(Date.parse(entry.created_at))) || deployments.some((entry, i) => i > 0 && Date.parse(deployments[i - 1].created_at) <= Date.parse(entry.created_at)))) fail('recovery-deployment-order-ambiguous');
+  let currentFound = false;
   for (const entry of deployments) {
     const statuses = readApi(`deployments/${entry.id}/statuses?per_page=100`);
     if (!Array.isArray(statuses) || !statuses.length || statuses.some((status) => !Number.isFinite(Date.parse(status?.created_at)) || typeof status.state !== 'string' || typeof status.log_url !== 'string')) fail('deployment-reconciliation-status-unavailable');
     const newest = [...statuses].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
-    if (newest.log_url === `https://github.com/${repo}/actions/runs/${currentRun}/job/${currentJob}`) continue;
+    if (newest.log_url === `https://github.com/${repo}/actions/runs/${currentRun}/job/${currentJob}`) { currentFound = true; continue; }
+    if (recovery) {
+      validateRecoveryRequest(recovery, selectedTag, selectedDigest);
+      if (!currentFound || !id(recovery.deploymentId) || !id(recovery.statusId) || statuses.length === 100 || statuses.filter((status) => status.created_at === newest.created_at).length !== 1 || String(entry.id) !== recovery.deploymentId || String(newest.id) !== recovery.statusId || newest.state !== recovery.environmentState || !['failure', 'error'].includes(newest.state)) fail('recovery-incident-changed');
+      if (!id(recovery.runId) || !id(recovery.attempt) || !id(recovery.jobId) || !/^[A-Za-z0-9_-]{1,100}$/.test(recovery.pagesId ?? '') || newest.log_url !== `https://github.com/${repo}/actions/runs/${recovery.runId}/job/${recovery.jobId}` || recovery.runId === String(currentRun) && recovery.jobId === String(currentJob)) fail('recovery-association-invalid');
+      if (!publicProof || publicProof.status !== 'PUBLICATION_VERIFIED') fail('recovery-public-state-unverified');
+      if (recovery.observation) {
+        if (publicProof.kind !== 'OBSERVED_NOT_IDENTIFIED' || publicProof.observationSha256 !== hash(Buffer.from(JSON.stringify(recovery.observation)))) fail('recovery-public-state-unverified');
+      } else if (publicProof.tag !== recovery.currentTag || publicProof.releaseId !== recovery.currentReleaseId || publicProof.archiveSha256 !== recovery.currentArchive || publicProof.tagObjectId !== recovery.currentTagObject || publicProof.recordSha256 !== recovery.currentRecord || publicProof.contentDigest !== recovery.currentDigest) fail('recovery-public-state-unverified');
+      const job = readApi(`actions/jobs/${recovery.jobId}`);
+      const run = readApi(`actions/runs/${recovery.runId}/attempts/${recovery.attempt}`);
+      if (String(job.id) !== recovery.jobId || String(job.run_id) !== recovery.runId || String(job.run_attempt) !== recovery.attempt || !/^Publish vcs-[a-f0-9]{40} \/ [a-f0-9]{64}$/.test(job.name ?? '') || job.status !== 'completed' || !['failure', 'cancelled'].includes(job.conclusion) || String(run.id) !== recovery.runId || String(run.run_attempt) !== recovery.attempt || run.path !== retentionWorkflow || run.event !== 'workflow_dispatch' || run.head_branch !== 'main' || run.repository?.full_name !== repo || run.head_repository?.full_name !== repo || entry.sha !== job.head_sha || run.head_sha !== job.head_sha || !sha(run.head_sha) || !canonical(run.head_sha) || run.status !== 'completed' || !['failure', 'cancelled'].includes(run.conclusion) || !id(run.workflow_id)) fail('recovery-job-unverified');
+      const workflow = readApi(`actions/workflows/${run.workflow_id}`);
+      if (String(workflow.id) !== String(run.workflow_id) || workflow.path !== retentionWorkflow) fail('recovery-workflow-unverified');
+      const deploy = Array.isArray(job.steps) ? job.steps.filter((step) => step.name === 'Deploy approved Pages package') : [];
+      const publicCheck = Array.isArray(job.steps) ? job.steps.filter((step) => step.name === 'Verify public index bytes') : [];
+      if (deploy.length !== 1 || deploy[0].status !== 'completed' || !['failure', 'success'].includes(deploy[0].conclusion) || !id(deploy[0].number)) fail('recovery-deployment-step-unverified');
+      if (deploy[0].conclusion === 'success' && (publicCheck.length !== 1 || publicCheck[0].status !== 'completed' || publicCheck[0].conclusion !== 'failure')) fail('recovery-public-failure-unverified');
+      if (typeof readLog !== 'function') fail('recovery-pages-log-unavailable');
+      const log = readLog(recovery.jobId, deploy[0].number);
+      const matches = typeof log === 'string' ? [...log.matchAll(/Created deployment for ([a-f0-9]{40}), ID: ([A-Za-z0-9_-]+)/g)] : [];
+      if (matches.length !== 1 || matches[0][1] !== job.head_sha || matches[0][2] !== recovery.pagesId) fail('recovery-pages-association-unverified');
+      const pages = readApi(`pages/deployments/${recovery.pagesId}`);
+      const failures = ['deployment_failed', 'deployment_perms_error', 'deployment_content_failed'];
+      if (pages.status !== recovery.pagesStatus || !(deploy[0].conclusion === 'failure' ? failures.includes(pages.status) : pages.status === 'succeed')) fail('recovery-pages-outcome-unverified');
+      return { status: 'PREVIOUS_DEPLOYMENT_RECONCILED', deploymentId: recovery.deploymentId, statusId: recovery.statusId, pagesId: recovery.pagesId, priorOutcome: pages.status, publicState: recovery.observation ? 'OBSERVED_NOT_IDENTIFIED' : recovery.currentTag };
+    }
     // A failed environment job can be ignored only when GitHub identifies its
     // exact trusted workflow attempt and proves the deployment step was skipped.
     const match = newest.log_url.match(new RegExp(`^https://github\\.com/${repo}/actions/runs/([1-9][0-9]*)/job/([1-9][0-9]*)$`));

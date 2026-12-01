@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const base = 'https://chau-hm.github.io/view-camera-simulator/';
-export async function verifyPublishedPages(manifest, { request = fetch, wait = (ms) => new Promise((done) => setTimeout(done, ms)), attempts = 6 } = {}) {
+export async function verifyPublishedPages(manifest, { request = fetch, wait = (ms) => new Promise((done) => setTimeout(done, ms)), attempts = 6, requireReferencedAssets = false, requireNoRedirect = false } = {}) {
   if (manifest?.basePath !== '/view-camera-simulator/' || !Array.isArray(manifest.files)) throw Error('public-manifest-invalid');
   const index = manifest.files.filter((entry) => entry.path === 'index.html');
   const assets = manifest.files.filter((entry) => /^assets\/[A-Za-z0-9._-]+-[A-Za-z0-9_-]+\.(js|css)$/.test(entry.path)).sort((a, b) => a.path.localeCompare(b.path)).slice(0, 2);
@@ -14,9 +14,10 @@ export async function verifyPublishedPages(manifest, { request = fetch, wait = (
     let matched = false;
     for (let i = 0; i < attempts; i++) {
       try {
-        const response = await request(new URL(entry.path === 'index.html' ? '' : entry.path, base), { redirect: 'follow', signal: AbortSignal.timeout(10000) });
+        const response = await request(new URL(entry.path === 'index.html' ? '' : entry.path, base), { redirect: requireNoRedirect ? 'error' : 'follow', signal: AbortSignal.timeout(10000) });
         const bytes = Buffer.from(await response.arrayBuffer());
         matched = response.ok && bytes.length === entry.size && createHash('sha256').update(bytes).digest('hex') === entry.sha256;
+        if (matched && requireReferencedAssets && entry.path === 'index.html' && !assets.every((asset) => bytes.toString('utf8').includes(asset.path))) throw Error('public-assets-not-referenced');
       } catch { matched = false; }
       if (matched) break;
       if (i + 1 < attempts) await wait(10000);

@@ -674,6 +674,112 @@ successfully deploying a different retained release and restoring the earlier on
 The legacy production revision has no known byte-identical retained payload;
 legacy source rebuild recovery remains available until cutover acceptance.
 
+#### Exceptional recovery after a publication failure
+
+A failed environment job whose Pages step was demonstrably skipped is already
+ignored. Other failures block ordinary publication. Recovery requires a fresh
+attempt-1 `deploy` dispatch, normal activation and environment approval, and an
+incident-bound JSON request. Never alter deployment statuses or interpret a
+workflow failure alone as a terminal Pages result.
+
+Inspect the newest blocking deployment and its exact job and attempt (replace
+bracketed values; use the returned step number for the Pages action):
+
+```bash
+gh api 'repos/chau-hm/view-camera-simulator/deployments?environment=github-pages&per_page=100' --jq '.[] | {id,created_at,sha,statuses_url}'
+gh api repos/chau-hm/view-camera-simulator/deployments/<deployment-id>/statuses --jq '.[] | {id,state,created_at,log_url}'
+gh api repos/chau-hm/view-camera-simulator/actions/jobs/<job-id> --jq '{id,run_id,run_attempt,head_sha,status,conclusion,steps}'
+gh api repos/chau-hm/view-camera-simulator/actions/runs/<run-id>/attempts/<attempt> --jq '{id,run_attempt,head_sha,status,conclusion,path}'
+gh api --allow-escape-sequences -H 'X-GitHub-Api-Version: 2026-03-10' repos/chau-hm/view-camera-simulator/actions/jobs/<job-id>/steps/<pages-step-number>/logs | rg 'Created deployment for|Reported success|Deployment failed'
+gh api repos/chau-hm/view-camera-simulator/pages/deployments/<pages-id>
+```
+
+The `Created deployment` line binds the Pages ID to that job and workflow SHA.
+The supported terminal Pages failures are `deployment_failed`,
+`deployment_perms_error` and `deployment_content_failed`; `succeed` is supported
+only when the Pages action succeeded and the following public verification
+failed. Queued, pending, cancelled, lost, unknown, unavailable or ambiguous
+outcomes remain blocked. GitHub status logs are optional and previous deployment
+statuses have finite retention; missing evidence cannot authorize recovery.
+
+Identify a **known retained release matching the current public site** and the
+exact new release to deploy. Obtain each release ID, tag object, archive,
+record and payload digests from the authenticated retained-release verifier:
+
+```bash
+TAG=<exact-retained-tag> node --input-type=module -e 'import {verifyRetainedRelease} from "./scripts/retained-release.mjs";import {readFileSync} from "node:fs";const r=verifyRetainedRelease(process.env.TAG,{invalidations:JSON.parse(readFileSync("scripts/qualified-artifact-invalidations.json"))});console.log(JSON.stringify({tag:r.tag,releaseId:r.releaseId,tagObject:r.tagObjectId,archive:r.archiveSha256,record:r.descriptor.recordSha256,digest:r.descriptor.contentDigest},null,2));'
+```
+
+After investigating the current public state, fill `recovery.json` with the
+exact observed identities (all IDs are strings). `selectedTag` and
+`selectedDigest` are the intended **new** release; `current*` identifies the
+known release currently visible. The reason must be a single line of at least
+12 characters. Review the complete request before dispatch and again in the
+workflow summary before approving the protected environment:
+
+```json
+{
+  "schemaVersion": 1,
+  "deploymentId": "<blocking-deployment-id>", "statusId": "<latest-status-id>",
+  "environmentState": "failure", "runId": "<run-id>", "attempt": "<attempt>",
+  "jobId": "<job-id>", "pagesId": "<pages-id>", "pagesStatus": "<terminal-pages-status>",
+  "selectedTag": "<new-retained-tag>", "selectedDigest": "<new-payload-sha256>",
+  "currentTag": "<known-current-retained-tag>", "currentReleaseId": "<release-id>",
+  "currentTagObject": "<tag-object-sha>", "currentRecord": "<record-sha256>",
+  "currentArchive": "<archive-sha256>", "currentDigest": "<current-payload-sha256>",
+  "reason": "<single-line reviewed reason>"
+}
+```
+
+```bash
+gh workflow run retained-release.yml --repo chau-hm/view-camera-simulator --ref main \
+  -f operation=deploy -f intent=deploy -f release_tag=<new-retained-tag> \
+  -f recovery="$(cat recovery.json)"
+```
+
+The approved job independently verifies both retained releases and current
+invalidation, rechecks the current public index and representative hashed assets,
+then checks the newest deployment/status, exact run/attempt/job, step log and
+terminal Pages status. Any intervening deployment, changed identity or unknown
+public state stops it. This is representative public verification; complete
+payload integrity is established from the retained archive. If the current site
+cannot be identified as a retained release, an operator may instead approve a
+one-time **observed public state**: the exact index and two hashed JS/CSS files
+referenced by it. This is not a retained release identity, complete payload
+verification or proof of byte-identical legacy rollback. It is suitable only
+when terminal Pages evidence and the investigation make the incident safe to
+recover; unknown or pending publication remains blocked.
+
+For the observed-state alternative, record the current index and two referenced
+assets without creating a legacy manifest. Review the resulting paths, hashes
+and sizes independently before using them:
+
+```bash
+node --input-type=module <<'NODE' > observation.json
+import { createHash } from 'node:crypto';
+const base = 'https://chau-hm.github.io/view-camera-simulator/';
+const get = async (path) => { const r = await fetch(new URL(path, base), { signal: AbortSignal.timeout(10000) }); if (!r.ok) throw Error(`HTTP ${r.status}`); const b = Buffer.from(await r.arrayBuffer()); if (!b.length || b.length > 20 * 1024 * 1024) throw Error('unexpected size'); return b; };
+const index = await get('');
+const paths = [...new Set([...index.toString('utf8').matchAll(/assets\/[A-Za-z0-9._-]+-[A-Za-z0-9_-]+\.(?:js|css)/g)].map((m) => m[0]))].sort().slice(0, 2);
+if (paths.length !== 2) throw Error('two referenced hashed assets required');
+const entry = (path, b) => ({ path, size: b.length, sha256: createHash('sha256').update(b).digest('hex') });
+console.log(JSON.stringify({ files: [entry('index.html', index), ...await Promise.all(paths.map(async (path) => entry(path, await get(path))))] }, null, 2));
+NODE
+jq --slurpfile observation observation.json 'del(.currentTag,.currentReleaseId,.currentTagObject,.currentRecord,.currentArchive,.currentDigest) + {observation:$observation[0]}' recovery.json > recovery-observed.json
+gh workflow run retained-release.yml --repo chau-hm/view-camera-simulator --ref main \
+  -f operation=deploy -f intent=deploy -f release_tag=<new-retained-tag> \
+  -f recovery="$(cat recovery-observed.json)"
+```
+
+The approved job fetches all three files again, confirms the assets are
+referenced by the pinned index, and labels the result `OBSERVED_NOT_IDENTIFIED`.
+Recovery public-state checks reject redirects. If the site changes, evidence is
+unavailable, or the incident is no longer the newest, it stops. The list/status checks are not an atomic GitHub snapshot;
+cutover must also disable legacy publication authority and exclude other
+publication while recovery runs. After approval, confirm the new workflow's Pages
+action and public verification succeed. The previous failed record remains
+unchanged.
+
 After real publication and recovery acceptance, separately review retirement of
 legacy promotion orchestration, repeated publication qualification, the D1
 preparation and artifact-pilot workflows, redundant packaging entry points and

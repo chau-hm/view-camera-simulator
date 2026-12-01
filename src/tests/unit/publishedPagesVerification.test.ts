@@ -11,5 +11,10 @@ describe("published Pages content verification", () => {
     await expect(verifyPublishedPages(manifest, { request: async () => new Response("wrong"), attempts: 2, wait: async () => {} })).rejects.toThrow("public-content-mismatch");
     await expect(verifyPublishedPages(manifest, { request: async (url: URL) => new Response(url.pathname.endsWith(".js") ? "wrong" : "index"), attempts: 1 })).rejects.toThrow("assets/index-abcdef.js");
     await expect(verifyPublishedPages({ ...manifest, basePath: "/" }, { request })).rejects.toThrow("public-manifest-invalid");
+    await expect(verifyPublishedPages(manifest, { request, attempts: 1, requireReferencedAssets: true })).rejects.toThrow("public-content-mismatch");
+    const referenced = '<script src="/view-camera-simulator/assets/index-abcdef.js"></script>';
+    const observed = { ...manifest, files: [entry("index.html", referenced), manifest.files[1]] };
+    const noRedirect = async (url: URL, options: RequestInit) => { expect(options.redirect).toBe("error"); return new Response(url.pathname.endsWith(".js") ? "bundle" : referenced); };
+    expect(await verifyPublishedPages(observed, { request: noRedirect, requireNoRedirect: true, requireReferencedAssets: true })).toEqual({ status: "PUBLICATION_VERIFIED", files: 2 });
   });
 });
