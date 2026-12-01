@@ -9,6 +9,11 @@ import {
   createFocusFriendlyMaterial,
   disposeTeachingSubjectResources,
 } from "./TeachingMaterials";
+import { addBoardConstruction, addDraftingUnderframe } from "./oblique-tabletop/DraftingFurniture";
+import { addStudioProps } from "./oblique-tabletop/StudioProps";
+import { addStudioRoom } from "./oblique-tabletop/StudioRoom";
+import { createDraftingDetailMaterial, createReferenceTabMaterial } from "./oblique-tabletop/DetailPrints";
+import { createDraftingSheetTexture } from "./oblique-tabletop/DraftingSheet";
 
 const standardMaterial = (color: string, roughness = 0.84) =>
   new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 });
@@ -42,148 +47,17 @@ const setSubjectBoardTransform = (
   boardAssembly.matrixWorldNeedsUpdate = true;
 };
 
-const addTabletopSurfaceGuides = (
-  geometry: ObliqueTabletopGeometry,
-  tabletopAssembly: THREE.Group,
-): void => {
-  const guideMaterial = basicMaterial(geometry.tabletop.edgeColor);
-  const guideHeight = 3;
-  const guideGap = 2;
-  const guideCount = 5;
-
-  for (let index = 0; index < guideCount; index += 1) {
-    const guide = new THREE.Mesh(
-      new THREE.BoxGeometry(
-        toWorld(5),
-        toWorld(guideHeight),
-        toWorld(geometry.tabletop.depth - 120),
-      ),
-      guideMaterial,
-    );
-    guide.name = `oblique-tabletop-table-depth-guide-${index + 1}`;
-    guide.position.set(
-      toWorld(
-        -geometry.tabletop.width / 2 +
-          ((index + 1) * geometry.tabletop.width) / (guideCount + 1),
-      ),
-      toWorld(geometry.tabletop.thickness / 2 + guideGap + guideHeight / 2),
-      0,
-    );
-    tabletopAssembly.add(guide);
-  }
-
-  for (let index = 0; index < guideCount; index += 1) {
-    const guide = new THREE.Mesh(
-      new THREE.BoxGeometry(
-        toWorld(geometry.tabletop.width - 120),
-        toWorld(guideHeight),
-        toWorld(5),
-      ),
-      guideMaterial,
-    );
-    guide.name = `oblique-tabletop-table-width-guide-${index + 1}`;
-    guide.position.set(
-      0,
-      toWorld(geometry.tabletop.thickness / 2 + guideGap + guideHeight / 2),
-      toWorld(
-        -geometry.tabletop.depth / 2 +
-          ((index + 1) * geometry.tabletop.depth) / (guideCount + 1),
-      ),
-    );
-    tabletopAssembly.add(guide);
-  }
-};
-
-const addTabletopContext = (
-  geometry: ObliqueTabletopGeometry,
-  tabletopAssembly: THREE.Group,
-): void => {
-  const context = new THREE.Group();
-  context.name = "oblique-tabletop-context-props";
-
-  const woodMaterial = createFocusFriendlyMaterial({
-    pattern: "linear-grain",
-    primaryColor: "#79624b",
-    secondaryColor: "#a98762",
-    repeat: [2, 8],
-    roughness: 0.82,
-  });
-  const darkMaterial = standardMaterial("#4b5563", 0.72);
-  const lightMaterial = standardMaterial("#c2a886", 0.86);
-
-  const nearProp = new THREE.Mesh(
-    new THREE.BoxGeometry(toWorld(520), toWorld(240), toWorld(420)),
-    woodMaterial,
-  );
-  nearProp.name = "oblique-tabletop-context-near-prop";
-  nearProp.position.set(
-    toWorld(-1450),
-    toWorld(geometry.tabletop.thickness / 2 + 120),
-    toWorld(-1250),
-  );
-  context.add(nearProp);
-
-  const middleProp = new THREE.Mesh(
-    new THREE.CylinderGeometry(toWorld(140), toWorld(170), toWorld(320), 16),
-    darkMaterial,
-  );
-  middleProp.name = "oblique-tabletop-context-middle-prop";
-  middleProp.position.set(
-    toWorld(1450),
-    toWorld(geometry.tabletop.thickness / 2 + 160),
-    toWorld(250),
-  );
-  context.add(middleProp);
-
-  const farProp = new THREE.Mesh(
-    new THREE.BoxGeometry(toWorld(460), toWorld(200), toWorld(380)),
-    lightMaterial,
-  );
-  farProp.name = "oblique-tabletop-context-far-prop";
-  farProp.position.set(
-    toWorld(1250),
-    toWorld(geometry.tabletop.thickness / 2 + 100),
-    toWorld(1450),
-  );
-  context.add(farProp);
-
-  const farDetail = new THREE.Mesh(
-    new THREE.BoxGeometry(toWorld(390), toWorld(110), toWorld(320)),
-    darkMaterial,
-  );
-  farDetail.name = "oblique-tabletop-context-far-prop-detail";
-  farDetail.position.set(
-    toWorld(1250),
-    toWorld(geometry.tabletop.thickness / 2 + 255),
-    toWorld(1450),
-  );
-  context.add(farDetail);
-
-  const apronGeometry = new THREE.BoxGeometry(
-    toWorld(3600),
-    toWorld(180),
-    toWorld(100),
-  );
-  [-1, 1].forEach((zSign) => {
-    const apron = new THREE.Mesh(apronGeometry, darkMaterial);
-    apron.name = `oblique-tabletop-table-apron-${zSign < 0 ? "near" : "far"}`;
-    apron.position.set(0, toWorld(-150), toWorld(zSign * 1750));
-    context.add(apron);
-  });
-
-  tabletopAssembly.add(context);
-};
-
 const addBoardPlanSurface = (
   geometry: ObliqueTabletopGeometry,
   boardAssembly: THREE.Group,
 ): void => {
-  const surfaceMaterial = createFocusFriendlyMaterial({
-    pattern: "subtle-checker",
-    primaryColor: geometry.subjectBoard.color,
-    secondaryColor: "#d7c9ae",
-    repeat: [6, 6],
-    roughness: 0.84,
+  const map = createDraftingSheetTexture();
+  const surfaceMaterial = new THREE.MeshStandardMaterial({
+    map,
+    roughness: 0.89,
+    emissive: "#ffffff",
+    emissiveMap: map,
+    emissiveIntensity: 0.14,
   });
   const surface = new THREE.Mesh(
     new THREE.BoxGeometry(
@@ -196,78 +70,6 @@ const addBoardPlanSurface = (
   surface.name = "oblique-tabletop-subject-board-plan-surface";
   surface.position.y = toWorld(geometry.subjectBoardFaceLocalY + 1.5);
   boardAssembly.add(surface);
-
-  const lineMaterial = basicMaterial(geometry.subjectBoard.planLineColor);
-  const lineY = toWorld(geometry.subjectBoardFaceLocalY + 3.5);
-  const horizontalLineDepths = [-1050, -350, 350, 1050];
-  horizontalLineDepths.forEach((localDepth, index) => {
-    const line = new THREE.Mesh(
-      new THREE.BoxGeometry(
-        toWorld(geometry.subjectBoard.width - 220),
-        toWorld(2),
-        toWorld(5),
-      ),
-      lineMaterial,
-    );
-    line.name = `oblique-tabletop-subject-board-plan-horizontal-${index + 1}`;
-    line.position.set(0, lineY, toWorld(localDepth));
-    boardAssembly.add(line);
-  });
-
-  const verticalLineXs = [-1100, -550, 550, 1100];
-  verticalLineXs.forEach((localX, index) => {
-    const line = new THREE.Mesh(
-      new THREE.BoxGeometry(
-        toWorld(5),
-        toWorld(2),
-        toWorld(geometry.subjectBoard.depth - 220),
-      ),
-      lineMaterial,
-    );
-    line.name = `oblique-tabletop-subject-board-plan-vertical-${index + 1}`;
-    line.position.set(toWorld(localX), lineY, 0);
-    boardAssembly.add(line);
-  });
-
-  const borderMaterial = basicMaterial(geometry.subjectBoard.edgeColor);
-  [
-    {
-      name: "near",
-      x: 0,
-      z: -geometry.subjectBoard.depth / 2 + 55,
-      width: geometry.subjectBoard.width - 80,
-      depth: 6,
-    },
-    {
-      name: "far",
-      x: 0,
-      z: geometry.subjectBoard.depth / 2 - 55,
-      width: geometry.subjectBoard.width - 80,
-      depth: 6,
-    },
-    {
-      name: "left",
-      x: -geometry.subjectBoard.width / 2 + 55,
-      z: 0,
-      width: 6,
-      depth: geometry.subjectBoard.depth - 80,
-    },
-    {
-      name: "right",
-      x: geometry.subjectBoard.width / 2 - 55,
-      z: 0,
-      width: 6,
-      depth: geometry.subjectBoard.depth - 80,
-    },
-  ].forEach(({ name, x, z, width, depth }) => {
-    const border = new THREE.Mesh(
-      new THREE.BoxGeometry(toWorld(width), toWorld(2), toWorld(depth)),
-      borderMaterial,
-    );
-    border.name = `oblique-tabletop-subject-board-border-${name}`;
-    border.position.set(toWorld(x), lineY, toWorld(z));
-    boardAssembly.add(border);
-  });
 };
 
 const addAnalyticalSurfaceSamples = (
@@ -295,6 +97,8 @@ const addBoardFocusDetail = (
   geometry: ObliqueTabletopGeometry,
   boardAssembly: THREE.Group,
   sample: ObliqueTabletopSubjectSample,
+  detailGeometry: THREE.BoxGeometry,
+  material: THREE.MeshStandardMaterial,
 ): void => {
   const detailGroup = new THREE.Group();
   detailGroup.name = `oblique-tabletop-board-detail-${sample.id}`;
@@ -309,34 +113,12 @@ const addBoardFocusDetail = (
     focusSampleWorldMm: { ...sample.worldPosition },
   };
 
-  const detail = new THREE.Mesh(
-    new THREE.BoxGeometry(
-      toWorld(geometry.focusDetailGeometry.width),
-      toWorld(geometry.focusDetailGeometry.height),
-      toWorld(geometry.focusDetailGeometry.depth),
-    ),
-    basicMaterial(sample.id === "middle" ? "#7c3aed" : "#b45309"),
-  );
+  const detail = new THREE.Mesh(detailGeometry, material);
   detail.name = `oblique-tabletop-board-detail-${sample.id}-surface`;
   detail.position.y = toWorld(
     geometry.subjectBoardFaceLocalY + geometry.focusDetailGeometry.height / 2,
   );
   detailGroup.add(detail);
-
-  const detailLineMaterial = basicMaterial("#f8fafc");
-  [-45, 0, 45].forEach((localX, index) => {
-    const line = new THREE.Mesh(
-      new THREE.BoxGeometry(toWorld(3), toWorld(1.5), toWorld(140)),
-      detailLineMaterial,
-    );
-    line.name = `oblique-tabletop-board-detail-${sample.id}-line-${index + 1}`;
-    line.position.set(
-      toWorld(localX),
-      toWorld(geometry.subjectBoardFocusSurfaceLocalY + 0.5),
-      0,
-    );
-    detailGroup.add(line);
-  });
 
   const focusProbe = new THREE.Object3D();
   focusProbe.name = `oblique-tabletop-focus-detail-${sample.id}`;
@@ -388,7 +170,7 @@ const addMarker = (
       toWorld(geometry.markerGeometry.topThickness),
       toWorld(geometry.markerGeometry.depth - 24),
     ),
-    basicMaterial("#f8fafc"),
+    createReferenceTabMaterial(marker, geometry.markerGeometry.stripeCount),
   );
   top.name = `oblique-tabletop-marker-${marker.id}-surface`;
   top.position.y = toWorld(
@@ -397,35 +179,6 @@ const addMarker = (
       geometry.markerGeometry.topThickness / 2,
   );
   markerGroup.add(top);
-
-  const stripeMaterial = basicMaterial(marker.color);
-  const stripeWidth = geometry.markerGeometry.width / geometry.markerGeometry.stripeCount;
-  for (let index = 0; index < geometry.markerGeometry.stripeCount; index += 1) {
-    const stripe = new THREE.Mesh(
-      new THREE.BoxGeometry(
-        toWorld(geometry.markerGeometry.stripeWidth),
-        toWorld(1.5),
-        toWorld(geometry.markerGeometry.stripeDepth),
-      ),
-      stripeMaterial,
-    );
-    stripe.name = `oblique-tabletop-marker-${marker.id}-stripe-${index + 1}`;
-    stripe.position.set(
-      toWorld(
-        -geometry.markerGeometry.width / 2 +
-          stripeWidth / 2 +
-          index * stripeWidth,
-      ),
-      toWorld(
-        geometry.subjectBoardFaceLocalY +
-          geometry.markerGeometry.height +
-          geometry.markerGeometry.topThickness +
-          0.75,
-      ),
-      0,
-    );
-    markerGroup.add(stripe);
-  }
 
   const focusProbe = new THREE.Object3D();
   focusProbe.name = `oblique-tabletop-focus-${marker.id}`;
@@ -500,18 +253,31 @@ export function createObliqueTabletopGroup(
     toWorld(geometry.tabletop.center.z),
   );
 
+  const tabletopEdge = standardMaterial("#ad845a", 0.78);
   const tabletopMesh = new THREE.Mesh(
     new THREE.BoxGeometry(
       toWorld(geometry.tabletop.width),
       toWorld(geometry.tabletop.thickness),
       toWorld(geometry.tabletop.depth),
     ),
-    standardMaterial(geometry.tabletop.color, 0.82),
+    [
+      tabletopEdge,
+      tabletopEdge,
+      createFocusFriendlyMaterial({
+        pattern: "linear-grain",
+        primaryColor: "#bf9a6d",
+        secondaryColor: "#b49168",
+        roughness: 0.78,
+        repeat: [3, 10],
+      }),
+      standardMaterial("#896642"),
+      tabletopEdge,
+      tabletopEdge,
+    ],
   );
   tabletopMesh.name = "oblique-tabletop-tabletop";
   tabletopAssembly.add(tabletopMesh);
-  addTabletopSurfaceGuides(geometry, tabletopAssembly);
-  addTabletopContext(geometry, tabletopAssembly);
+  addStudioProps(tabletopAssembly, geometry.tabletop.thickness / 2);
   root.add(tabletopAssembly);
 
   const boardAssembly = new THREE.Group();
@@ -519,11 +285,11 @@ export function createObliqueTabletopGroup(
   setSubjectBoardTransform(geometry, boardAssembly);
   const boardMesh = new THREE.Mesh(
     new THREE.BoxGeometry(
-      toWorld(geometry.subjectBoard.width),
+      toWorld(geometry.subjectBoard.width - 48),
       toWorld(geometry.subjectBoard.thickness),
       toWorld(geometry.subjectBoard.depth),
     ),
-    standardMaterial(geometry.subjectBoard.edgeColor, 0.84),
+    standardMaterial("#b98c58", 0.84),
   );
   boardMesh.name = "oblique-tabletop-subject-board";
   boardAssembly.add(boardMesh);
@@ -531,49 +297,23 @@ export function createObliqueTabletopGroup(
   // photographic camera, Ground Glass RTT, focus probes, and plan details.
   addBoardPlanSurface(geometry, boardAssembly);
   addAnalyticalSurfaceSamples(geometry, boardAssembly);
+  const detailGeometry = new THREE.BoxGeometry(
+    toWorld(geometry.focusDetailGeometry.width),
+    toWorld(geometry.focusDetailGeometry.height),
+    toWorld(geometry.focusDetailGeometry.depth),
+  );
+  const detailMaterial = createDraftingDetailMaterial();
   geometry.subjectBoardVisibleFocusSamples.forEach((sample) =>
-    addBoardFocusDetail(geometry, boardAssembly, sample),
+    addBoardFocusDetail(geometry, boardAssembly, sample, detailGeometry, detailMaterial),
   );
   geometry.boardMarkers.forEach((marker) =>
     addMarker(geometry, boardAssembly, marker),
   );
   root.add(boardAssembly);
 
-  geometry.tableSupports.forEach((support) => {
-    const leg = new THREE.Mesh(
-      new THREE.BoxGeometry(
-        toWorld(support.width),
-        toWorld(support.height),
-        toWorld(support.depth),
-      ),
-      standardMaterial(support.color, 0.9),
-    );
-    leg.name = `oblique-tabletop-support-${support.id}`;
-    leg.position.set(
-      toWorld(support.center.x),
-      toWorld(support.center.y),
-      toWorld(support.center.z),
-    );
-    root.add(leg);
-  });
-
-  geometry.subjectBoardSupports.forEach((support) => {
-    const supportMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(
-        toWorld(support.width),
-        toWorld(support.height),
-        toWorld(support.depth),
-      ),
-      standardMaterial(support.color, 0.88),
-    );
-    supportMesh.name = `oblique-tabletop-board-support-${support.id}`;
-    supportMesh.position.set(
-      toWorld(support.center.x),
-      toWorld(support.center.y),
-      toWorld(support.center.z),
-    );
-    root.add(supportMesh);
-  });
+  addDraftingUnderframe(root, geometry);
+  addBoardConstruction(root, boardAssembly, geometry);
+  addStudioRoom(root, geometry.floor);
 
   return root;
 }
