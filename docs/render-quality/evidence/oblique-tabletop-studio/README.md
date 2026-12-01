@@ -1,5 +1,7 @@
 # Oblique Tabletop · Architectural Drafting Studio
 
+See the [Phase B.1/B.2 review-fix comparisons](review-fix/README.md) for the refined room envelope and focus prints. The original Phase A/B evidence follows.
+
 The inclined drafting board and level worktable remain the photographic subject of the compound-movement lesson. The studio adds timber lipping, a parallel straightedge and paper clamps, paired skids with pivoting rear struts, and a braced worktable underframe. A courtyard pavilion connects the plan set to the physical card study model. The cutting mat, architect’s scale, open set square, pencils and archive support the same model-making workflow.
 
 ## Reference and captures
