@@ -292,6 +292,7 @@ describe("retained qualified archive content", () => {
     expect(() => verifyPreviousPagesOutcome("81", options)).toThrow("recovery-incident-changed"); deployments.splice(1, 1);
     // An interrupted recovery (C) did not publish, so a fresh request (D)
     // must still reconcile the original failed publication (B).
+    deployments.push({ id: 6, environment: "github-pages", sha: head, created_at: "2026-12-01T00:00:00Z" }); // A: prior successful publication.
     const preparation = { id: 10, environment: "github-pages", created_at: "2026-12-01T00:00:01.700Z" };
     const prepStatus = [{ id: 20, state: "failure", created_at: "2026-12-01T00:00:02Z", log_url: `https://github.com/${repo}/actions/runs/82/job/67` }];
     const prepJob = { id: 67, run_id: 82, run_attempt: 1, status: "completed", conclusion: "failure", steps: [{ name: "Deploy approved Pages package", status: "completed", conclusion: "skipped" }] };
@@ -315,7 +316,7 @@ describe("retained qualified archive content", () => {
     expect(() => verifyPreviousPagesOutcome("81", { ...options, readApi: retryApi })).toThrow();
     prepJob.run_attempt = 1;
     expect(() => verifyPreviousPagesOutcome("81", { ...options, readApi: (endpoint: string) => { if (endpoint === "actions/jobs/67") throw Error("job unavailable"); return retryApi(endpoint); } })).toThrow("job unavailable");
-    deployments.splice(1, 1);
+    deployments.splice(1, 1); deployments.pop();
     deploy.conclusion = "success"; publicCheck.conclusion = "failure"; page.status = "succeed";
     expect(verifyPreviousPagesOutcome("81", { ...options, recovery: { ...recovery, pagesStatus: "succeed" } }).status).toBe("PREVIOUS_DEPLOYMENT_RECONCILED");
     publicCheck.conclusion = "skipped"; expect(() => verifyPreviousPagesOutcome("81", { ...options, recovery: { ...recovery, pagesStatus: "succeed" } })).toThrow("public-failure-unverified");
