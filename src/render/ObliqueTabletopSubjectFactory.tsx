@@ -11,7 +11,7 @@ import {
 } from "./TeachingMaterials";
 import { addBoardConstruction, addDraftingUnderframe } from "./oblique-tabletop/DraftingFurniture";
 import { addStudioProps } from "./oblique-tabletop/StudioProps";
-import { addStudioRoom } from "./oblique-tabletop/StudioRoom";
+import { addStudioRoom, studioFootprint } from "./oblique-tabletop/StudioRoom";
 import { createDraftingDetailMaterial, createReferenceTabMaterial } from "./oblique-tabletop/DetailPrints";
 import { createDraftingSheetTexture } from "./oblique-tabletop/DraftingSheet";
 
@@ -231,8 +231,8 @@ export function createObliqueTabletopGroup(
 
   const floorMesh = new THREE.Mesh(
     new THREE.PlaneGeometry(
-      toWorld(geometry.floor.width),
-      toWorld(geometry.floor.depth),
+      toWorld(studioFootprint.width),
+      toWorld(studioFootprint.depth),
     ),
     standardMaterial(geometry.floor.color, 1),
   );
@@ -241,7 +241,7 @@ export function createObliqueTabletopGroup(
   floorMesh.position.set(
     toWorld(geometry.floor.center.x),
     toWorld(geometry.floor.center.y),
-    toWorld(geometry.floor.center.z),
+    toWorld(studioFootprint.centerZ),
   );
   root.add(floorMesh);
 

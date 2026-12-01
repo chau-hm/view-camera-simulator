@@ -6,6 +6,7 @@ import { OBLIQUE_TABLETOP_ASSET_KEY, createRegisteredSceneAsset, disposeRegister
 import { toWorld } from "../../render/rttUtils";
 import { obliqueTabletopScene } from "../../scenes/definitions/oblique-tabletop";
 import geometry from "../../scenes/obliqueTabletopGeometry";
+import { obliqueTabletopCompoundCalibration } from "../../scenes/obliqueTabletopCompoundCalibration";
 import { OBLIQUE_TABLETOP_PRESENTATION } from "../../scenes/presentation/obliqueTabletop";
 import { DEFAULT_CAMERA_STATE } from "../../utils/constants";
 
@@ -129,15 +130,22 @@ const withMountedSubject = (run: (root: THREE.Group) => void): void => {
 
 test("mounted Oblique Tabletop exposes its canonical board targets from the physical lens", () => {
   withMountedSubject((root) => {
-    const optics = deriveOpticsState(
-      {
+    const compound = obliqueTabletopCompoundCalibration.public;
+    const states = [
+      ["neutral", {}],
+      ["Tilt-only", geometry.tiltOnlyCalibration],
+      ["compound", compound],
+      ["guided f/22", { ...compound, aperture: 22 as const }],
+    ] as const;
+    const lenses = states.map(([label, state]) => ({
+      label,
+      center: worldPoint(deriveOpticsState({
         ...DEFAULT_CAMERA_STATE,
         ...obliqueTabletopScene.cameraPreset,
+        ...state,
         activeSceneId: obliqueTabletopScene.id,
-      },
-      obliqueTabletopScene,
-    );
-    const lens = worldPoint(optics.lensCenterWorld);
+      }, obliqueTabletopScene).lensCenterWorld),
+    }));
     const basis = geometry.subjectBoardTransformBasis;
     const boardNormal = new THREE.Vector3(basis.localY.x, basis.localY.y, basis.localY.z).normalize();
     const board = root.getObjectByName("oblique-tabletop-subject-board-assembly");
@@ -158,23 +166,28 @@ test("mounted Oblique Tabletop exposes its canonical board targets from the phys
     }
 
     const meshes = visibleMeshes(root);
+    const checkLensVisibility = (surface: THREE.Intersection<THREE.Object3D>, label: string) => {
+      for (const lens of lenses) {
+        assertLensSeesSurface(meshes, lens.center, surface, `${lens.label}: ${label}`);
+      }
+    };
     for (const sample of geometry.subjectBoardAnalyticalSurfaceSamples) {
       const surface = findSurfaceNear(meshes, worldPoint(sample.worldPosition), boardNormal, `Analytical sample ${sample.id}`);
-      assertLensSeesSurface(meshes, lens, surface, `Analytical sample ${sample.id}`);
+      checkLensVisibility(surface, `Analytical sample ${sample.id}`);
     }
 
     for (const sample of geometry.subjectBoardVisibleFocusSamples) {
       const label = `Visible focus target ${sample.id}`;
       const surface = findSurfaceNear(meshes, worldPoint(sample.worldPosition), boardNormal, label);
       expect(hasAncestorNamed(surface.object, `oblique-tabletop-board-detail-${sample.id}`), label).toBe(true);
-      assertLensSeesSurface(meshes, lens, surface, label);
+      checkLensVisibility(surface, label);
     }
 
     for (const marker of geometry.boardMarkers) {
       const label = `Board marker ${marker.id}`;
       const surface = findSurfaceNear(meshes, worldPoint(marker.worldPosition), boardNormal, label);
       expect(hasAncestorNamed(surface.object, `oblique-tabletop-marker-${marker.id}`), label).toBe(true);
-      assertLensSeesSurface(meshes, lens, surface, label);
+      checkLensVisibility(surface, label);
     }
   });
 });
@@ -292,5 +305,55 @@ test("worktable feet, legs, mounting plates, skids, and rear struts form mounted
     expect(toWorld(supportedEdge.y)).toBeCloseTo(tabletopTopY, 7);
     const edgeInBoard = (board as THREE.Mesh).worldToLocal(worldPoint(supportedEdge));
     expect(Math.abs(edgeInBoard.y + toWorld(geometry.subjectBoard.thickness / 2))).toBeLessThan(toWorld(0.01));
+  });
+});
+
+// Camera positions and canvas aspect ratios measured through the public orbit,
+// wheel, reset and expand controls on PR #407. Camera coordinates are metres.
+const measuredObserverViews = [
+  ["left", [0.147012, 3.0794, -0.778178], 514 / 410],
+  ["right", [5.330149, 3.0794, 4.574504], 514 / 410],
+  ["wide", [4.897347, 4.654102, -0.415366], 514 / 410],
+  ["elevated", [2.389798, 5.570733, 3.683408], 514 / 410],
+  ["lower", [6.068006, -1.03386, 3.736147], 514 / 410],
+  ["rear", [4.549246, 0.575353, 8.705451], 514 / 410],
+  ["default", [3.6, 3.4, 0.9], 514 / 410],
+  ["expanded", [3.6, 3.4, 0.9], 1074 / 763],
+  ["compact", [3.6, 3.4, 0.9], 115 / 91],
+] as const;
+
+test("the studio covers the measured Observer views and keeps the station in sight", () => {
+  withMountedSubject((root) => {
+    const meshes = visibleMeshes(root);
+    const misses: string[] = [];
+    const blocked: string[] = [];
+    const stationCenter = worldPoint(geometry.subjectBoard.center);
+
+    for (const [label, position, aspect] of measuredObserverViews) {
+      const camera = new THREE.PerspectiveCamera(45, aspect, 0.01, 200);
+      camera.position.set(...position);
+      camera.lookAt(worldPoint(geometry.observerCamera.target));
+      camera.updateMatrixWorld();
+
+      // A real window can pass a ray through its opening to the courtyard.
+      // Only rays that miss all represented surfaces expose the world background.
+      const ray = new THREE.Raycaster(undefined, undefined, camera.near, camera.far);
+      let empty = 0;
+      for (const x of [-0.97, -0.72, -0.48, -0.24, 0, 0.24, 0.48, 0.72, 0.97]) {
+        for (const y of [-0.97, -0.65, -0.32, 0, 0.32, 0.65, 0.97]) {
+          ray.setFromCamera(new THREE.Vector2(x, y), camera);
+          if (ray.intersectObjects(meshes, false).length === 0) empty += 1;
+        }
+      }
+      if (empty) misses.push(`${label}: ${empty}/63 exposed rays`);
+
+      ray.set(camera.position, stationCenter.clone().sub(camera.position).normalize());
+      const hit = ray.intersectObjects(meshes, false)[0];
+      if (!hit || !hasAncestorNamed(hit.object, "oblique-tabletop-subject-board-assembly")) {
+        blocked.push(`${label}: ${hit?.object.name || "no board hit"}`);
+      }
+    }
+    expect(misses, "Uncovered Observer view sectors").toEqual([]);
+    expect(blocked, "Observer sightlines to the central board").toEqual([]);
   });
 });

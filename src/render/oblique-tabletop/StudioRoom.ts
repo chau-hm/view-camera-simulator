@@ -3,6 +3,8 @@ import type { ObliqueTabletopPresentation } from "../../scenes/presentation/obli
 import { box, consolidateParts, matte, roundPart } from "./construction";
 import { toWorld } from "../rttUtils";
 
+export const studioFootprint = { width: 17600, depth: 18500, centerZ: 4550 };
+
 export function addStudioRoom(root: THREE.Group, floor: ObliqueTabletopPresentation["geometry"]["floor"]) {
   const room = new THREE.Group();
   room.name = "oblique-tabletop-architecture-studio";
@@ -12,44 +14,124 @@ export function addStudioRoom(root: THREE.Group, floor: ObliqueTabletopPresentat
   const archive = matte("#6f796b");
   const timber = matte("#8d6b4d");
 
-  // Two open edges keep the teaching setup accessible from front and rear.
-  const windowWallX = -3640;
-  const wallCenterZ = 5720;
-  const sill = floor.center.y + 1860;
-  const head = sill + 1700;
-  const windowDepth = 2620;
-  const wallDepth = 4680;
-  box(room, plaster, [165, sill - floor.center.y, wallDepth],
-    [windowWallX, (sill + floor.center.y) / 2, wallCenterZ]);
-  box(room, plaster, [165, 380, wallDepth], [windowWallX, head + 190, wallCenterZ]);
+  const { width, depth, centerZ } = studioFootprint;
+  const base = floor.center.y;
+  const ceiling = 6600;
+  const thickness = 230;
+  const wallHeight = ceiling - base;
+  const middle = (ceiling + base) / 2;
+  const windowWallX = -width / 2;
+  const front = centerZ - depth / 2;
+  const displayZ = centerZ + depth / 2;
+  const wallCenterZ = 7220;
+  const windowDepth = 9250;
+  const sill = base + 1450;
+  const head = base + 5850;
+  const leftJamb = wallCenterZ - windowDepth / 2;
+  const rightJamb = wallCenterZ + windowDepth / 2;
+
+  // Four continuous walls and a high soffit enclose the orbit volume.
+  box(room, plaster, [width + thickness, wallHeight, thickness],
+    [0, middle, displayZ], "oblique-tabletop-drawing-display-wall");
+  const doorX = 4000;
+  const doorHalfWidth = 1190;
+  const doorHeight = 2740;
+  for (const [start, end] of [
+    [-(width + thickness) / 2, doorX - doorHalfWidth],
+    [doorX + doorHalfWidth, (width + thickness) / 2],
+  ]) {
+    box(room, plaster, [end - start, wallHeight, thickness], [(start + end) / 2, middle, front]);
+  }
+  box(room, plaster, [2 * doorHalfWidth, wallHeight - doorHeight, thickness],
+    [doorX, (ceiling + base + doorHeight) / 2, front]);
+  box(room, plaster, [thickness, wallHeight, depth], [width / 2, middle, centerZ]);
+  box(room, reveal, [width + thickness, thickness, depth + thickness],
+    [0, ceiling + thickness / 2, centerZ]);
+  box(room, plaster, [thickness, sill - base, depth], [windowWallX, (sill + base) / 2, centerZ]);
+  box(room, plaster, [thickness, ceiling - head, depth], [windowWallX, (ceiling + head) / 2, centerZ]);
+  for (const [start, end] of [[front, leftJamb], [rightJamb, displayZ]]) {
+    box(room, plaster, [thickness, head - sill, end - start], [windowWallX, (head + sill) / 2, (end + start) / 2]);
+  }
+
+  box(room, reveal, [415, 75, windowDepth + 150], [windowWallX, sill, wallCenterZ]);
+  const bays = 7;
+  for (let bay = 0; bay <= bays; bay++) {
+    box(room, mullions, [118, head - sill, 64], [windowWallX, (sill + head) / 2, leftJamb + bay * windowDepth / bays]);
+  }
+  for (const y of [sill + 41, head - 980, head - 36]) {
+    box(room, mullions, [118, 72, windowDepth], [windowWallX, y, wallCenterZ]);
+  }
+
+  // A covered service court beyond the glazing has its own floor, end
+  // returns and opposite workshop facade, including recessed sash panels.
+  const brick = matte("#cebea4");
+  const sash = new THREE.MeshStandardMaterial({
+    color: "#c4d4d1", emissive: "#849b9b", emissiveIntensity: 0.26, roughness: 0.32,
+  });
+  const courtWidth = 4100;
+  const oppositeX = windowWallX - courtWidth;
+  const courtX = (oppositeX + windowWallX) / 2;
+  box(room, brick, [thickness, wallHeight, depth], [oppositeX, middle, centerZ]);
+  for (const z of [front, displayZ]) {
+    box(room, brick, [courtWidth, wallHeight, thickness], [courtX, middle, z]);
+  }
+  for (const y of [base - 80, ceiling + 80]) {
+    box(room, reveal, [courtWidth, 160, depth], [courtX, y, centerZ]);
+  }
+  for (const y of [base + 1650, base + 4850]) {
+    for (let z = front + 1160; z < displayZ - 700; z += 2350) {
+      box(room, reveal, [66, 1710, 1280], [oppositeX + 143, y, z]);
+      for (const offset of [-298, 298]) {
+        box(room, sash, [28, 1510, 541], [oppositeX + 188, y, z + offset]);
+      }
+      box(room, reveal, [240, 96, 1450], [oppositeX + 197, y - 895, z]);
+    }
+  }
+
+  // Structural bays continue around the perimeter and across the ceiling.
+  for (const z of [front + 250, leftJamb - 210, rightJamb + 210, displayZ - 250]) {
+    for (const x of [windowWallX + 160, width / 2 - 160]) {
+      box(room, reveal, [330, wallHeight, 370], [x, middle, z]);
+    }
+    box(room, reveal, [width, 390, 370], [0, ceiling - 195, z]);
+  }
+  box(room, archive, [width - thickness, 190, 52], [0, base + 95, displayZ - 130]);
+  for (const [start, end] of [
+    [windowWallX + thickness / 2, doorX - doorHalfWidth],
+    [doorX + doorHalfWidth, width / 2 - thickness / 2],
+  ]) {
+    box(room, archive, [end - start, 190, 52], [(start + end) / 2, base + 95, front + 130]);
+  }
+  for (const x of [windowWallX + 130, width / 2 - 130]) {
+    box(room, archive, [52, 190, depth - thickness], [x, base + 95, centerZ]);
+  }
+  // The framed opening is occupied by two closed workshop door leaves.
+  box(room, mullions, [2380, 100, 245], [doorX, base + 2690, front]);
   for (const sign of [-1, 1]) {
-    const pierDepth = (wallDepth - windowDepth) / 2;
-    box(room, plaster, [165, head - sill, pierDepth],
-      [windowWallX, (sill + head) / 2, wallCenterZ + sign * (windowDepth + pierDepth) / 2]);
+    box(room, mullions, [90, 2640, 245], [doorX + sign * 1145, base + 1320, front]);
+    const x = doorX + sign * 550;
+    box(room, timber, [1100, 2640, 85], [x, base + 1320, front]);
+    box(room, mullions, [705, 780, 35], [x, base + 1790, front + 60]);
+    box(room, sash, [634, 705, 24], [x, base + 1790, front + 87]);
+    box(room, mullions, [32, 325, 63], [doorX + sign * 150, base + 1060, front + 74]);
   }
-  box(room, reveal, [310, 62, windowDepth + 150], [windowWallX, sill + 12, wallCenterZ]);
-  for (const z of [-windowDepth / 2 + 24, -windowDepth / 6, windowDepth / 6, windowDepth / 2 - 24]) {
-    box(room, mullions, [91, head - sill - 40, 48], [windowWallX, (sill + head + 40) / 2, wallCenterZ + z]);
-  }
-  for (const y of [sill + 48, sill + 980, head - 26]) {
-    box(room, mullions, [91, 52, windowDepth], [windowWallX, y, wallCenterZ]);
-  }
+  box(room, mullions, [40, 2640, 18], [doorX, base + 1320, front + 50]);
 
-  const displayZ = 8140;
-  const displayLeft = windowWallX - 82.5;
-  const displayRight = 1790;
-  const displaySpan = displayRight - displayLeft;
-  const displayCenter = (displayLeft + displayRight) / 2;
-  box(room, plaster, [displaySpan, head + 380 - floor.center.y, 165],
-    [displayCenter, (head + 380 + floor.center.y) / 2, displayZ],
-    "oblique-tabletop-drawing-display-wall");
-  box(room, reveal, [displaySpan - 20, 105, 32], [displayCenter, floor.center.y + 53, displayZ - 86]);
-  // A narrow finished return defines the open rear aisle.
-  box(room, plaster, [165, head + 380 - floor.center.y, 370],
-    [displayRight - 82.5, (head + 380 + floor.center.y) / 2, displayZ + 267.5]);
-
-  const archiveZ = 7715;
-  const archiveX = -2380;
+  // A continuous worktop sits below the courtyard sill. Two trestle ends
+  // support it and leave the middle open for a seated drawing position.
+  const benchX = windowWallX + thickness / 2 + 520;
+  const benchZ = wallCenterZ + 730;
+  const benchHeight = 965;
+  box(room, timber, [920, 70, 3680], [benchX, base + benchHeight, benchZ]);
+  for (const z of [benchZ - 1520, benchZ + 1520]) {
+    for (const x of [benchX - 320, benchX + 320]) {
+      box(room, archive, [78, 930, 120], [x, base + 465, z]);
+    }
+    box(room, archive, [660, 90, 110], [benchX, base + 235, z]);
+  }
+  box(room, archive, [65, 140, 3100], [benchX - 320, base + 850, benchZ]);
+  const archiveZ = displayZ - 470;
+  const archiveX = -3960;
   const worktop = floor.center.y + 1180;
   box(room, archive, [1920, 1140, 650], [archiveX, floor.center.y + 570, archiveZ]);
   box(room, timber, [2010, 42, 705], [archiveX, worktop - 21, archiveZ]);
@@ -141,7 +223,7 @@ export function addStudioRoom(root: THREE.Group, floor: ObliqueTabletopPresentat
 
   const pinups = new THREE.Group();
   pinups.name = "oblique-tabletop-studio-pinups";
-  const insideWall = windowWallX + 82.5;
+  const insideWall = windowWallX + thickness / 2;
   const ink = matte("#59635d");
   for (const offset of [0, 550]) {
     const center = sill + 370 + offset;
@@ -157,6 +239,25 @@ export function addStudioRoom(root: THREE.Group, floor: ObliqueTabletopPresentat
     box(pinups, ink, [1, 6, 248], [insideWall + 35.5, center - 165, z + 130]);
   }
 
+  // Drawing boards and a long model-making bench occupy the rear bay.
+  for (const x of [-1340, 15, 1370]) {
+    const y = base + 2330;
+    const z = displayZ - 154;
+    box(room, oak, [1280, 1260, 62], [x, y, z]);
+    box(room, paper, [1160, 1150, 6], [x, y, z - 34]);
+    for (let level = 0; level < 5; level++) {
+      box(room, ink, [790, 13, 4], [x, y - 335 + 135 * level, z - 40]);
+    }
+    for (const dx of [-390, -190, 85, 390]) {
+      box(room, ink, [12, 565, 4], [x + dx, y - 60, z - 40]);
+    }
+  }
+  box(room, timber, [4160, 95, 860], [0, base + 1050, displayZ - 660]);
+  for (const x of [-1840, 1840]) {
+    for (const z of [displayZ - 330, displayZ - 970]) {
+      box(room, archive, [110, 1003, 110], [x, base + 501.5, z]);
+    }
+  }
   consolidateParts(shelf);
   consolidateParts(pinups);
   room.add(shelf, pinups);
