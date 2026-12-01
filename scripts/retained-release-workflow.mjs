@@ -31,11 +31,16 @@ function invocation() {
   const remote = git('ls-remote', '--heads', 'origin', 'refs/heads/main').split(/\s+/);
   if (remote[0] !== process.env.GITHUB_SHA || remote[1] !== 'refs/heads/main') fail('retained-workflow-main-moved');
 }
-export function verifyPublicationEnvironment({ readApi = api } = {}) {
+export function verifyPublicationEnvironment({ runId, attempt, readApi = api } = {}) {
+  if (!id(runId) || attempt !== '1') fail('deployment-requires-fresh-dispatch');
   const environment = readApi('environments/github-pages');
   if (environment.name !== 'github-pages' || environment.can_admins_bypass !== false || !Array.isArray(environment.protection_rules) || !environment.protection_rules.some((rule) => rule.type === 'required_reviewers' && rule.reviewers?.length > 0)) fail('deployment-approval-not-configured');
   const branches = readApi('environments/github-pages/deployment-branch-policies?per_page=100');
   if (!environment.deployment_branch_policy?.custom_branch_policies || !Array.isArray(branches.branch_policies) || branches.total_count !== branches.branch_policies.length || branches.branch_policies.length !== 1 || branches.branch_policies[0].name !== 'main' || branches.branch_policies[0].type !== 'branch') fail('deployment-branch-policy-not-isolated');
+  const approvals = readApi(`actions/runs/${runId}/approvals`);
+  if (!id(String(environment.id)) || !Array.isArray(approvals)) fail('deployment-approval-evidence-unavailable');
+  const relevant = approvals.filter((entry) => Array.isArray(entry.environments) && entry.environments.some((item) => String(item.id) === String(environment.id) && item.name === 'github-pages'));
+  if (!relevant.length || relevant.at(-1).state !== 'approved' || !id(String(relevant.at(-1).user?.id))) fail('deployment-approval-not-demonstrated');
   return { status: 'PUBLICATION_ENVIRONMENT_PROTECTED' };
 }
 function stagePath(value) {
@@ -207,7 +212,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       checkIntent(process.env.RELEASE_TAG, descriptor);
       execFileSync('python3', [join(root, 'scripts/extract-pages-artifact.py'), join(stage, 'qualified-pages.zip'), join(stage, 'contents')]);
     } else if (mode === 'verify-environment') {
-      console.log(JSON.stringify(verifyPublicationEnvironment()));
+      console.log(JSON.stringify(verifyPublicationEnvironment({ runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT })));
     } else if (mode === 'publish') publish(stagePath(process.env.RETENTION_STAGE), process.env.DESCRIPTOR_HASH, process.env.ARCHIVE_HASH);
     else if (mode === 'reconcile') {
       const run = process.env.GITHUB_RUN_ID, attempt = process.env.GITHUB_RUN_ATTEMPT;

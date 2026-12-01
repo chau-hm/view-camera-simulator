@@ -182,13 +182,18 @@ describe("retained qualified archive content", () => {
   });
 
   it("requires a reviewed main-only environment before publication", () => {
-    const environment = { name: "github-pages", can_admins_bypass: false, protection_rules: [{ type: "required_reviewers", reviewers: [{ type: "User" }] }], deployment_branch_policy: { custom_branch_policies: true } };
+    const environment = { id: 17, name: "github-pages", can_admins_bypass: false, protection_rules: [{ type: "required_reviewers", reviewers: [{ type: "User" }] }], deployment_branch_policy: { custom_branch_policies: true } };
     const branches = { total_count: 1, branch_policies: [{ name: "main", type: "branch" }] };
-    const readApi = (path: string) => path.includes("deployment-branch-policies") ? branches : environment;
-    expect(verifyPublicationEnvironment({ readApi }).status).toBe("PUBLICATION_ENVIRONMENT_PROTECTED");
-    environment.can_admins_bypass = true; expect(() => verifyPublicationEnvironment({ readApi })).toThrow("approval-not-configured"); environment.can_admins_bypass = false;
-    environment.protection_rules[0].reviewers = []; expect(() => verifyPublicationEnvironment({ readApi })).toThrow("approval-not-configured"); environment.protection_rules[0].reviewers = [{ type: "User" }];
-    branches.branch_policies[0].name = "production"; expect(() => verifyPublicationEnvironment({ readApi })).toThrow("branch-policy-not-isolated");
+    const approvals = [{ state: "approved", user: { id: 9 }, environments: [{ id: 17, name: "github-pages" }] }];
+    const readApi = (path: string) => path.includes("deployment-branch-policies") ? branches : path.endsWith("/approvals") ? approvals : environment;
+    const verification = { runId: "81", attempt: "1", readApi };
+    expect(verifyPublicationEnvironment(verification).status).toBe("PUBLICATION_ENVIRONMENT_PROTECTED");
+    environment.can_admins_bypass = true; expect(() => verifyPublicationEnvironment(verification)).toThrow("approval-not-configured"); environment.can_admins_bypass = false;
+    environment.protection_rules[0].reviewers = []; expect(() => verifyPublicationEnvironment(verification)).toThrow("approval-not-configured"); environment.protection_rules[0].reviewers = [{ type: "User" }];
+    branches.branch_policies[0].name = "production"; expect(() => verifyPublicationEnvironment(verification)).toThrow("branch-policy-not-isolated"); branches.branch_policies[0].name = "main";
+    approvals[0].state = "rejected"; expect(() => verifyPublicationEnvironment(verification)).toThrow("approval-not-demonstrated"); approvals[0].state = "approved";
+    approvals[0].environments[0].id = 18; expect(() => verifyPublicationEnvironment(verification)).toThrow("approval-not-demonstrated");
+    expect(() => verifyPublicationEnvironment({ ...verification, attempt: "2" })).toThrow("fresh-dispatch");
   });
 
   it("requires a resolved previous Pages outcome before another publication", () => {

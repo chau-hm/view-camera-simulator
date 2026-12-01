@@ -627,7 +627,9 @@ The deploy job additionally requires repository variable
 `ARTIFACT_DEPLOYMENT_ENABLED=true`, a canonical `main` dispatch and protected
 `github-pages` environment approval. Preparation identifies the exact source,
 tree, release, record, archive and same-run Pages package in its summary before
-approval. After approval it rejects main movement, changed assets, invalidation
+approval. It requires a recorded environment approval for this run; rerun
+attempts cannot publish because the approval history is not attempt-scoped, so
+start a fresh dispatch instead. After approval it rejects main movement, changed assets, invalidation
 and package replacement. Expired staging or Pages artifacts require a fresh run.
 
 At inspection, Settings → Environments → `github-pages` allowed only
