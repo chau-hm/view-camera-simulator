@@ -46,8 +46,10 @@ type TiltPolicyRecord = {
   camera: { nearM: number; farM: number; projectionMatrixElements: number[]; inverseProjectionMatrixElements: number[]; worldMatrixElements: number[] };
   shaderClipUniforms: { coc: { nearM: number; farM: number }; gather: { nearM: number; farM: number } };
   renderer: { backend: string; name: string };
-  depthAttachment: { format: string; bits: number; witness: string; configuredType: string; objectType: string };
-  sampledDepthProbe: { format: string; encoding: string; code24: number; bytes: number[]; numericalAllowanceCodes: number };
+  depthAttachment: {
+    format: string; bits: number; witness: string; configuredType: string; objectType: string;
+    sampledDepthProbe: { format: string; encoding: string; code24: number; bytes: number[]; numericalAllowanceCodes: number };
+  };
   cocStorage: { format: string; textureType: string; componentType: string; channelBits: number[]; framebufferComplete: boolean; readbackEncoding: string; orientationEncoding: string };
   fixture: Record<string, unknown>;
   sourcePixels: string;
@@ -239,18 +241,20 @@ export const assessA2TiltedDepthProbe = (probe: unknown, expectedDepthCode: numb
   return Object.freeze({ accepted: issues.length === 0, issues: Object.freeze(issues), expectedCode24: expectedDepthCode, sampledProbeCode24: packedCode, numericalAllowanceCodes: 3 });
 };
 
-const isPolicyRecord = (value: unknown): value is TiltPolicyRecord => {
+export const isA2TiltedResponsePolicyRecord = (value: unknown): value is TiltPolicyRecord => {
   if (!isRecord(value) || !isRecord(value.clip) || !isRecord(value.camera) || !isRecord(value.shaderClipUniforms) ||
       !isRecord(value.shaderClipUniforms.coc) || !isRecord(value.shaderClipUniforms.gather) ||
-      !isRecord(value.renderer) || !isRecord(value.depthAttachment) || !isRecord(value.sampledDepthProbe) ||
+      !isRecord(value.renderer) || !isRecord(value.depthAttachment) ||
+      !isRecord(value.depthAttachment.sampledDepthProbe) ||
       !isRecord(value.cocStorage) || !isRecord(value.fixture) || !isRecord(value.finalPixels) || !isRecord(value.cocHalfBits)) return false;
   const finalPixels = value.finalPixels;
   const cocHalfBits = value.cocHalfBits;
+  const sampledDepthProbe = value.depthAttachment.sampledDepthProbe;
   if (typeof value.sourcePixels !== "string" ||
       !["candidate", "excessiveBlur", "zeroBlur", "restored"].every((variant) =>
         typeof finalPixels[variant] === "string" && typeof cocHalfBits[variant] === "string")) return false;
   if (!Array.isArray(value.camera.projectionMatrixElements) || !Array.isArray(value.camera.inverseProjectionMatrixElements) ||
-      !Array.isArray(value.camera.worldMatrixElements) || !Array.isArray(value.sampledDepthProbe.bytes) ||
+      !Array.isArray(value.camera.worldMatrixElements) || !Array.isArray(sampledDepthProbe.bytes) ||
       !Array.isArray(value.cocStorage.channelBits)) return false;
   return true;
 };
@@ -414,7 +418,7 @@ const evaluateTiltPolicy = (policy: TiltPolicyRecord, key: "legacy" | "extended"
   const near = policy.clip.nearM * 1000, far = policy.clip.farM * 1000, z = point.z;
   const depth01 = far / (far - near) - far * near / ((far - near) * z);
   const expectedDepthCode = Math.round(depth01 * 0xffffff);
-  const depthProbe = assessA2TiltedDepthProbe(policy.sampledDepthProbe, expectedDepthCode);
+  const depthProbe = assessA2TiltedDepthProbe(policy.depthAttachment.sampledDepthProbe, expectedDepthCode);
   issues.push(...depthProbe.issues);
 
   const variantDecisions = {} as Record<TiltVariant, { accepted: boolean; issues: string[]; signedCoCDiameterMm: number; majorRadiusMm: number; minorRadiusMm: number; localContrastRatio: number }>;
@@ -483,7 +487,8 @@ export const evaluateA2GroundGlassTiltedResponseObservation = (input: unknown) =
     if (!Array.isArray(observation.policyOrder) || observation.policyOrder.join(",") !== "legacy,extended") {
       tiltIssue(issues, "unexpected-policy-order");
     }
-    if (!isRecord(observation.policies) || !isPolicyRecord(observation.policies.legacy) || !isPolicyRecord(observation.policies.extended)) {
+    if (!isRecord(observation.policies) || !isA2TiltedResponsePolicyRecord(observation.policies.legacy) ||
+        !isA2TiltedResponsePolicyRecord(observation.policies.extended)) {
       return Object.freeze({ accepted: false, issues: Object.freeze([...issues, "missing-or-malformed-policy-observation"]) });
     }
     const legacy = evaluateTiltPolicy(observation.policies.legacy, "legacy");

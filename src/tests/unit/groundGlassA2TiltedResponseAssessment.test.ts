@@ -8,6 +8,7 @@ import {
   assessA2TiltedStorageMetadata,
   assessA2TiltedStoredOpticalSamples,
   evaluateA2GroundGlassTiltedResponseObservation,
+  isA2TiltedResponsePolicyRecord,
   verifyA2GroundGlassTiltedResponseProducer,
   type A2TiltedOpticalSample,
 } from "../../../scripts/ground-glass-a2/tilted-response-assessment.ts";
@@ -121,6 +122,24 @@ describe("A2 tilted response evidence integrity", () => {
     const contradictory = { ...valid, code24: contradictoryCode, bytes: [contradictoryCode >>> 16, (contradictoryCode >>> 8) & 255, contradictoryCode & 255, 255] };
     expect(assessA2TiltedDepthProbe(contradictory, code24).issues)
       .toContain("sampled-depth-probe-contradicts-independent-surface");
+  });
+
+  it("accepts the captured nested RGB24 probe under depth-attachment metadata", () => {
+    const capturedShape = {
+      clip: {}, camera: { projectionMatrixElements: [], inverseProjectionMatrixElements: [], worldMatrixElements: [] },
+      shaderClipUniforms: { coc: {}, gather: {} }, renderer: {},
+      depthAttachment: { sampledDepthProbe: { bytes: [1, 2, 3, 255] } },
+      cocStorage: { channelBits: [16, 16, 16, 16] }, fixture: {}, sourcePixels: "",
+      finalPixels: { candidate: "", excessiveBlur: "", zeroBlur: "", restored: "" },
+      cocHalfBits: { candidate: "", excessiveBlur: "", zeroBlur: "", restored: "" },
+    };
+    expect(isA2TiltedResponsePolicyRecord(capturedShape)).toBe(true);
+    const { depthAttachment, ...withoutNestedProbe } = capturedShape;
+    expect(isA2TiltedResponsePolicyRecord({
+      ...withoutNestedProbe,
+      depthAttachment: {},
+      sampledDepthProbe: depthAttachment.sampledDepthProbe,
+    })).toBe(false);
   });
 
   it("requires excessive-footprint faults to fail both physical and local-response checks", () => {
