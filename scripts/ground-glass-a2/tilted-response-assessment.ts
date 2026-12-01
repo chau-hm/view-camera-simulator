@@ -196,8 +196,9 @@ export const assessA2TiltedStorageMetadata = (storage: unknown): readonly string
       storage.orientationEncoding !== "normalized-radians-modulo-pi-alpha") {
     issues.push("actual-coc-storage-contract-mismatch");
   }
-  if (!Array.isArray(storage.channelBits) || storage.channelBits.length !== 4 ||
-      ![0, 1, 2, 3].every((index) => storage.channelBits[index] === 16)) {
+  const channelBits = storage.channelBits;
+  if (!Array.isArray(channelBits) || channelBits.length !== 4 ||
+      ![0, 1, 2, 3].every((index) => channelBits[index] === 16)) {
     issues.push("incomplete-or-contradictory-rgba16f-channel-metadata");
   }
   return Object.freeze(issues);
