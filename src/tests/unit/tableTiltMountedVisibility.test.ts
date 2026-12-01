@@ -395,7 +395,7 @@ describe("the mounted Table Tilt studio", () => {
       expect(side.min.z).toBeCloseTo(floorBounds.min.z, 6);
       for (const wall of [rear, side]) {
         expect(wall.min.y).toBeCloseTo(floorBounds.max.y, 6);
-        expect(wall.max.y - wall.min.y).toBeCloseTo(toWorld(4000), 6);
+        expect(wall.max.y - wall.min.y).toBeCloseTo(toWorld(5000), 6);
         expect(wall.getSize(new THREE.Vector3()).toArray().every(size => Number.isFinite(size) && size > 0)).toBe(true);
       }
       expect(rear.max.z - rear.min.z).toBeCloseTo(toWorld(180), 6);

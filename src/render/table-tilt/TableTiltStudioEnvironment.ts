@@ -15,7 +15,7 @@ export { createTableTiltStudioFloorMaterial } from "./TableTiltStudioSurfaces";
 
 type Floor = TableTiltPresentation["geometry"]["floor"];
 
-const wallHeightMm = 4000;
+const wallHeightMm = 5000;
 const wallThicknessMm = 180;
 const windowOpening = { zMm: 5350, yMm: 1010, widthMm: 1850, heightMm: 1740 };
 
