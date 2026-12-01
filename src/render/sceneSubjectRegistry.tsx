@@ -94,6 +94,7 @@ import { CAMERA_MOVEMENT_LATTICE } from "../scenes/cameraMovementLatticeGeometry
 import obliqueArchitectureGeometry from "../scenes/obliqueArchitectureGeometry";
 import architectureForegroundGeometry from "../scenes/architectureForegroundGeometry";
 import obliqueTabletopGeometry from "../scenes/obliqueTabletopGeometry";
+import { obliqueTabletopRenderBounds } from "../scenes/presentation/obliqueTabletopStudioExtent";
 import interiorCornerGeometry from "../scenes/interiorCornerGeometry";
 import { resolveMirrorShiftStudioRenderBounds } from "./MirrorShiftStudioRoom";
 import { resolveMirrorShiftPresentationLighting } from "./mirrorShiftLighting";
@@ -476,6 +477,7 @@ export const sceneSubjectRegistry = {
   },
   "oblique-tabletop": {
     SceneSubject: ObliqueTabletopSubject,
+    rttBounds: obliqueTabletopRenderBounds,
     createRttGroup: () =>
       createRegisteredSceneAsset(OBLIQUE_TABLETOP_ASSET_KEY, {
         presentation: OBLIQUE_TABLETOP_PRESENTATION,

@@ -2,8 +2,9 @@ import * as THREE from "three";
 import type { ObliqueTabletopPresentation } from "../../scenes/presentation/obliqueTabletop";
 import { box, consolidateParts, matte, roundPart } from "./construction";
 import { toWorld } from "../rttUtils";
+import { obliqueTabletopStudio } from "../../scenes/presentation/obliqueTabletopStudioExtent";
 
-export const studioFootprint = { width: 17600, depth: 18500, centerZ: 4550 };
+export const studioFootprint = obliqueTabletopStudio;
 
 export function addStudioRoom(root: THREE.Group, floor: ObliqueTabletopPresentation["geometry"]["floor"]) {
   const room = new THREE.Group();
@@ -16,8 +17,8 @@ export function addStudioRoom(root: THREE.Group, floor: ObliqueTabletopPresentat
 
   const { width, depth, centerZ } = studioFootprint;
   const base = floor.center.y;
-  const ceiling = 6600;
-  const thickness = 230;
+  const ceiling = obliqueTabletopStudio.ceilingY;
+  const thickness = obliqueTabletopStudio.wallThickness;
   const wallHeight = ceiling - base;
   const middle = (ceiling + base) / 2;
   const windowWallX = -width / 2;
@@ -68,7 +69,7 @@ export function addStudioRoom(root: THREE.Group, floor: ObliqueTabletopPresentat
   const sash = new THREE.MeshStandardMaterial({
     color: "#c4d4d1", emissive: "#849b9b", emissiveIntensity: 0.26, roughness: 0.32,
   });
-  const courtWidth = 4100;
+  const courtWidth = obliqueTabletopStudio.courtWidth;
   const oppositeX = windowWallX - courtWidth;
   const courtX = (oppositeX + windowWallX) / 2;
   box(room, brick, [thickness, wallHeight, depth], [oppositeX, middle, centerZ]);
