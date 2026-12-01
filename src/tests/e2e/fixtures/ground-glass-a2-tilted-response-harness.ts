@@ -308,6 +308,7 @@ const capture = (key: Policy): Record<string, unknown> => {
   const redBits = gl.getFramebufferAttachmentParameter(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.FRAMEBUFFER_ATTACHMENT_RED_SIZE) as number;
   const greenBits = gl.getFramebufferAttachmentParameter(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.FRAMEBUFFER_ATTACHMENT_GREEN_SIZE) as number;
   const blueBits = gl.getFramebufferAttachmentParameter(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.FRAMEBUFFER_ATTACHMENT_BLUE_SIZE) as number;
+  const alphaBits = gl.getFramebufferAttachmentParameter(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.FRAMEBUFFER_ATTACHMENT_ALPHA_SIZE) as number;
   const componentCode = gl.getFramebufferAttachmentParameter(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.FRAMEBUFFER_ATTACHMENT_COMPONENT_TYPE) as number;
   renderer.setRenderTarget(null);
 
@@ -348,7 +349,7 @@ const capture = (key: Policy): Record<string, unknown> => {
   draw(probeTarget, depthProbe);
   const depthBytes = new Uint8Array(4);
   renderer.readRenderTargetPixels(probeTarget, 0, 0, 1, 1, depthBytes);
-  const depthCode = depthBytes[0]! * 65536 + depthBytes[1]! * 256 + depthBytes[2]!;
+  const sampledProbeCode24 = depthBytes[0]! * 65536 + depthBytes[1]! * 256 + depthBytes[2]!;
   if (key === "legacy") {
     show(sourceCanvas, source);
     show(candidateCanvas, output.candidate!);
@@ -376,16 +377,22 @@ const capture = (key: Policy): Record<string, unknown> => {
       witness: "FRAMEBUFFER_ATTACHMENT_DEPTH_SIZE",
       configuredType: "THREE.UnsignedIntType",
       objectType: depthObjectCode === gl.TEXTURE ? "TEXTURE" : "OTHER",
-      depthCode,
-      depthCodeBytes: Array.from(depthBytes),
+      sampledDepthProbe: {
+        format: "rgb24-encoded-normalized-depth",
+        encoding: "rounded-depth24-to-rgb8-unorm",
+        code24: sampledProbeCode24,
+        bytes: Array.from(depthBytes),
+        numericalAllowanceCodes: 3,
+      },
     },
     cocStorage: {
       format: coc.storageFormat,
       textureType: coc.target.texture.type === THREE.HalfFloatType ? "THREE.HalfFloatType" : "OTHER",
       componentType: componentCode === gl.FLOAT ? "FLOAT" : "OTHER",
-      channelBits: [redBits, greenBits, blueBits],
+      channelBits: [redBits, greenBits, blueBits, alphaBits],
       framebufferComplete: cocStatus === gl.FRAMEBUFFER_COMPLETE,
       readbackEncoding: "native RGBA16F U16 half bits",
+      orientationEncoding: "normalized-radians-modulo-pi-alpha",
     },
     fixture: {
       widthPx: W, heightPx: H, filmWidthMm: FILM_W, filmHeightMm: FILM_H,
