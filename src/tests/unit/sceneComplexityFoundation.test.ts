@@ -116,21 +116,15 @@ describe("scene complexity foundation", () => {
     }
   });
 
-  it("adds near, middle, and far tabletop context around the canonical board", () => {
+  it("builds a drafting station and study model around the canonical board", () => {
     const group = createObliqueTabletopGroup({
       presentation: OBLIQUE_TABLETOP_PRESENTATION,
     });
     try {
       expect(group.getObjectByName("oblique-tabletop-context-props")).toBeInstanceOf(THREE.Group);
-      expect(group.getObjectByName("oblique-tabletop-context-near-prop")).toBeInstanceOf(
-        THREE.Mesh,
-      );
-      expect(group.getObjectByName("oblique-tabletop-context-middle-prop")).toBeInstanceOf(
-        THREE.Mesh,
-      );
-      expect(group.getObjectByName("oblique-tabletop-context-far-prop")).toBeInstanceOf(
-        THREE.Mesh,
-      );
+      expect(group.getObjectByName("oblique-tabletop-cutting-mat")).toBeInstanceOf(THREE.Mesh);
+      expect(group.getObjectByName("oblique-tabletop-study-model")).toBeInstanceOf(THREE.Group);
+      expect(group.getObjectByName("oblique-tabletop-studio-archive")).toBeInstanceOf(THREE.Group);
 
       group.updateMatrixWorld(true);
       const board = group.getObjectByName("oblique-tabletop-subject-board-assembly");
