@@ -19,6 +19,7 @@ export const A2_GROUND_GLASS_TILTED_RESPONSE_SOURCE_PATHS = Object.freeze({
   playwrightConfig: "playwright.config.ts",
   qualifiedTestConfig: "playwright.rq3a.config.ts",
   packageManifest: "package.json",
+  dependencyLockfile: "package-lock.json",
 });
 const CURRENT_EQUIVALENCE_PATHS = [
   "src/tests/e2e/fixtures/ground-glass-a2-tilted-response.html",
@@ -31,6 +32,7 @@ const CURRENT_EQUIVALENCE_PATHS = [
   "playwright.config.ts",
   "playwright.rq3a.config.ts",
   "package.json",
+  "package-lock.json",
 ] as const;
 const TILT_PROFILE = {
   width: 512, height: 384, filmW: 127, filmH: 95.25, focal: 150,
@@ -195,7 +197,9 @@ export const assessA2TiltedStorageMetadata = (storage: unknown): readonly string
     issues.push("actual-coc-storage-contract-mismatch");
   }
   if (!Array.isArray(storage.channelBits) || storage.channelBits.length !== 4 ||
-      storage.channelBits.some((bits) => bits !== 16)) issues.push("incomplete-or-contradictory-rgba16f-channel-metadata");
+      ![0, 1, 2, 3].every((index) => storage.channelBits[index] === 16)) {
+    issues.push("incomplete-or-contradictory-rgba16f-channel-metadata");
+  }
   return Object.freeze(issues);
 };
 
