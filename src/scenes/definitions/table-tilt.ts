@@ -47,8 +47,9 @@ export const tableTiltScene: SceneDefinition = {
     filmDepthReference: "optical-axis-conjugate",
   },
   cameraPlacement: {
-    position: geometry.observerCamera.position,
-    target: geometry.observerCamera.target,
+    // The Observer looks across the open side of the room toward the worktable.
+    position: { x: 3880, y: 1300, z: 1430 },
+    target: { x: -120, y: -880, z: 4740 },
   },
   bounds: {
     min: geometry.sceneBounds.min,
