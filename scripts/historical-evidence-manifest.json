@@ -348,6 +348,18 @@
       "owner": "ordinary-ci:unit-tests"
     },
     {
+      "path": "scripts/ground-glass-a2/assess-tilted-aggregate.mjs",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "scripts/ground-glass-a2/assess-tilted-aggregate.d.mts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/unit/groundGlassA2TiltedAggregate.test.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
       "path": "src/tests/unit/groundGlassA2TiltedReference.test.ts",
       "owner": "ordinary-ci:unit-tests"
     },
