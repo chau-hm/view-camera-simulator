@@ -380,6 +380,26 @@
       "owner": "ordinary-ci:unit-tests"
     },
     {
+      "path": "src/tests/e2e/fixtures/ground-glass-a2-tilted-response.html",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/e2e/fixtures/ground-glass-a2-tilted-response-harness.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "scripts/ground-glass-a2/tilted-response-assessment.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/render-quality/e2e/ground-glass-a2-tilted-response.spec.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "docs/architecture/environment-readiness/a2-tilted-response-spec.md",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
       "path": "scripts/ground-glass-a2/assess-pilot.mjs",
       "owner": "ordinary-ci:unit-tests"
     },
