@@ -6,7 +6,15 @@ import { pathToFileURL } from "node:url";
 import { evaluatePixelProvenance } from "../ground-glass-a1/pixel-provenance.mjs";
 import { A2_TILTED_WITNESS_SELECTION, evaluateTiltedReferencePair } from "./tilted-reference.mjs";
 
-const CAPTURE_SOURCE = "7fcc33b5240ec948e379c60af12cdda34060d45d";
+export const A2_TILTED_CAPTURE_SOURCE_PINS = Object.freeze({
+  historicalClean: "7fcc33b5240ec948e379c60af12cdda34060d45d",
+  finalIntegrationRecapture: "d88525c4f8872606b1da582f21cfa692e67e4a02",
+});
+const CAPTURE_SOURCE_PROFILES = new Map([
+  [A2_TILTED_CAPTURE_SOURCE_PINS.historicalClean, "historical-clean-source"],
+  [A2_TILTED_CAPTURE_SOURCE_PINS.finalIntegrationRecapture, "final-integration-clean-recapture"],
+]);
+export const isSupportedTiltedCaptureSource = (source) => CAPTURE_SOURCE_PROFILES.has(source);
 const TAGS = Object.freeze({
   stress: Object.freeze({ legacy: "tilted-stress-legacy", extended: "tilted-stress-extended" }),
   calibrated: Object.freeze({ legacy: "tilted-calibrated-legacy", extended: "tilted-calibrated-extended" }),
@@ -57,6 +65,10 @@ const CAPTURE_RELEVANT_PATHS = Object.freeze([
   "vitest.config.ts",
 ]);
 const ROLE_NAMES = Object.freeze(["commonNear", "commonFar", "recovered"]);
+const VISIBLE_SURVEY_KINDS = new Set(["hero", "architecture", "ground", "forecourt", "added-ground"]);
+const RECOVERED_SURVEY_KINDS = new Set(["architecture", "added-ground"]);
+const SURVEY_HIT_TOLERANCE_M = 1e-5;
+const SURVEY_RAY_TOLERANCE = 1e-8;
 
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const addIssue = (issues, message) => { if (!issues.includes(message)) issues.push(message); };
@@ -89,7 +101,7 @@ const assertDigestMap = (actual, expectedPaths, source, label, issues) => {
 
 const verifyCaptureSource = (observation, tag, issues) => {
   const source = observation?.source;
-  if (source !== CAPTURE_SOURCE || !/^[a-f0-9]{40}$/.test(source ?? "")) {
+  if (!/^[a-f0-9]{40}$/.test(source ?? "") || !isSupportedTiltedCaptureSource(source)) {
     addIssue(issues, `${tag}:unexpected-capture-source`);
     return { source: source ?? null, equivalent: false };
   }
@@ -183,11 +195,132 @@ const verifyMatchedPair = (legacy, extended, state, issues) => {
   }
 };
 
+const distance3 = (a, b) => {
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length !== 3 || b.length !== 3 ||
+      !a.every(Number.isFinite) || !b.every(Number.isFinite)) return Number.POSITIVE_INFINITY;
+  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+};
+
+const sameTriangle = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === 3 && b.length === 3 &&
+  a.every((vertex, index) => distance3(vertex, b[index]) <= SURVEY_HIT_TOLERANCE_M);
+
+const dot3 = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === 3 && b.length === 3 &&
+  a.every(Number.isFinite) && b.every(Number.isFinite)
+  ? a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+  : Number.NaN;
+
+const hasActualVisibleSample = (cell) => Number.isFinite(cell?.normalizedDepth) && cell.normalizedDepth >= 0 &&
+  cell.normalizedDepth < 1 && Number.isInteger(cell.sampledDepthBits) &&
+  cell.firstHit?.name === cell.name && Number.isInteger(cell.firstHit?.faceIndex) &&
+  distance3(cell.firstHit?.hitWorldM, cell.hitWorldM) <= SURVEY_HIT_TOLERANCE_M;
+
+/** Derive full-survey policy transitions from the retained ray, first-hit, and sampled-depth observations. */
+const verifyVisibilityRecovery = (legacy, extended, state, issues) => {
+  const oldRows = legacy?.survey?.rows, newRows = extended?.survey?.rows;
+  const ledger = {
+    sampleCount: 0,
+    preservedByKind: {},
+    openSamples: 0,
+    newlyVisibleByKind: {},
+    stillClipped: 0,
+    unexpectedFirstHitChanges: 0,
+    transitions: {},
+  };
+  if (!Array.isArray(oldRows) || !Array.isArray(newRows) || oldRows.length !== 5120 || newRows.length !== 5120) {
+    addIssue(issues, `${state}:missing-complete-80x64-visibility-surveys`);
+    return ledger;
+  }
+  if (legacy.observation.attachmentDepthBits !== 24 || extended.observation.attachmentDepthBits !== 24 ||
+      legacy.observation.depthEncoding !== "float32-bits-rgba8-le" || extended.observation.depthEncoding !== "float32-bits-rgba8-le") {
+    addIssue(issues, `${state}:visibility-survey-lacks-sampled-D24-float-depth`);
+  }
+  const forward = legacy.observation.pose?.forwardWorld;
+  const extendedForward = extended.observation.pose?.forwardWorld;
+  if (distance3(forward, extendedForward) > SURVEY_RAY_TOLERANCE ||
+      legacy.observation.nearM !== extended.observation.nearM || !(extended.observation.farM > legacy.observation.farM)) {
+    addIssue(issues, `${state}:visibility-survey-pose-or-clip-pair-is-inconsistent`);
+  }
+  const markUnexpected = () => { ledger.unexpectedFirstHitChanges += 1; };
+  for (let index = 0; index < oldRows.length; index += 1) {
+    const before = oldRows[index], after = newRows[index];
+    ledger.sampleCount += 1;
+    const expectedRow = Math.floor(index / 80), expectedColumn = index % 80;
+    const expectedPixelX = Math.floor((expectedColumn + 0.5) * legacy.observation.width / 80);
+    const expectedPixelY = legacy.observation.height - 1 - Math.floor((expectedRow + 0.5) * legacy.observation.height / 64);
+    if (before?.row !== expectedRow || before?.col !== expectedColumn || after?.row !== expectedRow || after?.col !== expectedColumn ||
+        before?.pixelX !== expectedPixelX || after?.pixelX !== expectedPixelX || before?.pixelY !== expectedPixelY || after?.pixelY !== expectedPixelY ||
+        distance3(before?.rayOriginWorldM, after?.rayOriginWorldM) > SURVEY_HIT_TOLERANCE_M ||
+        distance3(before?.rayDirectionWorld, after?.rayDirectionWorld) > SURVEY_RAY_TOLERANCE) {
+      markUnexpected();
+      continue;
+    }
+    const key = `${before.kind}->${after.kind}`;
+    ledger.transitions[key] = (ledger.transitions[key] ?? 0) + 1;
+    if (before.kind === "open" && after.kind === "open") {
+      if (before.name !== null || after.name !== null || before.hitWorldM !== undefined || after.hitWorldM !== undefined ||
+          before.normalizedDepth !== 1 || after.normalizedDepth !== 1 ||
+          !Number.isInteger(before.sampledDepthBits) || !Number.isInteger(after.sampledDepthBits)) markUnexpected();
+      else ledger.openSamples += 1;
+      continue;
+    }
+    if (before.kind === "clipped" && RECOVERED_SURVEY_KINDS.has(after.kind)) {
+      const worldDelta = distance3(before.hitWorldM, after.hitWorldM);
+      const rayDepthM = dot3(
+        [after.hitWorldM?.[0] - after.rayOriginWorldM?.[0], after.hitWorldM?.[1] - after.rayOriginWorldM?.[1], after.hitWorldM?.[2] - after.rayOriginWorldM?.[2]],
+        extendedForward,
+      );
+      const valid = before.name === after.name && before.faceIndex === after.faceIndex && worldDelta <= SURVEY_HIT_TOLERANCE_M &&
+        before.instanceId === after.instanceId && sameTriangle(before.triangleWorldM, after.triangleWorldM) &&
+        before.normalizedDepth === 1 && Number.isInteger(before.sampledDepthBits) && hasActualVisibleSample(after) &&
+        Number.isFinite(rayDepthM) && rayDepthM > legacy.observation.farM && rayDepthM <= extended.observation.farM + SURVEY_HIT_TOLERANCE_M;
+      if (!valid) markUnexpected();
+      else ledger.newlyVisibleByKind[after.kind] = (ledger.newlyVisibleByKind[after.kind] ?? 0) + 1;
+      continue;
+    }
+    if (before.kind === "clipped" && after.kind === "clipped") {
+      const rayDepthM = dot3(
+        [before.hitWorldM?.[0] - before.rayOriginWorldM?.[0], before.hitWorldM?.[1] - before.rayOriginWorldM?.[1], before.hitWorldM?.[2] - before.rayOriginWorldM?.[2]],
+        forward,
+      );
+      const valid = before.name === after.name && before.faceIndex === after.faceIndex &&
+        before.instanceId === after.instanceId && sameTriangle(before.triangleWorldM, after.triangleWorldM) &&
+        distance3(before.hitWorldM, after.hitWorldM) <= SURVEY_HIT_TOLERANCE_M && before.normalizedDepth === 1 && after.normalizedDepth === 1 &&
+        Number.isInteger(before.sampledDepthBits) && Number.isInteger(after.sampledDepthBits) && Number.isFinite(rayDepthM) &&
+        rayDepthM > extended.observation.farM;
+      if (!valid) markUnexpected();
+      else ledger.stillClipped += 1;
+      continue;
+    }
+    if (VISIBLE_SURVEY_KINDS.has(before.kind) && before.kind === after.kind && before.name === after.name &&
+        before.faceIndex === after.faceIndex && distance3(before.hitWorldM, after.hitWorldM) <= SURVEY_HIT_TOLERANCE_M &&
+        before.instanceId === after.instanceId && sameTriangle(before.triangleWorldM, after.triangleWorldM) &&
+        distance3(before.firstHit?.hitWorldM, after.firstHit?.hitWorldM) <= SURVEY_HIT_TOLERANCE_M &&
+        before.firstHit?.name === after.firstHit?.name && before.firstHit?.faceIndex === after.firstHit?.faceIndex &&
+        hasActualVisibleSample(before) && hasActualVisibleSample(after)) {
+      ledger.preservedByKind[before.kind] = (ledger.preservedByKind[before.kind] ?? 0) + 1;
+      continue;
+    }
+    markUnexpected();
+  }
+  const recoveredCount = Object.values(ledger.newlyVisibleByKind).reduce((sum, count) => sum + count, 0);
+  if (ledger.sampleCount !== 5120 || ledger.unexpectedFirstHitChanges !== 0 || recoveredCount === 0) {
+    addIssue(issues, `${state}:visibility-transition-ledger-unqualified`);
+  }
+  return ledger;
+};
+
+export const evaluateA2TiltedVisibilityRecovery = (legacy, extended, state) => {
+  const issues = [];
+  const ledger = verifyVisibilityRecovery(legacy, extended, state, issues);
+  return { accepted: issues.length === 0, issues, ledger };
+};
+
 /** Re-evaluate the four captured tilt frames and the geometry-only selected matched witnesses. */
 export const evaluateTiltedQualification = (root) => {
   const issues = [];
   const frames = {};
   const sourceEvidence = {};
+  const visibility = {};
   for (const [state, policies] of Object.entries(TAGS)) {
     for (const policy of ["legacy", "extended"]) {
       const tag = policies[policy];
@@ -198,6 +331,19 @@ export const evaluateTiltedQualification = (root) => {
       }
     }
     verifyMatchedPair(frames[policies.legacy], frames[policies.extended], state, issues);
+    const visibilityResult = evaluateA2TiltedVisibilityRecovery(
+      frames[policies.legacy], frames[policies.extended], state,
+    );
+    visibility[state] = visibilityResult.ledger;
+    for (const issue of visibilityResult.issues) addIssue(issues, issue);
+  }
+
+  const observedSources = Object.values(sourceEvidence)
+    .map((evidence) => evidence?.source)
+    .filter((source) => typeof source === "string");
+  const uniqueSources = [...new Set(observedSources)];
+  if (observedSources.length !== 4 || uniqueSources.length !== 1) {
+    addIssue(issues, "tilted-application-frames-do-not-share-one-pinned-capture-source");
   }
 
   const results = {};
@@ -229,8 +375,10 @@ export const evaluateTiltedQualification = (root) => {
     schema: "a2-tilted-optical-qualification/v1",
     accepted: issues.length === 0 && Object.keys(results).length === 6 && Object.values(results).every((result) => result.accepted),
     issues,
-    captureSource: CAPTURE_SOURCE,
+    captureSource: uniqueSources.length === 1 ? uniqueSources[0] : null,
+    captureSourceProfile: uniqueSources.length === 1 ? CAPTURE_SOURCE_PROFILES.get(uniqueSources[0]) ?? null : null,
     sourceEvidence,
+    visibility,
     selection: A2_TILTED_WITNESS_SELECTION,
     witnessResults: results,
     signWitnesses: signs,
