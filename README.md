@@ -676,8 +676,11 @@ legacy source rebuild recovery remains available until cutover acceptance.
 
 #### Exceptional recovery after a publication failure
 
-A failed environment job whose Pages step was demonstrably skipped is already
-ignored. Other failures block ordinary publication. Recovery requires a fresh
+A failed environment job whose Pages step was demonstrably skipped is ignored,
+including an interrupted recovery preparation. It does not supersede the original
+incident: use a fresh recovery dispatch and obtain a new protected environment
+approval. An actual intervening publication or unavailable evidence still blocks
+recovery. Other failures block ordinary publication. Recovery requires a fresh
 attempt-1 `deploy` dispatch, normal activation and environment approval, and an
 incident-bound JSON request. Never alter deployment statuses or interpret a
 workflow failure alone as a terminal Pages result.

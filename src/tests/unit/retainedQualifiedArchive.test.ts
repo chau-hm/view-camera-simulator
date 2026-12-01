@@ -290,6 +290,32 @@ describe("retained qualified archive content", () => {
     previous[0].state = "in_progress"; expect(() => verifyPreviousPagesOutcome("81", options)).toThrow("incident-changed"); previous[0].state = "failure";
     deployments.splice(1, 0, { id: 7, environment: "github-pages", created_at: "2026-12-01T00:00:01.500Z" });
     expect(() => verifyPreviousPagesOutcome("81", options)).toThrow("recovery-incident-changed"); deployments.splice(1, 1);
+    // An interrupted recovery (C) did not publish, so a fresh request (D)
+    // must still reconcile the original failed publication (B).
+    const preparation = { id: 10, environment: "github-pages", created_at: "2026-12-01T00:00:01.700Z" };
+    const prepStatus = [{ id: 20, state: "failure", created_at: "2026-12-01T00:00:02Z", log_url: `https://github.com/${repo}/actions/runs/82/job/67` }];
+    const prepJob = { id: 67, run_id: 82, run_attempt: 1, status: "completed", conclusion: "failure", steps: [{ name: "Deploy approved Pages package", status: "completed", conclusion: "skipped" }] };
+    const prepRun = { ...run, id: 82, run_attempt: 1 };
+    const retryApi = (endpoint: string) => endpoint.includes("/10/statuses") ? prepStatus : endpoint === "actions/jobs/67" ? prepJob : endpoint === "actions/runs/82/attempts/1" ? prepRun : readApi(endpoint);
+    deployments.splice(1, 0, preparation);
+    expect(verifyPreviousPagesOutcome("81", { ...options, readApi: retryApi })).toMatchObject({ status: "PREVIOUS_DEPLOYMENT_RECONCILED", deploymentId: "8" });
+    const second = { id: 11, environment: "github-pages", created_at: "2026-12-01T00:00:01.500Z" };
+    const retryTwice = (endpoint: string) => endpoint.includes("/11/statuses") ? [{ ...prepStatus[0], log_url: `https://github.com/${repo}/actions/runs/83/job/68` }] : endpoint === "actions/jobs/68" ? { ...prepJob, id: 68, run_id: 83 } : endpoint === "actions/runs/83/attempts/1" ? { ...prepRun, id: 83 } : retryApi(endpoint);
+    deployments.splice(2, 0, second);
+    expect(verifyPreviousPagesOutcome("81", { ...options, readApi: retryTwice }).deploymentId).toBe("8");
+    deployments.splice(2, 1);
+    prepJob.steps[0].conclusion = "failure";
+    expect(() => verifyPreviousPagesOutcome("81", { ...options, readApi: retryApi })).toThrow("recovery-incident-changed");
+    prepJob.steps[0].conclusion = "unknown";
+    expect(() => verifyPreviousPagesOutcome("81", { ...options, readApi: retryApi })).toThrow();
+    prepJob.steps.length = 0;
+    expect(() => verifyPreviousPagesOutcome("81", { ...options, readApi: retryApi })).toThrow();
+    prepJob.steps.push({ name: "Deploy approved Pages package", status: "completed", conclusion: "skipped" });
+    prepJob.run_attempt = 2;
+    expect(() => verifyPreviousPagesOutcome("81", { ...options, readApi: retryApi })).toThrow();
+    prepJob.run_attempt = 1;
+    expect(() => verifyPreviousPagesOutcome("81", { ...options, readApi: (endpoint: string) => { if (endpoint === "actions/jobs/67") throw Error("job unavailable"); return retryApi(endpoint); } })).toThrow("job unavailable");
+    deployments.splice(1, 1);
     deploy.conclusion = "success"; publicCheck.conclusion = "failure"; page.status = "succeed";
     expect(verifyPreviousPagesOutcome("81", { ...options, recovery: { ...recovery, pagesStatus: "succeed" } }).status).toBe("PREVIOUS_DEPLOYMENT_RECONCILED");
     publicCheck.conclusion = "skipped"; expect(() => verifyPreviousPagesOutcome("81", { ...options, recovery: { ...recovery, pagesStatus: "succeed" } })).toThrow("public-failure-unverified");

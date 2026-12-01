@@ -121,6 +121,18 @@ export function verifyPreviousPagesOutcome(currentRun, { currentJob, readApi = a
     if (!Array.isArray(statuses) || !statuses.length || statuses.some((status) => !Number.isFinite(Date.parse(status?.created_at)) || typeof status.state !== 'string' || typeof status.log_url !== 'string')) fail('deployment-reconciliation-status-unavailable');
     const newest = [...statuses].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
     if (newest.log_url === `https://github.com/${repo}/actions/runs/${currentRun}/job/${currentJob}`) { currentFound = true; continue; }
+    // A failed environment job can be ignored only when GitHub identifies its
+    // exact trusted workflow attempt and proves the deployment step was skipped.
+    const match = newest.log_url.match(new RegExp(`^https://github\\.com/${repo}/actions/runs/([1-9][0-9]*)/job/([1-9][0-9]*)$`));
+    if (match && ['failure', 'error'].includes(newest.state)) {
+      const [, runId, jobId] = match;
+      const job = readApi(`actions/jobs/${jobId}`);
+      if (String(job.id) !== jobId || String(job.run_id) !== runId || !id(job.run_attempt)) fail('deployment-reconciliation-job-unverified');
+      const run = readApi(`actions/runs/${runId}/attempts/${job.run_attempt}`);
+      const steps = Array.isArray(job.steps) ? job.steps.filter((step) => step.name === 'Deploy approved Pages package') : [];
+      if (String(run.id) !== runId || String(run.run_attempt) !== String(job.run_attempt) || run.path !== retentionWorkflow || run.event !== 'workflow_dispatch' || run.head_branch !== 'main' || run.repository?.full_name !== repo || run.head_repository?.full_name !== repo) fail('deployment-reconciliation-job-unverified');
+      if (job.status === 'completed' && ['failure', 'cancelled'].includes(job.conclusion) && steps.length === 1 && steps[0].status === 'completed' && steps[0].conclusion === 'skipped') continue;
+    }
     if (recovery) {
       validateRecoveryRequest(recovery, selectedTag, selectedDigest);
       if (!currentFound || !id(recovery.deploymentId) || !id(recovery.statusId) || statuses.length === 100 || statuses.filter((status) => status.created_at === newest.created_at).length !== 1 || String(entry.id) !== recovery.deploymentId || String(newest.id) !== recovery.statusId || newest.state !== recovery.environmentState || !['failure', 'error'].includes(newest.state)) fail('recovery-incident-changed');
@@ -146,18 +158,6 @@ export function verifyPreviousPagesOutcome(currentRun, { currentJob, readApi = a
       const failures = ['deployment_failed', 'deployment_perms_error', 'deployment_content_failed'];
       if (pages.status !== recovery.pagesStatus || !(deploy[0].conclusion === 'failure' ? failures.includes(pages.status) : pages.status === 'succeed')) fail('recovery-pages-outcome-unverified');
       return { status: 'PREVIOUS_DEPLOYMENT_RECONCILED', deploymentId: recovery.deploymentId, statusId: recovery.statusId, pagesId: recovery.pagesId, priorOutcome: pages.status, publicState: recovery.observation ? 'OBSERVED_NOT_IDENTIFIED' : recovery.currentTag };
-    }
-    // A failed environment job can be ignored only when GitHub identifies its
-    // exact trusted workflow attempt and proves the deployment step was skipped.
-    const match = newest.log_url.match(new RegExp(`^https://github\\.com/${repo}/actions/runs/([1-9][0-9]*)/job/([1-9][0-9]*)$`));
-    if (match && ['failure', 'error'].includes(newest.state)) {
-      const [, runId, jobId] = match;
-      const job = readApi(`actions/jobs/${jobId}`);
-      if (String(job.id) !== jobId || String(job.run_id) !== runId || !id(job.run_attempt)) fail('deployment-reconciliation-job-unverified');
-      const run = readApi(`actions/runs/${runId}/attempts/${job.run_attempt}`);
-      const steps = Array.isArray(job.steps) ? job.steps.filter((step) => step.name === 'Deploy approved Pages package') : [];
-      if (String(run.id) !== runId || String(run.run_attempt) !== String(job.run_attempt) || run.path !== retentionWorkflow || run.event !== 'workflow_dispatch' || run.head_branch !== 'main' || run.repository?.full_name !== repo || run.head_repository?.full_name !== repo) fail('deployment-reconciliation-job-unverified');
-      if (job.status === 'completed' && ['failure', 'cancelled'].includes(job.conclusion) && steps.length === 1 && steps[0].status === 'completed' && steps[0].conclusion === 'skipped') continue;
     }
     if (newest.state !== 'success') fail('previous-pages-deployment-unresolved');
     return { status: 'PREVIOUS_DEPLOYMENT_CONFIRMED', deploymentId: String(entry.id) };
