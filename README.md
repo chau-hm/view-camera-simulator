@@ -552,8 +552,8 @@ that a tag or release is absent.
 
 To rehearse an existing release, dispatch the same workflow with `operation`
 `rehearse` and its exact `release_tag`. For a prospective rollback, select
-`intent: redeploy` and supply the run ID of a previous successful deployment
-of that exact release and payload. The workflow authenticates the canonical
+`intent: redeploy` and supply the run ID and exact attempt of a previous
+successful deployment of that exact release and payload. The workflow authenticates the canonical
 retention run and GitHub Release metadata, checks current invalidations,
 verifies the retained ZIP and content, and checks the actual Pages upload after
 retrieval. It does not rerun qualification or rebuild. Rehearsal grants no
@@ -570,7 +570,7 @@ retention metadata, a release, or an asset fails closed. GH Actions provides fin
 retention; GitHub Releases are the selected durable storage, subject to those
 administrative limits.
 
-**Publication remains hard-disabled in this implementation.** Before a later
+**Publication is disabled until the activation variable is separately set.** Before a later
 cutover, separately configure and review `github-pages` approval and branch
 rules, reconcile concurrency and authority with the legacy `production`
 workflow, and authorize the exact release, source and payload digest shown in
@@ -584,9 +584,8 @@ publication. Previous successful deployments are checked using GitHub run and
 job evidence. The legacy production payload has no known retained exact archive,
 so exact rollback to it is not established. Do not retire the legacy path until
 actual retention, hosted rehearsal, publication and redeployment are accepted.
-Cutover must introduce a distinct deploy operation: rehearsal must stay
-non-publishing. It must also reconcile uncertain deployments from earlier
-attempts of the same workflow run before enabling deployment.
+Rehearsal stays non-publishing. Cutover must reconcile uncertain deployments
+from earlier attempts before enabling deployment.
 
 Canonical hosted acceptance after merge: first dispatch `retained-release.yml`
 with `operation=retain` and the selected qualified source while the original
@@ -619,3 +618,72 @@ from an already verified retained candidate. This check does not independently
 verify provenance, test the GitHub Pages upload action, provide durable retention,
 or authorize deployment. The original producer identity must be established
 independently by trusted preflight.
+
+### Artifact publication cutover (separate authorization required)
+
+The `retained-release.yml` manual workflow defaults to `rehearse`. Select
+`deploy` and an exact retained tag only after cutover has been authorized.
+The deploy job additionally requires repository variable
+`ARTIFACT_DEPLOYMENT_ENABLED=true`, a canonical `main` dispatch and protected
+`github-pages` environment approval. Preparation identifies the exact source,
+tree, release, record, archive and same-run Pages package in its summary before
+approval. After approval it rejects main movement, changed assets, invalidation
+and package replacement. Expired staging or Pages artifacts require a fresh run.
+
+At inspection, Settings → Environments → `github-pages` allowed only
+`production`, had no required reviewer, and allowed administrator bypass. During
+an independently authorized cutover, first pause production promotions and
+verify there are no legacy deployment jobs in progress; a policy change cannot
+stop a job that has already passed its environment gate. Add a temporary
+nonmatching branch policy and verify it exists, then
+remove the `production` branch environment policy, leaving publication
+unavailable. Configure required reviewer(s), self-review prevention
+where appropriate, and disable administrator bypass. Add `main`, remove the
+nonmatching policy, and verify the final allowlist contains only `main`. Verify
+the protection rules and legacy production workflow cannot publish before setting the activation
+variable in Settings → Secrets and variables → Actions → Variables. The deploy
+job verifies the branch and reviewer protections again before publication. Do
+not treat manual dispatch alone as environment approval. Existing mutable releases
+and tags remain subject to authorized release-writer trust; immutable releases
+can protect future releases if separately enabled, but do not assume retroactive
+protection of existing releases.
+
+Choose the exact product release before dispatch. The accepted
+`vcs-b378977a5eb60702e60c49b649b7c02f6b083801` is an infrastructure fixture and
+may be older than the desired application version. A newer release must first be
+independently qualified and retained. After authorization, the operator may run:
+
+```bash
+gh workflow run retained-release.yml --repo chau-hm/view-camera-simulator --ref main \\
+  -f operation=deploy -f intent=deploy -f release_tag=<exact-retained-tag>
+```
+
+Inspect the run summary and approve the exact release/package in the
+`github-pages` environment. Deployment success requires the Pages action and
+public index and representative hashed asset verification. A failed or unknown
+publication requires inspection of the exact deployment statuses, job and
+attempt, and public site before a separately authorized retry; never modify
+statuses to manufacture success. A failed preparation before any deployment has
+no publication record. Missing or ambiguous deployment metadata fails closed.
+For an earlier successfully deployed release, use the same command with
+`-f intent=redeploy -f prior_deployment_run=<run-id> -f prior_deployment_attempt=<attempt>`.
+Same-release redeployment does not prove cross-version rollback: that requires
+successfully deploying a different retained release and restoring the earlier one.
+The legacy production revision has no known byte-identical retained payload;
+legacy source rebuild recovery remains available until cutover acceptance.
+
+After real publication and recovery acceptance, separately review retirement of
+legacy promotion orchestration, repeated publication qualification, the D1
+preparation and artifact-pilot workflows, redundant packaging entry points and
+obsolete aliases. Preserve initial historical qualification, the immutable
+baseline, retained-release verification and legacy recovery until replacement
+is actually accepted.
+
+| Responsibility | Cutover disposition |
+| --- | --- |
+| Historical validators, source pins and immutable baseline | Keep for initial qualification. |
+| Qualified-artifact issuer and retained archive verification | Keep for qualification and durable retention. |
+| Existing Pages package inspection and upload helpers | Keep for the new deployment path. |
+| Production promotion commands and production-branch workflow | Keep temporarily for legacy source-rebuild recovery; remove publication authority during cutover. |
+| Standalone D1 preparation and artifact pilot | Review for retirement after actual publication and recovery acceptance. |
+| Old candidate compatibility paths, redundant aliases and release documentation | Audit dependencies, then remove only migration-only parts in a separate cleanup. |

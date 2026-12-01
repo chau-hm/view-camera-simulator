@@ -31,6 +31,13 @@ function invocation() {
   const remote = git('ls-remote', '--heads', 'origin', 'refs/heads/main').split(/\s+/);
   if (remote[0] !== process.env.GITHUB_SHA || remote[1] !== 'refs/heads/main') fail('retained-workflow-main-moved');
 }
+export function verifyPublicationEnvironment({ readApi = api } = {}) {
+  const environment = readApi('environments/github-pages');
+  if (environment.name !== 'github-pages' || environment.can_admins_bypass !== false || !Array.isArray(environment.protection_rules) || !environment.protection_rules.some((rule) => rule.type === 'required_reviewers' && rule.reviewers?.length > 0)) fail('deployment-approval-not-configured');
+  const branches = readApi('environments/github-pages/deployment-branch-policies?per_page=100');
+  if (!environment.deployment_branch_policy?.custom_branch_policies || !Array.isArray(branches.branch_policies) || branches.total_count !== branches.branch_policies.length || branches.branch_policies.length !== 1 || branches.branch_policies[0].name !== 'main' || branches.branch_policies[0].type !== 'branch') fail('deployment-branch-policy-not-isolated');
+  return { status: 'PUBLICATION_ENVIRONMENT_PROTECTED' };
+}
 function stagePath(value) {
   const temp = realpathSync(process.env.RUNNER_TEMP ?? fail('runner-temp-required'));
   const stage = realpathSync(value ?? fail('stage-required'));
@@ -145,8 +152,8 @@ function checkIntent(tag, descriptor) {
   if (!['deploy', 'redeploy'].includes(intent)) fail('release-intent-invalid');
   if (intent === 'redeploy') {
     if (!process.env.PRIOR_DEPLOYMENT_RUN) fail('prior-deployment-required');
-    verifyPriorDeployment(process.env.PRIOR_DEPLOYMENT_RUN, tag, descriptor.contentDigest);
-  } else if (process.env.PRIOR_DEPLOYMENT_RUN) fail('unexpected-prior-deployment');
+    verifyPriorDeployment(process.env.PRIOR_DEPLOYMENT_RUN, tag, descriptor.contentDigest, { attempt: process.env.PRIOR_DEPLOYMENT_ATTEMPT });
+  } else if (process.env.PRIOR_DEPLOYMENT_RUN || process.env.PRIOR_DEPLOYMENT_ATTEMPT) fail('unexpected-prior-deployment');
 }
 function stageRelease(tag) {
   const result = verifyRetainedRelease(tag, { invalidations: policy() });
@@ -189,7 +196,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     invocation(); const mode = process.argv[2];
     if (mode === 'prepare' || mode === 'stage') {
       const r = mode === 'prepare' ? prepare() : stageRelease(process.env.RELEASE_TAG);
-      for (const [key, value] of Object.entries({ stage: r.stage, tag: r.tag, descriptor_hash: r.descriptorHash, archive_hash: r.archiveHash, source: r.descriptor.source, content_digest: r.descriptor.contentDigest })) output(key, value);
+      for (const [key, value] of Object.entries({ stage: r.stage, tag: r.tag, descriptor_hash: r.descriptorHash, archive_hash: r.archiveHash, source: r.descriptor.source, source_tree: r.descriptor.tree, record_hash: r.descriptor.recordSha256, content_digest: r.descriptor.contentDigest })) output(key, value);
       if (mode === 'stage') { output('release_id', r.releaseId); output('asset_id', r.assetId); output('tag_object_id', r.tagObjectId); }
       console.log(JSON.stringify({ status: mode === 'prepare' ? 'QUALIFIED_RETENTION_PREPARED' : 'RETAINED_RELEASE_VERIFIED', tag: r.tag, source: r.descriptor.source, contentDigest: r.descriptor.contentDigest, deploymentAuthorization: 'NOT_GRANTED', deployment: 'NOT_DEPLOYED' }));
     } else if (mode === 'restore') {
@@ -199,8 +206,18 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       if (retained.archiveSha256 !== process.env.ARCHIVE_HASH || retained.descriptorSha256 !== process.env.DESCRIPTOR_HASH || retained.releaseId !== process.env.RELEASE_ID || retained.archiveAssetId !== process.env.RELEASE_ASSET_ID || retained.tagObjectId !== process.env.TAG_OBJECT_ID || retained.descriptor.recordSha256 !== descriptor.recordSha256 || retained.descriptor.source !== descriptor.source) fail('retained-selection-changed');
       checkIntent(process.env.RELEASE_TAG, descriptor);
       execFileSync('python3', [join(root, 'scripts/extract-pages-artifact.py'), join(stage, 'qualified-pages.zip'), join(stage, 'contents')]);
+    } else if (mode === 'verify-environment') {
+      console.log(JSON.stringify(verifyPublicationEnvironment()));
     } else if (mode === 'publish') publish(stagePath(process.env.RETENTION_STAGE), process.env.DESCRIPTOR_HASH, process.env.ARCHIVE_HASH);
-    else if (mode === 'reconcile') console.log(JSON.stringify(verifyPreviousPagesOutcome(process.env.GITHUB_RUN_ID)));
+    else if (mode === 'reconcile') {
+      const run = process.env.GITHUB_RUN_ID, attempt = process.env.GITHUB_RUN_ATTEMPT;
+      const inventory = api(`actions/runs/${run}/attempts/${attempt}/jobs?per_page=100`);
+      const name = `Publish ${process.env.RELEASE_TAG} / ${process.env.CONTENT_DIGEST}`;
+      if (!Array.isArray(inventory.jobs) || inventory.total_count !== inventory.jobs.length) fail('deployment-job-inventory-invalid');
+      const jobs = inventory.jobs.filter((job) => job.name === name && String(job.run_id) === run && String(job.run_attempt) === attempt && job.status === 'in_progress');
+      if (jobs.length !== 1 || !id(String(jobs[0].id))) fail('deployment-current-job-unverified');
+      console.log(JSON.stringify(verifyPreviousPagesOutcome(run, { currentJob: String(jobs[0].id) })));
+    }
     else if (mode === 'recheck') checkedStage(stagePath(process.env.RETENTION_STAGE), process.env.DESCRIPTOR_HASH, process.env.ARCHIVE_HASH);
     else if (mode === 'verify-package') { const result = verifyPackage(stagePath(process.env.RETENTION_STAGE), process.env.DESCRIPTOR_HASH, process.env.ARCHIVE_HASH, process.env.PAGES_ARTIFACT_ID); output('package_digest', result.transportDigest); console.log(JSON.stringify(result)); }
     else fail('unknown-retained-workflow-mode');

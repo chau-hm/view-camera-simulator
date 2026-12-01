@@ -6,7 +6,7 @@ on:
       operation:
         description: Rehearse an existing release or retain a qualified candidate
         type: choice
-        options: [rehearse, retain]
+        options: [rehearse, retain, deploy]
         default: rehearse
         required: true
       release_tag:
@@ -19,6 +19,10 @@ on:
         options: [deploy, redeploy]
         default: deploy
         required: true
+      prior_deployment_attempt:
+        description: Exact successful deployment attempt (required for redeploy)
+        type: string
+        required: false
       prior_deployment_run:
         description: Prior successful deployment run ID (required when rehearsing a rollback)
         type: string
@@ -78,12 +82,13 @@ jobs:
           SOURCE_SHA: ${{ inputs.source_sha }}
         run: node scripts/retained-release-workflow.mjs prepare
       - name: Verify exact retained release
-        if: inputs.operation == 'rehearse'
+        if: inputs.operation == 'rehearse' || inputs.operation == 'deploy'
         id: staged
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.release_tag }}
           PRIOR_DEPLOYMENT_RUN: ${{ inputs.prior_deployment_run }}
+          PRIOR_DEPLOYMENT_ATTEMPT: ${{ inputs.prior_deployment_attempt }}
           RELEASE_INTENT: ${{ inputs.intent }}
         run: node scripts/retained-release-workflow.mjs stage
       - name: Retain bounded staging for the next job
@@ -96,14 +101,14 @@ jobs:
           if-no-files-found: error
           retention-days: 1
       - name: Recheck selected release before packaging
-        if: inputs.operation == 'rehearse'
+        if: inputs.operation == 'rehearse' || inputs.operation == 'deploy'
         env:
           RETENTION_STAGE: ${{ steps.staged.outputs.stage }}
           DESCRIPTOR_HASH: ${{ steps.staged.outputs.descriptor_hash }}
           ARCHIVE_HASH: ${{ steps.staged.outputs.archive_hash }}
         run: node scripts/retained-release-workflow.mjs recheck
       - name: Upload actual Pages package
-        if: inputs.operation == 'rehearse'
+        if: inputs.operation == 'rehearse' || inputs.operation == 'deploy'
         id: pages
         uses: actions/upload-pages-artifact@v3
         with:
@@ -111,7 +116,7 @@ jobs:
           path: ${{ steps.staged.outputs.stage }}/contents/candidate/payload
           retention-days: 1
       - name: Retrieve and verify actual Pages package
-        if: inputs.operation == 'rehearse'
+        if: inputs.operation == 'rehearse' || inputs.operation == 'deploy'
         id: package
         env:
           GH_TOKEN: ${{ github.token }}
@@ -125,7 +130,14 @@ jobs:
           TAG: ${{ steps.prepared.outputs.tag || steps.staged.outputs.tag }}
           SOURCE: ${{ steps.prepared.outputs.source || steps.staged.outputs.source }}
           DIGEST: ${{ steps.prepared.outputs.content_digest || steps.staged.outputs.content_digest }}
+          TREE: ${{ steps.prepared.outputs.source_tree || steps.staged.outputs.source_tree }}
+          RECORD: ${{ steps.prepared.outputs.record_hash || steps.staged.outputs.record_hash }}
+          ARCHIVE: ${{ steps.prepared.outputs.archive_hash || steps.staged.outputs.archive_hash }}
+          RELEASE_ID: ${{ steps.staged.outputs.release_id }}
+          PAGES_ID: ${{ steps.pages.outputs.artifact_id }}
+          PAGES_DIGEST: ${{ steps.package.outputs.package_digest }}
         run: |
+          printf 'Tree: `%s`\nRecord SHA-256: `%s`\nArchive SHA-256: `%s`\nRelease ID: `%s`\nPages artifact ID: `%s`\nPages transport digest: `%s`\nRun: `%s` attempt `%s`\n' "$TREE" "$RECORD" "$ARCHIVE" "$RELEASE_ID" "$PAGES_ID" "$PAGES_DIGEST" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_STEP_SUMMARY"
           printf 'Release: `%s`\nSource: `%s`\nPayload SHA-256: `%s`\n\nDeployment authorization: NOT_GRANTED\nDeployment: NOT_DEPLOYED\n' "$TAG" "$SOURCE" "$DIGEST" >> "$GITHUB_STEP_SUMMARY"
       - name: Clean owned staging
         if: always() && (steps.prepared.outputs.stage != '' || steps.staged.outputs.stage != '')
@@ -190,7 +202,7 @@ jobs:
   # Disabled until separately authorized cutover reconciles the legacy
   # production workflow and configures explicit environment approval.
   deploy:
-    if: ${{ inputs.operation == 'rehearse' && false }}
+    if: ${{ inputs.operation == 'deploy' && vars.ARTIFACT_DEPLOYMENT_ENABLED == 'true' }}
     needs: prepare
     runs-on: ubuntu-latest
     concurrency:
@@ -229,6 +241,10 @@ jobs:
         with:
           name: retained-stage-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/vcs-retained-release-${{ github.run_id }}
+      - name: Verify publication environment protections
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/retained-release-workflow.mjs verify-environment
       - name: Recheck approved release and current invalidation
         env:
           GH_TOKEN: ${{ github.token }}
@@ -237,6 +253,7 @@ jobs:
           RELEASE_ASSET_ID: ${{ needs.prepare.outputs.asset_id }}
           TAG_OBJECT_ID: ${{ needs.prepare.outputs.tag_object_id }}
           PRIOR_DEPLOYMENT_RUN: ${{ inputs.prior_deployment_run }}
+          PRIOR_DEPLOYMENT_ATTEMPT: ${{ inputs.prior_deployment_attempt }}
           RELEASE_INTENT: ${{ inputs.intent }}
           RETENTION_STAGE: ${{ runner.temp }}/vcs-retained-release-${{ github.run_id }}
           DESCRIPTOR_HASH: ${{ needs.prepare.outputs.descriptor_hash }}
@@ -256,6 +273,8 @@ jobs:
       - name: Reconcile previous Pages outcome
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+          CONTENT_DIGEST: ${{ needs.prepare.outputs.content_digest }}
         run: node scripts/retained-release-workflow.mjs reconcile
       - name: Deploy approved Pages package
         id: deployment
@@ -265,9 +284,7 @@ jobs:
       - name: Verify public index bytes
         env:
           RETENTION_STAGE: ${{ runner.temp }}/vcs-retained-release-${{ github.run_id }}
-        run: |
-          curl --fail --silent --show-error --location 'https://chau-hm.github.io/view-camera-simulator/' > "$RUNNER_TEMP/published-index.html"
-          node -e 'const f=require("node:fs"),c=require("node:crypto"),p=require("node:path");const m=JSON.parse(f.readFileSync(p.join(process.env.RETENTION_STAGE,"contents/candidate/manifest.json")));const e=m.files.find(x=>x.path==="index.html");const h=c.createHash("sha256").update(f.readFileSync(p.join(process.env.RUNNER_TEMP,"published-index.html"))).digest("hex");if(!e||e.sha256!==h)throw Error("published index mismatch");'
+        run: node scripts/verify-published-pages.mjs "$RETENTION_STAGE/contents/candidate/manifest.json"
       - name: Summarize verified deployment
         env:
           TAG: ${{ needs.prepare.outputs.tag }}

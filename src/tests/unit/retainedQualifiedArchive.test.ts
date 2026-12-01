@@ -9,7 +9,7 @@ import { inspectRetainedArchive, prepareQualifiedArchive } from "../../../script
 // @ts-expect-error JavaScript module has no declaration
 import { verifyPreviousPagesOutcome, verifyPriorDeployment, verifyRetainedRelease } from "../../../scripts/retained-release.mjs";
 // @ts-expect-error JavaScript module has no declaration
-import { assertMatchingRetainedRelease, createRetention, verifyPackage } from "../../../scripts/retained-release-workflow.mjs";
+import { assertMatchingRetainedRelease, createRetention, verifyPackage, verifyPublicationEnvironment } from "../../../scripts/retained-release-workflow.mjs";
 // @ts-expect-error Existing JavaScript helper has no declaration
 import { candidateIdentity, contentDigest, inventory } from "../../../scripts/pages-artifact.mjs";
 
@@ -153,8 +153,13 @@ describe("retained qualified archive content", () => {
     const job = { id: 4, name: `Publish ${tag} / ${payload}`, run_id: 81, run_attempt: 1, head_sha: source, status: "completed", conclusion: "success", steps: ["Deploy approved Pages package", "Verify public index bytes"].map((name) => ({ name, status: "completed", conclusion: "success" })) };
     const jobs = { total_count: 1, jobs: [job] };
     const readApi = (endpoint: string) => endpoint.includes("/jobs?") ? jobs : endpoint.startsWith("actions/workflows/") ? workflow : run;
-    const options = { readApi, canonical: (commit: string) => commit === source };
+    const options = { readApi, attempt: "1", canonical: (commit: string) => commit === source };
     expect(verifyPriorDeployment("81", tag, payload, options).status).toBe("PRIOR_DEPLOYMENT_VERIFIED");
+    const latestFailed = { ...run, run_attempt: 2, conclusion: "failure" };
+    const attemptRead = (endpoint: string) => endpoint.includes("/jobs?") ? jobs : endpoint.startsWith("actions/workflows/") ? workflow : endpoint.includes("/attempts/1") ? run : latestFailed;
+    expect(verifyPriorDeployment("81", tag, payload, { ...options, readApi: attemptRead }).attempt).toBe(1);
+    expect(() => verifyPriorDeployment("81", tag, payload, { ...options, attempt: "2", readApi: attemptRead })).toThrow("run-untrusted");
+    expect(() => verifyPriorDeployment("81", tag, payload, { ...options, attempt: undefined })).toThrow("attempt-required");
     expect(() => verifyPriorDeployment("81", tag, "d".repeat(64), options)).toThrow("not-successful");
     job.steps[0].conclusion = "failure"; expect(() => verifyPriorDeployment("81", tag, payload, options)).toThrow("not-verified");
     job.steps[0].conclusion = "skipped"; expect(() => verifyPriorDeployment("81", tag, payload, options)).toThrow("not-verified");
@@ -163,7 +168,7 @@ describe("retained qualified archive content", () => {
   it("keeps default rehearsal and publication disabled with write permissions isolated", () => {
     const workflow = readFileSync(".github/workflows/retained-release.yml", "utf8");
     expect(workflow).toMatch(/workflow_dispatch:/); expect(workflow).not.toMatch(/\n\s*push:/);
-    expect(workflow).toMatch(/default: rehearse/); expect(workflow).toMatch(/if: \${{ inputs\.operation == 'rehearse' && false }}/);
+    expect(workflow).toMatch(/default: rehearse/); expect(workflow).toMatch(/if: \${{ inputs\.operation == 'deploy' && vars\.ARTIFACT_DEPLOYMENT_ENABLED == 'true' }}/);
     const prepare = workflow.slice(workflow.indexOf("  prepare:"), workflow.indexOf("  retain:"));
     const retain = workflow.slice(workflow.indexOf("  retain:"), workflow.indexOf("  deploy:"));
     expect(prepare).not.toMatch(/contents:\s*write|pages:\s*write|id-token:\s*write|deploy-pages/);
@@ -172,6 +177,18 @@ describe("retained qualified archive content", () => {
     expect(workflow.indexOf("Retrieve and verify actual Pages package")).toBeLessThan(workflow.indexOf("  deploy:"));
     expect(workflow.indexOf("Recheck approved release and current invalidation")).toBeLessThan(workflow.indexOf("Deploy approved Pages package"));
     expect(workflow).not.toMatch(/npm run build|evidence:qualify|promote:production/);
+    expect(workflow.indexOf("Verify public index bytes")).toBeLessThan(workflow.indexOf("Summarize verified deployment"));
+    expect(workflow).toMatch(/options: \[rehearse, retain, deploy\]/);
+  });
+
+  it("requires a reviewed main-only environment before publication", () => {
+    const environment = { name: "github-pages", can_admins_bypass: false, protection_rules: [{ type: "required_reviewers", reviewers: [{ type: "User" }] }], deployment_branch_policy: { custom_branch_policies: true } };
+    const branches = { total_count: 1, branch_policies: [{ name: "main", type: "branch" }] };
+    const readApi = (path: string) => path.includes("deployment-branch-policies") ? branches : environment;
+    expect(verifyPublicationEnvironment({ readApi }).status).toBe("PUBLICATION_ENVIRONMENT_PROTECTED");
+    environment.can_admins_bypass = true; expect(() => verifyPublicationEnvironment({ readApi })).toThrow("approval-not-configured"); environment.can_admins_bypass = false;
+    environment.protection_rules[0].reviewers = []; expect(() => verifyPublicationEnvironment({ readApi })).toThrow("approval-not-configured"); environment.protection_rules[0].reviewers = [{ type: "User" }];
+    branches.branch_policies[0].name = "production"; expect(() => verifyPublicationEnvironment({ readApi })).toThrow("branch-policy-not-isolated");
   });
 
   it("requires a resolved previous Pages outcome before another publication", () => {
@@ -179,10 +196,24 @@ describe("retained qualified archive content", () => {
     const own = [{ state: "in_progress", created_at: "2026-11-30T00:00:01Z", log_url: "https://github.com/chau-hm/view-camera-simulator/actions/runs/81/job/1" }];
     const prior = [{ state: "success", created_at: "2026-11-29T00:00:01Z", log_url: "https://github.com/chau-hm/view-camera-simulator/actions/runs/80/job/1" }];
     const readApi = (path: string) => path.startsWith("deployments?") ? deployments : path.includes("/9/") ? own : prior;
-    expect(verifyPreviousPagesOutcome("81", { readApi })).toEqual({ status: "PREVIOUS_DEPLOYMENT_CONFIRMED", deploymentId: "8" });
-    prior[0].state = "failure"; expect(() => verifyPreviousPagesOutcome("81", { readApi })).toThrow("unresolved");
-    prior[0].state = "in_progress"; expect(() => verifyPreviousPagesOutcome("81", { readApi })).toThrow("unresolved");
-    prior.length = 0; expect(() => verifyPreviousPagesOutcome("81", { readApi })).toThrow("unavailable");
+    expect(verifyPreviousPagesOutcome("81", { currentJob: "1", readApi })).toEqual({ status: "PREVIOUS_DEPLOYMENT_CONFIRMED", deploymentId: "8" });
+    own[0].log_url = "https://github.com/chau-hm/view-camera-simulator/actions/runs/81/job/2";
+    expect(() => verifyPreviousPagesOutcome("81", { currentJob: "1", readApi })).toThrow("unresolved");
+    own[0].log_url = "https://github.com/chau-hm/view-camera-simulator/actions/runs/81/job/1";
+    own[0].log_url = "https://github.com/chau-hm/view-camera-simulator/actions/runs/81/job/2"; own[0].state = "success";
+    expect(verifyPreviousPagesOutcome("81", { currentJob: "1", readApi }).deploymentId).toBe("9");
+    own[0].state = "in_progress"; own[0].log_url = "https://github.com/chau-hm/view-camera-simulator/actions/runs/81/job/1";
+    expect(() => verifyPreviousPagesOutcome("81", { readApi })).toThrow("run-invalid");
+    prior[0].state = "failure"; expect(() => verifyPreviousPagesOutcome("81", { currentJob: "1", readApi })).toThrow("unverified");
+    const failedJob = { id: 1, run_id: 80, run_attempt: 1, status: "completed", conclusion: "failure", steps: [{ name: "Deploy approved Pages package", status: "completed", conclusion: "skipped" }] };
+    const failedRun = { id: 80, run_attempt: 1, path: ".github/workflows/retained-release.yml", event: "workflow_dispatch", head_branch: "main", repository: { full_name: "chau-hm/view-camera-simulator" }, head_repository: { full_name: "chau-hm/view-camera-simulator" } };
+    const earlier = [{ id: 7, environment: "github-pages" }];
+    const success = [{ state: "success", created_at: "2026-11-28T00:00:01Z", log_url: "https://github.com/chau-hm/view-camera-simulator/actions/runs/79/job/3" }];
+    const withFailedPreparation = (path: string) => path.startsWith("deployments?") ? [...deployments, ...earlier] : path.includes("/9/") ? own : path.includes("/8/") ? prior : path.includes("/7/") ? success : path.startsWith("actions/jobs/") ? failedJob : failedRun;
+    expect(verifyPreviousPagesOutcome("81", { currentJob: "1", readApi: withFailedPreparation }).deploymentId).toBe("7");
+    failedJob.steps[0].conclusion = "failure"; expect(() => verifyPreviousPagesOutcome("81", { currentJob: "1", readApi: withFailedPreparation })).toThrow("unresolved");
+    prior[0].state = "in_progress"; expect(() => verifyPreviousPagesOutcome("81", { currentJob: "1", readApi })).toThrow("unresolved");
+    prior.length = 0; expect(() => verifyPreviousPagesOutcome("81", { currentJob: "1", readApi })).toThrow("unavailable");
   });
 
   it("checks the exact Pages artifact and rejects a changed package identity", () => {

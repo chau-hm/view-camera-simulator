@@ -74,11 +74,12 @@ export function verifyRetainedRelease(tag, { readApi = api, download = (asset) =
 // A rollback is the same preparation/deployment path, with a successful prior
 // deployment run supplied as evidence. Merely preparing a release is not a
 // successful deployment. GitHub run/job metadata remains the outcome record.
-export function verifyPriorDeployment(runId, tag, contentDigest, { readApi = api,
+export function verifyPriorDeployment(runId, tag, contentDigest, { attempt, readApi = api,
   canonical = (source) => git('rev-list', '--first-parent', 'refs/remotes/origin/main').split('\n').includes(source) } = {}) {
   if (!id(runId) || !/^vcs-[a-f0-9]{40}$/.test(tag ?? '') || !/^[a-f0-9]{64}$/.test(contentDigest ?? '')) fail('prior-deployment-identity-invalid');
-  const run = readApi(`actions/runs/${runId}`);
-  if (String(run.id) !== String(runId) || !id(run.run_attempt) || run.path !== retentionWorkflow || run.event !== 'workflow_dispatch' || run.head_branch !== 'main' || !sha(run.head_sha) || run.status !== 'completed' || run.conclusion !== 'success' || run.repository?.full_name !== repo || run.head_repository?.full_name !== repo || !id(run.workflow_id) || !canonical(run.head_sha)) fail('prior-deployment-run-untrusted');
+  if (!id(attempt)) fail('prior-deployment-attempt-required');
+  const run = readApi(`actions/runs/${runId}/attempts/${attempt}`);
+  if (String(run.id) !== String(runId) || String(run.run_attempt) !== String(attempt) || run.path !== retentionWorkflow || run.event !== 'workflow_dispatch' || run.head_branch !== 'main' || !sha(run.head_sha) || run.status !== 'completed' || run.conclusion !== 'success' || run.repository?.full_name !== repo || run.head_repository?.full_name !== repo || !id(run.workflow_id) || !canonical(run.head_sha)) fail('prior-deployment-run-untrusted');
   const workflow = readApi(`actions/workflows/${run.workflow_id}`);
   if (String(workflow.id) !== String(run.workflow_id) || workflow.path !== retentionWorkflow) fail('prior-deployment-workflow-untrusted');
   const inventory = readApi(`actions/runs/${runId}/attempts/${run.run_attempt}/jobs?per_page=100`);
@@ -96,15 +97,27 @@ export function verifyPriorDeployment(runId, tag, contentDigest, { readApi = api
 // The environment creates a deployment for the current job before steps run;
 // identify it by GitHub's status log URL and do not confuse it with a previous
 // unresolved publication. An operator must reconcile failures before retrying.
-export function verifyPreviousPagesOutcome(currentRun, { readApi = api } = {}) {
-  if (!id(currentRun)) fail('deployment-reconciliation-run-invalid');
+export function verifyPreviousPagesOutcome(currentRun, { currentJob, readApi = api } = {}) {
+  if (!id(currentRun) || !id(currentJob)) fail('deployment-reconciliation-run-invalid');
   const deployments = readApi('deployments?environment=github-pages&per_page=100');
   if (!Array.isArray(deployments) || deployments.some((entry) => !id(entry?.id) || entry.environment !== 'github-pages') || new Set(deployments.map((entry) => String(entry.id))).size !== deployments.length) fail('deployment-reconciliation-inventory-invalid');
   for (const entry of deployments) {
     const statuses = readApi(`deployments/${entry.id}/statuses?per_page=100`);
     if (!Array.isArray(statuses) || !statuses.length || statuses.some((status) => !Number.isFinite(Date.parse(status?.created_at)) || typeof status.state !== 'string' || typeof status.log_url !== 'string')) fail('deployment-reconciliation-status-unavailable');
     const newest = [...statuses].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
-    if (newest.log_url.startsWith(`https://github.com/${repo}/actions/runs/${currentRun}/`)) continue;
+    if (newest.log_url === `https://github.com/${repo}/actions/runs/${currentRun}/job/${currentJob}`) continue;
+    // A failed environment job can be ignored only when GitHub identifies its
+    // exact trusted workflow attempt and proves the deployment step was skipped.
+    const match = newest.log_url.match(new RegExp(`^https://github\\.com/${repo}/actions/runs/([1-9][0-9]*)/job/([1-9][0-9]*)$`));
+    if (match && ['failure', 'error'].includes(newest.state)) {
+      const [, runId, jobId] = match;
+      const job = readApi(`actions/jobs/${jobId}`);
+      if (String(job.id) !== jobId || String(job.run_id) !== runId || !id(job.run_attempt)) fail('deployment-reconciliation-job-unverified');
+      const run = readApi(`actions/runs/${runId}/attempts/${job.run_attempt}`);
+      const steps = Array.isArray(job.steps) ? job.steps.filter((step) => step.name === 'Deploy approved Pages package') : [];
+      if (String(run.id) !== runId || String(run.run_attempt) !== String(job.run_attempt) || run.path !== retentionWorkflow || run.event !== 'workflow_dispatch' || run.head_branch !== 'main' || run.repository?.full_name !== repo || run.head_repository?.full_name !== repo) fail('deployment-reconciliation-job-unverified');
+      if (job.status === 'completed' && ['failure', 'cancelled'].includes(job.conclusion) && steps.length === 1 && steps[0].status === 'completed' && steps[0].conclusion === 'skipped') continue;
+    }
     if (newest.state !== 'success') fail('previous-pages-deployment-unresolved');
     return { status: 'PREVIOUS_DEPLOYMENT_CONFIRMED', deploymentId: String(entry.id) };
   }
