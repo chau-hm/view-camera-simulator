@@ -552,8 +552,8 @@ that a tag or release is absent.
 
 To rehearse an existing release, dispatch the same workflow with `operation`
 `rehearse` and its exact `release_tag`. For a prospective rollback, select
-`intent: redeploy` and supply the run ID of a previous successful deployment
-of that exact release and payload. The workflow authenticates the canonical
+`intent: redeploy` and supply the run ID and exact attempt of a previous
+successful deployment of that exact release and payload. The workflow authenticates the canonical
 retention run and GitHub Release metadata, checks current invalidations,
 verifies the retained ZIP and content, and checks the actual Pages upload after
 retrieval. It does not rerun qualification or rebuild. Rehearsal grants no
@@ -570,7 +570,7 @@ retention metadata, a release, or an asset fails closed. GH Actions provides fin
 retention; GitHub Releases are the selected durable storage, subject to those
 administrative limits.
 
-**Publication remains hard-disabled in this implementation.** Before a later
+**Publication is disabled until the activation variable is separately set.** Before a later
 cutover, separately configure and review `github-pages` approval and branch
 rules, reconcile concurrency and authority with the legacy `production`
 workflow, and authorize the exact release, source and payload digest shown in
@@ -584,9 +584,8 @@ publication. Previous successful deployments are checked using GitHub run and
 job evidence. The legacy production payload has no known retained exact archive,
 so exact rollback to it is not established. Do not retire the legacy path until
 actual retention, hosted rehearsal, publication and redeployment are accepted.
-Cutover must introduce a distinct deploy operation: rehearsal must stay
-non-publishing. It must also reconcile uncertain deployments from earlier
-attempts of the same workflow run before enabling deployment.
+Rehearsal stays non-publishing. Cutover must reconcile uncertain deployments
+from earlier attempts before enabling deployment.
 
 Canonical hosted acceptance after merge: first dispatch `retained-release.yml`
 with `operation=retain` and the selected qualified source while the original
@@ -619,3 +618,183 @@ from an already verified retained candidate. This check does not independently
 verify provenance, test the GitHub Pages upload action, provide durable retention,
 or authorize deployment. The original producer identity must be established
 independently by trusted preflight.
+
+### Artifact publication cutover (separate authorization required)
+
+The `retained-release.yml` manual workflow defaults to `rehearse`. Select
+`deploy` and an exact retained tag only after cutover has been authorized.
+The deploy job additionally requires repository variable
+`ARTIFACT_DEPLOYMENT_ENABLED=true`, a canonical `main` dispatch and protected
+`github-pages` environment approval. Preparation identifies the exact source,
+tree, release, record, archive and same-run Pages package in its summary before
+approval. It requires a recorded environment approval for this run; rerun
+attempts cannot publish because the approval history is not attempt-scoped, so
+start a fresh dispatch instead. After approval it rejects main movement, changed assets, invalidation
+and package replacement. Expired staging or Pages artifacts require a fresh run.
+
+At inspection, Settings → Environments → `github-pages` allowed only
+`production`, had no required reviewer, and allowed administrator bypass. During
+an independently authorized cutover, first pause production promotions and
+verify there are no legacy deployment jobs in progress; a policy change cannot
+stop a job that has already passed its environment gate. Add a temporary
+nonmatching branch policy and verify it exists, then
+remove the `production` branch environment policy, leaving publication
+unavailable. Configure required reviewer(s), self-review prevention
+where appropriate, and disable administrator bypass. Add `main`, remove the
+nonmatching policy, and verify the final allowlist contains only `main`. Verify
+the protection rules and legacy production workflow cannot publish before setting the activation
+variable in Settings → Secrets and variables → Actions → Variables. The deploy
+job verifies the branch and reviewer protections again before publication. Do
+not treat manual dispatch alone as environment approval. Existing mutable releases
+and tags remain subject to authorized release-writer trust; immutable releases
+can protect future releases if separately enabled, but do not assume retroactive
+protection of existing releases.
+
+Choose the exact product release before dispatch. The accepted
+`vcs-b378977a5eb60702e60c49b649b7c02f6b083801` is an infrastructure fixture and
+may be older than the desired application version. A newer release must first be
+independently qualified and retained. After authorization, the operator may run:
+
+```bash
+gh workflow run retained-release.yml --repo chau-hm/view-camera-simulator --ref main \\
+  -f operation=deploy -f intent=deploy -f release_tag=<exact-retained-tag>
+```
+
+Inspect the run summary and approve the exact release/package in the
+`github-pages` environment. Deployment success requires the Pages action and
+public index and representative hashed asset verification. A failed or unknown
+publication requires inspection of the exact deployment statuses, job and
+attempt, and public site before a separately authorized retry; never modify
+statuses to manufacture success. A failed preparation before any deployment has
+no publication record. Missing or ambiguous deployment metadata fails closed.
+For an earlier successfully deployed release, use the same command with
+`-f intent=redeploy -f prior_deployment_run=<run-id> -f prior_deployment_attempt=<attempt>`.
+Same-release redeployment does not prove cross-version rollback: that requires
+successfully deploying a different retained release and restoring the earlier one.
+The legacy production revision has no known byte-identical retained payload;
+legacy source rebuild recovery remains available until cutover acceptance.
+
+#### Exceptional recovery after a publication failure
+
+A failed environment job whose Pages step was demonstrably skipped is ignored,
+including an interrupted recovery preparation. It does not supersede the original
+incident: use a fresh recovery dispatch and obtain a new protected environment
+approval. An actual intervening publication or unavailable evidence still blocks
+recovery. Other failures block ordinary publication. Recovery requires a fresh
+attempt-1 `deploy` dispatch, normal activation and environment approval, and an
+incident-bound JSON request. Never alter deployment statuses or interpret a
+workflow failure alone as a terminal Pages result.
+
+Inspect the newest blocking deployment and its exact job and attempt (replace
+bracketed values; use the returned step number for the Pages action):
+
+```bash
+gh api 'repos/chau-hm/view-camera-simulator/deployments?environment=github-pages&per_page=100' --jq '.[] | {id,created_at,sha,statuses_url}'
+gh api repos/chau-hm/view-camera-simulator/deployments/<deployment-id>/statuses --jq '.[] | {id,state,created_at,log_url}'
+gh api repos/chau-hm/view-camera-simulator/actions/jobs/<job-id> --jq '{id,run_id,run_attempt,head_sha,status,conclusion,steps}'
+gh api repos/chau-hm/view-camera-simulator/actions/runs/<run-id>/attempts/<attempt> --jq '{id,run_attempt,head_sha,status,conclusion,path}'
+gh api --allow-escape-sequences -H 'X-GitHub-Api-Version: 2026-03-10' repos/chau-hm/view-camera-simulator/actions/jobs/<job-id>/steps/<pages-step-number>/logs | rg 'Created deployment for|Reported success|Deployment failed'
+gh api repos/chau-hm/view-camera-simulator/pages/deployments/<pages-id>
+```
+
+The `Created deployment` line binds the Pages ID to that job and workflow SHA.
+The supported terminal Pages failures are `deployment_failed`,
+`deployment_perms_error` and `deployment_content_failed`; `succeed` is supported
+only when the Pages action succeeded and the following public verification
+failed. Queued, pending, cancelled, lost, unknown, unavailable or ambiguous
+outcomes remain blocked. GitHub status logs are optional and previous deployment
+statuses have finite retention; missing evidence cannot authorize recovery.
+
+Identify a **known retained release matching the current public site** and the
+exact new release to deploy. Obtain each release ID, tag object, archive,
+record and payload digests from the authenticated retained-release verifier:
+
+```bash
+TAG=<exact-retained-tag> node --input-type=module -e 'import {verifyRetainedRelease} from "./scripts/retained-release.mjs";import {readFileSync} from "node:fs";const r=verifyRetainedRelease(process.env.TAG,{invalidations:JSON.parse(readFileSync("scripts/qualified-artifact-invalidations.json"))});console.log(JSON.stringify({tag:r.tag,releaseId:r.releaseId,tagObject:r.tagObjectId,archive:r.archiveSha256,record:r.descriptor.recordSha256,digest:r.descriptor.contentDigest},null,2));'
+```
+
+After investigating the current public state, fill `recovery.json` with the
+exact observed identities (all IDs are strings). `selectedTag` and
+`selectedDigest` are the intended **new** release; `current*` identifies the
+known release currently visible. The reason must be a single line of at least
+12 characters. Review the complete request before dispatch and again in the
+workflow summary before approving the protected environment:
+
+```json
+{
+  "schemaVersion": 1,
+  "deploymentId": "<blocking-deployment-id>", "statusId": "<latest-status-id>",
+  "environmentState": "failure", "runId": "<run-id>", "attempt": "<attempt>",
+  "jobId": "<job-id>", "pagesId": "<pages-id>", "pagesStatus": "<terminal-pages-status>",
+  "selectedTag": "<new-retained-tag>", "selectedDigest": "<new-payload-sha256>",
+  "currentTag": "<known-current-retained-tag>", "currentReleaseId": "<release-id>",
+  "currentTagObject": "<tag-object-sha>", "currentRecord": "<record-sha256>",
+  "currentArchive": "<archive-sha256>", "currentDigest": "<current-payload-sha256>",
+  "reason": "<single-line reviewed reason>"
+}
+```
+
+```bash
+gh workflow run retained-release.yml --repo chau-hm/view-camera-simulator --ref main \
+  -f operation=deploy -f intent=deploy -f release_tag=<new-retained-tag> \
+  -f recovery="$(cat recovery.json)"
+```
+
+The approved job independently verifies both retained releases and current
+invalidation, rechecks the current public index and representative hashed assets,
+then checks the newest deployment/status, exact run/attempt/job, step log and
+terminal Pages status. Any intervening deployment, changed identity or unknown
+public state stops it. This is representative public verification; complete
+payload integrity is established from the retained archive. If the current site
+cannot be identified as a retained release, an operator may instead approve a
+one-time **observed public state**: the exact index and two hashed JS/CSS files
+referenced by it. This is not a retained release identity, complete payload
+verification or proof of byte-identical legacy rollback. It is suitable only
+when terminal Pages evidence and the investigation make the incident safe to
+recover; unknown or pending publication remains blocked.
+
+For the observed-state alternative, record the current index and two referenced
+assets without creating a legacy manifest. Review the resulting paths, hashes
+and sizes independently before using them:
+
+```bash
+node --input-type=module <<'NODE' > observation.json
+import { createHash } from 'node:crypto';
+const base = 'https://chau-hm.github.io/view-camera-simulator/';
+const get = async (path) => { const r = await fetch(new URL(path, base), { signal: AbortSignal.timeout(10000) }); if (!r.ok) throw Error(`HTTP ${r.status}`); const b = Buffer.from(await r.arrayBuffer()); if (!b.length || b.length > 20 * 1024 * 1024) throw Error('unexpected size'); return b; };
+const index = await get('');
+const paths = [...new Set([...index.toString('utf8').matchAll(/assets\/[A-Za-z0-9._-]+-[A-Za-z0-9_-]+\.(?:js|css)/g)].map((m) => m[0]))].sort().slice(0, 2);
+if (paths.length !== 2) throw Error('two referenced hashed assets required');
+const entry = (path, b) => ({ path, size: b.length, sha256: createHash('sha256').update(b).digest('hex') });
+console.log(JSON.stringify({ files: [entry('index.html', index), ...await Promise.all(paths.map(async (path) => entry(path, await get(path))))] }, null, 2));
+NODE
+jq --slurpfile observation observation.json 'del(.currentTag,.currentReleaseId,.currentTagObject,.currentRecord,.currentArchive,.currentDigest) + {observation:$observation[0]}' recovery.json > recovery-observed.json
+gh workflow run retained-release.yml --repo chau-hm/view-camera-simulator --ref main \
+  -f operation=deploy -f intent=deploy -f release_tag=<new-retained-tag> \
+  -f recovery="$(cat recovery-observed.json)"
+```
+
+The approved job fetches all three files again, confirms the assets are
+referenced by the pinned index, and labels the result `OBSERVED_NOT_IDENTIFIED`.
+Recovery public-state checks reject redirects. If the site changes, evidence is
+unavailable, or the incident is no longer the newest, it stops. The list/status checks are not an atomic GitHub snapshot;
+cutover must also disable legacy publication authority and exclude other
+publication while recovery runs. After approval, confirm the new workflow's Pages
+action and public verification succeed. The previous failed record remains
+unchanged.
+
+After real publication and recovery acceptance, separately review retirement of
+legacy promotion orchestration, repeated publication qualification, the D1
+preparation and artifact-pilot workflows, redundant packaging entry points and
+obsolete aliases. Preserve initial historical qualification, the immutable
+baseline, retained-release verification and legacy recovery until replacement
+is actually accepted.
+
+| Responsibility | Cutover disposition |
+| --- | --- |
+| Historical validators, source pins and immutable baseline | Keep for initial qualification. |
+| Qualified-artifact issuer and retained archive verification | Keep for qualification and durable retention. |
+| Existing Pages package inspection and upload helpers | Keep for the new deployment path. |
+| Production promotion commands and production-branch workflow | Keep temporarily for legacy source-rebuild recovery; remove publication authority during cutover. |
+| Standalone D1 preparation and artifact pilot | Review for retirement after actual publication and recovery acceptance. |
+| Old candidate compatibility paths, redundant aliases and release documentation | Audit dependencies, then remove only migration-only parts in a separate cleanup. |

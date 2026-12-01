@@ -9,7 +9,9 @@ import { inspectRetainedArchive, prepareQualifiedArchive } from "../../../script
 // @ts-expect-error JavaScript module has no declaration
 import { verifyPreviousPagesOutcome, verifyPriorDeployment, verifyRetainedRelease } from "../../../scripts/retained-release.mjs";
 // @ts-expect-error JavaScript module has no declaration
-import { assertMatchingRetainedRelease, createRetention, verifyPackage } from "../../../scripts/retained-release-workflow.mjs";
+import { assertMatchingRetainedRelease, createRetention, verifyPackage, verifyPublicationEnvironment, verifyRecoveryPublicState } from "../../../scripts/retained-release-workflow.mjs";
+// @ts-expect-error JavaScript module has no declaration
+import { verifyPublishedPages } from "../../../scripts/verify-published-pages.mjs";
 // @ts-expect-error Existing JavaScript helper has no declaration
 import { candidateIdentity, contentDigest, inventory } from "../../../scripts/pages-artifact.mjs";
 
@@ -20,6 +22,7 @@ function fixture() {
   const root = mkdtempSync(join(tmpdir(), "retained-archive-test-")); dirs.push(root);
   const candidate = join(root, "candidate"), payload = join(candidate, "payload"); mkdirSync(payload, { recursive: true });
   writeFileSync(join(payload, "index.html"), "site"); writeFileSync(join(payload, "404.html"), "site");
+  mkdirSync(join(payload, "assets")); writeFileSync(join(payload, "assets/main-abcdef.js"), "asset");
   writeFileSync(join(payload, ".nojekyll"), ""); mkdirSync(join(payload, ".well-known")); writeFileSync(join(payload, ".well-known", "proof"), "public");
   const source = "a".repeat(40), tree = "b".repeat(40), files = inventory(payload);
   writeFileSync(join(candidate, "manifest.json"), JSON.stringify({ schemaVersion: 1, repository: "chau-hm/view-camera-simulator", sourceCommit: source, sourceTree: tree, buildConfiguration: "vite-pages-v1", basePath: "/view-camera-simulator/", mode: "production", nodeVersion: "v24.3.0", packageLockSha256: "d".repeat(64), buildCommand: "npm run build -- --base=<basePath>", files, contentDigest: contentDigest(files) }));
@@ -153,8 +156,13 @@ describe("retained qualified archive content", () => {
     const job = { id: 4, name: `Publish ${tag} / ${payload}`, run_id: 81, run_attempt: 1, head_sha: source, status: "completed", conclusion: "success", steps: ["Deploy approved Pages package", "Verify public index bytes"].map((name) => ({ name, status: "completed", conclusion: "success" })) };
     const jobs = { total_count: 1, jobs: [job] };
     const readApi = (endpoint: string) => endpoint.includes("/jobs?") ? jobs : endpoint.startsWith("actions/workflows/") ? workflow : run;
-    const options = { readApi, canonical: (commit: string) => commit === source };
+    const options = { readApi, attempt: "1", canonical: (commit: string) => commit === source };
     expect(verifyPriorDeployment("81", tag, payload, options).status).toBe("PRIOR_DEPLOYMENT_VERIFIED");
+    const latestFailed = { ...run, run_attempt: 2, conclusion: "failure" };
+    const attemptRead = (endpoint: string) => endpoint.includes("/jobs?") ? jobs : endpoint.startsWith("actions/workflows/") ? workflow : endpoint.includes("/attempts/1") ? run : latestFailed;
+    expect(verifyPriorDeployment("81", tag, payload, { ...options, readApi: attemptRead }).attempt).toBe(1);
+    expect(() => verifyPriorDeployment("81", tag, payload, { ...options, attempt: "2", readApi: attemptRead })).toThrow("run-untrusted");
+    expect(() => verifyPriorDeployment("81", tag, payload, { ...options, attempt: undefined })).toThrow("attempt-required");
     expect(() => verifyPriorDeployment("81", tag, "d".repeat(64), options)).toThrow("not-successful");
     job.steps[0].conclusion = "failure"; expect(() => verifyPriorDeployment("81", tag, payload, options)).toThrow("not-verified");
     job.steps[0].conclusion = "skipped"; expect(() => verifyPriorDeployment("81", tag, payload, options)).toThrow("not-verified");
@@ -163,7 +171,7 @@ describe("retained qualified archive content", () => {
   it("keeps default rehearsal and publication disabled with write permissions isolated", () => {
     const workflow = readFileSync(".github/workflows/retained-release.yml", "utf8");
     expect(workflow).toMatch(/workflow_dispatch:/); expect(workflow).not.toMatch(/\n\s*push:/);
-    expect(workflow).toMatch(/default: rehearse/); expect(workflow).toMatch(/if: \${{ inputs\.operation == 'rehearse' && false }}/);
+    expect(workflow).toMatch(/default: rehearse/); expect(workflow).toMatch(/if: \${{ inputs\.operation == 'deploy' && vars\.ARTIFACT_DEPLOYMENT_ENABLED == 'true' }}/);
     const prepare = workflow.slice(workflow.indexOf("  prepare:"), workflow.indexOf("  retain:"));
     const retain = workflow.slice(workflow.indexOf("  retain:"), workflow.indexOf("  deploy:"));
     expect(prepare).not.toMatch(/contents:\s*write|pages:\s*write|id-token:\s*write|deploy-pages/);
@@ -172,6 +180,23 @@ describe("retained qualified archive content", () => {
     expect(workflow.indexOf("Retrieve and verify actual Pages package")).toBeLessThan(workflow.indexOf("  deploy:"));
     expect(workflow.indexOf("Recheck approved release and current invalidation")).toBeLessThan(workflow.indexOf("Deploy approved Pages package"));
     expect(workflow).not.toMatch(/npm run build|evidence:qualify|promote:production/);
+    expect(workflow.indexOf("Verify public index bytes")).toBeLessThan(workflow.indexOf("Summarize verified deployment"));
+    expect(workflow).toMatch(/options: \[rehearse, retain, deploy\]/);
+  });
+
+  it("requires a reviewed main-only environment before publication", () => {
+    const environment = { id: 17, name: "github-pages", can_admins_bypass: false, protection_rules: [{ type: "required_reviewers", reviewers: [{ type: "User" }] }], deployment_branch_policy: { custom_branch_policies: true } };
+    const branches = { total_count: 1, branch_policies: [{ name: "main", type: "branch" }] };
+    const approvals = [{ state: "approved", user: { id: 9 }, environments: [{ id: 17, name: "github-pages" }] }];
+    const readApi = (path: string) => path.includes("deployment-branch-policies") ? branches : path.endsWith("/approvals") ? approvals : environment;
+    const verification = { runId: "81", attempt: "1", readApi };
+    expect(verifyPublicationEnvironment(verification).status).toBe("PUBLICATION_ENVIRONMENT_PROTECTED");
+    environment.can_admins_bypass = true; expect(() => verifyPublicationEnvironment(verification)).toThrow("approval-not-configured"); environment.can_admins_bypass = false;
+    environment.protection_rules[0].reviewers = []; expect(() => verifyPublicationEnvironment(verification)).toThrow("approval-not-configured"); environment.protection_rules[0].reviewers = [{ type: "User" }];
+    branches.branch_policies[0].name = "production"; expect(() => verifyPublicationEnvironment(verification)).toThrow("branch-policy-not-isolated"); branches.branch_policies[0].name = "main";
+    approvals[0].state = "rejected"; expect(() => verifyPublicationEnvironment(verification)).toThrow("approval-not-demonstrated"); approvals[0].state = "approved";
+    approvals[0].environments[0].id = 18; expect(() => verifyPublicationEnvironment(verification)).toThrow("approval-not-demonstrated");
+    expect(() => verifyPublicationEnvironment({ ...verification, attempt: "2" })).toThrow("fresh-dispatch");
   });
 
   it("requires a resolved previous Pages outcome before another publication", () => {
@@ -179,10 +204,122 @@ describe("retained qualified archive content", () => {
     const own = [{ state: "in_progress", created_at: "2026-11-30T00:00:01Z", log_url: "https://github.com/chau-hm/view-camera-simulator/actions/runs/81/job/1" }];
     const prior = [{ state: "success", created_at: "2026-11-29T00:00:01Z", log_url: "https://github.com/chau-hm/view-camera-simulator/actions/runs/80/job/1" }];
     const readApi = (path: string) => path.startsWith("deployments?") ? deployments : path.includes("/9/") ? own : prior;
-    expect(verifyPreviousPagesOutcome("81", { readApi })).toEqual({ status: "PREVIOUS_DEPLOYMENT_CONFIRMED", deploymentId: "8" });
-    prior[0].state = "failure"; expect(() => verifyPreviousPagesOutcome("81", { readApi })).toThrow("unresolved");
-    prior[0].state = "in_progress"; expect(() => verifyPreviousPagesOutcome("81", { readApi })).toThrow("unresolved");
-    prior.length = 0; expect(() => verifyPreviousPagesOutcome("81", { readApi })).toThrow("unavailable");
+    expect(verifyPreviousPagesOutcome("81", { currentJob: "1", readApi })).toEqual({ status: "PREVIOUS_DEPLOYMENT_CONFIRMED", deploymentId: "8" });
+    own[0].log_url = "https://github.com/chau-hm/view-camera-simulator/actions/runs/81/job/2";
+    expect(() => verifyPreviousPagesOutcome("81", { currentJob: "1", readApi })).toThrow("unresolved");
+    own[0].log_url = "https://github.com/chau-hm/view-camera-simulator/actions/runs/81/job/1";
+    own[0].log_url = "https://github.com/chau-hm/view-camera-simulator/actions/runs/81/job/2"; own[0].state = "success";
+    expect(verifyPreviousPagesOutcome("81", { currentJob: "1", readApi }).deploymentId).toBe("9");
+    own[0].state = "in_progress"; own[0].log_url = "https://github.com/chau-hm/view-camera-simulator/actions/runs/81/job/1";
+    expect(() => verifyPreviousPagesOutcome("81", { readApi })).toThrow("run-invalid");
+    prior[0].state = "failure"; expect(() => verifyPreviousPagesOutcome("81", { currentJob: "1", readApi })).toThrow("unverified");
+    const failedJob = { id: 1, run_id: 80, run_attempt: 1, status: "completed", conclusion: "failure", steps: [{ name: "Deploy approved Pages package", status: "completed", conclusion: "skipped" }] };
+    const failedRun = { id: 80, run_attempt: 1, path: ".github/workflows/retained-release.yml", event: "workflow_dispatch", head_branch: "main", repository: { full_name: "chau-hm/view-camera-simulator" }, head_repository: { full_name: "chau-hm/view-camera-simulator" } };
+    const earlier = [{ id: 7, environment: "github-pages" }];
+    const success = [{ state: "success", created_at: "2026-11-28T00:00:01Z", log_url: "https://github.com/chau-hm/view-camera-simulator/actions/runs/79/job/3" }];
+    const withFailedPreparation = (path: string) => path.startsWith("deployments?") ? [...deployments, ...earlier] : path.includes("/9/") ? own : path.includes("/8/") ? prior : path.includes("/7/") ? success : path.startsWith("actions/jobs/") ? failedJob : failedRun;
+    expect(verifyPreviousPagesOutcome("81", { currentJob: "1", readApi: withFailedPreparation }).deploymentId).toBe("7");
+    failedJob.steps[0].conclusion = "failure"; expect(() => verifyPreviousPagesOutcome("81", { currentJob: "1", readApi: withFailedPreparation })).toThrow("unresolved");
+    prior[0].state = "in_progress"; expect(() => verifyPreviousPagesOutcome("81", { currentJob: "1", readApi })).toThrow("unresolved");
+    prior.length = 0; expect(() => verifyPreviousPagesOutcome("81", { currentJob: "1", readApi })).toThrow("unavailable");
+  });
+
+  it("builds recovery public proof from the retained archive and rechecks its identity", async () => {
+    const f = fixture(), tag = `vcs-${f.descriptor.source}`;
+    const response = async (url: URL) => new Response(readFileSync(join(f.root, "candidate/payload", url.pathname.endsWith(".js") ? "assets/main-abcdef.js" : "index.html"), "utf8"));
+    const retained = { releaseId: "44", tagObjectId: "f".repeat(40), archiveAssetId: "45", descriptorSha256: "a".repeat(64), archiveSha256: f.descriptor.archiveSha256, descriptor: f.descriptor, archive: f.bytes };
+    const recovery = { currentTag: tag, currentReleaseId: "44", currentTagObject: retained.tagObjectId, currentArchive: retained.archiveSha256, currentRecord: f.descriptor.recordSha256, currentDigest: f.descriptor.contentDigest };
+    let calls = 0;
+    const verifyRetained = () => { calls++; return retained; };
+    const checkPublic = (actual: { contentDigest: string }) => { expect(actual.contentDigest).toBe(f.descriptor.contentDigest); return verifyPublishedPages(actual, { request: response }); };
+    const options = { verifyRetained, checkPublic, tempRoot: tmpdir(), invalidations };
+    expect(await verifyRecoveryPublicState(recovery, options)).toMatchObject({ status: "PUBLICATION_VERIFIED", tag, contentDigest: f.descriptor.contentDigest });
+    expect(calls).toBe(2);
+    const observedIndex = '<script src="/view-camera-simulator/assets/a-abcdef.js"></script><link href="/view-camera-simulator/assets/b-abcdef.css">';
+    const observation = { files: [{ path: "index.html", size: Buffer.byteLength(observedIndex), sha256: hash(Buffer.from(observedIndex)) }, { path: "assets/a-abcdef.js", size: 1, sha256: hash(Buffer.from("a")) }, { path: "assets/b-abcdef.css", size: 1, sha256: hash(Buffer.from("b")) }] };
+    const observe = async (url: URL) => new Response(url.pathname.endsWith(".js") ? "a" : url.pathname.endsWith(".css") ? "b" : observedIndex);
+    const checkObserved = (m: unknown, args: { requireReferencedAssets: boolean }) => verifyPublishedPages(m, { ...args, request: observe, attempts: 1 });
+    expect(await verifyRecoveryPublicState({ observation }, { checkPublic: checkObserved })).toEqual({ status: "PUBLICATION_VERIFIED", kind: "OBSERVED_NOT_IDENTIFIED", observationSha256: hash(Buffer.from(JSON.stringify(observation))) });
+    await expect(verifyRecoveryPublicState({ observation }, { checkPublic: (m: unknown, args: { requireReferencedAssets: boolean }) => verifyPublishedPages(m, { ...args, request: async () => new Response("different"), attempts: 1 }) })).rejects.toThrow("public-content-mismatch");
+
+    await expect(verifyRecoveryPublicState({ ...recovery, currentArchive: "9".repeat(64) }, options)).rejects.toThrow("current-release-mismatch");
+    await expect(verifyRecoveryPublicState(recovery, { ...options, checkPublic: async () => ({ status: "UNKNOWN" }) })).rejects.toThrow("public-state-unverified");
+    calls = 0;
+    await expect(verifyRecoveryPublicState(recovery, { ...options, verifyRetained: () => { calls++; return calls === 1 ? retained : { ...retained, archiveAssetId: "46" }; } })).rejects.toThrow("current-release-changed");
+    await expect(verifyRecoveryPublicState(recovery, { ...options, invalidations: { schemaVersion: 1, invalidations: [{ recordSha256: recovery.currentRecord, reason: "revoked" }] }, verifyRetained: (_tag: string, args: { invalidations: { invalidations: { recordSha256: string }[] } }) => { if (args.invalidations.invalidations.some((entry) => entry.recordSha256 === recovery.currentRecord)) throw Error("invalidated"); return retained; } })).rejects.toThrow("invalidated");
+  });
+
+  it("permits only an incident-bound recovery after terminal Pages and public-state evidence", async () => {
+    const repo = "chau-hm/view-camera-simulator", path = ".github/workflows/retained-release.yml", head = "c".repeat(40), pagesId = "d".repeat(40);
+    const f = fixture(), selectedTag = `vcs-${"4".repeat(40)}`, selectedDigest = "b".repeat(64), currentTag = `vcs-${f.descriptor.source}`;
+    const recovery = { schemaVersion: 1, deploymentId: "8", statusId: "12", environmentState: "failure", runId: "80", attempt: "2", jobId: "55", pagesId, pagesStatus: "deployment_failed", selectedTag, selectedDigest, currentTag, currentReleaseId: "44", currentTagObject: "f".repeat(40), currentArchive: f.descriptor.archiveSha256, currentRecord: f.descriptor.recordSha256, currentDigest: f.descriptor.contentDigest, reason: "Reviewed terminal failure" };
+    const retained = { releaseId: "44", tagObjectId: recovery.currentTagObject, archiveAssetId: "45", descriptorSha256: "5".repeat(64), archiveSha256: recovery.currentArchive, descriptor: f.descriptor, archive: f.bytes };
+    const publicProof = await verifyRecoveryPublicState(recovery, { verifyRetained: () => retained, tempRoot: tmpdir(), invalidations, checkPublic: (manifest: unknown, options: { requireNoRedirect: boolean }) => verifyPublishedPages(manifest, { ...options, request: async (url: URL) => new Response(readFileSync(join(f.root, "candidate/payload", url.pathname.endsWith(".js") ? "assets/main-abcdef.js" : "index.html"), "utf8")), attempts: 1 }) });
+    const deployments = [{ id: 9, environment: "github-pages", created_at: "2026-12-01T00:00:02Z" }, { id: 8, environment: "github-pages", sha: head, created_at: "2026-12-01T00:00:01Z" }];
+    const own = [{ id: 13, state: "in_progress", created_at: "2026-12-01T00:00:03Z", log_url: `https://github.com/${repo}/actions/runs/81/job/66` }];
+    const previous = [{ id: 12, state: "failure", created_at: "2026-12-01T00:00:02Z", log_url: `https://github.com/${repo}/actions/runs/80/job/55` }];
+    const deploy = { name: "Deploy approved Pages package", number: 7, status: "completed", conclusion: "failure" };
+    const publicCheck = { name: "Verify public index bytes", number: 8, status: "completed", conclusion: "skipped" };
+    const job = { id: 55, name: `Publish ${selectedTag} / ${selectedDigest}`, run_id: 80, run_attempt: 2, head_sha: head, status: "completed", conclusion: "failure", steps: [deploy, publicCheck] };
+    const run = { id: 80, run_attempt: 2, workflow_id: 3, head_sha: head, status: "completed", conclusion: "failure", path, event: "workflow_dispatch", head_branch: "main", repository: { full_name: repo }, head_repository: { full_name: repo } };
+    const page = { status: "deployment_failed" }, requests: string[] = [];
+    const readApi = (endpoint: string) => { requests.push(endpoint); if (endpoint.startsWith("deployments?")) return deployments; if (endpoint.includes("/9/")) return own; if (endpoint.includes("/8/") || endpoint.includes("/7/")) return previous; if (endpoint.startsWith("actions/jobs/")) return job; if (endpoint.startsWith("actions/runs/")) return run; if (endpoint.startsWith("actions/workflows/")) return { id: 3, path }; if (endpoint.startsWith("pages/deployments/")) return page; throw Error(endpoint); };
+    const options = { currentJob: "66", recovery, selectedTag, selectedDigest, publicProof, readApi, canonical: (source: string) => source === head, readLog: () => `Created deployment for ${head}, ID: ${pagesId}` };
+    expect(() => verifyPreviousPagesOutcome("81", { currentJob: "66", readApi })).toThrow("unresolved");
+    expect(verifyPreviousPagesOutcome("81", options)).toMatchObject({ status: "PREVIOUS_DEPLOYMENT_RECONCILED", deploymentId: "8", priorOutcome: "deployment_failed" });
+    const index = '<script src="/view-camera-simulator/assets/a-abcdef.js"></script><link href="/view-camera-simulator/assets/b-abcdef.css">';
+    const observation = { files: [{ path: "index.html", size: Buffer.byteLength(index), sha256: hash(Buffer.from(index)) }, { path: "assets/a-abcdef.js", size: 1, sha256: hash(Buffer.from("a")) }, { path: "assets/b-abcdef.css", size: 1, sha256: hash(Buffer.from("b")) }] };
+    const common = Object.fromEntries(Object.entries(recovery).filter(([key]) => !["currentTag", "currentReleaseId", "currentTagObject", "currentArchive", "currentRecord", "currentDigest"].includes(key)));
+    const observedRecovery = { ...common, observation };
+    const observedProof = { status: "PUBLICATION_VERIFIED", kind: "OBSERVED_NOT_IDENTIFIED", observationSha256: hash(Buffer.from(JSON.stringify(observation))) };
+    expect(verifyPreviousPagesOutcome("81", { ...options, recovery: observedRecovery, publicProof: observedProof })).toMatchObject({ publicState: "OBSERVED_NOT_IDENTIFIED" });
+    expect(() => verifyPreviousPagesOutcome("81", { ...options, recovery: { ...observedRecovery, observation: { files: observation.files.slice(0, 2) } }, publicProof: observedProof })).toThrow("observation-invalid");
+    expect(() => verifyPreviousPagesOutcome("81", { ...options, recovery: observedRecovery, publicProof: { ...observedProof, observationSha256: "0".repeat(64) } })).toThrow("public-state-unverified");
+
+    expect(requests.every((endpoint) => !/^(POST|PATCH|DELETE)/.test(endpoint))).toBe(true);
+    expect(() => verifyPreviousPagesOutcome("81", { ...options, recovery: { ...recovery, force: true } })).toThrow("authorization-invalid");
+    previous[0].log_url = `https://github.com/${repo}/actions/runs/81/job/55`; job.run_id = 81; run.id = 81;
+    expect(verifyPreviousPagesOutcome("81", { ...options, recovery: { ...recovery, runId: "81" } }).status).toBe("PREVIOUS_DEPLOYMENT_RECONCILED");
+    previous[0].log_url = `https://github.com/${repo}/actions/runs/80/job/55`; job.run_id = 80; run.id = 80;
+    for (const [key, value] of Object.entries({ deploymentId: "7", statusId: "99", runId: "79", attempt: "1", jobId: "56", selectedTag: currentTag, pagesId: "other", currentReleaseId: "99" })) {
+      expect(() => verifyPreviousPagesOutcome("81", { ...options, recovery: { ...recovery, [key]: value } })).toThrow();
+    }
+    expect(() => verifyPreviousPagesOutcome("81", { ...options, publicProof: { ...publicProof, status: "UNKNOWN" } })).toThrow("public-state-unverified");
+    expect(() => verifyPreviousPagesOutcome("81", { ...options, readLog: () => "missing" })).toThrow("pages-association-unverified");
+    page.status = "deployment_queued"; expect(() => verifyPreviousPagesOutcome("81", options)).toThrow("pages-outcome-unverified"); page.status = "deployment_failed";
+    previous[0].state = "in_progress"; expect(() => verifyPreviousPagesOutcome("81", options)).toThrow("incident-changed"); previous[0].state = "failure";
+    deployments.splice(1, 0, { id: 7, environment: "github-pages", created_at: "2026-12-01T00:00:01.500Z" });
+    expect(() => verifyPreviousPagesOutcome("81", options)).toThrow("recovery-incident-changed"); deployments.splice(1, 1);
+    // An interrupted recovery (C) did not publish, so a fresh request (D)
+    // must still reconcile the original failed publication (B).
+    deployments.push({ id: 6, environment: "github-pages", sha: head, created_at: "2026-12-01T00:00:00Z" }); // A: prior successful publication.
+    const preparation = { id: 10, environment: "github-pages", created_at: "2026-12-01T00:00:01.700Z" };
+    const prepStatus = [{ id: 20, state: "failure", created_at: "2026-12-01T00:00:02Z", log_url: `https://github.com/${repo}/actions/runs/82/job/67` }];
+    const prepJob = { id: 67, run_id: 82, run_attempt: 1, status: "completed", conclusion: "failure", steps: [{ name: "Deploy approved Pages package", status: "completed", conclusion: "skipped" }] };
+    const prepRun = { ...run, id: 82, run_attempt: 1 };
+    const retryApi = (endpoint: string) => endpoint.includes("/10/statuses") ? prepStatus : endpoint === "actions/jobs/67" ? prepJob : endpoint === "actions/runs/82/attempts/1" ? prepRun : readApi(endpoint);
+    deployments.splice(1, 0, preparation);
+    expect(verifyPreviousPagesOutcome("81", { ...options, readApi: retryApi })).toMatchObject({ status: "PREVIOUS_DEPLOYMENT_RECONCILED", deploymentId: "8" });
+    const second = { id: 11, environment: "github-pages", created_at: "2026-12-01T00:00:01.500Z" };
+    const retryTwice = (endpoint: string) => endpoint.includes("/11/statuses") ? [{ ...prepStatus[0], log_url: `https://github.com/${repo}/actions/runs/83/job/68` }] : endpoint === "actions/jobs/68" ? { ...prepJob, id: 68, run_id: 83 } : endpoint === "actions/runs/83/attempts/1" ? { ...prepRun, id: 83 } : retryApi(endpoint);
+    deployments.splice(2, 0, second);
+    expect(verifyPreviousPagesOutcome("81", { ...options, readApi: retryTwice }).deploymentId).toBe("8");
+    deployments.splice(2, 1);
+    prepJob.steps[0].conclusion = "failure";
+    expect(() => verifyPreviousPagesOutcome("81", { ...options, readApi: retryApi })).toThrow("recovery-incident-changed");
+    prepJob.steps[0].conclusion = "unknown";
+    expect(() => verifyPreviousPagesOutcome("81", { ...options, readApi: retryApi })).toThrow();
+    prepJob.steps.length = 0;
+    expect(() => verifyPreviousPagesOutcome("81", { ...options, readApi: retryApi })).toThrow();
+    prepJob.steps.push({ name: "Deploy approved Pages package", status: "completed", conclusion: "skipped" });
+    prepJob.run_attempt = 2;
+    expect(() => verifyPreviousPagesOutcome("81", { ...options, readApi: retryApi })).toThrow();
+    prepJob.run_attempt = 1;
+    expect(() => verifyPreviousPagesOutcome("81", { ...options, readApi: (endpoint: string) => { if (endpoint === "actions/jobs/67") throw Error("job unavailable"); return retryApi(endpoint); } })).toThrow("job unavailable");
+    deployments.splice(1, 1); deployments.pop();
+    deploy.conclusion = "success"; publicCheck.conclusion = "failure"; page.status = "succeed";
+    expect(verifyPreviousPagesOutcome("81", { ...options, recovery: { ...recovery, pagesStatus: "succeed" } }).status).toBe("PREVIOUS_DEPLOYMENT_RECONCILED");
+    publicCheck.conclusion = "skipped"; expect(() => verifyPreviousPagesOutcome("81", { ...options, recovery: { ...recovery, pagesStatus: "succeed" } })).toThrow("public-failure-unverified");
   });
 
   it("checks the exact Pages artifact and rejects a changed package identity", () => {
