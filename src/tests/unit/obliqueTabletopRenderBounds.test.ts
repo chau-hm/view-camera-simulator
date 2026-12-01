@@ -22,16 +22,28 @@ it("covers the mounted room without changing teaching bounds and restores its re
     expect(declared.containsBox(measured)).toBe(true);
     expect(getSceneSubjectRegistration("oblique-tabletop")?.rttBounds).toEqual(obliqueTabletopRenderBounds);
     expect(obliqueTabletopScene.bounds).not.toEqual(obliqueTabletopRenderBounds);
-    const lens = { x: 0, y: 0, z: 0 };
-    const forward = { x: 0, y: 0, z: 1 };
+    const optics = deriveOpticsState({
+      ...DEFAULT_CAMERA_STATE, ...obliqueTabletopScene.cameraPreset,
+      activeSceneId: obliqueTabletopScene.id,
+    }, obliqueTabletopScene);
+    const camera = new THREE.PerspectiveCamera();
+    const configured = configureGroundGlassCamera(camera, optics, 0.01, 20);
+    if (!configured.ok) throw new Error(configured.reason);
+    const [x, y, z] = configured.pose.forwardWorld;
+    const lens = optics.lensCenterWorld;
+    const forward = { x, y, z };
     const oldClip = getGroundGlassClipRangeWorld(obliqueTabletopScene, lens, forward);
     const newClip = getGroundGlassClipRangeWorld({ ...obliqueTabletopScene, bounds: obliqueTabletopRenderBounds }, lens, forward);
-    const ray = new THREE.Raycaster(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, 1));
+    const ray = new THREE.Raycaster(
+      new THREE.Vector3(lens.x, lens.y, lens.z).multiplyScalar(0.001),
+      new THREE.Vector3(x, y, z),
+    );
     const hits = ray.intersectObject(subject, true);
     const rearWall = hits.find((hit) => hit.object.name === "oblique-tabletop-drawing-display-wall");
     expect(rearWall).toBeDefined();
-    expect(rearWall!.point.z).toBeGreaterThan(oldClip.far);
-    expect(rearWall!.point.z).toBeLessThan(newClip.far);
+    const forwardDepth = rearWall!.point.clone().sub(ray.ray.origin).dot(ray.ray.direction);
+    expect(forwardDepth).toBeGreaterThan(oldClip.far);
+    expect(forwardDepth).toBeLessThan(newClip.far);
   } finally {
     disposeObliqueTabletopGroup(subject);
   }
