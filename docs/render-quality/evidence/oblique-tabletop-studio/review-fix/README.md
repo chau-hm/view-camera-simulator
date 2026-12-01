@@ -56,6 +56,6 @@ The room adds shell and workshop geometry, with parts consolidated by material. 
 
 The same typed asset factory creates independent Observer and RTT resources. The matched same-document route visits detach previous canvases and allocate fresh RTT owner and renderer generation identifiers.
 
-The expanded walls fall beyond the fixed Ground Glass far depth in the captured states. The optical pane consequently has a simpler blue-gray background behind the board. The f/22 presentation remains dark and gridded, with the smallest marks better inspected through the loupe. The rear lock remains in deep shadow under the fixed lighting. Phase C can develop daylight and glazing character, rear hardware visibility and material finishes through controlled comparisons.
+At the reviewed Phase B.2 head, the expanded walls fell beyond the Ground Glass far depth. The [Phase B.3 comparison](b3/README.md) documents the subsequent render-bounds correction. The optical pane consequently has a simpler blue-gray background behind the board. The f/22 presentation remains dark and gridded, with the smallest marks better inspected through the loupe. The rear lock remains in deep shadow under the fixed lighting. Phase C can develop daylight and glazing character, rear hardware visibility and material finishes through controlled comparisons.
 
 Human visual acceptance remains `AWAITING_HUMAN_REVIEW`.
