@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { listQualifiedArtifacts, verifyQualifiedArtifact } from './qualified-artifact-verify.mjs';
+import { listQualifiedArtifacts, verifyQualifiedArtifact, verifyIssuerEvidence } from './qualified-artifact-verify.mjs';
 import { prepareQualifiedArchive } from './retained-qualified-archive.mjs';
 import { verifyRetainedRelease } from './retained-release.mjs';
 import { main as candidateRequest } from './release-candidate.mjs';
@@ -47,14 +47,31 @@ function findQualified(source) {
     return listQualifiedArtifacts({ pages, history, source, inspect: (s) => verifyQualifiedArtifact(s, { invalidations: policy(), inspectionOnly: true }), verify: (s) => verifyQualifiedArtifact(s, { invalidations: policy() }) });
   } catch (e) {
     if (e.message !== 'qualified-list-no-available-artifact') throw e;
-    // The source is inside the qualified archive, not the Actions metadata.
-    // An expired archive cannot safely be ruled out as this source's evidence.
-    assertNoUnknownExpiredQualification(pages);
+    assertExpiredQualificationsUnrelated(pages, source, { history });
     return null;
   }
 }
-export function assertNoUnknownExpiredQualification(pages) {
-  if (pages.some((page) => page.artifacts.some((a) => /^qualified-pages-[1-9][0-9]*-[1-9][0-9]*$/.test(a.name ?? '') && a.expired === true))) fail('qualified-evidence-expired-source-unavailable');
+export function assertExpiredQualificationsUnrelated(pages, source, { history, readApi = api, issuerHistory = (issuer) => git('rev-list', '--first-parent', issuer).split('\n'), issuerWorkflowExists = (issuer) => sha(git('rev-parse', `${issuer}:.github/workflows/qualified-artifact.yml`)) } = {}) {
+  if (!sha(source) || !Array.isArray(history) || !history.includes(source)) fail('qualified-expiry-source-history-unverified:NOT_DEPLOYED');
+  for (const artifact of pages.flatMap((page) => page.artifacts)) {
+    const match = /^qualified-pages-([1-9][0-9]*)-([1-9][0-9]*)$/.exec(artifact.name ?? '');
+    if (artifact.expired === true && artifact.name?.startsWith('qualified-pages-') && !match) fail(`qualified-expired-evidence-unresolved:source=${source}:artifact=${artifact.id ?? 'unknown'}:issuer_run=unknown:attempt=unknown:reason=artifact-name-invalid:NOT_DEPLOYED`);
+    if (!match || artifact.expired !== true) continue;
+    const [, runId, attempt] = match;
+    const stop = (reason) => fail(`qualified-expired-evidence-unresolved:source=${source}:artifact=${artifact.id ?? 'unknown'}:issuer_run=${runId}:attempt=${attempt}:reason=${reason}:NOT_DEPLOYED`);
+    if (!id(artifact.id) || !id(runId) || !id(attempt) || String(artifact.workflow_run?.id) !== runId || artifact.workflow_run?.head_branch !== 'main' || !sha(artifact.workflow_run?.head_sha) || artifact.workflow_run?.repository_id !== 1283640696 || artifact.workflow_run?.head_repository_id !== 1283640696) stop('artifact-association-unverified');
+    let run, ancestry;
+    try {
+      run = verifyIssuerEvidence({ runId, attempt }, { api: readApi, canonicalIssuer: (issuer) => history.includes(issuer) && issuerWorkflowExists(issuer) });
+      if (run.head_sha !== artifact.workflow_run.head_sha) stop('issuer-artifact-source-mismatch');
+      ancestry = issuerHistory(run.head_sha);
+      if (!Array.isArray(ancestry) || ancestry[0] !== run.head_sha || ancestry.some((commit) => !sha(commit))) stop('issuer-history-invalid');
+    } catch (error) {
+      if (error.message?.startsWith('qualified-expired-evidence-unresolved:')) throw error;
+      stop('issuer-evidence-or-history-unavailable');
+    }
+    if (ancestry.includes(source)) stop('selected-source-was-eligible-at-issuer');
+  }
 }
 function verifyQualified(selection) {
   return prepareQualifiedArchive(selection, { invalidations: policy(), download });

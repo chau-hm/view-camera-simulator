@@ -643,10 +643,12 @@ inspect the reported child run before a fresh request; completed qualification
 and retention can be reused. The parent reports a handoff awaiting approval,
 not successful publication. After merge, a canonical plan can verify selection;
 it does not dispatch a child and therefore does not prove hosted dispatch.
-If no matching qualification is found and an expired qualification archive's
-source cannot be determined, the request stops rather than assuming it was for
-another source. A verified durable release can still be reused independently of
-expired Actions artifacts.
+If no matching qualification is found, an expired archive is ignored only when
+its authenticated issuer revision predates the selected source on canonical
+first-parent history. If the source was already eligible, or issuer evidence is
+unavailable, the request stops. The issuer revision identifies tooling, not the
+archive's application source. A verified durable release can still be reused
+independently of expired Actions artifacts.
 
 The `retained-release.yml` manual workflow defaults to `rehearse`. Select
 `deploy` and an exact retained tag only after cutover has been authorized.

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 // @ts-expect-error JavaScript module has no declaration
-import { orchestrate, parseDispatchResult, validateChild, preparedPackage, assertNoUnknownExpiredQualification } from '../../../scripts/deploy-production.mjs';
+import { orchestrate, parseDispatchResult, validateChild, preparedPackage, assertExpiredQualificationsUnrelated } from '../../../scripts/deploy-production.mjs';
 // @ts-expect-error JavaScript module has no declaration
 import { verifyQualificationPin, verifyReleasePin } from '../../../scripts/retained-release-workflow.mjs';
 
@@ -95,9 +96,41 @@ describe('production release orchestration', () => {
     const g = fixture(); g.clearRelease(); g.clearQualification(); expect((await orchestrate({ ...request, plan: true }, g.ops)).status).toBe('PLAN_QUALIFICATION_REQUIRED');
     expect([...f.calls, ...g.calls].some((x) => x.startsWith('dispatch:'))).toBe(false);
   });
-  it('does not infer a missing qualification from expired source-unknown evidence', () => {
-    expect(() => assertNoUnknownExpiredQualification([{ artifacts: [{ name: 'qualified-pages-123-1', expired: true }] }])).toThrow('expired-source-unavailable');
-    expect(() => assertNoUnknownExpiredQualification([{ artifacts: [{ name: 'pages-candidate-123-1', expired: true }] }])).not.toThrow();
+  it('classifies expired issuers using authenticated run evidence and actual first-parent Git history', async () => {
+    const issuer = '4a3690929ada22e7c9d71d600456552e52ab451b';
+    const selected = '95743abeb325cb09ae24fbc77f6619ec4b837245';
+    const olderApplication = 'b378977a5eb60702e60c49b649b7c02f6b083801';
+    const history = execFileSync('git', ['rev-list', '--first-parent', selected], { encoding: 'utf8' }).trim().split('\n');
+    const issuerHistory = (revision: string) => execFileSync('git', ['rev-list', '--first-parent', revision], { encoding: 'utf8' }).trim().split('\n');
+    const issuerWorkflowExists = (revision: string) => /^[a-f0-9]{40}$/.test(execFileSync('git', ['rev-parse', `${revision}:.github/workflows/qualified-artifact.yml`], { encoding: 'utf8' }).trim());
+    const repo = 'chau-hm/view-camera-simulator', path = '.github/workflows/qualified-artifact.yml';
+    const run = { id: 123, run_attempt: 1, path, event: 'workflow_dispatch', head_branch: 'main', head_sha: issuer, status: 'completed', conclusion: 'success', workflow_id: 44, repository: { full_name: repo }, head_repository: { full_name: repo } };
+    const names = ['Require canonical manual invocation', 'Validate and normalize origin', 'Qualify exact candidate', 'Retain qualified candidate and evidence', 'Clean qualification staging'];
+    const job = { id: 55, name: 'qualify', run_id: 123, run_attempt: 1, head_sha: issuer, status: 'completed', conclusion: 'success', steps: names.map((name, i) => ({ name, number: i + 1, status: 'completed', conclusion: 'success' })) };
+    const artifact = { id: 99, name: 'qualified-pages-123-1', expired: true, workflow_run: { id: 123, head_branch: 'main', head_sha: issuer, repository_id: 1283640696, head_repository_id: 1283640696 } };
+    const readApi = (endpoint: string) => endpoint.includes('/jobs?') ? { total_count: 1, jobs: [endpoint.includes('/124/') ? { ...job, id: 56, run_id: 124 } : job] } : endpoint.startsWith('actions/workflows/') ? { id: 44, path } : endpoint.includes('/124/') ? { ...run, id: 124 } : run;
+    const options = { history, issuerHistory, issuerWorkflowExists, readApi };
+    expect(() => assertExpiredQualificationsUnrelated([{ artifacts: [artifact] }], selected, options)).not.toThrow();
+    const second = { ...artifact, id: 100, name: 'qualified-pages-124-1', workflow_run: { ...artifact.workflow_run, id: 124 } };
+    expect(() => assertExpiredQualificationsUnrelated([{ artifacts: [artifact, second] }], selected, options)).not.toThrow();
+    expect(() => assertExpiredQualificationsUnrelated([{ artifacts: [artifact] }], olderApplication, options)).toThrow(`source=${olderApplication}:artifact=99:issuer_run=123:attempt=1:reason=selected-source-was-eligible-at-issuer:NOT_DEPLOYED`);
+    // The issuer is a tooling revision; an older application source also could have been qualified by it.
+    expect(olderApplication).not.toBe(issuer);
+    expect(() => assertExpiredQualificationsUnrelated([{ artifacts: [artifact] }], issuer, options)).toThrow('selected-source-was-eligible-at-issuer');
+    const f = fixture(selected); f.clearRelease(); f.clearQualification();
+    f.ops.qualified = () => { assertExpiredQualificationsUnrelated([{ artifacts: [artifact] }], selected, options); return null; };
+    expect((await orchestrate({ mode: 'latest', version: '', main: selected, plan: true }, f.ops)).status).toBe('PLAN_QUALIFICATION_REQUIRED');
+    expect(f.calls.some((call) => call.startsWith('dispatch:'))).toBe(false);
+    for (const broken of [{ ...artifact, workflow_run: { ...artifact.workflow_run, id: 124 } }, { ...artifact, workflow_run: { ...artifact.workflow_run, head_sha: '0'.repeat(40) } }, { ...artifact, workflow_run: undefined }]) expect(() => assertExpiredQualificationsUnrelated([{ artifacts: [broken] }], selected, options)).toThrow('qualified-expired-evidence-unresolved');
+    expect(() => assertExpiredQualificationsUnrelated([{ artifacts: [artifact] }], selected, { ...options, readApi: () => { throw Error('unavailable'); } })).toThrow('issuer-evidence-or-history-unavailable');
+    expect(() => assertExpiredQualificationsUnrelated([{ artifacts: [artifact] }], selected, { ...options, issuerHistory: () => { throw Error('missing object'); } })).toThrow('issuer-evidence-or-history-unavailable');
+    run.run_attempt = 2;
+    expect(() => assertExpiredQualificationsUnrelated([{ artifacts: [artifact] }], selected, options)).toThrow('issuer-evidence-or-history-unavailable');
+    run.run_attempt = 1; run.path = '.github/workflows/other.yml';
+    expect(() => assertExpiredQualificationsUnrelated([{ artifacts: [artifact] }], selected, options)).toThrow('issuer-evidence-or-history-unavailable');
+    run.path = path;
+    job.steps[2].conclusion = 'failure';
+    expect(() => assertExpiredQualificationsUnrelated([{ artifacts: [artifact] }], selected, options)).toThrow('issuer-evidence-or-history-unavailable');
   });
   it('requires the exact returned child run, workflow, attempt and job inventory', () => {
     const repository = { full_name: 'chau-hm/view-camera-simulator' };
