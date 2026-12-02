@@ -1135,6 +1135,7 @@ describe("scene subject registry", () => {
     "table-tilt",
     "shelf-swing",
     "interior-corner",
+    "oblique-tabletop",
     "macro-depth-of-field",
     "macro-oblique-plane",
     "macro-bellows-extension",
