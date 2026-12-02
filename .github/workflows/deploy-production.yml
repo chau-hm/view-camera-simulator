@@ -1,0 +1,61 @@
+name: Deploy Production
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Plan without publication, or prepare a production deployment
+        type: choice
+        options: [plan, deploy]
+        default: plan
+        required: true
+      version_mode:
+        description: Choose latest canonical main, an exact source, or an existing retained release
+        type: choice
+        options: [latest, source, release]
+        default: latest
+        required: true
+      version_value:
+        description: Full source SHA or exact retained tag (leave blank for latest)
+        type: string
+        required: false
+permissions:
+  actions: write
+  contents: read
+concurrency:
+  group: deploy-production-orchestration
+  cancel-in-progress: false
+jobs:
+  orchestrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - name: Require canonical manual invocation
+        env:
+          REPOSITORY: ${{ github.repository }}
+          REF: ${{ github.ref }}
+        run: test "$REPOSITORY" = 'chau-hm/view-camera-simulator' && test "$REF" = 'refs/heads/main'
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate and normalize origin
+        shell: bash
+        run: |
+          set -euo pipefail
+          origin="$(git remote get-url origin)"
+          case "$origin" in
+            https://github.com/chau-hm/view-camera-simulator|https://github.com/chau-hm/view-camera-simulator.git)
+              git remote set-url origin https://github.com/chau-hm/view-camera-simulator.git ;;
+            *) echo 'Unexpected checkout origin' >&2; exit 1 ;;
+          esac
+          test "$(git remote get-url origin)" = 'https://github.com/chau-hm/view-camera-simulator.git'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Resolve and prepare exact release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPERATION: ${{ inputs.operation }}
+          VERSION_MODE: ${{ inputs.version_mode }}
+          VERSION_VALUE: ${{ inputs.version_value }}
+        run: node scripts/deploy-production.mjs
