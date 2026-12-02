@@ -13,6 +13,7 @@ import { addBoardConstruction, addDraftingUnderframe } from "./oblique-tabletop/
 import { addStudioProps } from "./oblique-tabletop/StudioProps";
 import { addStudioRoom, studioFootprint } from "./oblique-tabletop/StudioRoom";
 import { createDraftingDetailMaterial, createReferenceTabMaterial } from "./oblique-tabletop/DetailPrints";
+import { createWorktopOak } from "./oblique-tabletop/WorktopOak";
 import { createDraftingSheetTexture } from "./oblique-tabletop/DraftingSheet";
 
 const standardMaterial = (color: string, roughness = 0.84) =>
@@ -270,9 +271,7 @@ export function createObliqueTabletopGroup(
     [
       endGrain,
       endGrain,
-      createProceduralSurfaceMaterial({
-        pattern: "wood", color: "#c4a079", repeat: [2, 8], roughness: 0.73, normalStrength: 0.20,
-      }),
+      createWorktopOak(),
       standardMaterial("#896642"),
       tabletopEdge,
       tabletopEdge,
