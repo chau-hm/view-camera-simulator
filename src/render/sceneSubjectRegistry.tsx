@@ -488,7 +488,7 @@ export const sceneSubjectRegistry = {
       targetMm: obliqueTabletopLightingTargetMm,
       // The key direction meets the west glazing. This is a shared
       // presentation approximation rather than simulated light transmission.
-      keyOffsetWorld: { x: -8.8, y: 2.7, z: 2 },
+      keyOffsetWorld: { x: -8.8, y: 2.7, z: 0 },
       profile: {
         ...TEACHING_PRESENTATION_LIGHTING_PROFILE,
         id: "oblique-tabletop-studio-daylight",
@@ -496,7 +496,7 @@ export const sceneSubjectRegistry = {
         key: {
           ...TEACHING_PRESENTATION_LIGHTING_PROFILE.key,
           color: "#fff1dd",
-          intensity: 1.05,
+          intensity: 1.75,
         },
       },
     },

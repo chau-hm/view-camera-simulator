@@ -1130,6 +1130,18 @@ describe("scene subject registry", () => {
     expect(lighting?.keyOffsetWorld).toEqual({ x: -2.5, y: 3.5, z: -4.5 });
   });
 
+  it("keeps the Oblique Tabletop key incident on the photographed board face", () => {
+    const lighting = getSceneSubjectRegistration("oblique-tabletop")?.presentationLighting;
+    if (!lighting?.profile) throw new Error("Expected studio lighting profile");
+    const { x, y, z } = lighting.keyOffsetWorld;
+    const normal = obliqueTabletopGeometry.subjectBoardTransformBasis.localY;
+    const incidence = new THREE.Vector3(normal.x, normal.y, normal.z)
+      .dot(new THREE.Vector3(x, y, z).normalize());
+    // This bounded directional proxy catches the previously dimmed face; it
+    // does not substitute for rendered, shadowed Ground Glass evidence.
+    expect(incidence * lighting.profile.key.intensity).toBeGreaterThan(0.8);
+  });
+
   it.each([
     "architecture-rise",
     "table-tilt",
