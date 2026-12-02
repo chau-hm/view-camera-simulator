@@ -9,6 +9,7 @@ import {
   intersectsProtectedRegionXZ,
   isSupportedAtHeightMm,
   isWithinBounds3,
+  isWithinBoundsXZ,
 } from "./variation/placementConstraints";
 
 /** A profile is a scene-level curation decision, not a material-only palette. */
@@ -95,6 +96,10 @@ export function validateStudioAssembly(assembly: StudioAssembly, accepted: reado
   const bounds = getStudioAssemblyBoundsMm(assembly);
   if (!hasPositiveFiniteBoxDimensionsMm(assembly.dimensionsMm) || !areBounds3Finite(bounds) || !Number.isFinite(assembly.rotationYDeg)) issues.push("non-finite-or-invalid-size");
   if (!isWithinBounds3(bounds, room)) issues.push("outside-room");
+  const slot = slots.find((candidate) => `studio/${candidate.id}` === assembly.id);
+  if (!slot || slot.regionId !== assembly.regionId || !isWithinBoundsXZ(getBoundsXZMm(bounds), {
+    minX: 6500, maxX: 8350, minZ: slot.z - 1000, maxZ: slot.z + 1000,
+  })) issues.push("outside-region-slot");
   if (assembly.supportId !== "studio-floor" || !isSupportedAtHeightMm(bounds.min.y, floorY, 0.01)) issues.push("floor-support");
   if (intersectsProtectedRegionXZ(getBoundsXZMm(bounds), centralKeepout)) issues.push("central-and-window-clearance");
   if (intersectsProtectedRegionXZ(getBoundsXZMm(bounds), doorKeepout)) issues.push("door-clearance");

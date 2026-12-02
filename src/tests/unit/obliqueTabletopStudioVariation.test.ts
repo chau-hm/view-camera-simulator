@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
   createObliqueTabletopStudioPlan,
@@ -17,6 +18,19 @@ const descriptor = (seed: number): SceneVariationDescriptor => {
 };
 
 describe("Oblique Tabletop studio curation", () => {
+  it("pins representative schema-v1 plan signatures", () => {
+    const signatures = [
+      [0, "a630d7e86a7e5eba5fea743bbff53cb9dcd0a72b97b410bd929eafd30aa36947"],
+      [1, "59b49374312f3e0cf17d641a054f97fc870e8df13b804ed549a7f20e4af0ca8c"],
+      [2, "7d40c5e91ccb2d742d25afd873e2697ad7bb668226fb11ac806815a0cd39e838"],
+      [9, "f2a3e85249c855405948fefff4a354c46027fc81e07274c81f2336c6b062fdfd"],
+    ] as const;
+    for (const [seed, expected] of signatures) {
+      const encoded = JSON.stringify(createObliqueTabletopStudioPlan(descriptor(seed)));
+      expect(createHash("sha256").update(encoded).digest("hex")).toBe(expected);
+    }
+  });
+
   it("keeps an authored guided plan separate from seeded identities", () => {
     const guided = createObliqueTabletopStudioPlan();
     expect(guided.profileId).toBe("guided");
@@ -57,7 +71,7 @@ describe("Oblique Tabletop studio curation", () => {
     const a = createObliqueTabletopStudioPlan(original);
     const b = createObliqueTabletopStudioPlan(altered);
     expect(a.profileId).toBe(b.profileId);
-    const stripMaterials = (objects: typeof a.objects) => objects.map(({ materialRole: _materialRole, ...rest }) => rest);
+    const stripMaterials = (objects: typeof a.objects) => objects.map((object) => ({ ...object, materialRole: "ignored" }));
     expect(stripMaterials(a.objects)).toEqual(stripMaterials(b.objects));
   });
 
@@ -70,6 +84,7 @@ describe("Oblique Tabletop studio curation", () => {
     const blocked = resolveStudioAssembly(invalid, safe, [safe]);
     expect(blocked.assembly).toBeNull();
     expect(blocked.fallback).toMatchObject({ objectId: safe.id, action: "omitted" });
+    expect(validateStudioAssembly({ ...safe, positionMm: { ...safe.positionMm, x: 0, z: 13000 } })).toContain("outside-region-slot");
     expect(validateStudioAssembly({ ...safe, dimensionsMm: { ...safe.dimensionsMm, width: Number.NaN } })).toContain("non-finite-or-invalid-size");
   });
 
