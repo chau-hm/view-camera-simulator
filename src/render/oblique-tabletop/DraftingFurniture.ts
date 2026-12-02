@@ -9,14 +9,14 @@ export function addDraftingUnderframe(root: THREE.Group, geometry: Geometry) {
   const { tabletop, tableSupports } = geometry;
   const frame = new THREE.Group();
   frame.name = "oblique-tabletop-worktable-underframe";
-  const steel = matte("#49514d");
+  const steel = matte("#525651", 0.57, 0.20);
   const feet = matte("#212725");
   const underside = tabletop.center.y - tabletop.thickness / 2;
   const [nearLeft, nearRight, farLeft] = tableSupports;
   const spanX = nearRight.x - nearLeft.x;
   const spanZ = farLeft.z - nearLeft.z;
 
-  const hardware = matte("#797c72", 0.56);
+  const hardware = matte("#afada0", 0.40, 0.56);
   for (const { id, center, width, depth, height } of tableSupports) {
     const { x, y, z } = center;
     box(frame, steel, [width, height - 44, depth], [x, y + 4, z],
@@ -44,10 +44,11 @@ export function addDraftingUnderframe(root: THREE.Group, geometry: Geometry) {
 
 export function addBoardConstruction(root: THREE.Group, board: THREE.Group, geometry: Geometry) {
   const { subjectBoard, subjectBoardFaceLocalY: face, tabletop } = geometry;
-  const steel = matte("#454d49");
-  const aluminum = matte("#adb4ae", 0.47);
+  const steel = matte("#58605e", 0.52, 0.22);
+  const aluminum = matte("#c2c5bd", 0.38, 0.55);
   const timber = matte("#946943");
   const laminate = matte("#c69864");
+  const grip = matte("#353936", 0.79);
   const halfWidth = subjectBoard.width / 2;
   const halfDepth = subjectBoard.depth / 2;
 
@@ -88,7 +89,6 @@ export function addBoardConstruction(root: THREE.Group, board: THREE.Group, geom
     return new THREE.Vector3(toWorld(point.x), toWorld(point.y), toWorld(point.z));
   };
   const tableTop = tabletop.center.y + tabletop.thickness / 2;
-  const spreaderPoints: THREE.Vector3[] = [];
   for (const x of [-940, 940]) {
     const mountDepth = 560;
     const localUnderside = -subjectBoard.thickness / 2;
@@ -103,7 +103,7 @@ export function addBoardConstruction(root: THREE.Group, board: THREE.Group, geom
     const side = Math.sign(x);
     roundPart(board, aluminum, 21, 21, 31,
       [x + side * 59, localUnderside - 55, mountDepth], 12).rotation.z = Math.PI / 2;
-    roundPart(board, steel, 40, 40, 22,
+    roundPart(board, grip, 40, 40, 22,
       [x + side * 76, localUnderside - 55, mountDepth], 12).rotation.z = Math.PI / 2;
     roundPart(board, aluminum, 18, 18, 4,
       [x + side * 88, localUnderside - 55, mountDepth], 12).rotation.z = Math.PI / 2;
@@ -119,7 +119,12 @@ export function addBoardConstruction(root: THREE.Group, board: THREE.Group, geom
     const pivot = worldPoint(x, localUnderside - 55, mountDepth);
     rear.y = toWorld(tableTop + 36);
     beam(root, steel, 76, 62, rear, pivot, "oblique-tabletop-board-rear-strut");
-    spreaderPoints.push(rear.clone().lerp(pivot, 0.25));
+    // A telescoping channel and its keeper follow the existing strut axis.
+    const sleeveStart = rear.clone().lerp(pivot, 0.51);
+    const sleeveEnd = rear.clone().lerp(pivot, 0.86);
+    beam(root, aluminum, 82, 66, sleeveStart, sleeveEnd, "oblique-tabletop-strut-sleeve");
+    beam(root, grip, 90, 74, sleeveStart, rear.clone().lerp(pivot, 0.55),
+      "oblique-tabletop-strut-keeper");
     for (const z of [mountDepth - 57, mountDepth + 57]) {
       roundPart(board, aluminum, 11, 11, 6, [x, localUnderside - 21, z], 8);
     }

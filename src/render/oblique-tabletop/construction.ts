@@ -4,8 +4,8 @@ import { toWorld } from "../rttUtils";
 
 export type PointMm = readonly [x: number, y: number, z: number];
 
-export const matte = (color: string, roughness = 0.84) =>
-  new THREE.MeshStandardMaterial({ color, roughness });
+export const matte = (color: string, roughness = 0.84, metalness = 0) =>
+  new THREE.MeshStandardMaterial({ color, roughness, metalness });
 
 export function box(
   parent: THREE.Group,
