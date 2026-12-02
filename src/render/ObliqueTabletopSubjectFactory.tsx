@@ -4,15 +4,16 @@ import type {
   ObliqueTabletopSubjectSample,
 } from "../scenes/obliqueTabletopGeometry";
 import type { ObliqueTabletopPresentation } from "../scenes/presentation/obliqueTabletop";
+import { createProceduralSurfaceMaterial } from "./ProceduralSurfaceMaterials";
 import { toWorld } from "./rttUtils";
 import {
-  createFocusFriendlyMaterial,
   disposeTeachingSubjectResources,
 } from "./TeachingMaterials";
 import { addBoardConstruction, addDraftingUnderframe } from "./oblique-tabletop/DraftingFurniture";
 import { addStudioProps } from "./oblique-tabletop/StudioProps";
 import { addStudioRoom, studioFootprint } from "./oblique-tabletop/StudioRoom";
 import { createDraftingDetailMaterial, createReferenceTabMaterial } from "./oblique-tabletop/DetailPrints";
+import { createWorktopOak } from "./oblique-tabletop/WorktopOak";
 import { createDraftingSheetTexture } from "./oblique-tabletop/DraftingSheet";
 
 const standardMaterial = (color: string, roughness = 0.84) =>
@@ -50,14 +51,14 @@ const setSubjectBoardTransform = (
 const addBoardPlanSurface = (
   geometry: ObliqueTabletopGeometry,
   boardAssembly: THREE.Group,
-): void => {
+): THREE.DataTexture => {
   const map = createDraftingSheetTexture();
   const surfaceMaterial = new THREE.MeshStandardMaterial({
     map,
-    roughness: 0.89,
+    roughness: 0.96,
     emissive: "#ffffff",
     emissiveMap: map,
-    emissiveIntensity: 0.14,
+    emissiveIntensity: 0.10,
   });
   const surface = new THREE.Mesh(
     new THREE.BoxGeometry(
@@ -70,6 +71,7 @@ const addBoardPlanSurface = (
   surface.name = "oblique-tabletop-subject-board-plan-surface";
   surface.position.y = toWorld(geometry.subjectBoardFaceLocalY + 1.5);
   boardAssembly.add(surface);
+  return map;
 };
 
 const addAnalyticalSurfaceSamples = (
@@ -234,7 +236,9 @@ export function createObliqueTabletopGroup(
       toWorld(studioFootprint.width),
       toWorld(studioFootprint.depth),
     ),
-    standardMaterial(geometry.floor.color, 1),
+    createProceduralSurfaceMaterial({
+      pattern: "concrete", color: "#afa99d", repeat: [6, 6], roughness: 0.91, normalStrength: 0.32,
+    }),
   );
   floorMesh.name = "oblique-tabletop-floor";
   floorMesh.rotation.x = -Math.PI / 2;
@@ -253,7 +257,11 @@ export function createObliqueTabletopGroup(
     toWorld(geometry.tabletop.center.z),
   );
 
-  const tabletopEdge = standardMaterial("#ad845a", 0.78);
+  const tabletopEdge = createProceduralSurfaceMaterial({
+    pattern: "wood", color: "#b0916c", repeat: [3, 0.85], roughness: 0.86, normalStrength: 0.24,
+  });
+  const endGrain = tabletopEdge.clone();
+  endGrain.color.set("#d5bca0");
   const tabletopMesh = new THREE.Mesh(
     new THREE.BoxGeometry(
       toWorld(geometry.tabletop.width),
@@ -261,15 +269,9 @@ export function createObliqueTabletopGroup(
       toWorld(geometry.tabletop.depth),
     ),
     [
-      tabletopEdge,
-      tabletopEdge,
-      createFocusFriendlyMaterial({
-        pattern: "linear-grain",
-        primaryColor: "#bf9a6d",
-        secondaryColor: "#b49168",
-        roughness: 0.78,
-        repeat: [3, 10],
-      }),
+      endGrain,
+      endGrain,
+      createWorktopOak(),
       standardMaterial("#896642"),
       tabletopEdge,
       tabletopEdge,
@@ -289,13 +291,13 @@ export function createObliqueTabletopGroup(
       toWorld(geometry.subjectBoard.thickness),
       toWorld(geometry.subjectBoard.depth),
     ),
-    standardMaterial("#b98c58", 0.84),
+    tabletopEdge,
   );
   boardMesh.name = "oblique-tabletop-subject-board";
   boardAssembly.add(boardMesh);
   // The same physical upper board face is used by the observer and the
   // photographic camera, Ground Glass RTT, focus probes, and plan details.
-  addBoardPlanSurface(geometry, boardAssembly);
+  const mapForDisplay = addBoardPlanSurface(geometry, boardAssembly);
   addAnalyticalSurfaceSamples(geometry, boardAssembly);
   const detailGeometry = new THREE.BoxGeometry(
     toWorld(geometry.focusDetailGeometry.width),
@@ -313,7 +315,7 @@ export function createObliqueTabletopGroup(
 
   addDraftingUnderframe(root, geometry);
   addBoardConstruction(root, boardAssembly, geometry);
-  addStudioRoom(root, geometry.floor);
+  addStudioRoom(root, geometry.floor, mapForDisplay);
 
   return root;
 }

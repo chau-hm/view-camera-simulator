@@ -1,19 +1,24 @@
 import * as THREE from "three";
 import type { ObliqueTabletopPresentation } from "../../scenes/presentation/obliqueTabletop";
 import { box, consolidateParts, matte, roundPart } from "./construction";
+import { createProceduralSurfaceMaterial } from "../ProceduralSurfaceMaterials";
 import { toWorld } from "../rttUtils";
 import { obliqueTabletopStudio } from "../../scenes/presentation/obliqueTabletopStudioExtent";
 
 export const studioFootprint = obliqueTabletopStudio;
 
-export function addStudioRoom(root: THREE.Group, floor: ObliqueTabletopPresentation["geometry"]["floor"]) {
+export function addStudioRoom(root: THREE.Group, floor: ObliqueTabletopPresentation["geometry"]["floor"], drawing: THREE.DataTexture) {
   const room = new THREE.Group();
   room.name = "oblique-tabletop-architecture-studio";
-  const plaster = matte("#ddd8c9");
-  const reveal = matte("#e4dfcb");
-  const mullions = matte("#4f5851");
-  const archive = matte("#6f796b");
-  const timber = matte("#8d6b4d");
+  const plaster = createProceduralSurfaceMaterial({
+    pattern: "plaster", color: "#e7e1d4", repeat: [4, 3], roughness: 0.94, normalStrength: 0.22,
+  });
+  const reveal = matte("#e7e4d9", 0.93);
+  const mullions = matte("#505858", 0.54, 0.22);
+  const archive = matte("#818880", 0.65, 0.13);
+  const timber = createProceduralSurfaceMaterial({
+    pattern: "wood", color: "#b59772", repeat: [2, 3], roughness: 0.80, normalStrength: 0.18,
+  });
 
   const { width, depth, centerZ } = studioFootprint;
   const base = floor.center.y;
@@ -65,7 +70,9 @@ export function addStudioRoom(root: THREE.Group, floor: ObliqueTabletopPresentat
 
   // A covered service court beyond the glazing has its own floor, end
   // returns and opposite workshop facade, including recessed sash panels.
-  const brick = matte("#cebea4");
+  const brick = createProceduralSurfaceMaterial({
+    pattern: "limestone", color: "#d1c2ab", repeat: [10, 7], roughness: 0.92, normalStrength: 0.22,
+  });
   const sash = new THREE.MeshStandardMaterial({
     color: "#c4d4d1", emissive: "#849b9b", emissiveIntensity: 0.26, roughness: 0.32,
   });
@@ -241,23 +248,54 @@ export function addStudioRoom(root: THREE.Group, floor: ObliqueTabletopPresentat
   }
 
   // Drawing boards and a long model-making bench occupy the rear bay.
-  for (const x of [-1340, 15, 1370]) {
+  const print = new THREE.MeshStandardMaterial({ map: drawing, roughness: 0.96 });
+  const studies = [
+    { x: -1340, u: 0.05, v: 0.48 },
+    { x: 15, u: 0.48, v: 0.08 },
+    { x: 1370, u: 0.51, v: 0.53 },
+  ];
+  for (const { x, u, v } of studies) {
     const y = base + 2330;
     const z = displayZ - 154;
     box(room, oak, [1280, 1260, 62], [x, y, z]);
-    box(room, paper, [1160, 1150, 6], [x, y, z - 34]);
-    for (let level = 0; level < 5; level++) {
-      box(room, ink, [790, 13, 4], [x, y - 335 + 135 * level, z - 40]);
+    box(room, paper, [1180, 1160, 5], [x, y, z - 33.5]);
+    const plate = new THREE.PlaneGeometry(toWorld(1040), toWorld(1010));
+    const uv = plate.getAttribute("uv");
+    for (let i = 0; i < uv.count; i++) {
+      uv.setXY(i, u + 0.44 * uv.getX(i), v + 0.37 * uv.getY(i));
     }
-    for (const dx of [-390, -190, 85, 390]) {
-      box(room, ink, [12, 565, 4], [x + dx, y - 60, z - 40]);
-    }
+    const study = new THREE.Mesh(plate, print);
+    study.position.set(toWorld(x), toWorld(y), toWorld(z - 37));
+    study.rotation.y = Math.PI;
+    room.add(study);
   }
   box(room, timber, [4160, 95, 860], [0, base + 1050, displayZ - 660]);
   for (const x of [-1840, 1840]) {
     for (const z of [displayZ - 330, displayZ - 970]) {
       box(room, archive, [110, 1003, 110], [x, base + 501.5, z]);
     }
+  }
+  // At the window a height-adjustable stool tucks under the open trestle.
+  const stoolX = benchX + 630;
+  const stoolZ = benchZ + 315;
+  roundPart(room, oak, 210, 205, 48, [stoolX, base + 650, stoolZ], 32);
+  roundPart(room, mullions, 42, 52, 496, [stoolX, base + 378, stoolZ]);
+  roundPart(room, archive, 106, 46, 46, [stoolX, base + 603, stoolZ]);
+  roundPart(room, mullions, 58, 235, 110, [stoolX, base + 75, stoolZ], 24);
+  roundPart(room, mullions, 235, 235, 20, [stoolX, base + 10, stoolZ], 24);
+
+  // A swatch tray and paired massing studies identify the model-making bench.
+  const benchTop = base + 1097.5;
+  const workZ = displayZ - 660;
+  box(room, oak, [780, 22, 432], [-1100, benchTop + 11, workZ]);
+  for (const [i, sample] of [stone, timber, cardboard].entries()) {
+    box(room, sample, [220, 31, 335], [-1345 + i * 245, benchTop + 37.5, workZ]);
+  }
+  for (const [x, height] of [[140, 194], [575, 283]]) {
+    box(room, cardboard, [420, 25, 325], [x, benchTop + 12.5, workZ]);
+    box(room, paper, [270, height, 176], [x - 22, benchTop + 25 + height / 2, workZ + 18]);
+    box(room, cardboard, [320, 13, 214], [x - 22, benchTop + height + 31.5, workZ + 10]);
+    box(room, paper, [125, 83, 100], [x + 85, benchTop + 66.5, workZ - 66]);
   }
   consolidateParts(shelf);
   consolidateParts(pinups);

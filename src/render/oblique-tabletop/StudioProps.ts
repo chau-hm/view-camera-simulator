@@ -40,7 +40,7 @@ function makeSquare() {
 
   const mesh = new THREE.Mesh(
     new THREE.ExtrudeGeometry(outline, { depth: toWorld(9), bevelEnabled: false }),
-    matte("#a6b6ae", 0.46),
+    matte("#a7b5af", 0.37),
   );
   mesh.rotation.x = -Math.PI / 2;
   result.add(mesh);
@@ -93,7 +93,7 @@ function addPencil(
   pencil.name = mechanical ? "oblique-tabletop-mechanical-pencil" : "oblique-tabletop-graphite-pencil";
   pencil.position.set(toWorld(x), toWorld(17), toWorld(z));
   pencil.rotation.y = direction;
-  const metal = matte("#b5b6ac", 0.42);
+  const metal = matte("#c6c8c3", 0.36, 0.56);
   const point = matte("#333638");
   const cedar = matte("#c69057");
   const eraser = matte("#ad7065");
@@ -133,12 +133,13 @@ function addPencil(
 function makePavilionModel() {
   const model = new THREE.Group();
   model.name = "oblique-tabletop-study-model";
-  const card = matte("#ded2b5");
+  const card = matte("#ece1c9", 0.96);
   const cutEdges = matte("#b2a389");
-  const glass = matte("#718584", 0.48);
+  const glass = matte("#879b9b", 0.34, 0.15);
   const planting = matte("#8c9273");
 
   box(model, cutEdges, [930, 47, 660], [0, 23.5, 0]);
+  box(model, card, [931, 4, 661], [0, 14, 0]);
   box(model, card, [904, 10, 628], [0, 52, 0]);
   box(model, card, [708, 24, 422], [-19, 69, 6]);
 
