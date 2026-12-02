@@ -320,6 +320,8 @@ const measuredObserverViews = [
   ["default", [3.6, 3.4, 0.9], 514 / 410],
   ["expanded", [3.6, 3.4, 0.9], 1074 / 763],
   ["compact", [3.6, 3.4, 0.9], 115 / 91],
+  ["phase-c-default", [3.273, 2.316, -0.134], 514 / 410],
+  ["phase-c-expanded", [3.273, 2.316, -0.134], 1074 / 763],
 ] as const;
 
 test("the studio covers the measured Observer views and keeps the station in sight", () => {

@@ -25,7 +25,11 @@ export const obliqueTabletopScene: SceneDefinition = {
     filmDepthReference: "optical-axis-conjugate",
   },
   focusDistanceRangeMm: geometry.focusDistanceRangeMm,
-  cameraPlacement: geometry.observerCamera,
+  // Observer entry framing only; the physical photographic camera is unchanged.
+  cameraPlacement: {
+    position: { x: 3273, y: 2316, z: -134 },
+    target: geometry.observerCamera.target,
+  },
   bounds: geometry.sceneBounds,
   focusTargets: geometry.focusTargets,
   compositionTargets: [
