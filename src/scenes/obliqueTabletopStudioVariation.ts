@@ -19,7 +19,7 @@ export type ObliqueStudioFreeProfile = typeof OBLIQUE_STUDIO_PROFILES[number];
 export type ObliqueStudioProfile = ObliqueStudioFreeProfile | "guided";
 export type StudioFamily = "archive-cabinet" | "drawing-rack" | "bookcase" | "drafting-desk" |
   "model-bench" | "material-library" | "critique-display" | "study-model";
-export type StudioRegionId = "drawing-archive" | "secondary-workspaces" | "model-making" |
+export type StudioRegionId = "central-workstation" | "window-workspace" | "drawing-archive" | "secondary-workspaces" | "model-making" |
   "project-display" | "material-library";
 export type StudioDimensionsMm = Readonly<{ width: number; height: number; depth: number }>;
 export type StudioAssembly = Readonly<{
@@ -146,10 +146,15 @@ export function createObliqueTabletopStudioPlan(descriptor?: SceneVariationDescr
     if (result.assembly) objects.push(result.assembly);
     if (result.fallback) fallbacks.push(result.fallback);
   }
-  const regions = regionIds.map((id, index): StudioRegionPlan => {
+  const peripheralRegions = regionIds.map((id, index): StudioRegionPlan => {
     const members = objects.filter((object) => object.regionId === id);
     const count = slots.filter((slot) => slot.regionId === id).length;
     return { id, role: policy.roles[index]!, density: members.length === 0 ? "sparse" : members.length === count && count > 1 ? "dense" : "moderate", grouping: "floor-supported work group", objectIds: members.map((member) => member.id), emptySlots: count - members.length };
   });
+  const regions: StudioRegionPlan[] = [
+    { id: "central-workstation", role: "protected drafting and photographic teaching station", density: "moderate", grouping: "authored canonical station", objectIds: [], emptySlots: 0 },
+    { id: "window-workspace", role: "daylit window-side working bench", density: "moderate", grouping: "authored window-side workspace", objectIds: [], emptySlots: 0 },
+    ...peripheralRegions,
+  ];
   return { profileId, paletteId, regions, objects, fallbacks };
 }
