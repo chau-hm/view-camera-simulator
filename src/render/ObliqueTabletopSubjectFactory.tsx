@@ -4,6 +4,7 @@ import type {
   ObliqueTabletopSubjectSample,
 } from "../scenes/obliqueTabletopGeometry";
 import type { ObliqueTabletopPresentation } from "../scenes/presentation/obliqueTabletop";
+import type { SceneVariationDescriptor } from "../types/sceneVariation";
 import { createProceduralSurfaceMaterial } from "./ProceduralSurfaceMaterials";
 import { toWorld } from "./rttUtils";
 import {
@@ -24,6 +25,7 @@ const basicMaterial = (color: string) => new THREE.MeshBasicMaterial({ color });
 type ObliqueTabletopGeometry = ObliqueTabletopPresentation["geometry"];
 export type ObliqueTabletopAssetRequest = Readonly<{
   presentation: ObliqueTabletopPresentation;
+  variationDescriptor?: SceneVariationDescriptor;
 }>;
 
 const setSubjectBoardTransform = (
