@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { ObliqueTabletopPresentation } from "../../scenes/presentation/obliqueTabletop";
 import { box, consolidateParts, matte, roundPart } from "./construction";
+import { addStudioFurnishings } from "./StudioFurnishings";
 import { createProceduralSurfaceMaterial } from "../ProceduralSurfaceMaterials";
 import { toWorld } from "../rttUtils";
 import { obliqueTabletopStudio } from "../../scenes/presentation/obliqueTabletopStudioExtent";
@@ -300,6 +301,7 @@ export function addStudioRoom(root: THREE.Group, floor: ObliqueTabletopPresentat
   consolidateParts(shelf);
   consolidateParts(pinups);
   room.add(shelf, pinups);
+  addStudioFurnishings(room, base);
   consolidateParts(room);
   root.add(room);
 }
