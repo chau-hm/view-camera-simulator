@@ -20,10 +20,10 @@ const descriptor = (seed: number): SceneVariationDescriptor => {
 describe("Oblique Tabletop studio curation", () => {
   it("pins representative schema-v1 plan signatures", () => {
     const signatures = [
-      [0, "a630d7e86a7e5eba5fea743bbff53cb9dcd0a72b97b410bd929eafd30aa36947"],
-      [1, "59b49374312f3e0cf17d641a054f97fc870e8df13b804ed549a7f20e4af0ca8c"],
-      [2, "7d40c5e91ccb2d742d25afd873e2697ad7bb668226fb11ac806815a0cd39e838"],
-      [9, "f2a3e85249c855405948fefff4a354c46027fc81e07274c81f2336c6b062fdfd"],
+      [0, "1975ed6ec2ee70bcc9ead3d26ea82e9c763b1431c9f3021b19d71d8f1b37fd43"],
+      [1, "82d07a6f6f48855811bc804311c9c7f09b3cf086d929f5bb40a9758aada27dec"],
+      [2, "f8c33e993563606c5f58df48066f16235fd3ba025bf6cdaa1644bafcd38be92c"],
+      [9, "2899beeebb62d6de4173358362b738a0424b86f415fccd344a73424c513d4076"],
     ] as const;
     for (const [seed, expected] of signatures) {
       const encoded = JSON.stringify(createObliqueTabletopStudioPlan(descriptor(seed)));
@@ -50,7 +50,7 @@ describe("Oblique Tabletop studio curation", () => {
       const accepted: StudioAssembly[] = [];
       for (const object of first.objects) {
         expect(validateStudioAssembly(object, accepted), `${seed}:${object.id}`).toEqual([]);
-        expect(object.supportId).toBe("studio-floor");
+        expect(object.supportId).toBe(object.regionId === "window-workspace" ? "studio-window-bench" : "studio-floor");
         accepted.push(object);
       }
       const signature = first.objects.map(({ regionId, family }) => `${regionId}:${family}`).join("|");
@@ -60,6 +60,20 @@ describe("Oblique Tabletop studio curation", () => {
     }
     expect([...profiles.keys()].sort()).toEqual([...OBLIQUE_STUDIO_PROFILES].sort());
     expect(new Set([...profiles.values()].map((signatures) => [...signatures][0])).size).toBe(4);
+  });
+
+  it("curates three distinct bench groups with stable support and detects unsafe placements", () => {
+    const plan = createObliqueTabletopStudioPlan();
+    const groups = plan.objects.filter((object) => object.regionId === "window-workspace");
+    expect(groups.map((group) => group.family)).toEqual(["plan-rolls", "sample-tray", "work-model"]);
+    expect(plan.regions.find((region) => region.id === "window-workspace")?.objectIds).toEqual(groups.map((group) => group.id));
+    expect(groups.every((group) => group.supportId === "studio-window-bench")).toBe(true);
+    const first = groups[0]!;
+    expect(validateStudioAssembly({ ...first, positionMm: { ...first.positionMm, y: first.positionMm.y + 2 } })).toContain("window-bench-support");
+    expect(validateStudioAssembly({ ...first, positionMm: { ...first.positionMm, x: -7500 } })).toContain("outside-region-slot");
+    expect(validateStudioAssembly({ ...first, dimensionsMm: { ...first.dimensionsMm, height: 500 }, positionMm: { ...first.positionMm, y: -800 } })).toContain("window-light-clearance");
+    expect(resolveStudioAssembly({ ...first, positionMm: { ...first.positionMm, x: -7500 } }, first).fallback?.action).toBe("authored-slot");
+    expect(validateStudioAssembly(first, [first])).toContain(`overlap:${first.id}`);
   });
 
   it("does not perturb placement or profile when material draws change", () => {
