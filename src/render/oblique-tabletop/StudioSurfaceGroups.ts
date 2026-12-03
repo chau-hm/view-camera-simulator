@@ -67,5 +67,46 @@ export function addStudioSurfaceGroups(room: THREE.Group, plan: ObliqueTabletopS
     root.add(g);
   };
   plan.objects.filter((item) => item.supportId === "studio-window-bench").forEach(add);
+
+  // Two clear intervals between the planned groups provide shared working
+  // surfaces for profile-specific activities. Bases sit on the bench and the
+  // tallest piece remains below the window sill and the light path.
+  const activities = new THREE.Group();
+  activities.name = "oblique-tabletop-window-bench-activities";
+  for (const [index, z] of [7300, 8500].entries()) {
+    const g = new THREE.Group();
+    g.name = `oblique-tabletop-window-activity-${index}`;
+    const put = (material: THREE.Material, size: [number,number,number], position: [number,number,number]) => box(g, material, size, position);
+    put(plan.profileId === "model-making-workshop" ? green : wood, [760, 20, 400], [0, 10, 0]);
+    if (plan.profileId === "traditional-drafting") {
+      // Rolled drawings rest on a shallow tray, with a portfolio beside it.
+      for (const dz of [-120, 0, 120]) {
+        const roll = roundPart(g, paper, 43, 43, 560, [0, 63, dz], 16);
+        roll.rotation.z = Math.PI / 2;
+      }
+    } else if (plan.profileId === "model-making-workshop") {
+      // Layered sheet stock and an upright tool rack with working tools.
+      for (let layer = 0; layer < 3; layer++) put(layer % 2 ? paper : card, [400, 28, 330], [-120, 34 + layer * 28, 0]);
+      put(wood, [150, 190, 290], [250, 115, 0]);
+      for (const dz of [-95, -32, 32, 95]) put(steel, [16, 155, 16], [250, 287.5, dz]);
+    } else if (plan.profileId === "architecture-school") {
+      // Two distinct supported study models read as shared student work.
+      for (const [n, x] of [-180, 180].entries()) {
+        put(card, [300, 16, 300], [x, 28, 0]);
+        put(n ? colors[0] : paper, [190, n ? 235 : 145, 190], [x, 36 + (n ? 117.5 : 72.5), 0]);
+        put(paper, [230, 12, 230], [x, 36 + (n ? 241 : 151), 0]);
+      }
+    } else {
+      // Ordered presentation boards and a finished architectural massing model.
+      put(paper, [420, 18, 300], [-140, 29, 0]);
+      put(card, [420, 14, 300], [-140, 45, 0]);
+      put(paper, [200, 165, 200], [190, 102.5, 0]);
+      put(card, [235, 12, 235], [190, 191, 0]);
+    }
+    consolidateParts(g);
+    g.position.set(toWorld(-8165), toWorld(-1050), toWorld(z));
+    activities.add(g);
+  }
+  root.add(activities);
   room.add(root);
 }

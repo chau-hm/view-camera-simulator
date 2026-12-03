@@ -304,28 +304,64 @@ export function addStudioRoom(root: THREE.Group, floor: ObliqueTabletopPresentat
     box(pinups, ink, [1, 6, 248], [insideWall + 35.5, center - 165, z + 130]);
   }
 
-  // Drawing boards and a long model-making bench occupy the rear bay.
-  const print = new THREE.MeshStandardMaterial({ map: drawing, roughness: 0.96 });
-  const studies = [
-    { x: -1340, u: 0.05, v: 0.48 },
-    { x: 15, u: 0.48, v: 0.08 },
-    { x: 1370, u: 0.51, v: 0.53 },
-  ];
-  for (const { x, u, v } of studies) {
-    const y = base + 2330;
-    const z = displayZ - 154;
-    box(room, oak, [1280, 1260, 62], [x, y, z]);
-    box(room, paper, [1180, 1160, 5], [x, y, z - 33.5]);
-    const plate = new THREE.PlaneGeometry(toWorld(1040), toWorld(1010));
+  // The existing rear project wall is curated as a whole, rather than placing
+  // the same three pictures behind every studio identity.  All backings meet
+  // the interior wall and occupy the original project-display bay.
+  let print: THREE.MeshStandardMaterial | undefined;
+  const rearProjects = new THREE.Group();
+  rearProjects.name = "oblique-tabletop-rear-project-wall";
+  const wallFace = displayZ - thickness / 2;
+  const displayY = base + 2330;
+  const projectInk = matte("#495b5a");
+  const boardCard = matte("#d1b58b");
+  const schoolColors = [matte("#b78d70"), matte("#779997"), matte("#b4a67a")];
+  const frameStudy = (x: number, width: number, height: number, u: number, v: number, frame: THREE.Material) => {
+    box(rearProjects, frame, [width, height, 62], [x, displayY, wallFace - 31]);
+    box(rearProjects, paper, [width - 100, height - 100, 5], [x, displayY, wallFace - 64.5]);
+    const plate = new THREE.PlaneGeometry(toWorld(width - 180), toWorld(height - 180));
     const uv = plate.getAttribute("uv");
-    for (let i = 0; i < uv.count; i++) {
-      uv.setXY(i, u + 0.44 * uv.getX(i), v + 0.37 * uv.getY(i));
-    }
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, u + 0.44 * uv.getX(i), v + 0.37 * uv.getY(i));
+    print ??= new THREE.MeshStandardMaterial({ map: drawing, roughness: 0.96 });
     const study = new THREE.Mesh(plate, print);
-    study.position.set(toWorld(x), toWorld(y), toWorld(z - 37));
+    study.position.set(toWorld(x), toWorld(displayY), toWorld(wallFace - 68));
     study.rotation.y = Math.PI;
-    room.add(study);
+    rearProjects.add(study);
+  };
+  if (curation.profileId === "model-making-workshop") {
+    // A wall-mounted fabrication tool board replaces the print gallery.
+    box(rearProjects, boardCard, [3910, 1260, 48], [-20, displayY, wallFace - 24]);
+    const toolZ = wallFace - 56;
+    for (const x of [-1610, -1120, -630, -140, 350, 840, 1330]) {
+      box(rearProjects, projectInk, [70, 45, 16], [x, displayY + 430, toolZ]);
+    }
+    // Long stock rule, saw blade, try-square and a pair of clamps.
+    box(rearProjects, paper, [110, 850, 18], [-1610, displayY - 40, toolZ - 1]);
+    box(rearProjects, projectInk, [270, 520, 22], [-1120, displayY - 30, toolZ - 3]);
+    box(rearProjects, paper, [195, 340, 8], [-1120, displayY - 30, toolZ - 18]);
+    box(rearProjects, projectInk, [70, 700, 20], [-630, displayY - 10, toolZ - 2]);
+    box(rearProjects, projectInk, [320, 70, 20], [-505, displayY - 325, toolZ - 2]);
+    for (const x of [-140, 350]) {
+      box(rearProjects, projectInk, [65, 690, 20], [x, displayY - 30, toolZ - 2]);
+      box(rearProjects, projectInk, [245, 75, 20], [x + 90, displayY - 300, toolZ - 2]);
+    }
+    for (const [index, x] of [840, 1330].entries()) {
+      box(rearProjects, index ? timber : paper, [330, 480, 18], [x, displayY - 70, toolZ - 1]);
+      box(rearProjects, projectInk, [220, 12, 10], [x, displayY - 220, toolZ - 15]);
+    }
+  } else if (curation.profileId === "traditional-drafting") {
+    for (const [i, x] of [-1510, -500, 510, 1520].entries()) frameStudy(x, 940, 1260, i % 2 ? 0.48 : 0.05, i % 2 ? 0.08 : 0.48, oak);
+  } else if (curation.profileId === "contemporary-studio") {
+    frameStudy(-1010, 1860, 1260, 0.05, 0.48, reveal);
+    frameStudy(950, 1860, 1260, 0.48, 0.08, reveal);
+  } else {
+    for (const [i, x] of [-1340, 15, 1370].entries()) {
+      frameStudy(x, 1280, 1260, [0.05, 0.48, 0.51][i], [0.48, 0.08, 0.53][i], curation.profileId === "architecture-school" ? schoolColors[i] : oak);
+    }
   }
+  consolidateParts(rearProjects);
+  room.add(rearProjects);
+
+  // The long model-making bench remains below the mounted project work.
   box(room, timber, [4160, 95, 860], [0, base + 1050, displayZ - 660]);
   for (const x of [-1840, 1840]) {
     for (const z of [displayZ - 330, displayZ - 970]) {
