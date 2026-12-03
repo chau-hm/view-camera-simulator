@@ -2,13 +2,16 @@ import * as THREE from "three";
 import type { ObliqueTabletopPresentation } from "../../scenes/presentation/obliqueTabletop";
 import { box, consolidateParts, matte, roundPart } from "./construction";
 import { addStudioFurnishings } from "./StudioFurnishings";
+import { addStudioVariationFurnishings } from "./StudioVariationFurnishings";
+import { createObliqueTabletopStudioPlan, type ObliqueTabletopStudioPlan } from "../../scenes/obliqueTabletopStudioVariation";
+import { addStudioSurfaceGroups } from "./StudioSurfaceGroups";
 import { createProceduralSurfaceMaterial } from "../ProceduralSurfaceMaterials";
 import { toWorld } from "../rttUtils";
 import { obliqueTabletopStudio } from "../../scenes/presentation/obliqueTabletopStudioExtent";
 
 export const studioFootprint = obliqueTabletopStudio;
 
-export function addStudioRoom(root: THREE.Group, floor: ObliqueTabletopPresentation["geometry"]["floor"], drawing: THREE.DataTexture) {
+export function addStudioRoom(root: THREE.Group, floor: ObliqueTabletopPresentation["geometry"]["floor"], drawing: THREE.DataTexture, variation?: ObliqueTabletopStudioPlan) {
   const room = new THREE.Group();
   room.name = "oblique-tabletop-architecture-studio";
   const plaster = createProceduralSurfaceMaterial({
@@ -301,7 +304,9 @@ export function addStudioRoom(root: THREE.Group, floor: ObliqueTabletopPresentat
   consolidateParts(shelf);
   consolidateParts(pinups);
   room.add(shelf, pinups);
-  addStudioFurnishings(room, base);
+  addStudioSurfaceGroups(room, variation ?? createObliqueTabletopStudioPlan());
+  if (variation) addStudioVariationFurnishings(room, variation);
+  else addStudioFurnishings(room, base);
   consolidateParts(room);
   root.add(room);
 }

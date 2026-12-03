@@ -16,6 +16,7 @@ import { addStudioRoom, studioFootprint } from "./oblique-tabletop/StudioRoom";
 import { createDraftingDetailMaterial, createReferenceTabMaterial } from "./oblique-tabletop/DetailPrints";
 import { createWorktopOak } from "./oblique-tabletop/WorktopOak";
 import { createDraftingSheetTexture } from "./oblique-tabletop/DraftingSheet";
+import { createObliqueTabletopStudioPlan } from "../scenes/obliqueTabletopStudioVariation";
 
 const standardMaterial = (color: string, roughness = 0.84) =>
   new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 });
@@ -317,7 +318,8 @@ export function createObliqueTabletopGroup(
 
   addDraftingUnderframe(root, geometry);
   addBoardConstruction(root, boardAssembly, geometry);
-  addStudioRoom(root, geometry.floor, mapForDisplay);
+  const plan = request.variationDescriptor ? createObliqueTabletopStudioPlan(request.variationDescriptor) : undefined;
+  addStudioRoom(root, geometry.floor, mapForDisplay, plan);
 
   return root;
 }

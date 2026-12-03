@@ -359,3 +359,32 @@ test("the studio covers the measured Observer views and keeps the station in sig
     expect(blocked, "Observer sightlines to the central board").toEqual([]);
   });
 });
+
+test("representative seeded studio assemblies preserve mounted targets and the window key path", async () => {
+  const { resolveSceneVariationDescriptor, createSceneVariantIdentity } = await import("../../scenes/sceneVariation");
+  const seeds = [0, 4, 1, 3, 2, 5, 9, 15];
+  for (const seed of seeds) {
+    const descriptor = resolveSceneVariationDescriptor(obliqueTabletopScene, createSceneVariantIdentity("oblique-tabletop", seed, 1));
+    if (!descriptor) throw new Error("Expected variation descriptor");
+    const root = createRegisteredSceneAsset(OBLIQUE_TABLETOP_ASSET_KEY, {
+      presentation: OBLIQUE_TABLETOP_PRESENTATION, variationDescriptor: descriptor,
+    });
+    const scene = new THREE.Scene(); scene.add(root); scene.updateMatrixWorld(true);
+    try {
+      const meshes = visibleMeshes(root);
+      const added = meshes.filter((mesh) => hasAncestorNamed(mesh, "oblique-tabletop-variant-studio-furnishings") || hasAncestorNamed(mesh, "oblique-tabletop-window-work-groups"));
+      expect(added.length, `seed ${seed}`).toBeGreaterThan(0);
+      const normalBasis = geometry.subjectBoardTransformBasis.localY;
+      const normal = new THREE.Vector3(normalBasis.x, normalBasis.y, normalBasis.z).normalize();
+      const lens = worldPoint(deriveOpticsState({ ...DEFAULT_CAMERA_STATE, ...obliqueTabletopScene.cameraPreset, activeSceneId: obliqueTabletopScene.id }, obliqueTabletopScene).lensCenterWorld);
+      for (const sample of [...geometry.subjectBoardAnalyticalSurfaceSamples, ...geometry.subjectBoardVisibleFocusSamples, ...geometry.boardMarkers]) {
+        const point = worldPoint(sample.worldPosition);
+        const surface = findSurfaceNear(meshes, point, normal, `seed ${seed}: ${sample.id}`);
+        assertLensSeesSurface(meshes, lens, surface, `seed ${seed}: ${sample.id}`);
+        const lightDirection = new THREE.Vector3(-8.8, 2.7, 0);
+        const hits = new THREE.Raycaster(point.clone().addScaledVector(normal, 0.002), lightDirection.clone().normalize(), 0, lightDirection.length()).intersectObjects(added, false);
+        expect(hits, `seed ${seed}: ${sample.id} added object in key path`).toHaveLength(0);
+      }
+    } finally { scene.remove(root); disposeRegisteredSceneAsset(OBLIQUE_TABLETOP_ASSET_KEY, root); }
+  }
+});
