@@ -12,7 +12,7 @@ import * as asset from "../../render/ObliqueTabletopSubjectFactory";
 import { createRegisteredRttSubject, disposeRegisteredRttSubject } from "../../render/sceneSubjectRegistry";
 import { obliqueTabletopScene } from "../../scenes/definitions/oblique-tabletop";
 import { createObliqueTabletopStudioPlan } from "../../scenes/obliqueTabletopStudioVariation";
-import { createSceneVariantIdentity, resolveSceneVariationDescriptor } from "../../scenes/sceneVariation";
+import { createSceneVariantIdentity, createSeededRandomStream, resolveSceneVariationDescriptor } from "../../scenes/sceneVariation";
 
 const descriptor = (seed: number) => {
   const result = resolveSceneVariationDescriptor(
@@ -142,6 +142,41 @@ describe("Oblique Tabletop variation integration", () => {
       disposeRegisteredRttSubject("oblique-tabletop", rttA);
     }
     expect(rttGeometryDispose).toHaveBeenCalledTimes(1);
+  });
+
+  it("applies the material stream without changing the mounted assembly layout", () => {
+    const original = descriptor(0);
+    const variant = (seed: number) => ({
+      ...original,
+      createRandomStream: (domain: Parameters<typeof original.createRandomStream>[0], id: string) =>
+        domain === "materials" ? createSeededRandomStream(seed) : original.createRandomStream(domain, id),
+    });
+    const a = createRegisteredRttSubject("oblique-tabletop", { variationDescriptor: variant(0) })!;
+    const b = createRegisteredRttSubject("oblique-tabletop", { variationDescriptor: variant(1) })!;
+    try {
+      const planA = createObliqueTabletopStudioPlan(variant(0));
+      const planB = createObliqueTabletopStudioPlan(variant(1));
+      expect(planA.profileId).toBe(planB.profileId);
+      expect(planA.paletteId).not.toBe(planB.paletteId);
+      expect(planA.objects.map(({ positionMm, dimensionsMm, family }) => ({ positionMm, dimensionsMm, family })))
+        .toEqual(planB.objects.map(({ positionMm, dimensionsMm, family }) => ({ positionMm, dimensionsMm, family })));
+      const actualColors = (root: THREE.Group) => {
+        const values: string[] = [];
+        root.getObjectByName("oblique-tabletop-variant-studio-furnishings")?.traverse((object) => {
+          if (!(object instanceof THREE.Mesh)) return;
+          const materials = Array.isArray(object.material) ? object.material : [object.material];
+          materials.forEach((material) => {
+            if (material instanceof THREE.MeshStandardMaterial) values.push(material.color.getHexString());
+          });
+        });
+        return values.sort();
+      };
+      expect(actualColors(a).length).toBeGreaterThan(0);
+      expect(actualColors(a)).not.toEqual(actualColors(b));
+    } finally {
+      disposeRegisteredRttSubject("oblique-tabletop", a);
+      disposeRegisteredRttSubject("oblique-tabletop", b);
+    }
   });
 
   it("resolves free links and regeneration through the existing route contract while Guided remains canonical", () => {

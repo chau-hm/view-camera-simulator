@@ -8,7 +8,15 @@ export function addStudioVariationFurnishings(room: THREE.Group, plan: ObliqueTa
   const group = new THREE.Group();
   group.name = "oblique-tabletop-variant-studio-furnishings";
   group.userData.studioPlan = plan;
-  const wood = matte(plan.paletteId.startsWith("warm-walnut") ? "#896a50" : plan.paletteId.startsWith("workshop") ? "#bfa77d" : "#aa9175");
+  const alternate = plan.paletteId.endsWith("-1");
+  const woodColor = plan.paletteId.startsWith("warm-walnut")
+    ? (alternate ? "#957156" : "#896a50")
+    : plan.paletteId.startsWith("workshop")
+      ? (alternate ? "#c7af89" : "#bfa77d")
+      : plan.paletteId.startsWith("school-neutral")
+        ? (alternate ? "#a6a08d" : "#9b9786")
+        : (alternate ? "#b69a7b" : "#aa9175");
+  const wood = matte(woodColor);
   const frame = matte("#535d5a", 0.67, 0.16);
   const paper = matte("#e5dece", 0.95);
   const card = matte("#c9bba1", 0.9);
