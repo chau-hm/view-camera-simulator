@@ -68,7 +68,7 @@ const slots: readonly Slot[] = [
 ];
 const regionIds: readonly StudioRegionId[] = ["drawing-archive", "secondary-workspaces", "model-making", "project-display", "material-library"];
 const profiles: Record<ObliqueStudioProfile, ProfilePolicy> = {
-  guided: { families: ["archive-cabinet", "bookcase", "drafting-desk", "model-bench", null, "critique-display", "material-library"], palette: "studio-oak", roles: ["plans and reference", "individual drawing", "massing and fabrication", "project critique", "material references"] },
+  guided: { families: [null, null, null, null, null, null, null], palette: "studio-oak", roles: ["plans and reference", "individual drawing", "massing and fabrication", "project critique", "material references"] },
   "contemporary-studio": { families: ["archive-cabinet", "bookcase", null, "model-bench", "study-model", "critique-display", "material-library"], palette: "studio-oak", roles: ["curated archive", "clear circulation", "finished study models", "project presentation", "curated samples"] },
   "traditional-drafting": { families: ["archive-cabinet", "drawing-rack", "drafting-desk", "bookcase", null, "critique-display", "archive-cabinet"], palette: "warm-walnut", roles: ["dense plan archive", "analog drafting", "reference manuals", "drawing review", "paper storage"] },
   "model-making-workshop": { families: ["drawing-rack", "archive-cabinet", null, "model-bench", "model-bench", "study-model", "material-library"], palette: "workshop-plywood", roles: ["organized stock", "clear work access", "fabrication benches", "work in progress", "material stock"] },
