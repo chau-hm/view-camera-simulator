@@ -376,11 +376,12 @@ test("representative seeded studio assemblies preserve mounted targets and the w
       expect(added.length, `seed ${seed}`).toBeGreaterThan(0);
       const normalBasis = geometry.subjectBoardTransformBasis.localY;
       const normal = new THREE.Vector3(normalBasis.x, normalBasis.y, normalBasis.z).normalize();
-      const lens = worldPoint(deriveOpticsState({ ...DEFAULT_CAMERA_STATE, ...obliqueTabletopScene.cameraPreset, activeSceneId: obliqueTabletopScene.id }, obliqueTabletopScene).lensCenterWorld);
+      const lenses = [{}, geometry.tiltOnlyCalibration, obliqueTabletopCompoundCalibration.public, { ...obliqueTabletopCompoundCalibration.public, aperture: 22 as const }].map((state) =>
+        worldPoint(deriveOpticsState({ ...DEFAULT_CAMERA_STATE, ...obliqueTabletopScene.cameraPreset, ...state, activeSceneId: obliqueTabletopScene.id }, obliqueTabletopScene).lensCenterWorld));
       for (const sample of [...geometry.subjectBoardAnalyticalSurfaceSamples, ...geometry.subjectBoardVisibleFocusSamples, ...geometry.boardMarkers]) {
         const point = worldPoint(sample.worldPosition);
         const surface = findSurfaceNear(meshes, point, normal, `seed ${seed}: ${sample.id}`);
-        assertLensSeesSurface(meshes, lens, surface, `seed ${seed}: ${sample.id}`);
+        for (const lens of lenses) assertLensSeesSurface(meshes, lens, surface, `seed ${seed}: ${sample.id}`);
         const lightDirection = new THREE.Vector3(-8.8, 2.7, 0);
         const hits = new THREE.Raycaster(point.clone().addScaledVector(normal, 0.002), lightDirection.clone().normalize(), 0, lightDirection.length()).intersectObjects(added, false);
         expect(hits, `seed ${seed}: ${sample.id} added object in key path`).toHaveLength(0);
