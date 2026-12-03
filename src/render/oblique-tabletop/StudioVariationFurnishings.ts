@@ -43,7 +43,7 @@ export function addStudioVariationFurnishings(room: THREE.Group, plan: ObliqueTa
       for(let n=0;n<4;n++) {
         const y=bottom+160+n*(h-240)/4;
         put(card,[14,(h-260)/4,d-110],[-w/2+12,y,0]);
-        put(frame,[18,20,Math.min(260,d/3)],[-w/2+1,y+30,0]);
+        put(frame,[18,20,Math.min(260,d/3)],[-w/2+9,y+30,0]);
       }
     } else if (item.family === "bookcase" || item.family === "material-library") {
       shelving(3);
