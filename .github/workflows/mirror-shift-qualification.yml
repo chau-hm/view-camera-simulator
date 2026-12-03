@@ -51,7 +51,15 @@ jobs:
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' && steps.route.outputs.shared_gather == 'true' }}
         env:
           PLAYWRIGHT_SOFTWARE_RENDERER_STANDARD: "1"
-        run: npm run ci:local:focused -- --e2e-spec src/tests/e2e/ground-glass-dof-stability.spec.ts
+        run: |
+          GROUND_GLASS_STABILITY_SEED=2326068016 npm run ci:local:focused -- --e2e-spec src/tests/e2e/ground-glass-dof-stability.spec.ts
+          for seed in 1308956167 2216828045 2706139994; do
+            GROUND_GLASS_STABILITY_SEED="$seed" npx playwright test --config=playwright.config.ts --project=chromium --workers=1 --retries=0 --grep 'Architecture \+ Foreground DOF regression stays finite across Raw RTT toggles' --output=".agents/output/ci-local/stability-$seed" src/tests/e2e/ground-glass-dof-stability.spec.ts
+          done
+
+      - name: Run Ground Glass optical-response fault controls
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' && steps.route.outputs.shared_gather == 'true' }}
+        run: npm run render-quality:rq3a:verify
 
       - name: Preserve selected qualification reports
         if: always() && steps.route.outputs.reflection == 'true'

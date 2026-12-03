@@ -78,6 +78,7 @@
     {"path": "src/render/sceneSubjectRegistry.tsx", "owner": "ordinary-ci:mirror-shift-reflection"},
     {"path": "src/scenes/definitions/mirror-shift.ts", "owner": "ordinary-ci:mirror-shift-reflection"},
     {"path": "src/tests/e2e/ground-glass-dof-stability.spec.ts", "owner": "ordinary-ci:mirror-shift-reflection"},
+    {"path": "src/tests/e2e/helpers/groundGlassStabilityTap.ts", "owner": "ordinary-ci:mirror-shift-reflection"},
     {"path": "src/tests/mirror-shift-reflection/mirror-shift-ground-glass-gather-depth.fixture.tsx", "owner": "ordinary-ci:mirror-shift-reflection"},
     {"path": "src/tests/mirror-shift-reflection/mirror-shift-ground-glass-gather-depth.html", "owner": "ordinary-ci:mirror-shift-reflection"},
     {"path": "src/tests/mirror-shift-reflection/mirror-shift-ground-glass-gather-depth.spec.ts", "owner": "ordinary-ci:mirror-shift-reflection"},
