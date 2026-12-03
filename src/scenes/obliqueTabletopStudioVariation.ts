@@ -20,7 +20,8 @@ export type ObliqueStudioFreeProfile = typeof OBLIQUE_STUDIO_PROFILES[number];
 export type ObliqueStudioProfile = ObliqueStudioFreeProfile | "guided";
 export type StudioFamily = "archive-cabinet" | "drawing-rack" | "bookcase" | "drafting-desk" |
   "model-bench" | "material-library" | "critique-display" | "study-model" |
-  "plan-rolls" | "publication-stack" | "sample-tray" | "work-model" | "portfolio-stack" | "tool-caddy";
+  "plan-rolls" | "publication-stack" | "sample-tray" | "work-model" | "portfolio-stack" | "tool-caddy" |
+  "presentation-board" | "material-grid" | "study-wall" | "archive-display";
 export type StudioRegionId = "central-workstation" | "window-workspace" | "drawing-archive" | "secondary-workspaces" | "model-making" |
   "project-display" | "material-library";
 export type StudioDimensionsMm = Readonly<{ width: number; height: number; depth: number }>;
@@ -31,9 +32,9 @@ export type StudioAssembly = Readonly<{
   family: StudioFamily;
   dimensionsMm: StudioDimensionsMm;
   positionMm: Vec3;
-  /** Floor assemblies face the room interior (-X); bench groups use their authored orientation. */
+  /** Floor assemblies face -X; display-wall assemblies face the room interior (-Z). */
   rotationYDeg: number;
-  supportId: "studio-floor" | "studio-window-bench";
+  supportId: "studio-floor" | "studio-window-bench" | "studio-display-wall";
   materialRole: string;
 }>;
 export type StudioRegionPlan = Readonly<{
@@ -54,6 +55,7 @@ export type ObliqueTabletopStudioPlan = Readonly<{
 
 type Slot = Readonly<{ id: string; regionId: StudioRegionId; z: number }>;
 type WindowFamily = "plan-rolls" | "publication-stack" | "sample-tray" | "work-model" | "portfolio-stack" | "tool-caddy";
+type WallFamily = "presentation-board" | "material-grid" | "study-wall" | "archive-display";
 type ProfilePolicy = Readonly<{ families: readonly (StudioFamily | null)[]; palette: string; roles: readonly string[] }>;
 const slots: readonly Slot[] = [
   { id: "archive-front", regionId: "drawing-archive", z: -2700 },
@@ -84,6 +86,19 @@ const windowFamilies: Record<ObliqueStudioProfile, readonly [WindowFamily, Windo
   "model-making-workshop": ["tool-caddy", "sample-tray", "work-model"],
   "architecture-school": ["portfolio-stack", "work-model", "publication-stack"],
 };
+// Two independent wall panels leave the central drawing and the window clear.
+// Their back faces meet the inside of the rear wall; their faces point toward -Z.
+const wallSlots = [
+  { id: "display-left", x: -6500 },
+  { id: "display-right", x: -4500 },
+] as const;
+const wallFamilies: Record<ObliqueStudioProfile, readonly [WallFamily, WallFamily]> = {
+  guided: ["presentation-board", "material-grid"],
+  "contemporary-studio": ["material-grid", "presentation-board"],
+  "traditional-drafting": ["archive-display", "archive-display"],
+  "model-making-workshop": ["study-wall", "material-grid"],
+  "architecture-school": ["presentation-board", "study-wall"],
+};
 const familyDimensions: Record<StudioFamily, StudioDimensionsMm> = {
   "archive-cabinet": { width: 850, height: 1250, depth: 1400 },
   "drawing-rack": { width: 850, height: 1750, depth: 1200 },
@@ -99,6 +114,10 @@ const familyDimensions: Record<StudioFamily, StudioDimensionsMm> = {
   "work-model": { width: 560, height: 380, depth: 600 },
   "portfolio-stack": { width: 620, height: 110, depth: 600 },
   "tool-caddy": { width: 350, height: 280, depth: 350 },
+  "presentation-board": { width: 1500, height: 1000, depth: 70 },
+  "material-grid": { width: 1500, height: 1000, depth: 70 },
+  "study-wall": { width: 1500, height: 1000, depth: 70 },
+  "archive-display": { width: 1500, height: 1000, depth: 70 },
 };
 const floorY = -2050;
 /** Existing window-side bench is centered at x −8165, z 7950, top 1000 mm above floor. */
@@ -120,7 +139,18 @@ export function validateStudioAssembly(assembly: StudioAssembly, accepted: reado
   if (!isWithinBounds3(bounds, room)) issues.push("outside-room");
   const slot = slots.find((candidate) => `studio/${candidate.id}` === assembly.id);
   const windowSlot = windowSlots.find((candidate) => `studio/${candidate.id}` === assembly.id);
-  if (windowSlot) {
+  const wallSlot = wallSlots.find((candidate) => `studio/${candidate.id}` === assembly.id);
+  if (wallSlot) {
+    if (assembly.regionId !== "project-display" ||
+      bounds.min.x < wallSlot.x - 800 || bounds.max.x > wallSlot.x + 800 ||
+      bounds.min.y < 575 || bounds.max.y > 1575 ||
+      bounds.min.z < 13595 || bounds.max.z > 13685 ||
+      !["presentation-board", "material-grid", "study-wall", "archive-display"].includes(assembly.family)) {
+      issues.push("outside-wall-slot");
+    }
+    if (assembly.supportId !== "studio-display-wall" ||
+      !Number.isFinite(bounds.max.z) || Math.abs(bounds.max.z - 13685) > 0.01) issues.push("display-wall-support");
+  } else if (windowSlot) {
     if (assembly.regionId !== "window-workspace" || !isWithinBoundsXZ(getBoundsXZMm(bounds), windowBench) ||
       !isWithinBoundsXZ(getBoundsXZMm(bounds), { minX: windowBench.minX, maxX: windowBench.maxX, minZ: windowSlot.z - 550, maxZ: windowSlot.z + 550 })) issues.push("outside-region-slot");
     if (assembly.supportId !== "studio-window-bench" || !isSupportedAtHeightMm(bounds.min.y, windowBench.topY, 0.01)) issues.push("window-bench-support");
@@ -203,10 +233,23 @@ export function createObliqueTabletopStudioPlan(descriptor?: SceneVariationDescr
     if (result.assembly) objects.push(result.assembly);
     if (result.fallback) fallbacks.push(result.fallback);
   }
+  const swapWallPanels = descriptor?.createRandomStream("layout", "studio/region/project-display/wall-order").nextInt(0, 1) === 1;
+  for (const [index, slot] of wallSlots.entries()) {
+    const family = wallFamilies[profileId][swapWallPanels ? 1 - index : index]!;
+    const id = `studio/${slot.id}`;
+    const authored: StudioAssembly = {
+      id, regionId: "project-display", groupId: `studio/group/${slot.id}`, family,
+      dimensionsMm: familyDimensions[family], positionMm: { x: slot.x, y: 1075, z: 13650 },
+      rotationYDeg: 0, supportId: "studio-display-wall", materialRole: paletteId,
+    };
+    const result = resolveStudioAssembly(authored, authored, objects);
+    if (result.assembly) objects.push(result.assembly);
+    if (result.fallback) fallbacks.push(result.fallback);
+  }
   const peripheralRegions = regionIds.map((id, index): StudioRegionPlan => {
     const members = objects.filter((object) => object.regionId === id);
-    const count = slots.filter((slot) => slot.regionId === id).length;
-    return { id, role: policy.roles[index]!, density: members.length === 0 ? "sparse" : members.length === count && count > 1 ? "dense" : "moderate", grouping: "floor-supported work group", objectIds: members.map((member) => member.id), emptySlots: count - members.length };
+    const count = slots.filter((slot) => slot.regionId === id).length + (id === "project-display" ? wallSlots.length : 0);
+    return { id, role: policy.roles[index]!, density: members.length === 0 ? "sparse" : members.length === count && count > 1 ? "dense" : "moderate", grouping: id === "project-display" ? "wall-mounted project studies and floor display" : "floor-supported work group", objectIds: members.map((member) => member.id), emptySlots: count - members.length };
   });
   const regions: StudioRegionPlan[] = [
     { id: "central-workstation", role: "protected drafting and photographic teaching station", density: "moderate", grouping: "authored canonical station", objectIds: [], emptySlots: 0 },
