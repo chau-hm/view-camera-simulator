@@ -315,8 +315,8 @@ export function addStudioRoom(root: THREE.Group, floor: ObliqueTabletopPresentat
   const projectInk = matte("#495b5a");
   const boardCard = matte("#d1b58b");
   const schoolColors = [matte("#b78d70"), matte("#779997"), matte("#b4a67a")];
-  const frameStudy = (x: number, width: number, height: number, u: number, v: number, frame: THREE.Material) => {
-    box(rearProjects, frame, [width, height, 62], [x, displayY, wallFace - 31]);
+  const frameStudy = (x: number, width: number, height: number, u: number, v: number, frame: THREE.Material, sharedBacking = false) => {
+    if (!sharedBacking) box(rearProjects, frame, [width, height, 62], [x, displayY, wallFace - 31]);
     box(rearProjects, paper, [width - 100, height - 100, 5], [x, displayY, wallFace - 64.5]);
     const plate = new THREE.PlaneGeometry(toWorld(width - 180), toWorld(height - 180));
     const uv = plate.getAttribute("uv");
@@ -351,8 +351,11 @@ export function addStudioRoom(root: THREE.Group, floor: ObliqueTabletopPresentat
   } else if (curation.profileId === "traditional-drafting") {
     for (const [i, x] of [-1510, -500, 510, 1520].entries()) frameStudy(x, 940, 1260, i % 2 ? 0.48 : 0.05, i % 2 ? 0.08 : 0.48, oak);
   } else if (curation.profileId === "contemporary-studio") {
-    frameStudy(-1010, 1860, 1260, 0.05, 0.48, reveal);
-    frameStudy(950, 1860, 1260, 0.48, 0.08, reveal);
+    // A single continuous professional presentation rail holds two large,
+    // aligned drawings, instead of the school studio's individual pin-ups.
+    box(rearProjects, mullions, [3910, 1260, 62], [-20, displayY, wallFace - 31]);
+    frameStudy(-1010, 1800, 1120, 0.05, 0.48, mullions, true);
+    frameStudy(950, 1800, 1120, 0.48, 0.08, mullions, true);
   } else {
     for (const [i, x] of [-1340, 15, 1370].entries()) {
       frameStudy(x, 1280, 1260, [0.05, 0.48, 0.51][i], [0.48, 0.08, 0.53][i], curation.profileId === "architecture-school" ? schoolColors[i] : oak);
@@ -368,14 +371,26 @@ export function addStudioRoom(root: THREE.Group, floor: ObliqueTabletopPresentat
       box(room, archive, [110, 1003, 110], [x, base + 501.5, z]);
     }
   }
-  // At the window a height-adjustable stool tucks under the open trestle.
+  // At the window the school uses a pair of seats for a shared critique;
+  // the other profiles retain the single seated drawing position.
   const stoolX = benchX + 630;
-  const stoolZ = benchZ + 315;
-  roundPart(room, oak, 210, 205, 48, [stoolX, base + 650, stoolZ], 32);
-  roundPart(room, mullions, 42, 52, 496, [stoolX, base + 378, stoolZ]);
-  roundPart(room, archive, 106, 46, 46, [stoolX, base + 603, stoolZ]);
-  roundPart(room, mullions, 58, 235, 110, [stoolX, base + 75, stoolZ], 24);
-  roundPart(room, mullions, 235, 235, 20, [stoolX, base + 10, stoolZ], 24);
+  const seating = new THREE.Group();
+  seating.name = "oblique-tabletop-window-seating";
+  for (const offset of curation.profileId === "architecture-school" ? [-315, 315] : [315]) {
+    const stoolZ = benchZ + offset;
+    roundPart(seating, oak, 210, 205, 48, [stoolX, base + 650, stoolZ], 32);
+    roundPart(seating, mullions, 42, 52, 496, [stoolX, base + 378, stoolZ]);
+    roundPart(seating, archive, 106, 46, 46, [stoolX, base + 603, stoolZ]);
+    roundPart(seating, mullions, 58, 235, 110, [stoolX, base + 75, stoolZ], 24);
+    roundPart(seating, mullions, 235, 235, 20, [stoolX, base + 10, stoolZ], 24);
+    if (curation.profileId === "architecture-school") {
+      // Rear uprights meet the seat and carry a broad shared-work chair back.
+      for (const dz of [-125, 125]) box(seating, mullions, [32, 486, 32], [stoolX + 145, base + 917, stoolZ + dz]);
+      box(seating, archive, [45, 180, 290], [stoolX + 145, base + 1100, stoolZ]);
+    }
+  }
+  consolidateParts(seating);
+  room.add(seating);
 
   // A swatch tray and paired massing studies identify the model-making bench.
   const benchTop = base + 1097.5;

@@ -14,6 +14,8 @@ export function addStudioWallDisplays(room: THREE.Group, plan: ObliqueTabletopSt
   const charcoal = matte("#78847c", 0.92);
   const pale = matte("#d7d2c1", 0.94);
   const earth = matte("#a58b70", 0.9);
+  const schoolBacking = matte("#597e7a", 0.9);
+  const schoolAccent = matte("#ca9773", 0.9);
   for (const item of plan.objects.filter((entry) => entry.supportId === "studio-display-wall")) {
     const g = new THREE.Group();
     g.name = `oblique-tabletop-display-${item.id}`;
@@ -22,8 +24,18 @@ export function addStudioWallDisplays(room: THREE.Group, plan: ObliqueTabletopSt
     const put = (material: THREE.Material, size: [number,number,number], p: [number,number,number]) => box(g, material, size, p);
     // Backing meets the wall; content and frame lie within the declared depth.
     put(timber,[w,h,34],[0,0,d/2-17]);
-    put(paper,[w-75,h-75,6],[0,0,-2]);
-    if (item.family === "material-grid") {
+    put(plan.profileId === "architecture-school" ? schoolBacking : paper,[w-75,h-75,6],[0,0,-2]);
+    if (plan.profileId === "architecture-school") {
+      // A visible multi-project critique board: four separate pinned sheets
+      // and colored project tabs on one continuous mounted backing.
+      for(let row=0;row<2;row++) for(let col=0;col<2;col++) {
+        const x=(col-.5)*w*.44, y=(row-.5)*h*.4;
+        put(paper,[w*.36,h*.30,5],[x,y,-7.5]);
+        put(ink,[w*.24,8,3],[x,y-h*.06,-11.5]);
+        put(ink,[8,h*.14,3],[x-w*.09,y+4,-11.5]);
+        put(schoolAccent,[w*.11,h*.045,3],[x-w*.1,y+h*.12,-11.5]);
+      }
+    } else if (item.family === "material-grid") {
       for(let row=0;row<2;row++) for(let col=0;col<3;col++) {
         const x=(col-1)*w*.27, y=(row-.5)*h*.34;
         put([card,charcoal,pale,earth][(col+row)%4],[w*.21,h*.23,8],[x,y,-10]);
