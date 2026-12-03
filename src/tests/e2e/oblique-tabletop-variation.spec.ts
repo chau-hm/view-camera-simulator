@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const path = "/simulator/free/oblique-tabletop";
-const diagnostics = "rttDiagnostics=1&sceneCapacityProfiling=1";
+const diagnostics = "rttDiagnostics=1&sceneCapacityProfiling=1&dofProfiling=1";
 
 async function waitForFrame(rtt: Locator, previous?: string | null): Promise<string> {
   if (previous !== undefined) {
@@ -144,7 +144,13 @@ test("Oblique Tabletop regeneration and history preserve controls, renderer and 
   expect(await hashCanvas(rtt.locator("canvas"))).toBe(initialGlass);
   await page.goForward();
   await expect(controls).toHaveAttribute("data-active-seed", String(seeds[1]), { timeout: 90_000 });
+  previousFrame = await waitForFrame(rtt, previousFrame);
+  const beforeResetSubject = await subjectGeneration(rtt);
+  await page.getByRole("button", { name: "Reset movements", exact: true }).click();
+  await expect(tilt).toHaveValue("0");
+  await expect(controls).toHaveAttribute("data-active-seed", String(seeds[1]));
   await waitForFrame(rtt, previousFrame);
+  expect(await subjectGeneration(rtt)).toBe(beforeResetSubject);
 
   // A client-side departure actually detaches the old canvases; no reload is
   // used to establish lifecycle or renderer recovery.
@@ -158,6 +164,22 @@ test("Oblique Tabletop regeneration and history preserve controls, renderer and 
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(initialTimeOrigin);
   expect(await reentered.rtt.getAttribute("data-rtt-owner-id")).not.toBe(rttOwner);
   expect(errors).toEqual([]);
+});
+
+// A reload is used only for explicit seed replay, not for the SPA cleanup proof above.
+test("Oblique Tabletop replays the same explicit seed after reload", async ({ page }) => {
+  test.setTimeout(240_000);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(`${path}?seed=284719&sv=1&${diagnostics}`);
+  const first = await ready(page, 284719);
+  const firstObserver = await hashCanvas(first.scene.locator("canvas"));
+  const firstGlass = await hashCanvas(first.rtt.locator("canvas"));
+  const firstCounts = await capacity(page);
+  await page.reload();
+  const replay = await ready(page, 284719);
+  expect(await hashCanvas(replay.scene.locator("canvas"))).toBe(firstObserver);
+  expect(await hashCanvas(replay.rtt.locator("canvas"))).toBe(firstGlass);
+  expect(await capacity(page)).toEqual(firstCounts);
 });
 
 test("Oblique Tabletop seed URLs normalize and unsupported or Guided routes remain canonical", async ({ page }) => {
