@@ -372,7 +372,7 @@ test("representative seeded studio assemblies preserve mounted targets and the w
     const scene = new THREE.Scene(); scene.add(root); scene.updateMatrixWorld(true);
     try {
       const meshes = visibleMeshes(root);
-      const added = meshes.filter((mesh) => hasAncestorNamed(mesh, "oblique-tabletop-variant-studio-furnishings") || hasAncestorNamed(mesh, "oblique-tabletop-window-work-groups"));
+      const added = meshes.filter((mesh) => hasAncestorNamed(mesh, "oblique-tabletop-variant-studio-furnishings") || hasAncestorNamed(mesh, "oblique-tabletop-window-work-groups") || hasAncestorNamed(mesh, "oblique-tabletop-project-display-groups"));
       expect(added.length, `seed ${seed}`).toBeGreaterThan(0);
       const normalBasis = geometry.subjectBoardTransformBasis.localY;
       const normal = new THREE.Vector3(normalBasis.x, normalBasis.y, normalBasis.z).normalize();
