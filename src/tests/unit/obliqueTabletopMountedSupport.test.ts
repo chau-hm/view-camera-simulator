@@ -94,3 +94,41 @@ test("both window-bench storage pedestals bear on the floor", () => {
     disposeRegisteredSceneAsset(OBLIQUE_TABLETOP_ASSET_KEY, root);
   }
 });
+
+test("mounted project paper meets its backing and the backing meets the actual display wall", () => {
+  const root = createRegisteredSceneAsset(OBLIQUE_TABLETOP_ASSET_KEY, { presentation: OBLIQUE_TABLETOP_PRESENTATION });
+  try {
+    root.updateMatrixWorld(true);
+    const wall = boxOf(part(root, "oblique-tabletop-drawing-display-wall"));
+    let checked = 0;
+    root.traverse((assembly) => {
+      const item = assembly.userData.studioAssembly;
+      if (item?.supportId !== "studio-display-wall") return;
+      // The backing and paper are distinct, unmerged box meshes. Identify the
+      // actual construction parts by their dimensional roles, not group bounds.
+      const findBox = (widthMm: number, depthMm: number) => assembly.children.find((child) => {
+        if (!(child instanceof THREE.Mesh) || !(child.geometry instanceof THREE.BoxGeometry)) return false;
+        const parameters = child.geometry.parameters;
+        return Math.abs(parameters.width - widthMm / 1000) < tolerance &&
+          Math.abs(parameters.depth - depthMm / 1000) < tolerance;
+      });
+      const backing = findBox(item.dimensionsMm.width, 34);
+      const paper = findBox(item.dimensionsMm.width - 75, 6);
+      expect(backing, `${item.id}: backing mesh`).toBeDefined();
+      expect(paper, `${item.id}: paper mesh`).toBeDefined();
+      if (!backing || !paper) throw new Error("Missing display construction");
+      const touchesBacking = () => Math.abs(boxOf(paper).max.z - boxOf(backing).min.z) <= tolerance;
+      expect(touchesBacking(), `${item.id}: paper/backing contact`).toBe(true);
+      expect(Math.abs(boxOf(backing).max.z - wall.min.z), `${item.id}: backing/wall contact`).toBeLessThan(tolerance);
+      paper.position.z -= 0.004;
+      root.updateMatrixWorld(true);
+      expect(touchesBacking(), `${item.id}: 4 mm gap witness`).toBe(false);
+      paper.position.z += 0.004;
+      root.updateMatrixWorld(true);
+      checked++;
+    });
+    expect(checked).toBe(2);
+  } finally {
+    disposeRegisteredSceneAsset(OBLIQUE_TABLETOP_ASSET_KEY, root);
+  }
+});
