@@ -179,6 +179,44 @@ describe("Oblique Tabletop variation integration", () => {
     }
   });
 
+  it("applies profile and material-stream finishes to mounted visible surfaces without recoloring the drawing", () => {
+    const original = descriptor(0);
+    const variant = (seed: number) => ({
+      ...original,
+      createRandomStream: (domain: Parameters<typeof original.createRandomStream>[0], id: string) =>
+        domain === "materials" ? createSeededRandomStream(seed) : original.createRandomStream(domain, id),
+    });
+    const roots = [0, 1, 2, 9].map((seed) => createRegisteredRttSubject("oblique-tabletop", { variationDescriptor: descriptor(seed) })!);
+    const streamRoots = [0, 1].map((seed) => createRegisteredRttSubject("oblique-tabletop", { variationDescriptor: variant(seed) })!);
+    const color = (root: THREE.Group, name: string, index = 0) => {
+      const mesh = root.getObjectByName(name) as THREE.Mesh;
+      expect(mesh, name).toBeInstanceOf(THREE.Mesh);
+      const material = Array.isArray(mesh.material) ? mesh.material[index] : mesh.material;
+      expect(material).toBeInstanceOf(THREE.MeshStandardMaterial);
+      const standard = material as THREE.MeshStandardMaterial;
+      const data = (standard.map as THREE.DataTexture | null)?.image?.data as Uint8Array | undefined;
+      let hash = 2166136261;
+      if (data) for (const value of data) hash = Math.imul(hash ^ value, 16777619) >>> 0;
+      return `${standard.color.getHexString()}:${hash}`;
+    };
+    try {
+      for (const [name, index] of [["oblique-tabletop-tabletop", 2], ["oblique-tabletop-floor", 0], ["oblique-tabletop-cutting-mat", 0]] as const) {
+        expect(new Set(roots.map((root) => color(root, name, index))).size, name).toBe(4);
+        expect(color(streamRoots[0]!, name, index), name).not.toBe(color(streamRoots[1]!, name, index));
+      }
+      const drawing = roots.map((root) => root.getObjectByName("oblique-tabletop-subject-board-plan-surface") as THREE.Mesh);
+      const appearance = drawing.map((mesh) => {
+        const material = mesh.material as THREE.MeshStandardMaterial;
+        let pixels = 2166136261;
+        for (const value of (material.map as THREE.DataTexture).image.data as Uint8Array) pixels = Math.imul(pixels ^ value, 16777619) >>> 0;
+        return { color: material.color.getHexString(), emissive: material.emissive.getHexString(), intensity: material.emissiveIntensity, pixels };
+      });
+      for (const value of appearance.slice(1)) expect(value).toEqual(appearance[0]);
+    } finally {
+      for (const root of [...roots, ...streamRoots]) disposeRegisteredRttSubject("oblique-tabletop", root);
+    }
+  });
+
   it("resolves free links and regeneration through the existing route contract while Guided remains canonical", () => {
     const resolve = (mode: "free" | "guided", search: string) => resolveSceneVariantRoute({
       mode,

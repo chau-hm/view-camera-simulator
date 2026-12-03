@@ -1,0 +1,96 @@
+import * as THREE from "three";
+import { expect, test } from "vitest";
+import { OBLIQUE_TABLETOP_ASSET_KEY, createRegisteredSceneAsset, disposeRegisteredSceneAsset } from "../../render/assets/sceneAssetRegistry";
+import { OBLIQUE_TABLETOP_PRESENTATION } from "../../scenes/presentation/obliqueTabletop";
+import { addStudioVariationFurnishings } from "../../render/oblique-tabletop/StudioVariationFurnishings";
+import { createObliqueTabletopStudioPlan } from "../../scenes/obliqueTabletopStudioVariation";
+import { createSceneVariantIdentity, resolveSceneVariationDescriptor } from "../../scenes/sceneVariation";
+
+const tolerance = 0.0001; // 0.1 mm in world metres
+const boxOf = (object: THREE.Object3D) => new THREE.Box3().setFromObject(object);
+const part = (assembly: THREE.Object3D, name: string): THREE.Object3D => {
+  const object = assembly.getObjectByName(name);
+  if (!object) throw new Error(`Missing physical part ${name}`);
+  return object;
+};
+const isOnSurface = (upper: THREE.Box3, lower: THREE.Box3) =>
+  Math.abs(upper.min.y - lower.max.y) <= tolerance &&
+  upper.min.x >= lower.min.x - tolerance && upper.max.x <= lower.max.x + tolerance &&
+  upper.min.z >= lower.min.z - tolerance && upper.max.z <= lower.max.z + tolerance;
+const isOnFloor = (support: THREE.Box3) => Math.abs(support.min.y - (-2.05)) <= tolerance;
+
+const makePlan = (seed: number) => {
+  const scene = { id: "oblique-tabletop", sceneVariation: { enabled: true, schemaVersion: 1 } } as const;
+  const descriptor = resolveSceneVariationDescriptor(scene, createSceneVariantIdentity(scene.id, seed, 1));
+  if (!descriptor) throw new Error("Expected descriptor");
+  return createObliqueTabletopStudioPlan(descriptor);
+};
+
+test("mounted cabinet, shelf contents and drawing rolls make real supported contacts", () => {
+  let cabinets = 0, books = 0, racks = 0;
+  for (const seed of [0, 1, 2, 3, 4, 9, 12, 19]) {
+    const root = new THREE.Group();
+    addStudioVariationFurnishings(root, makePlan(seed));
+    root.updateMatrixWorld(true);
+    root.traverse((assembly) => {
+      const item = assembly.userData.studioAssembly;
+      if (!item) return;
+      if (item.family === "archive-cabinet") {
+        const plinth = part(assembly, "studio-archive-plinth");
+        const body = part(assembly, "studio-archive-body");
+        expect(isOnFloor(boxOf(plinth)), `${seed}: plinth reaches floor`).toBe(true);
+        const support = boxOf(plinth), cabinet = boxOf(body);
+        expect(Math.abs(cabinet.min.y - support.max.y)).toBeLessThan(tolerance);
+        expect(support.min.x).toBeGreaterThanOrEqual(cabinet.min.x - tolerance);
+        expect(support.max.x).toBeLessThanOrEqual(cabinet.max.x + tolerance);
+        expect(support.min.z).toBeGreaterThanOrEqual(cabinet.min.z - tolerance);
+        expect(support.max.z).toBeLessThanOrEqual(cabinet.max.z + tolerance);
+        // The reviewed defect left a 20 mm gap; the same floor check rejects it.
+        plinth.position.y += 0.02;
+        root.updateMatrixWorld(true);
+        expect(isOnFloor(boxOf(plinth))).toBe(false);
+        plinth.position.y -= 0.02;
+        root.updateMatrixWorld(true);
+        cabinets++;
+      }
+      if (item.family === "bookcase" || item.family === "material-library") {
+        const shelf = boxOf(part(assembly, "studio-reference-shelf"));
+        expect(isOnSurface(boxOf(part(assembly, "studio-reference-book-block")), shelf)).toBe(true);
+        expect(isOnSurface(boxOf(part(assembly, "studio-reference-book-spine")), shelf)).toBe(true);
+        books++;
+      }
+      if (item.family === "drawing-rack") {
+        const base = boxOf(part(assembly, "studio-drawing-rack-base"));
+        expect(isOnFloor(base)).toBe(true);
+        expect(isOnSurface(boxOf(part(assembly, "studio-drawing-rack-roll")), base)).toBe(true);
+        racks++;
+      }
+    });
+    root.traverse((object) => {
+      if (object instanceof THREE.Mesh) {
+        object.geometry.dispose();
+        for (const material of Array.isArray(object.material) ? object.material : [object.material]) material.dispose();
+      }
+    });
+  }
+  expect(cabinets).toBeGreaterThan(0);
+  expect(books).toBeGreaterThan(0);
+  expect(racks).toBeGreaterThan(0);
+});
+
+// Probe the actual bottom faces, not the consolidated storage group's envelope.
+test("both window-bench storage pedestals bear on the floor", () => {
+  const root = createRegisteredSceneAsset(OBLIQUE_TABLETOP_ASSET_KEY, { presentation: OBLIQUE_TABLETOP_PRESENTATION });
+  try {
+    root.updateMatrixWorld(true);
+    const storage = part(root, "oblique-tabletop-window-bench-storage");
+    for (const z of [6980, 8920]) {
+      const ray = new THREE.Raycaster(new THREE.Vector3(-8.085, -2.06, z / 1000), new THREE.Vector3(0, 1, 0), 0, 0.02);
+      const hits = ray.intersectObject(storage, true);
+      expect(hits.length, `storage pedestal at ${z} mm`).toBeGreaterThan(0);
+      expect(hits[0]!.point.y).toBeCloseTo(-2.05, 4);
+    }
+  } finally {
+    disposeRegisteredSceneAsset(OBLIQUE_TABLETOP_ASSET_KEY, root);
+  }
+});

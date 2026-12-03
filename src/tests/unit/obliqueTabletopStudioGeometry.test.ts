@@ -362,17 +362,17 @@ test("the studio covers the measured Observer views and keeps the station in sig
 
 test("representative seeded studio assemblies preserve mounted targets and the window key path", async () => {
   const { resolveSceneVariationDescriptor, createSceneVariantIdentity } = await import("../../scenes/sceneVariation");
-  const seeds = [0, 4, 1, 3, 2, 5, 9, 15];
+  const seeds = [null, 0, 4, 1, 3, 2, 5, 9, 15];
   for (const seed of seeds) {
-    const descriptor = resolveSceneVariationDescriptor(obliqueTabletopScene, createSceneVariantIdentity("oblique-tabletop", seed, 1));
-    if (!descriptor) throw new Error("Expected variation descriptor");
+    const descriptor = seed === null ? undefined : (resolveSceneVariationDescriptor(obliqueTabletopScene, createSceneVariantIdentity("oblique-tabletop", seed, 1)) ?? undefined);
+    if (seed !== null && !descriptor) throw new Error("Expected variation descriptor");
     const root = createRegisteredSceneAsset(OBLIQUE_TABLETOP_ASSET_KEY, {
       presentation: OBLIQUE_TABLETOP_PRESENTATION, variationDescriptor: descriptor,
     });
     const scene = new THREE.Scene(); scene.add(root); scene.updateMatrixWorld(true);
     try {
       const meshes = visibleMeshes(root);
-      const added = meshes.filter((mesh) => hasAncestorNamed(mesh, "oblique-tabletop-variant-studio-furnishings") || hasAncestorNamed(mesh, "oblique-tabletop-window-work-groups") || hasAncestorNamed(mesh, "oblique-tabletop-project-display-groups"));
+      const added = meshes.filter((mesh) => hasAncestorNamed(mesh, "oblique-tabletop-variant-studio-furnishings") || hasAncestorNamed(mesh, "oblique-tabletop-window-work-groups") || hasAncestorNamed(mesh, "oblique-tabletop-project-display-groups") || hasAncestorNamed(mesh, "oblique-tabletop-window-bench-storage"));
       expect(added.length, `seed ${seed}`).toBeGreaterThan(0);
       const planned = await import("../../scenes/obliqueTabletopStudioVariation");
       const assemblies: THREE.Object3D[] = [];

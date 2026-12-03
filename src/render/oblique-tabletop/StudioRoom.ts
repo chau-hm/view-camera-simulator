@@ -9,20 +9,70 @@ import { addStudioWallDisplays } from "./StudioWallDisplays";
 import { createProceduralSurfaceMaterial } from "../ProceduralSurfaceMaterials";
 import { toWorld } from "../rttUtils";
 import { obliqueTabletopStudio } from "../../scenes/presentation/obliqueTabletopStudioExtent";
+import { studioPalette } from "./StudioPalette";
 
 export const studioFootprint = obliqueTabletopStudio;
+
+/** Floor-supported storage makes the window bench a working region, while
+ * leaving its middle open for the existing seated position and daylight. */
+function addWindowBenchStorage(room: THREE.Group, x: number, z: number, base: number, profile: ObliqueTabletopStudioPlan["profileId"], timber: THREE.Material, cabinet: THREE.Material, metal: THREE.Material) {
+  const group = new THREE.Group();
+  group.name = "oblique-tabletop-window-bench-storage";
+  const paper = matte("#e2d8c3", 0.95);
+  const accent = matte(profile === "architecture-school" ? "#749094" : "#b6a183", 0.9);
+  for (const [index, offset] of [-970, 970].entries()) {
+    const centerZ = z + offset;
+    const frontX = x + 351;
+    // Side panels touch the floor and support a top immediately below the bench.
+    box(group, cabinet, [700, 42, 650], [x, base + 21, centerZ]);
+    box(group, cabinet, [700, 42, 650], [x, base + 909, centerZ]);
+    for (const side of [-1, 1]) box(group, cabinet, [700, 846, 38], [x, base + 465, centerZ + side * 306]);
+    if (profile === "traditional-drafting" || (profile === "guided" && index === 0)) {
+      // Flat files, each with its own front and pull.
+      for (let row = 0; row < 4; row++) {
+        const y = base + 147 + row * 197;
+        box(group, timber, [25, 173, 570], [frontX, y, centerZ]);
+        box(group, metal, [18, 20, 180], [frontX + 20, y + 35, centerZ]);
+      }
+    } else if (profile === "contemporary-studio") {
+      // Clean paired archive doors.
+      for (const side of [-1, 1]) {
+        box(group, cabinet, [26, 810, 279], [frontX, base + 465, centerZ + side * 145]);
+        box(group, metal, [15, 130, 18], [frontX + 21, base + 510, centerZ + side * 30]);
+      }
+    } else {
+      // Open shelves hold materially legible fabrication stock or portfolios.
+      box(group, timber, [680, 35, 570], [x, base + 455, centerZ]);
+      if (profile === "model-making-workshop") {
+        for (let item = 0; item < 4; item++) {
+          box(group, item % 2 ? paper : accent, [480, 72, 110], [x + 60, base + 78, centerZ - 210 + item * 135]);
+          box(group, timber, [440, 55, 105], [x + 40, base + 500, centerZ - 210 + item * 135]);
+        }
+      } else {
+        for (let item = 0; item < 3; item++) {
+          box(group, item === 1 ? accent : paper, [470, 75, 390], [x + 60, base + 79 + item * 75, centerZ]);
+          box(group, item === 1 ? paper : accent, [470, 62, 390], [x + 60, base + 503 + item * 62, centerZ]);
+        }
+      }
+    }
+  }
+  consolidateParts(group);
+  room.add(group);
+}
 
 export function addStudioRoom(root: THREE.Group, floor: ObliqueTabletopPresentation["geometry"]["floor"], drawing: THREE.DataTexture, variation?: ObliqueTabletopStudioPlan) {
   const room = new THREE.Group();
   room.name = "oblique-tabletop-architecture-studio";
+  const curation = variation ?? createObliqueTabletopStudioPlan();
+  const palette = studioPalette(variation);
   const plaster = createProceduralSurfaceMaterial({
-    pattern: "plaster", color: "#e7e1d4", repeat: [4, 3], roughness: 0.94, normalStrength: 0.22,
+    pattern: "plaster", color: palette.wall, repeat: [4, 3], roughness: 0.94, normalStrength: 0.22,
   });
   const reveal = matte("#e7e4d9", 0.93);
   const mullions = matte("#505858", 0.54, 0.22);
-  const archive = matte("#818880", 0.65, 0.13);
+  const archive = matte(palette.cabinet, 0.65, 0.13);
   const timber = createProceduralSurfaceMaterial({
-    pattern: "wood", color: "#b59772", repeat: [2, 3], roughness: 0.80, normalStrength: 0.18,
+    pattern: "wood", color: palette.timber, repeat: [2, 3], roughness: 0.80, normalStrength: 0.18,
   });
 
   const { width, depth, centerZ } = studioFootprint;
@@ -135,7 +185,7 @@ export function addStudioRoom(root: THREE.Group, floor: ObliqueTabletopPresentat
   const benchX = windowWallX + thickness / 2 + 520;
   const benchZ = wallCenterZ + 730;
   const benchHeight = 965;
-  box(room, timber, [920, 70, 3680], [benchX, base + benchHeight, benchZ]);
+  box(room, timber, [920, 70, 3680], [benchX, base + benchHeight, benchZ], "oblique-tabletop-window-bench-top");
   for (const z of [benchZ - 1520, benchZ + 1520]) {
     for (const x of [benchX - 320, benchX + 320]) {
       box(room, archive, [78, 930, 120], [x, base + 465, z]);
@@ -143,6 +193,8 @@ export function addStudioRoom(root: THREE.Group, floor: ObliqueTabletopPresentat
     box(room, archive, [660, 90, 110], [benchX, base + 235, z]);
   }
   box(room, archive, [65, 140, 3100], [benchX - 320, base + 850, benchZ]);
+  // The forward inset keeps the cabinets clear of the existing rear rail.
+  addWindowBenchStorage(room, benchX + 80, benchZ, base, curation.profileId, timber, archive, mullions);
   const archiveZ = displayZ - 470;
   const archiveX = -3960;
   const worktop = floor.center.y + 1180;
@@ -305,7 +357,6 @@ export function addStudioRoom(root: THREE.Group, floor: ObliqueTabletopPresentat
   consolidateParts(shelf);
   consolidateParts(pinups);
   room.add(shelf, pinups);
-  const curation = variation ?? createObliqueTabletopStudioPlan();
   addStudioSurfaceGroups(room, curation);
   addStudioWallDisplays(room, curation);
   if (variation) addStudioVariationFurnishings(room, variation);

@@ -21,7 +21,7 @@ export function addStudioWallDisplays(room: THREE.Group, plan: ObliqueTabletopSt
     const {width:w,height:h,depth:d} = item.dimensionsMm;
     const put = (material: THREE.Material, size: [number,number,number], p: [number,number,number]) => box(g, material, size, p);
     // Backing meets the wall; content and frame lie within the declared depth.
-    put(timber,[w,h,30],[0,0,d/2-15]);
+    put(timber,[w,h,34],[0,0,d/2-17]);
     put(paper,[w-75,h-75,6],[0,0,-2]);
     if (item.family === "material-grid") {
       for(let row=0;row<2;row++) for(let col=0;col<3;col++) {

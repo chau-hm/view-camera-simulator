@@ -31,7 +31,7 @@ export function addStudioVariationFurnishings(room: THREE.Group, plan: ObliqueTa
     const {width:w, height:h, depth:d} = item.dimensionsMm;
     const bottom = -h / 2;
     const top = bottom + Math.min(920, h * 0.68);
-    const put = (m: THREE.Material, size: [number,number,number], p: [number,number,number]) => box(g,m,size,p);
+    const put = (m: THREE.Material, size: [number,number,number], p: [number,number,number], name = "") => box(g,m,size,p,name);
     const bench = () => {
       put(wood,[w-60,60,d-60],[0,top,0]);
       for (const x of [-w/2+100,w/2-100]) for (const z of [-d/2+100,d/2-100])
@@ -44,10 +44,12 @@ export function addStudioVariationFurnishings(room: THREE.Group, plan: ObliqueTa
       put(wood,[w-60,45,d-60],[0,h/2-22.5,0]);
       for (const z of [-d/2+50,d/2-50]) put(wood,[w-60,h-90,45],[0,0,z]);
       put(wood,[40,h-90,d-120],[w/2-50,0,0]);
-      for(let n=1;n<=levels;n++) put(wood,[w-100,35,d-120],[0,bottom+(h-45)*n/(levels+1),0]);
+      for(let n=1;n<=levels;n++) put(wood,[w-100,35,d-120],[0,bottom+(h-45)*n/(levels+1),0], n === 2 ? "studio-reference-shelf" : "");
     };
     if (item.family === "archive-cabinet") {
-      put(wood,[w-40,h-40,d-40],[0,0,0]);
+      // The inset plinth bears the cabinet body and meets the floor.
+      put(frame,[w-100,20,d-100],[0,bottom+10,0],"studio-archive-plinth");
+      put(wood,[w-40,h-40,d-40],[0,0,0],"studio-archive-body");
       for(let n=0;n<4;n++) {
         const y=bottom+160+n*(h-240)/4;
         put(card,[14,(h-260)/4,d-110],[-w/2+12,y,0]);
@@ -55,21 +57,22 @@ export function addStudioVariationFurnishings(room: THREE.Group, plan: ObliqueTa
       }
     } else if (item.family === "bookcase" || item.family === "material-library") {
       shelving(3);
-      const level=bottom+(h-45)*2/4+20;
+      const level=bottom+(h-45)*2/4+17.5;
       for(let n=0;n<7;n++) {
         const z=-d/2+170+n*(d-340)/7;
         const bh=Math.min(310,h/5);
-        put(paper,[w*.38,bh-12,65],[-w*.22,level+bh/2,z]);
-        put(colors[n%colors.length],[12,bh,72],[-w*.42,level+bh/2,z]);
+        put(paper,[w*.38,bh-12,65],[-w*.22,level+(bh-12)/2,z], n === 0 ? "studio-reference-book-block" : "");
+        put(colors[n%colors.length],[12,bh,72],[-w*.42,level+bh/2,z], n === 0 ? "studio-reference-book-spine" : "");
       }
       if(item.family === "material-library") for(let n=0;n<3;n++)
-        put([card,ink,paper][n],[45,h*.2,d*.18],[-w*.28,bottom+h*.78,-d*.27+n*d*.26]);
+        put([card,ink,paper][n],[45,h*.2,d*.18],[-w*.28,bottom+(h-45)*3/4+17.5+h*.1,-d*.27+n*d*.26]);
     } else if (item.family === "drawing-rack") {
-      put(wood,[w-70,65,d-70],[0,bottom+32.5,0]);
+      put(wood,[w-70,65,d-70],[0,bottom+32.5,0],"studio-drawing-rack-base");
       for(const z of [-d/2+80,d/2-80]) put(frame,[70,h*.72,70],[0,bottom+h*.36,z]);
       put(frame,[70,70,d-100],[0,bottom+h*.7,0]);
       for(let n=0;n<5;n++) {
-        const roll=roundPart(g,n%2?paper:card,70,70,h*.58,[-w*.12,bottom+h*.31,-d*.32+n*d*.16],16);
+        const roll=roundPart(g,n%2?paper:card,70,70,h*.58,[-w*.12,bottom+65+h*.29,-d*.32+n*d*.16],16);
+        if (n === 0) roll.name = "studio-drawing-rack-roll";
         roll.rotation.z=0;
       }
     } else if (item.family === "critique-display") {
