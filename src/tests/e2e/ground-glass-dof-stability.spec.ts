@@ -328,9 +328,6 @@ test("Architecture + Foreground DOF regression stays finite across Raw RTT toggl
 
   stabilityTapServer = await startGroundGlassStabilityTapServer();
   await page.goto(`${stabilityTapServer.baseUrl}/simulator/free/architecture-foreground?rttDiagnostics=1&seed=${stabilitySeed}&sv=1`);
-  const variation = page.getByTestId("scene-variation-controls");
-  await expect(variation).toHaveAttribute("data-active-seed", stabilitySeed);
-  await expect(variation).toHaveAttribute("data-active-schema", "1");
   await selectSoftwareRendererQuality(page);
   const setMovement = softwareRenderer ? setRangeDirectOnGrid : setStepRangeInput;
   await setMovement(page, "Rise", 20);
@@ -345,6 +342,9 @@ test("Architecture + Foreground DOF regression stays finite across Raw RTT toggl
   const rtt = page.getByTestId("ground-glass-rtt");
   await expect(rtt).toHaveAttribute("data-rtt-scene-id", "architecture-foreground");
   const acceptedOpticalRequest = await waitForFreshCompletedRequest(rtt, previousFocusRequest);
+  const variation = page.getByTestId("scene-variation-controls");
+  await expect(variation).toHaveAttribute("data-active-seed", stabilitySeed);
+  await expect(variation).toHaveAttribute("data-active-schema", "1");
   await expect(rtt).toHaveAttribute("data-rtt-uniforms-finite", "true", { timeout: 60_000 });
   await expect(rtt).toHaveAttribute("data-rtt-raw-contentful", "true", { timeout: 60_000 });
   await expect(rtt).toHaveAttribute("data-rtt-final-contentful", "true", { timeout: 60_000 });
