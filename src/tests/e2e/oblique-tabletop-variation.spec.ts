@@ -40,14 +40,25 @@ async function subjectGeneration(rtt: Locator): Promise<number> {
 
 async function capacity(page: Page) {
   const element = page.getByTestId("scene-capacity-snapshot").first();
+  let previous = "";
+  let consecutive = 0;
   await expect.poll(async () => {
     const value = await element.textContent();
     if (!value) return false;
     const result = JSON.parse(value);
-    return Boolean(result.viewportSubject && result.rttSubject && result.rendererResources);
-  }, { timeout: 90_000 }).toBe(true);
-  const result = JSON.parse((await element.textContent())!);
-  return { viewportSubject: result.viewportSubject, rttSubject: result.rttSubject, rendererResources: result.rendererResources };
+    const viewport = result.viewportSubject;
+    const subject = result.rttSubject;
+    const renderer = result.rendererResources;
+    if (!viewport?.renderableMeshCount || !subject?.renderableMeshCount ||
+        !renderer?.geometries || !(renderer?.textures > 1)) {
+      previous = ""; consecutive = 0; return false;
+    }
+    const current = JSON.stringify({ viewportSubject: viewport, rttSubject: subject, rendererResources: renderer });
+    consecutive = current === previous ? consecutive + 1 : 0;
+    previous = current;
+    return consecutive >= 2;
+  }, { timeout: 90_000, intervals: [250, 500, 1000] }).toBe(true);
+  return JSON.parse(previous);
 }
 
 const hashCanvas = async (canvas: Locator) => createHash("sha256").update(await canvas.screenshot()).digest("hex");
@@ -82,8 +93,9 @@ test("Oblique Tabletop regeneration and history preserve controls, renderer and 
   expect(await subjectGeneration(rtt)).toBe(initialSubject);
   const cameraPosition = await scene.getAttribute("data-observer-camera-position");
   const aperture = await page.getByRole("radiogroup", { name: "Aperture" }).getAttribute("data-selected-aperture");
-  const initialCapacity = await capacity(page);
   const initialImage = await hashCanvas(scene.locator("canvas"));
+  const initialGlass = await hashCanvas(rtt.locator("canvas"));
+  const initialCapacity = await capacity(page);
 
   const regenerate = page.getByRole("button", { name: "Regenerate scene" });
   let previousSeed = 284719;
@@ -129,6 +141,7 @@ test("Oblique Tabletop regeneration and history preserve controls, renderer and 
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(initialTimeOrigin);
   await expect.poll(() => capacity(page), { timeout: 90_000 }).toEqual(initialCapacity);
   expect(await hashCanvas(scene.locator("canvas"))).toBe(initialImage);
+  expect(await hashCanvas(rtt.locator("canvas"))).toBe(initialGlass);
   await page.goForward();
   await expect(controls).toHaveAttribute("data-active-seed", String(seeds[1]), { timeout: 90_000 });
   await waitForFrame(rtt, previousFrame);
