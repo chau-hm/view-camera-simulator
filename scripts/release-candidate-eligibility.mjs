@@ -8,6 +8,8 @@ export const WORKFLOWS = {
   '.github/workflows/pages-artifact-pilot.yml': '94b7feb1e0370ac020b24103f581dbc03a2f6643',
 };
 export const INTEGRATED_PAGES_BLOB = '1f2f97b115ec4baf1b18ab8f3777eabe6efaa81e';
+export const RETRIEVAL_PAGES_BLOB = 'c0fad04adc0a77d29397c5c0d3a04f012d98a743';
+export const RETRIEVAL_SOURCE_BLOBS = Object.freeze({ 'scripts/retrieve-ci-artifact.mjs': '91288286f405323c866751d79426fbfc293190f0', 'scripts/extract-pages-artifact.py': '716bdcc4e0f5ee7d74dbe68faf702672b9919914' });
 // The integrated workflow calls source-side build and Preview code. Pin the
 // reviewed profile independently of producer-declared manifest metadata.
 export const INTEGRATED_SOURCE_BLOBS = Object.freeze({
@@ -63,8 +65,12 @@ export function assessCandidateMetadata({ source, ciId, ciAttempt, producerId, p
     if (!/^[a-f0-9]{40}$/.test(source) || ![ciId, ciAttempt, producerId, producerAttempt, artifactId].every((id) => /^[1-9][0-9]{0,15}$/.test(id))) throw new Error('UNVERIFIED:invalid metadata identifiers');
     for (const path of Object.keys(WORKFLOWS)) if (typeof blobs[path] !== 'string') throw new Error('UNVERIFIED:source workflow unavailable');
     const pagesBlob = blobs['.github/workflows/pages.yml'];
-    if (pagesBlob !== WORKFLOWS['.github/workflows/pages.yml'] && pagesBlob !== INTEGRATED_PAGES_BLOB) fail('unreviewed pages workflow');
-    const integratedCI = pagesBlob === INTEGRATED_PAGES_BLOB;
+    if (pagesBlob !== WORKFLOWS['.github/workflows/pages.yml'] && pagesBlob !== INTEGRATED_PAGES_BLOB && pagesBlob !== RETRIEVAL_PAGES_BLOB) fail('unreviewed pages workflow');
+    const integratedCI = pagesBlob === INTEGRATED_PAGES_BLOB || pagesBlob === RETRIEVAL_PAGES_BLOB;
+    if (pagesBlob === RETRIEVAL_PAGES_BLOB) for (const [path, expected] of Object.entries(RETRIEVAL_SOURCE_BLOBS)) {
+      if (typeof blobs[path] !== 'string') throw new Error('UNVERIFIED:retrieval profile unavailable');
+      if (blobs[path] !== expected) fail(`unreviewed retrieval profile: ${path}`);
+    }
     if (integratedCI) for (const [path, expected] of Object.entries(INTEGRATED_SOURCE_BLOBS)) {
       if (typeof blobs[path] !== 'string') throw new Error('UNVERIFIED:source build profile unavailable');
       if (blobs[path] !== expected) fail(`unreviewed integrated build profile: ${path}`);

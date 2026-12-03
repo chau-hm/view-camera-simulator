@@ -93,13 +93,15 @@ describe('release candidate discovery', () => {
     const yaml = readFileSync('.github/workflows/pages.yml', 'utf8');
     const bytes = Buffer.from(yaml);
     const blob = createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
-    expect(blob).toBe(INTEGRATED_PAGES_BLOB);
+    expect(blob).toBe('c0fad04adc0a77d29397c5c0d3a04f012d98a743');
     const producer = yaml.slice(yaml.indexOf('      - name: Build and identify candidate'), yaml.indexOf('\n  deploy:'));
     expect(producer.match(/github\.event_name == 'push'/g)).toHaveLength(7);
     expect(producer.match(/github\.ref == 'refs\/heads\/main'/g)).toHaveLength(7);
     expect(producer).toContain('prepare-after-typecheck');
     expect(producer).toContain('include-hidden-files: true');
-    expect(producer).toContain('actions/download-artifact@v4');
+    expect(producer).toContain('node scripts/retrieve-ci-artifact.mjs');
+    expect(producer).toContain('steps.upload.outputs.artifact-id');
+    expect(producer).toContain('steps.upload.outputs.artifact-digest');
     expect(producer).not.toMatch(/deploy-pages|pages:\s*write|id-token:\s*write|continue-on-error/);
     expect(yaml).toContain("if: github.event_name == 'push' && github.ref == 'refs/heads/production'");
   });
