@@ -473,9 +473,6 @@ test("Architecture + Foreground DOF remains finite through a transition sequence
     }
   };
   await timed("route", () => page.goto(`/simulator/free/architecture-foreground?rttDiagnostics=1&seed=${stabilitySeed}&sv=1`));
-  const variation = page.getByTestId("scene-variation-controls");
-  await expect(variation).toHaveAttribute("data-active-seed", stabilitySeed);
-  await expect(variation).toHaveAttribute("data-active-schema", "1");
   await selectSoftwareRendererQuality(page);
   const rtt = page.getByTestId("ground-glass-rtt");
   const checkpoints = [
@@ -490,6 +487,9 @@ test("Architecture + Foreground DOF remains finite through a transition sequence
   await timed("rise", () => setRangeDirectOnGrid(page, "Rise", 20));
   await expect(page.getByLabel("Rise")).toHaveValue("20");
   await expect(rtt).toHaveAttribute("data-frame-result-status", "completed", { timeout: 60_000 });
+  const variation = page.getByTestId("scene-variation-controls");
+  await expect(variation).toHaveAttribute("data-active-seed", stabilitySeed);
+  await expect(variation).toHaveAttribute("data-active-schema", "1");
   let previousCheckpoint: (typeof checkpoints)[number] | undefined;
   for (const checkpoint of checkpoints) {
     const previousRequest = await rtt.getAttribute("data-frame-request-id");
