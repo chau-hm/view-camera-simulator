@@ -32,14 +32,14 @@ export function addStudioSurfaceGroups(room: THREE.Group, plan: ObliqueTabletopS
         break;
       case "publication-stack":
         for(let n=0;n<4;n++) {
-          const y=bottom+8+n*32;
+          const y=bottom+12+n*32;
           part(paper,[w*.76,24,d*.72],[0,y,0]);
           part(colors[n],[w*.8,5,d*.76],[0,y+14,0]);
         }
         break;
       case "portfolio-stack":
         for(let n=0;n<3;n++) {
-          const y=bottom+12+n*40;
+          const y=bottom+14+n*39;
           part(colors[(n+1)%colors.length],[w*.86,28,d*.76],[0,y,0]);
           part(paper,[w*.6,3,d*.45],[0,y+15,0]);
         }
