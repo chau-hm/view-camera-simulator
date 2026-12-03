@@ -39,7 +39,7 @@ export async function retrieve({ artifactId, runId, attempt, source, uploadDiges
     await delay([2000, 5000, 10000][i]);
   }
   const run = metadata?.workflow_run;
-  if (String(metadata.id) !== artifactId || metadata.name !== `pages-candidate-${runId}-${attempt}` || metadata.expired !== false || metadata.digest !== `sha256:${uploadDigest}` || !Number.isSafeInteger(metadata.size_in_bytes) || metadata.size_in_bytes < 1 || metadata.size_in_bytes > MAX || String(run?.id) !== runId || run.head_sha !== source || run.head_branch !== expectedBranch || run.repository_id !== 1283640696 || run.head_repository_id !== 1283640696 || !Number.isFinite(Date.parse(metadata.expires_at)) || Date.parse(metadata.expires_at) <= Date.now()) fail('artifact-metadata-mismatch');
+  if (!Number.isSafeInteger(metadata.id) || !Number.isSafeInteger(run?.id) || String(metadata.id) !== artifactId || metadata.name !== `pages-candidate-${runId}-${attempt}` || metadata.expired !== false || metadata.digest !== `sha256:${uploadDigest}` || !Number.isSafeInteger(metadata.size_in_bytes) || metadata.size_in_bytes < 1 || metadata.size_in_bytes > MAX || String(run?.id) !== runId || run.head_sha !== source || run.head_branch !== expectedBranch || run.repository_id !== 1283640696 || run.head_repository_id !== 1283640696 || !Number.isFinite(Date.parse(metadata.created_at)) || !Number.isFinite(Date.parse(metadata.expires_at)) || Date.parse(metadata.expires_at) <= Date.now()) fail('artifact-metadata-mismatch');
   let archive;
   for (let i = 0; i < 4; i++) {
     archive = await api(`actions/artifacts/${artifactId}/zip`);
