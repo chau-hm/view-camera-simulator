@@ -183,3 +183,52 @@ test("profile work groups bear on the actual bench and project backings contact 
   }
   expect([...seen].sort()).toEqual(["architecture-school", "contemporary-studio", "guided", "model-making-workshop", "traditional-drafting"]);
 });
+
+test("school seating has two grounded, separate chairs clear of the window storage", () => {
+  const scene = { id: "oblique-tabletop", sceneVariation: { enabled: true, schemaVersion: 1 } } as const;
+  const descriptor = resolveSceneVariationDescriptor(scene, createSceneVariantIdentity(scene.id, 0, 1));
+  if (!descriptor) throw new Error("Expected descriptor");
+  expect(createObliqueTabletopStudioPlan(descriptor).profileId).toBe("architecture-school");
+  const root = createRegisteredSceneAsset(OBLIQUE_TABLETOP_ASSET_KEY, { presentation: OBLIQUE_TABLETOP_PRESENTATION, variationDescriptor: descriptor });
+  try {
+    root.updateMatrixWorld(true);
+    const seating = part(root, "oblique-tabletop-window-seating");
+    const storage = part(root, "oblique-tabletop-window-bench-storage");
+    // Inspect actual mesh vertices on each side of the midpoint because each
+    // material has been consolidated across the pair of physical assemblies.
+    const sideBounds = (group: THREE.Object3D, low: boolean) => {
+      const result = new THREE.Box3();
+      group.traverse((mesh) => {
+        if (!(mesh instanceof THREE.Mesh)) return;
+        const positions = mesh.geometry.getAttribute("position");
+        const vertex = new THREE.Vector3();
+        for (let i = 0; i < positions.count; i++) {
+          vertex.fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld);
+          if ((vertex.z < 7.95) === low) result.expandByPoint(vertex);
+        }
+      });
+      return result;
+    };
+    const chairs = [sideBounds(seating, true), sideBounds(seating, false)];
+    const pedestals = [sideBounds(storage, true), sideBounds(storage, false)];
+    for (const chair of chairs) {
+      expect(chair.isEmpty()).toBe(false);
+      expect(isOnFloor(chair)).toBe(true);
+      for (const pedestal of pedestals) expect(chair.intersectsBox(pedestal)).toBe(false);
+    }
+    expect(chairs[0].intersectsBox(chairs[1])).toBe(false);
+    for (const z of [7.635, 8.265]) {
+      const base = new THREE.Raycaster(new THREE.Vector3(-7.535, -2.06, z), new THREE.Vector3(0, 1, 0), 0, 0.02).intersectObject(seating, true);
+      expect(base.length).toBeGreaterThan(0);
+      expect(base[0]!.point.y).toBeCloseTo(-2.05, 4);
+      // Probe actual meeting faces at a back upright, within the circular seat.
+      const upright = new THREE.Raycaster(new THREE.Vector3(-7.39, -1.381, z + 0.125), new THREE.Vector3(0, 1, 0), 0, 0.01).intersectObject(seating, true);
+      const seat = new THREE.Raycaster(new THREE.Vector3(-7.39, -1.371, z + 0.125), new THREE.Vector3(0, -1, 0), 0, 0.01).intersectObject(seating, true);
+      expect(upright.length).toBeGreaterThan(0);
+      expect(seat.length).toBeGreaterThan(0);
+      expect(upright[0]!.point.y).toBeCloseTo(seat[0]!.point.y, 4);
+    }
+  } finally {
+    disposeRegisteredSceneAsset(OBLIQUE_TABLETOP_ASSET_KEY, root);
+  }
+});
