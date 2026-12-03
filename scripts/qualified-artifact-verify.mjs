@@ -50,12 +50,8 @@ export function listQualifiedArtifacts({ pages, history, inspect, verify, source
   return results.map((result) => result.status === 'QUALIFIED_ARTIFACT_REVOKED' ? result : verifySelected(result));
 }
 
-export function verifyQualifiedArtifact({ runId, attempt, artifactId }, { api = readApi,
-  download = (artifact) => gh('api', `repos/${repo}/actions/artifacts/${artifact}/zip`),
-  canonicalIssuer = (source) => git('rev-list', '--first-parent', 'refs/remotes/origin/main').split('\n').includes(source) && Boolean(git('rev-parse', `${source}:${workflow}`)),
-  sourceTree = (source) => git('rev-parse', `${source}^{tree}`),
-  invalidations, tempRoot = tmpdir(), inspectionOnly = false } = {}) {
-  if (![runId, attempt, artifactId].every(id)) throw new Error('qualified-verifier-invalid-identifiers');
+export function verifyIssuerEvidence({ runId, attempt }, { api = readApi, canonicalIssuer = (source) => git('rev-list', '--first-parent', 'refs/remotes/origin/main').split('\n').includes(source) && Boolean(git('rev-parse', `${source}:${workflow}`)) } = {}) {
+  if (![runId, attempt].every(id)) throw new Error('qualified-verifier-invalid-identifiers');
   const run = api(`actions/runs/${runId}/attempts/${attempt}`);
   if (String(run.id) !== String(runId) || String(run.run_attempt) !== String(attempt) || run.path !== workflow || run.event !== 'workflow_dispatch' || run.head_branch !== 'main' || !sha(run.head_sha) || run.status !== 'completed' || run.conclusion !== 'success' || run.repository?.full_name !== repo || run.head_repository?.full_name !== repo) throw new Error('qualified-verifier-untrusted-run');
   if (!id(run.workflow_id)) throw new Error('qualified-verifier-workflow-identity');
@@ -71,6 +67,16 @@ export function verifyQualifiedArtifact({ runId, attempt, artifactId }, { api = 
     const steps = jobs[0].steps.filter((s) => s.name === name);
     if (steps.length !== 1 || steps[0].status !== 'completed' || steps[0].conclusion !== 'success') throw new Error(`qualified-verifier-step:${name}`);
   }
+  return run;
+}
+
+export function verifyQualifiedArtifact({ runId, attempt, artifactId }, { api = readApi,
+  download = (artifact) => gh('api', `repos/${repo}/actions/artifacts/${artifact}/zip`),
+  canonicalIssuer = (source) => git('rev-list', '--first-parent', 'refs/remotes/origin/main').split('\n').includes(source) && Boolean(git('rev-parse', `${source}:${workflow}`)),
+  sourceTree = (source) => git('rev-parse', `${source}^{tree}`),
+  invalidations, tempRoot = tmpdir(), inspectionOnly = false } = {}) {
+  if (![runId, attempt, artifactId].every(id)) throw new Error('qualified-verifier-invalid-identifiers');
+  const run = verifyIssuerEvidence({ runId, attempt }, { api, canonicalIssuer });
   const artifact = api(`actions/artifacts/${artifactId}`);
   if (String(artifact.id) !== String(artifactId) || artifact.name !== `qualified-pages-${runId}-${attempt}` || artifact.expired !== false || !Number.isFinite(Date.parse(artifact.expires_at)) || Date.parse(artifact.expires_at) <= Date.now() || String(artifact.workflow_run?.id) !== String(runId) || artifact.workflow_run?.head_sha !== run.head_sha || artifact.workflow_run?.head_branch !== 'main' || artifact.workflow_run?.repository_id !== 1283640696 || artifact.workflow_run?.head_repository_id !== 1283640696 || !/^sha256:[a-f0-9]{64}$/.test(artifact.digest ?? '') || !Number.isSafeInteger(artifact.size_in_bytes) || artifact.size_in_bytes < 1 || artifact.size_in_bytes > 128 * 1024 * 1024) throw new Error('qualified-verifier-artifact-unavailable-or-untrusted');
   const bytes = download(artifactId);

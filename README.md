@@ -621,6 +621,35 @@ independently by trusted preflight.
 
 ### Artifact publication cutover (separate authorization required)
 
+#### Ordinary release: Deploy Production
+
+Open **Actions → Deploy Production**, choose `deploy` and the version, then run
+the workflow. `latest` means the exact canonical main source at dispatch, not
+the latest older successful build: if that source lacks a validated candidate,
+the request stops. Choose `source` with a full SHA or `release` with an exact
+retained tag for an older version. `plan` is non-publishing and does not dispatch
+child workflows. Once the parent reports the deployment child, review that
+child's release and Pages package summary and approve its protected environment.
+This is one dispatch and one publication approval.
+
+Existing retained releases are verified and reused without rebuilding or
+qualification; an existing qualified archive is retained without requalification.
+First-time qualification can take substantially longer. Rehearsal is optional.
+The existing Qualified Artifact and Retained Release workflows remain available
+for advanced operations, including redeployment and incident recovery. Parent
+concurrency limits overlapping requests but cannot cancel or lock separately
+dispatched children. If a parent is canceled or a dispatch response is uncertain,
+inspect the reported child run before a fresh request; completed qualification
+and retention can be reused. The parent reports a handoff awaiting approval,
+not successful publication. After merge, a canonical plan can verify selection;
+it does not dispatch a child and therefore does not prove hosted dispatch.
+If no matching qualification is found, an expired archive is ignored only when
+its authenticated issuer revision predates the selected source on canonical
+first-parent history. If the source was already eligible, or issuer evidence is
+unavailable, the request stops. The issuer revision identifies tooling, not the
+archive's application source. A verified durable release can still be reused
+independently of expired Actions artifacts.
+
 The `retained-release.yml` manual workflow defaults to `rehearse`. Select
 `deploy` and an exact retained tag only after cutover has been authorized.
 The deploy job additionally requires repository variable
