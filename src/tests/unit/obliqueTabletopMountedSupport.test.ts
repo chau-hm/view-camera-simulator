@@ -132,3 +132,54 @@ test("mounted project paper meets its backing and the backing meets the actual d
     disposeRegisteredSceneAsset(OBLIQUE_TABLETOP_ASSET_KEY, root);
   }
 });
+
+test("profile work groups bear on the actual bench and project backings contact the wall", () => {
+  const scene = { id: "oblique-tabletop", sceneVariation: { enabled: true, schemaVersion: 1 } } as const;
+  const seen = new Set<string>();
+  for (const seed of [null, 0, 1, 2, 9]) {
+    const descriptor = seed === null ? undefined : resolveSceneVariationDescriptor(scene, createSceneVariantIdentity(scene.id, seed, 1)) ?? undefined;
+    if (seed !== null && !descriptor) throw new Error("Expected descriptor");
+    const profile = createObliqueTabletopStudioPlan(descriptor).profileId;
+    seen.add(profile);
+    const root = createRegisteredSceneAsset(OBLIQUE_TABLETOP_ASSET_KEY, { presentation: OBLIQUE_TABLETOP_PRESENTATION, variationDescriptor: descriptor });
+    try {
+      root.updateMatrixWorld(true);
+      const bench = boxOf(part(root, "oblique-tabletop-window-bench-top"));
+      const work = part(root, "oblique-tabletop-window-work-groups");
+      const planned = work.children.filter((child) => child.userData.studioAssembly?.supportId === "studio-window-bench");
+      expect(planned).toHaveLength(3);
+      const activities = part(root, "oblique-tabletop-window-bench-activities");
+      expect(activities.children).toHaveLength(2);
+      for (const activity of activities.children) {
+        const bounds = boxOf(activity);
+        expect(bounds.min.x).toBeGreaterThanOrEqual(bench.min.x - tolerance);
+        expect(bounds.max.x).toBeLessThanOrEqual(bench.max.x + tolerance);
+        expect(bounds.min.z).toBeGreaterThanOrEqual(bench.min.z - tolerance);
+        expect(bounds.max.z).toBeLessThanOrEqual(bench.max.z + tolerance);
+        const center = bounds.getCenter(new THREE.Vector3());
+        const ray = new THREE.Raycaster(new THREE.Vector3(center.x, bench.max.y - 0.01, center.z), new THREE.Vector3(0, 1, 0), 0, 0.02);
+        const hits = ray.intersectObject(activity, true);
+        expect(hits.length, `${profile}: actual base mesh`).toBeGreaterThan(0);
+        expect(hits[0]!.point.y).toBeCloseTo(bench.max.y, 4);
+        for (const adjacent of planned) {
+          expect(bounds.clone().expandByScalar(-tolerance).intersectsBox(boxOf(adjacent)), `${profile}: activity intersects ${adjacent.name}`).toBe(false);
+        }
+      }
+      const wall = boxOf(part(root, "oblique-tabletop-drawing-display-wall"));
+      const projects = part(root, "oblique-tabletop-rear-project-wall");
+      const xPositions = profile === "traditional-drafting" ? [-1.51, -0.5, 0.51, 1.52]
+        : profile === "contemporary-studio" ? [-1.01, 0.95]
+          : profile === "model-making-workshop" ? [-1, 0, 1]
+            : [-1.34, 0.015, 1.37];
+      for (const x of xPositions) {
+        const ray = new THREE.Raycaster(new THREE.Vector3(x, 0.28, wall.min.z + 0.01), new THREE.Vector3(0, 0, -1), 0, 0.02);
+        const hits = ray.intersectObject(projects, true);
+        expect(hits.length, `${profile}: backing at ${x}`).toBeGreaterThan(0);
+        expect(hits[0]!.point.z).toBeCloseTo(wall.min.z, 4);
+      }
+    } finally {
+      disposeRegisteredSceneAsset(OBLIQUE_TABLETOP_ASSET_KEY, root);
+    }
+  }
+  expect([...seen].sort()).toEqual(["architecture-school", "contemporary-studio", "guided", "model-making-workshop", "traditional-drafting"]);
+});
