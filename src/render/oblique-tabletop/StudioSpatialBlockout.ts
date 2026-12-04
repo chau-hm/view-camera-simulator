@@ -23,8 +23,14 @@ export function addStudioSpatialBlockout(room: THREE.Group, plan: ObliqueTableto
     plinth();
     put(body, [w, 900, d], [0, bottom + 530, 0]);
     put(light, [w, 80, d], [0, bottom + 1020, 0]);
-    for (const [x, height] of [[-w * 0.31, 640], [0, 1050], [w * 0.31, 800]]) {
-      put(light, [w * 0.2, height, d * 0.65], [x, bottom + 1060 + height / 2, 0]);
+    // A raised continuous showcase makes its horizontal presentation legible
+    // above the teaching board, while the cabinet supports both uprights.
+    for (const x of [-w * 0.38, w * 0.38]) {
+      put(edge, [110, 640, d * 0.20], [x, bottom + 1380, d * 0.27]);
+    }
+    put(body, [w, 80, d * 0.70], [0, bottom + 1740, d * 0.10]);
+    for (const [x, height] of [[-w * 0.31, 700], [0, 1100], [w * 0.31, 800]]) {
+      put(light, [w * 0.2, height, d * 0.55], [x, bottom + 1780 + height / 2, d * 0.10]);
     }
   } else if (item.family === "drawing-archive") {
     // Tall archive tower with a lower adjoining flat-file mass.
@@ -47,16 +53,20 @@ export function addStudioSpatialBlockout(room: THREE.Group, plan: ObliqueTableto
       put(light, [w * 0.13, h * 0.4, d * 0.7], [x, bottom + h * 0.28 + h * 0.2, 0]);
     }
   } else if (item.family === "collaborative-critique") {
-    // Broad shared critique plane, paired separately legible work surfaces.
+    // One solid, broad pin-up plane distinguishes critique from the open
+    // fabrication rack. Two large sheets meet the plane's front face.
     plinth();
     for (const x of [-w * 0.38, w * 0.38]) {
-      put(edge, [130, h - 80, d * 0.28], [x, bottom + 80 + (h - 80) / 2, d * 0.32]);
+      put(edge, [130, h * 0.39 - 80, d * 0.28], [x, bottom + 80 + (h * 0.39 - 80) / 2, 0]);
     }
-    put(body, [w, h * 0.47, 90], [0, bottom + h * 0.72, d / 2 - 45]);
-    for (const x of [-w * 0.25, w * 0.25]) {
-      put(light, [w * 0.38, h * 0.27, 60], [x, bottom + h * 0.72, d / 2 - 120]);
-      put(body, [w * 0.42, 100, d * 0.75], [x, bottom + h * 0.27, -d * 0.08]);
-      for (const dx of [-w * 0.16, w * 0.16]) put(edge, [90, h * 0.27 - 130, 100], [x + dx, bottom + 80 + (h * 0.27 - 130) / 2, -d * 0.25]);
+    put(body, [w, h * 0.60, 180], [0, bottom + h * 0.69, 0]);
+    for (const x of [-w * 0.24, w * 0.24]) {
+      put(light, [w * 0.43, h * 0.42, 60], [x, bottom + h * 0.69, -120]);
+      // Paired workstations share the plinth and stand below the critique board.
+      put(body, [w * 0.40, 100, d * 0.75], [x, bottom + h * 0.27, -d * 0.08]);
+      for (const dx of [-w * 0.15, w * 0.15]) {
+        put(edge, [90, h * 0.27 - 130, 100], [x + dx, bottom + 80 + (h * 0.27 - 130) / 2, -d * 0.25]);
+      }
     }
   } else {
     // Guided keeps a balanced lower archive and work-model display.
