@@ -22,41 +22,46 @@ function addWindowBenchStorage(room: THREE.Group, plan: ObliqueTabletopStudioPla
   const paper = matte("#e2d8c3", 0.95);
   const accent = matte(plan.wallPanelStyle === "school-critique" ? "#749094" : "#b6a183", 0.9);
   for (const item of plan.spatialAssemblies.filter((entry) => entry.id.startsWith("spatial/window-storage-"))) {
+    const pedestal = new THREE.Group();
+    pedestal.name = item.id;
+    pedestal.userData.spatialAssembly = item;
     const x = item.positionMm.x;
     const centerZ = item.positionMm.z;
     const frontX = x + 330;
     // Side panels touch the floor and support a top immediately below the bench.
-    box(group, cabinet, [700, 42, 650], [x, base + 21, centerZ]);
-    box(group, cabinet, [700, 42, 650], [x, base + 909, centerZ]);
-    for (const side of [-1, 1]) box(group, cabinet, [700, 846, 38], [x, base + 465, centerZ + side * 306]);
+    box(pedestal, cabinet, [700, 42, 650], [x, base + 21, centerZ]);
+    box(pedestal, cabinet, [700, 42, 650], [x, base + 909, centerZ]);
+    for (const side of [-1, 1]) box(pedestal, cabinet, [700, 846, 38], [x, base + 465, centerZ + side * 306]);
     if (item.family === "window-flatfile") {
       // Flat files, each with its own front and pull.
       for (let row = 0; row < 4; row++) {
         const y = base + 147 + row * 197;
-        box(group, timber, [25, 173, 570], [frontX, y, centerZ]);
-        box(group, metal, [18, 20, 180], [frontX + 11, y + 35, centerZ]);
+        box(pedestal, timber, [25, 173, 570], [frontX, y, centerZ]);
+        box(pedestal, metal, [18, 20, 180], [frontX + 11, y + 35, centerZ]);
       }
     } else if (item.family === "window-cabinet") {
       // Clean paired archive doors.
       for (const side of [-1, 1]) {
-        box(group, cabinet, [26, 810, 279], [frontX, base + 465, centerZ + side * 145]);
-        box(group, metal, [15, 130, 18], [frontX + 11, base + 510, centerZ + side * 30]);
+        box(pedestal, cabinet, [26, 810, 279], [frontX, base + 465, centerZ + side * 145]);
+        box(pedestal, metal, [15, 130, 18], [frontX + 11, base + 510, centerZ + side * 30]);
       }
     } else {
       // Open shelves hold materially legible fabrication stock or portfolios.
-      box(group, timber, [680, 35, 570], [x, base + 455, centerZ]);
+      box(pedestal, timber, [680, 35, 570], [x, base + 455, centerZ]);
       if (plan.spatialAssemblies.some((entry) => entry.family === "fabrication-activity")) {
         for (let item = 0; item < 4; item++) {
-          box(group, item % 2 ? paper : accent, [480, 72, 110], [x + 60, base + 78, centerZ - 210 + item * 135]);
-          box(group, timber, [440, 55, 105], [x + 40, base + 500, centerZ - 210 + item * 135]);
+          box(pedestal, item % 2 ? paper : accent, [480, 72, 110], [x + 60, base + 78, centerZ - 210 + item * 135]);
+          box(pedestal, timber, [440, 55, 105], [x + 40, base + 500, centerZ - 210 + item * 135]);
         }
       } else {
         for (let item = 0; item < 3; item++) {
-          box(group, item === 1 ? accent : paper, [470, 75, 390], [x + 60, base + 79 + item * 75, centerZ]);
-          box(group, item === 1 ? paper : accent, [470, 62, 390], [x + 60, base + 503 + item * 62, centerZ]);
+          box(pedestal, item === 1 ? accent : paper, [470, 75, 390], [x + 60, base + 79 + item * 75, centerZ]);
+          box(pedestal, item === 1 ? paper : accent, [470, 62, 390], [x + 60, base + 503 + item * 62, centerZ]);
         }
       }
     }
+    consolidateParts(pedestal);
+    group.add(pedestal);
   }
   consolidateParts(group);
   room.add(group);
@@ -182,20 +187,43 @@ export function addStudioRoom(root: THREE.Group, floor: ObliqueTabletopPresentat
   }
   box(room, mullions, [40, 2640, 18], [doorX, base + 1320, front + 50]);
 
-  // A continuous worktop sits below the courtyard sill. Two trestle ends
-  // support it and leave the middle open for a seated drawing position.
-  const benchX = windowWallX + thickness / 2 + 520;
-  const benchZ = wallCenterZ + 730;
-  const benchHeight = 965;
-  box(room, timber, [920, 70, 3680], [benchX, base + benchHeight, benchZ], "oblique-tabletop-window-bench-top");
-  for (const z of [benchZ - 1520, benchZ + 1520]) {
-    for (const x of [benchX - 320, benchX + 320]) {
-      box(room, archive, [78, 930, 120], [x, base + 465, z]);
+  // Workstations and floor supports are selected and placed by the semantic plan.
+  const windowWorkstations = new THREE.Group();
+  windowWorkstations.name = "oblique-tabletop-window-workstations";
+  for (const item of curation.spatialAssemblies.filter((entry) => entry.id.startsWith("spatial/window-workstation-"))) {
+    const station = new THREE.Group();
+    station.name = item.id;
+    station.userData.spatialAssembly = item;
+    const { width: w, height: h, depth: d } = item.dimensionsMm;
+    const { x, z } = item.positionMm;
+    const top = item.positionMm.y + h / 2;
+    box(station, timber, [w, 70, d], [x, top - 35, z], "oblique-tabletop-window-bench-top");
+    if (item.family === "fabrication-cart") {
+      // A low separate working cart, physically borne by its broad base.
+      box(station, archive, [w, 80, d], [x, base + 40, z], "window-cart-floor-base");
+      for (const dz of [-d / 2 + 100, d / 2 - 100]) {
+        box(station, archive, [w - 100, h - 150, 90], [x, base + 80 + (h - 150) / 2, z + dz]);
+      }
+      box(station, timber, [w - 100, 55, d - 100], [x, base + 500, z]);
+    } else {
+      // Individual desks have independent legs; School has a real 700 mm gap.
+      for (const dz of [-d / 2 + 160, d / 2 - 160]) {
+        for (const dx of [-w / 2 + 140, w / 2 - 140]) {
+          box(station, archive, [78, h - 70, 120], [x + dx, base + (h - 70) / 2, z + dz]);
+        }
+        box(station, archive, [w - 260, 90, 110], [x, base + 235, z + dz]);
+      }
+      if (item.family === "guided-workstation" || item.family === "fabrication-workstation") {
+        box(station, archive, [65, 140, d - 580], [x - w / 2 + 140, base + 850, z]);
+      } else if (item.family === "presentation-workstation") {
+        // Continuous high apron forms a restrained horizontal presentation line.
+        box(station, archive, [45, 210, d - 240], [x - w / 2 + 35, base + 825, z]);
+      }
     }
-    box(room, archive, [660, 90, 110], [benchX, base + 235, z]);
+    consolidateParts(station);
+    windowWorkstations.add(station);
   }
-  box(room, archive, [65, 140, 3100], [benchX - 320, base + 850, benchZ]);
-  // The forward inset keeps the cabinets clear of the existing rear rail.
+  room.add(windowWorkstations);
   addWindowBenchStorage(room, curation, base, timber, archive, mullions);
   const oak = matte("#a4835f");
   const paper = matte("#e5dccc");
@@ -286,18 +314,23 @@ export function addStudioRoom(root: THREE.Group, floor: ObliqueTabletopPresentat
   const seating = new THREE.Group();
   seating.name = "oblique-tabletop-window-seating";
   for (const seat of curation.spatialAssemblies.filter((entry) => entry.id.startsWith("spatial/window-seat-"))) {
+    const chair = new THREE.Group();
+    chair.name = seat.id;
+    chair.userData.spatialAssembly = seat;
     const stoolX = seat.positionMm.x;
     const stoolZ = seat.positionMm.z;
-    roundPart(seating, oak, 210, 205, 48, [stoolX, base + 650, stoolZ], 32);
-    roundPart(seating, mullions, 42, 52, 496, [stoolX, base + 378, stoolZ]);
-    roundPart(seating, archive, 106, 46, 46, [stoolX, base + 603, stoolZ]);
-    roundPart(seating, mullions, 58, 235, 110, [stoolX, base + 75, stoolZ], 24);
-    roundPart(seating, mullions, 235, 235, 20, [stoolX, base + 10, stoolZ], 24);
+    roundPart(chair, oak, 210, 205, 48, [stoolX, base + 650, stoolZ], 32);
+    roundPart(chair, mullions, 42, 52, 496, [stoolX, base + 378, stoolZ]);
+    roundPart(chair, archive, 106, 46, 46, [stoolX, base + 603, stoolZ]);
+    roundPart(chair, mullions, 58, 235, 110, [stoolX, base + 75, stoolZ], 24);
+    roundPart(chair, mullions, 235, 235, 20, [stoolX, base + 10, stoolZ], 24);
     if (seat.family === "school-chair") {
       // Rear uprights meet the seat and carry a broad shared-work chair back.
-      for (const dz of [-125, 125]) box(seating, mullions, [32, 486, 32], [stoolX + 145, base + 917, stoolZ + dz]);
-      box(seating, archive, [45, 180, 290], [stoolX + 145, base + 1100, stoolZ]);
+      for (const dz of [-125, 125]) box(chair, mullions, [32, 486, 32], [stoolX + 145, base + 917, stoolZ + dz]);
+      box(chair, archive, [45, 180, 290], [stoolX + 145, base + 1100, stoolZ]);
     }
+    consolidateParts(chair);
+    seating.add(chair);
   }
   consolidateParts(seating);
   room.add(seating);
