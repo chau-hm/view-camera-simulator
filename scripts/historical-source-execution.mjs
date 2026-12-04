@@ -208,6 +208,15 @@ const QUALIFIED_ARTIFACT_PATHS = new Set([
 const MIRROR_STUDIO_OWNER = { path: "src/render/MirrorShiftStudioRoom.ts", owner: "ordinary-ci:mirror-shift-reflection" };
 export function compatibleQualifiedArtifactPaths(source, trusted) {
   if (!Array.isArray(source?.sharedQualificationPaths) || !Array.isArray(trusted?.sharedQualificationPaths) || !Array.isArray(source?.ordinaryCiPaths) || !Array.isArray(trusted?.ordinaryCiPaths)) return false;
+  const rq1 = { path: "src/tests/unit/renderQualityRq1CaptureProvenance.test.ts", owner: "ordinary-ci:unit-tests" };
+  const rq1Path = rq1.path;
+  const sourceRq1 = source.ordinaryCiPaths.filter((entry) => entry.path === rq1Path);
+  const trustedRq1 = trusted.ordinaryCiPaths.filter((entry) => entry.path === rq1Path);
+  if (sourceRq1.length > 1 || trustedRq1.length > 1 || [...sourceRq1, ...trustedRq1].some((entry) => JSON.stringify(entry) !== JSON.stringify(rq1))) return false;
+  if (sourceRq1.length === 0 && trustedRq1.length === 1) {
+    trusted = { ...trusted, ordinaryCiPaths: trusted.ordinaryCiPaths.filter((entry) => entry.path !== rq1Path) };
+    if (JSON.stringify(source) === JSON.stringify(trusted)) return true;
+  }
   const old = source.sharedQualificationPaths, next = trusted.sharedQualificationPaths;
   if (new Set(old).size !== old.length || new Set(next).size !== next.length || old.some((path) => !next.includes(path))) return false;
   const additions = next.filter((path) => !old.includes(path));
@@ -219,6 +228,18 @@ export function compatibleQualifiedArtifactPaths(source, trusted) {
     owners = owners.filter((entry) => JSON.stringify(entry) !== ownerKey);
   }
   return JSON.stringify({ ...trusted, sharedQualificationPaths: next.filter((path) => !QUALIFIED_ARTIFACT_PATHS.has(path)), ordinaryCiPaths: owners }) === JSON.stringify(source);
+}
+
+// A single current ordinary-CI owner is compatible with the exact previously
+// reviewed manifest; no other historical ownership or validator changes follow.
+export function reviewedPreRq1OwnerManifest(bytes) {
+  const text = bytes.toString();
+  const line = '    {"path": "src/tests/unit/renderQualityRq1CaptureProvenance.test.ts", "owner": "ordinary-ci:unit-tests"},\n';
+  if (text.split(line).length !== 2) return null;
+  const previous = Buffer.from(text.replace(line, ""));
+  const blob = createHash("sha1").update(`blob ${previous.length}\0`).update(previous).digest("hex");
+  if (blob !== "2aec92a04f57065a0275ed6ce72a55d562e16090") return null;
+  return { blob, bytes: previous, manifest: JSON.parse(previous.toString()) };
 }
 
 // Retain the already reviewed Mirror Shift compatibility contract after the
@@ -289,12 +310,23 @@ export function executeSourceValidators({ sourceSha, sourceTreeSha }, { reposito
     let trustedBlob = git(["rev-parse", `HEAD:${path}`]);
     let trustedManifest;
     if (sourceBlob !== trustedBlob) {
+      let trustedManifestBytes;
+      if (path === "scripts/historical-evidence-manifest.json") {
+        trustedManifestBytes = call("git", ["show", `HEAD:${path}`], root);
+        const priorOwner = reviewedPreRq1OwnerManifest(trustedManifestBytes);
+        if (priorOwner) {
+          trustedBlob = priorOwner.blob;
+          trustedManifest = priorOwner.manifest;
+          trustedManifestBytes = priorOwner.bytes;
+        }
+        if (sourceBlob === trustedBlob) { contract[path] = sourceBlob; continue; }
+      }
       if (path === "scripts/historical-evidence-manifest.json" && compatibleQualifiedArtifactPaths(
         JSON.parse(call("git", ["show", `${sourceSha}:${path}`], root)),
-        JSON.parse(call("git", ["show", `HEAD:${path}`], root)),
+        trustedManifest ?? JSON.parse(trustedManifestBytes),
       )) { contract[path] = sourceBlob; continue; }
       if (path === "scripts/historical-evidence-manifest.json") {
-        const prior = reviewedPreQualifiedManifest(call("git", ["show", `HEAD:${path}`], root));
+        const prior = reviewedPreQualifiedManifest(trustedManifestBytes);
         if (prior) { trustedBlob = prior.blob; trustedManifest = prior.manifest; }
       }
       if (sourceBlob === trustedBlob) { contract[path] = sourceBlob; continue; }
