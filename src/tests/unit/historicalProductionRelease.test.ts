@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -163,7 +164,8 @@ describe("source-bound production routing", () => {
     const changedOwner = git(fixture.work, ["rev-parse", "HEAD"]);
     writeFileSync(resolve(fixture.work, owner), readFileSync(resolve(process.cwd(), owner)));
     expect((await plan(changedOwner)).decision).toBe("UNVERIFIED");
-  });
+  // Real Git repositories and repeated source discovery took 8.2 s on hosted CI.
+  }, 20_000);
 });
 
 describe("production historical release proof", () => {
