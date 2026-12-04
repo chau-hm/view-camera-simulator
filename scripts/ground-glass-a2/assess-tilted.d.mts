@@ -1,6 +1,7 @@
 export const A2_TILTED_CAPTURE_SOURCE_PINS: Readonly<{
   historicalClean: string;
   finalIntegrationRecapture: string;
+  postMainRecapture: string;
 }>;
 
 export function isSupportedTiltedCaptureSource(source: unknown): source is string;

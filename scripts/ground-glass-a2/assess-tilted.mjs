@@ -9,10 +9,12 @@ import { A2_TILTED_WITNESS_SELECTION, evaluateTiltedReferencePair } from "./tilt
 export const A2_TILTED_CAPTURE_SOURCE_PINS = Object.freeze({
   historicalClean: "7fcc33b5240ec948e379c60af12cdda34060d45d",
   finalIntegrationRecapture: "d88525c4f8872606b1da582f21cfa692e67e4a02",
+  postMainRecapture: "6b95c8d15efd03cea603de8ae27887f9c765edd0",
 });
 const CAPTURE_SOURCE_PROFILES = new Map([
   [A2_TILTED_CAPTURE_SOURCE_PINS.historicalClean, "historical-clean-source"],
   [A2_TILTED_CAPTURE_SOURCE_PINS.finalIntegrationRecapture, "final-integration-clean-recapture"],
+  [A2_TILTED_CAPTURE_SOURCE_PINS.postMainRecapture, "post-main-clean-recapture"],
 ]);
 export const isSupportedTiltedCaptureSource = (source) => CAPTURE_SOURCE_PROFILES.has(source);
 const TAGS = Object.freeze({
@@ -32,6 +34,7 @@ const A2_PRODUCER_PATHS = Object.freeze({
   "precision-observer.mjs": "scripts/ground-glass-a2/precision-observer.mjs",
 });
 const CAPTURE_RELEVANT_PATHS = Object.freeze([
+  "src/render", "src/core", "src/scenes", "src/app", "src/components", "src/config", "src/hooks", "src/i18n", "src/state", "src/styles", "src/types", "src/ui", "src/utils", "src/index.css", "src/main.tsx", "public", "index.html", "tsconfig.json", "tsconfig.app.json", "tsconfig.node.json",
   ...Object.values(A1_PRODUCER_PATHS),
   "scripts/ground-glass-a2/capture-tilted.mjs",
   "scripts/ground-glass-a2/capture.mjs",

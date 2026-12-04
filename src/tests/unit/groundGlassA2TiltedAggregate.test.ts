@@ -75,6 +75,16 @@ describe("A2 tilted optical aggregate", () => {
     });
   });
 
+  it("accepts the separately pinned post-main capture and rejects a mismatched profile", () => {
+    const application = makeApplication();
+    application.captureSource = "6b95c8d15efd03cea603de8ae27887f9c765edd0";
+    application.captureSourceProfile = "post-main-clean-recapture";
+    application.sourceEvidence = Object.fromEntries(tags.map((tag) => [tag, { source: application.captureSource, equivalent: true }]));
+    expect(deriveA2TiltedAggregate(application, makeFixture()).accepted).toBe(true);
+    application.captureSourceProfile = "final-integration-clean-recapture";
+    expect(deriveA2TiltedAggregate(application, makeFixture()).issues).toContain("application:final-clean-recapture-source-not-qualified");
+  });
+
   it("rejects an incomplete application witness set or visibility ledger despite a top-level PASS", () => {
     const application = makeApplication();
     delete application.witnessResults["stress:recovered"];

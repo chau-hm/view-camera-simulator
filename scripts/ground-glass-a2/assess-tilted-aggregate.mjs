@@ -39,8 +39,12 @@ const qualifyApplicationAssessment = (application) => {
     addIssue(issues, "application:assessment-report-has-missing-or-failing-issues");
   }
 
-  if (application.captureSource !== A2_TILTED_CAPTURE_SOURCE_PINS.finalIntegrationRecapture ||
-      application.captureSourceProfile !== "final-integration-clean-recapture") {
+  const acceptedSourceProfiles = new Map([
+    [A2_TILTED_CAPTURE_SOURCE_PINS.finalIntegrationRecapture, "final-integration-clean-recapture"],
+    [A2_TILTED_CAPTURE_SOURCE_PINS.postMainRecapture, "post-main-clean-recapture"],
+  ]);
+  if (acceptedSourceProfiles.get(application.captureSource) !== application.captureSourceProfile ||
+      !acceptedSourceProfiles.has(application.captureSource)) {
     addIssue(issues, "application:final-clean-recapture-source-not-qualified");
   }
   const sourceEvidence = application.sourceEvidence;
