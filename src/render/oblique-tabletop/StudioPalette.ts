@@ -11,7 +11,6 @@ export function studioPalette(plan?: ObliqueTabletopStudioPlan) {
     "model-making-workshop": { table: ["#f4dcaa", "#e7ce9e"], floor: ["#a4a69d", "#a8aaa0"], wall: ["#d9d8c9", "#d4d5c7"], timber: ["#c7a77b", "#bd9e74"], cabinet: ["#687875", "#74817b"], mat: ["#b2cfbc", "#a7c5b4"] },
     "architecture-school": { table: ["#bfc9c2", "#b2c0b8"], floor: ["#abb4af", "#a5b0aa"], wall: ["#d8e1dc", "#d4deda"], timber: ["#aea991", "#a49f8a"], cabinet: ["#8b9b98", "#83948f"], mat: ["#a4c7d6", "#9bbbcf"] },
   } as const;
-  // Temporary build-only diagnostic: common material palette for spatial blockouts.
-  const p = palettes[import.meta.env.VITE_D6_NEUTRAL_BLOCKOUT === "1" ? "guided" : plan?.profileId ?? "guided"];
+  const p = palettes[plan?.profileId ?? "guided"];
   return { table: p.table[variant], floor: p.floor[variant], wall: p.wall[variant], timber: p.timber[variant], cabinet: p.cabinet[variant], mat: p.mat[variant] };
 }
