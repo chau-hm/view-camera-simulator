@@ -10,40 +10,42 @@ import { createProceduralSurfaceMaterial } from "../ProceduralSurfaceMaterials";
 import { toWorld } from "../rttUtils";
 import { obliqueTabletopStudio } from "../../scenes/presentation/obliqueTabletopStudioExtent";
 import { studioPalette } from "./StudioPalette";
+import { addStudioSpatialBlockout } from "./StudioSpatialBlockout";
 
 export const studioFootprint = obliqueTabletopStudio;
 
 /** Floor-supported storage makes the window bench a working region, while
  * leaving its middle open for the existing seated position and daylight. */
-function addWindowBenchStorage(room: THREE.Group, x: number, z: number, base: number, profile: ObliqueTabletopStudioPlan["profileId"], timber: THREE.Material, cabinet: THREE.Material, metal: THREE.Material) {
+function addWindowBenchStorage(room: THREE.Group, plan: ObliqueTabletopStudioPlan, base: number, timber: THREE.Material, cabinet: THREE.Material, metal: THREE.Material) {
   const group = new THREE.Group();
   group.name = "oblique-tabletop-window-bench-storage";
   const paper = matte("#e2d8c3", 0.95);
-  const accent = matte(profile === "architecture-school" ? "#749094" : "#b6a183", 0.9);
-  for (const [index, offset] of [-970, 970].entries()) {
-    const centerZ = z + offset;
-    const frontX = x + 351;
+  const accent = matte(plan.wallPanelStyle === "school-critique" ? "#749094" : "#b6a183", 0.9);
+  for (const item of plan.spatialAssemblies.filter((entry) => entry.id.startsWith("spatial/window-storage-"))) {
+    const x = item.positionMm.x;
+    const centerZ = item.positionMm.z;
+    const frontX = x + 330;
     // Side panels touch the floor and support a top immediately below the bench.
     box(group, cabinet, [700, 42, 650], [x, base + 21, centerZ]);
     box(group, cabinet, [700, 42, 650], [x, base + 909, centerZ]);
     for (const side of [-1, 1]) box(group, cabinet, [700, 846, 38], [x, base + 465, centerZ + side * 306]);
-    if (profile === "traditional-drafting" || (profile === "guided" && index === 0)) {
+    if (item.family === "window-flatfile") {
       // Flat files, each with its own front and pull.
       for (let row = 0; row < 4; row++) {
         const y = base + 147 + row * 197;
         box(group, timber, [25, 173, 570], [frontX, y, centerZ]);
-        box(group, metal, [18, 20, 180], [frontX + 20, y + 35, centerZ]);
+        box(group, metal, [18, 20, 180], [frontX + 11, y + 35, centerZ]);
       }
-    } else if (profile === "contemporary-studio") {
+    } else if (item.family === "window-cabinet") {
       // Clean paired archive doors.
       for (const side of [-1, 1]) {
         box(group, cabinet, [26, 810, 279], [frontX, base + 465, centerZ + side * 145]);
-        box(group, metal, [15, 130, 18], [frontX + 21, base + 510, centerZ + side * 30]);
+        box(group, metal, [15, 130, 18], [frontX + 11, base + 510, centerZ + side * 30]);
       }
     } else {
       // Open shelves hold materially legible fabrication stock or portfolios.
       box(group, timber, [680, 35, 570], [x, base + 455, centerZ]);
-      if (profile === "model-making-workshop") {
+      if (plan.spatialAssemblies.some((entry) => entry.family === "fabrication-activity")) {
         for (let item = 0; item < 4; item++) {
           box(group, item % 2 ? paper : accent, [480, 72, 110], [x + 60, base + 78, centerZ - 210 + item * 135]);
           box(group, timber, [440, 55, 105], [x + 40, base + 500, centerZ - 210 + item * 135]);
@@ -194,97 +196,10 @@ export function addStudioRoom(root: THREE.Group, floor: ObliqueTabletopPresentat
   }
   box(room, archive, [65, 140, 3100], [benchX - 320, base + 850, benchZ]);
   // The forward inset keeps the cabinets clear of the existing rear rail.
-  addWindowBenchStorage(room, benchX + 80, benchZ, base, curation.profileId, timber, archive, mullions);
-  const archiveZ = displayZ - 470;
-  const archiveX = -3960;
-  const worktop = floor.center.y + 1180;
-  box(room, archive, [1920, 1140, 650], [archiveX, floor.center.y + 570, archiveZ]);
-  box(room, timber, [2010, 42, 705], [archiveX, worktop - 21, archiveZ]);
-  for (const offset of [-615, 0, 615]) {
-    for (const level of [0, 1, 2]) {
-      const y = floor.center.y + 285 + level * 310;
-      box(room, archive, [590, 288, 21], [archiveX + offset, y, archiveZ - 330]);
-      box(room, mullions, [200, 20, 30], [archiveX + offset, y + 70, archiveZ - 352]);
-    }
-  }
-  const shelf = new THREE.Group();
-  shelf.name = "oblique-tabletop-studio-archive";
+  addWindowBenchStorage(room, curation, base, timber, archive, mullions);
   const oak = matte("#a4835f");
-  const cardboard = matte("#e1d2ac");
-  const stone = matte("#acaca1");
   const paper = matte("#e5dccc");
-
-  // Wall-mounted uprights and two shelf boards above the plan drawers.
-  for (const x of [archiveX - 885, archiveX + 885]) {
-    box(shelf, mullions, [40, 1240, 42], [x, worktop + 782, displayZ - 103]);
-  }
-  for (const y of [worktop + 524, worktop + 1003]) {
-    box(shelf, oak, [1870, 34, 373], [archiveX, y, displayZ - 270]);
-    for (const x of [archiveX - 885, archiveX + 885]) {
-      box(shelf, mullions, [45, 28, 340], [x, y - 31, displayZ - 266]);
-    }
-  }
-  const bookCloths = ["#6f6957", "#88958d", "#91736a", "#cec2a3"].map((color) => matte(color));
-  let bookLeft = archiveX - 849;
-  const firstShelfTop = worktop + 541;
-  for (const [index, width] of [62, 44, 55, 47, 70, 56, 80, 54, 69].entries()) {
-    const height = 245 + (index % 3) * 42;
-    const x = bookLeft + width / 2;
-    const z = displayZ - 357 + (index % 3) * 13;
-    const cloth = bookCloths[index % bookCloths.length];
-    box(shelf, paper, [width - 12, height - 16, 177], [x, firstShelfTop + height / 2, z]);
-    box(shelf, cloth, [width, height, 13], [x, firstShelfTop + height / 2, z - 91]);
-    for (const side of [-1, 1]) {
-      box(shelf, cloth, [5, height, 186],
-        [x + side * (width - 5) / 2, firstShelfTop + height / 2, z + 4]);
-    }
-    box(shelf, paper, [width - 18, 19, 2], [x, firstShelfTop + height * 0.74, z - 98]);
-    bookLeft += width + 4;
-  }
-  box(shelf, mullions, [25, 245, 174], [bookLeft + 6, firstShelfTop + 122.5, displayZ - 357]);
-  box(shelf, mullions, [125, 13, 184], [bookLeft + 56, firstShelfTop + 6.5, displayZ - 357]);
-
-  for (const x of [archiveX + 99, archiveX + 532]) {
-    const base = worktop + 1020;
-    box(shelf, archive, [388, 210, 318], [x, base + 105, displayZ - 269]);
-    box(shelf, mullions, [405, 28, 335], [x, base + 224, displayZ - 269]);
-    box(shelf, paper, [112, 43, 2], [x, base + 127, displayZ - 429]);
-    box(shelf, mullions, [59, 10, 3], [x, base + 93, displayZ - 429]);
-  }
-
-  const rollFront = displayZ - 441;
-  const rollMaterial = new THREE.MeshStandardMaterial({
-    color: "#d8cfb8", roughness: 0.88, side: THREE.DoubleSide,
-  });
-  for (const [x, height] of [[archiveX + 335, 51], [archiveX + 452, 51], [archiveX + 569, 51], [archiveX + 510, 135]]) {
-    const roll = new THREE.Mesh(
-      new THREE.CylinderGeometry(toWorld(51), toWorld(51), toWorld(320), 20, 1, true),
-      rollMaterial,
-    );
-    roll.rotation.x = Math.PI / 2;
-    roll.position.set(toWorld(x), toWorld(firstShelfTop + height), toWorld(rollFront + 160));
-    shelf.add(roll);
-    const lip = new THREE.Mesh(new THREE.RingGeometry(toWorld(44), toWorld(51), 20), paper);
-    lip.rotation.y = Math.PI;
-    lip.position.copy(roll.position);
-    lip.position.z = toWorld(rollFront);
-    shelf.add(lip);
-  }
-
-  // A closed drawing tube rests in two saddles on the archive worktop.
-  for (const z of [archiveZ - 107, archiveZ + 111]) {
-    box(shelf, timber, [170, 37, 48], [archiveX + 500, worktop + 18.5, z]);
-  }
-  const tube = roundPart(shelf, cardboard, 66, 66, 508,
-    [archiveX + 500, worktop + 103, archiveZ]);
-  tube.rotation.x = Math.PI / 2;
-  for (const offset of [-246, 246]) {
-    roundPart(shelf, mullions, 72, 72, 35,
-      [archiveX + 500, worktop + 103, archiveZ + offset]).rotation.x = Math.PI / 2;
-  }
-  box(shelf, oak, [357, 31, 285], [archiveX - 662, worktop + 15.5, archiveZ - 114]);
-  box(shelf, stone, [248, 35, 206], [archiveX - 685, worktop + 48.5, archiveZ - 94]);
-  box(shelf, paper, [216, 23, 136], [archiveX - 647, worktop + 77.5, archiveZ - 112]);
+  addStudioSpatialBlockout(room, curation);
 
   const pinups = new THREE.Group();
   pinups.name = "oblique-tabletop-studio-pinups";
@@ -310,8 +225,10 @@ export function addStudioRoom(root: THREE.Group, floor: ObliqueTabletopPresentat
   let print: THREE.MeshStandardMaterial | undefined;
   const rearProjects = new THREE.Group();
   rearProjects.name = "oblique-tabletop-rear-project-wall";
-  const wallFace = displayZ - thickness / 2;
-  const displayY = base + 2330;
+  const projectWall = curation.spatialAssemblies.find((entry) => entry.id === "spatial/rear-project-wall");
+  if (projectWall) rearProjects.userData.spatialAssembly = projectWall;
+  const wallFace = projectWall ? projectWall.positionMm.z + projectWall.dimensionsMm.depth / 2 : displayZ - thickness / 2;
+  const displayY = projectWall?.positionMm.y ?? base + 2330;
   const projectInk = matte("#495b5a");
   const boardCard = matte("#d1b58b");
   const schoolColors = [matte("#b78d70"), matte("#779997"), matte("#b4a67a")];
@@ -327,7 +244,7 @@ export function addStudioRoom(root: THREE.Group, floor: ObliqueTabletopPresentat
     study.rotation.y = Math.PI;
     rearProjects.add(study);
   };
-  if (curation.profileId === "model-making-workshop") {
+  if (projectWall?.family === "fabrication-tool-wall") {
     // A wall-mounted fabrication tool board replaces the print gallery.
     box(rearProjects, boardCard, [3910, 1260, 48], [-20, displayY, wallFace - 24]);
     const toolZ = wallFace - 56;
@@ -348,9 +265,9 @@ export function addStudioRoom(root: THREE.Group, floor: ObliqueTabletopPresentat
       box(rearProjects, index ? timber : paper, [330, 480, 18], [x, displayY - 70, toolZ - 1]);
       box(rearProjects, projectInk, [220, 12, 10], [x, displayY - 220, toolZ - 15]);
     }
-  } else if (curation.profileId === "traditional-drafting") {
+  } else if (projectWall?.family === "traditional-project-wall") {
     for (const [i, x] of [-1510, -500, 510, 1520].entries()) frameStudy(x, 940, 1260, i % 2 ? 0.48 : 0.05, i % 2 ? 0.08 : 0.48, oak);
-  } else if (curation.profileId === "contemporary-studio") {
+  } else if (projectWall?.family === "professional-project-wall") {
     // A single continuous professional presentation rail holds two large,
     // aligned drawings, instead of the school studio's individual pin-ups.
     box(rearProjects, mullions, [3910, 1260, 62], [-20, displayY, wallFace - 31]);
@@ -358,32 +275,25 @@ export function addStudioRoom(root: THREE.Group, floor: ObliqueTabletopPresentat
     frameStudy(950, 1800, 1120, 0.48, 0.08, mullions, true);
   } else {
     for (const [i, x] of [-1340, 15, 1370].entries()) {
-      frameStudy(x, 1280, 1260, [0.05, 0.48, 0.51][i], [0.48, 0.08, 0.53][i], curation.profileId === "architecture-school" ? schoolColors[i] : oak);
+      frameStudy(x, 1280, 1260, [0.05, 0.48, 0.51][i], [0.48, 0.08, 0.53][i], projectWall?.family === "school-project-wall" ? schoolColors[i] : oak);
     }
   }
   consolidateParts(rearProjects);
   room.add(rearProjects);
 
-  // The long model-making bench remains below the mounted project work.
-  box(room, timber, [4160, 95, 860], [0, base + 1050, displayZ - 660]);
-  for (const x of [-1840, 1840]) {
-    for (const z of [displayZ - 330, displayZ - 970]) {
-      box(room, archive, [110, 1003, 110], [x, base + 501.5, z]);
-    }
-  }
   // At the window the school uses a pair of seats for a shared critique;
   // the other profiles retain the single seated drawing position.
-  const stoolX = benchX + 630;
   const seating = new THREE.Group();
   seating.name = "oblique-tabletop-window-seating";
-  for (const offset of curation.profileId === "architecture-school" ? [-315, 315] : [315]) {
-    const stoolZ = benchZ + offset;
+  for (const seat of curation.spatialAssemblies.filter((entry) => entry.id.startsWith("spatial/window-seat-"))) {
+    const stoolX = seat.positionMm.x;
+    const stoolZ = seat.positionMm.z;
     roundPart(seating, oak, 210, 205, 48, [stoolX, base + 650, stoolZ], 32);
     roundPart(seating, mullions, 42, 52, 496, [stoolX, base + 378, stoolZ]);
     roundPart(seating, archive, 106, 46, 46, [stoolX, base + 603, stoolZ]);
     roundPart(seating, mullions, 58, 235, 110, [stoolX, base + 75, stoolZ], 24);
     roundPart(seating, mullions, 235, 235, 20, [stoolX, base + 10, stoolZ], 24);
-    if (curation.profileId === "architecture-school") {
+    if (seat.family === "school-chair") {
       // Rear uprights meet the seat and carry a broad shared-work chair back.
       for (const dz of [-125, 125]) box(seating, mullions, [32, 486, 32], [stoolX + 145, base + 917, stoolZ + dz]);
       box(seating, archive, [45, 180, 290], [stoolX + 145, base + 1100, stoolZ]);
@@ -392,22 +302,8 @@ export function addStudioRoom(root: THREE.Group, floor: ObliqueTabletopPresentat
   consolidateParts(seating);
   room.add(seating);
 
-  // A swatch tray and paired massing studies identify the model-making bench.
-  const benchTop = base + 1097.5;
-  const workZ = displayZ - 660;
-  box(room, oak, [780, 22, 432], [-1100, benchTop + 11, workZ]);
-  for (const [i, sample] of [stone, timber, cardboard].entries()) {
-    box(room, sample, [220, 31, 335], [-1345 + i * 245, benchTop + 37.5, workZ]);
-  }
-  for (const [x, height] of [[140, 194], [575, 283]]) {
-    box(room, cardboard, [420, 25, 325], [x, benchTop + 12.5, workZ]);
-    box(room, paper, [270, height, 176], [x - 22, benchTop + 25 + height / 2, workZ + 18]);
-    box(room, cardboard, [320, 13, 214], [x - 22, benchTop + height + 31.5, workZ + 10]);
-    box(room, paper, [125, 83, 100], [x + 85, benchTop + 66.5, workZ - 66]);
-  }
-  consolidateParts(shelf);
   consolidateParts(pinups);
-  room.add(shelf, pinups);
+  room.add(pinups);
   addStudioSurfaceGroups(room, curation);
   addStudioWallDisplays(room, curation);
   if (variation) addStudioVariationFurnishings(room, variation);

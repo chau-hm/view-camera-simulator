@@ -24,8 +24,8 @@ export function addStudioWallDisplays(room: THREE.Group, plan: ObliqueTabletopSt
     const put = (material: THREE.Material, size: [number,number,number], p: [number,number,number]) => box(g, material, size, p);
     // Backing meets the wall; content and frame lie within the declared depth.
     put(timber,[w,h,34],[0,0,d/2-17]);
-    put(plan.profileId === "architecture-school" ? schoolBacking : paper,[w-75,h-75,6],[0,0,-2]);
-    if (plan.profileId === "architecture-school") {
+    put(plan.wallPanelStyle === "school-critique" ? schoolBacking : paper,[w-75,h-75,6],[0,0,-2]);
+    if (plan.wallPanelStyle === "school-critique") {
       // A visible multi-project critique board: four separate pinned sheets
       // and colored project tabs on one continuous mounted backing.
       for(let row=0;row<2;row++) for(let col=0;col<2;col++) {

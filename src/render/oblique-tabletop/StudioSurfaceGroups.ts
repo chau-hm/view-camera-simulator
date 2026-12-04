@@ -73,23 +73,24 @@ export function addStudioSurfaceGroups(room: THREE.Group, plan: ObliqueTabletopS
   // tallest piece remains below the window sill and the light path.
   const activities = new THREE.Group();
   activities.name = "oblique-tabletop-window-bench-activities";
-  for (const [index, z] of [7300, 8500].entries()) {
+  for (const [index, item] of plan.spatialAssemblies.filter((entry) => entry.id.startsWith("spatial/window-activity-")).entries()) {
     const g = new THREE.Group();
     g.name = `oblique-tabletop-window-activity-${index}`;
+    g.userData.spatialAssembly = item;
     const put = (material: THREE.Material, size: [number,number,number], position: [number,number,number]) => box(g, material, size, position);
-    put(plan.profileId === "model-making-workshop" ? green : wood, [760, 20, 400], [0, 10, 0]);
-    if (plan.profileId === "traditional-drafting") {
+    put(item.family === "fabrication-activity" ? green : wood, [760, 20, 400], [0, 10, 0]);
+    if (item.family === "drawing-roll-activity") {
       // Rolled drawings rest on a shallow tray, with a portfolio beside it.
       for (const dz of [-120, 0, 120]) {
         const roll = roundPart(g, paper, 43, 43, 560, [0, 63, dz], 16);
         roll.rotation.z = Math.PI / 2;
       }
-    } else if (plan.profileId === "model-making-workshop") {
+    } else if (item.family === "fabrication-activity") {
       // Layered sheet stock and an upright tool rack with working tools.
       for (let layer = 0; layer < 3; layer++) put(layer % 2 ? paper : card, [400, 28, 330], [-120, 34 + layer * 28, 0]);
       put(wood, [150, 190, 290], [250, 115, 0]);
       for (const dz of [-95, -32, 32, 95]) put(steel, [16, 155, 16], [250, 287.5, dz]);
-    } else if (plan.profileId === "architecture-school") {
+    } else if (item.family === "school-model-activity") {
       // Two distinct supported study models read as shared student work.
       for (const [n, x] of [-180, 180].entries()) {
         put(card, [300, 16, 300], [x, 28, 0]);
@@ -104,7 +105,7 @@ export function addStudioSurfaceGroups(room: THREE.Group, plan: ObliqueTabletopS
       put(card, [235, 12, 235], [190, 191, 0]);
     }
     consolidateParts(g);
-    g.position.set(toWorld(-8165), toWorld(-1050), toWorld(z));
+    g.position.set(toWorld(item.positionMm.x), toWorld(item.positionMm.y - item.dimensionsMm.height / 2), toWorld(item.positionMm.z));
     activities.add(g);
   }
   root.add(activities);
