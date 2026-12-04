@@ -2,7 +2,7 @@ import {describe, expect, it} from 'vitest';
 import * as THREE from 'three';
 import {Buffer} from 'node:buffer';
 import {gzipSync, gunzipSync} from 'node:zlib';
-import {evaluatePilotAggregate, isAuditedCaptureSourceDiff} from '../../../scripts/ground-glass-a2/assess-pilot.mjs';
+import {evaluatePilotAggregate, evaluatePilotApplicationEvidence, isAuditedCaptureSourceDiff} from '../../../scripts/ground-glass-a2/assess-pilot.mjs';
 import {
  A2_GROUND_GLASS_CLEAR_EDGE_POLICIES,
  A2_GROUND_GLASS_CLEAR_EDGE_SCHEMA,
@@ -92,6 +92,15 @@ const makeSyntheticClearEdgeObservation=():A2GroundGlassClearEdgeObservation=>{
   policies:{legacy:policy('legacy'),extended:policy('extended')},
  };
 };
+
+describe('current recapture profile',()=>{
+ it('fails closed for an unsupported profile and missing current capture data',()=>{
+  expect(evaluatePilotApplicationEvidence('/nonexistent-a2-retained-evidence','unknown' as 'historical').issues).toContain('unsupported-capture-profile');
+  const missing=evaluatePilotApplicationEvidence('/nonexistent-a2-retained-evidence','current-dc9f4983');
+  expect(missing.accepted).toBe(false);
+  expect(missing.issues.some(issue=>issue.startsWith('evidence-error:'))).toBe(true);
+ });
+});
 
 describe('A2 reset pilot aggregation',()=>{
  it('does not qualify missing application and clip fixture evidence',async()=>{

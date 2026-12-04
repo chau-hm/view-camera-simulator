@@ -1,5 +1,5 @@
 export type A2PilotPart = {accepted:boolean; issues:string[]};
-export function evaluatePilotApplicationEvidence(root:string): A2PilotPart & {witnesses:Record<string,unknown>};
+export function evaluatePilotApplicationEvidence(root:string, profile?:'historical'|'current-dc9f4983'): A2PilotPart & {witnesses:Record<string,unknown>};
 export type A2PilotFixtureInput = Readonly<{
   clipFixtureObservation?: unknown;
   clearEdgeObservation?: unknown;
@@ -10,7 +10,7 @@ export type A2PilotFixtureDecision = Readonly<{
   clip:Readonly<{accepted:boolean;issues:string[];decision:unknown}>;
   clearEdge:Readonly<{accepted:boolean;issues:string[];decision:unknown}>;
 }>;
-export function evaluatePilotAggregate(root:string|null,fixtureInput:unknown): Promise<{
+export function evaluatePilotAggregate(root:string|null,fixtureInput:unknown,profile?:'historical'|'current-dc9f4983'): Promise<{
   decision:'BLOCKED'|'QUALIFIED';
   accepted:boolean;
   issues:string[];

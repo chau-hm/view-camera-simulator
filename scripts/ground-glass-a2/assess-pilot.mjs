@@ -32,6 +32,45 @@ const RETAINED_SHA256=Object.freeze({
  'legacy-return-reset-depth80x64.rgba':'4f492c8f8952760160de001fd6c0ee10eeaaea262c5aae829eb2a358381bcca6',
  'legacy-return-reset.json':'144a3517886485dca476f0250e94da61106e3f4b01f22537582dea280be1a56b',
 });
+// Separate clean-source recapture profile; historical retained digests above remain immutable.
+const CURRENT_CAPTURE_SOURCE='dc9f4983616e7b741e65f2c35fe01f9e8fd15908';
+const CURRENT_CAPTURE_SHA256=Object.freeze({
+ "legacy-reset.json": "77301e7fad13a2f39edca58372b08d01a62a18f8527e04d867848b164faf71fa",
+ "legacy-reset-coc.bin.gz": "ef592f764105aab0df832f1f2a98f60de727196bf409e05e7522e214799c031a",
+ "legacy-reset-depth80x64.rgba": "4f492c8f8952760160de001fd6c0ee10eeaaea262c5aae829eb2a358381bcca6",
+ "legacy-reset-raw.rgba": "5a198fd69a273f5b86d8e003058c6e86a1dd891bac81431ef2934dbe6579af24",
+ "legacy-reset-raw32.rgba": "9424457b259c36561b520d0bd4ceca4c5835de81174e899e8619e99eb49537a9",
+ "legacy-reset-final.rgba": "2cdeb7c20030543def5cd4a8cce4ac42f01d9c0908d5ef3c394cb75a63a2e19f",
+ "legacy-reset-final32.rgba": "3405a01208d1bb4996180d2b5d59abdc2612c87133317045d9cc4efde35176a6",
+ "extended-reset.json": "7dc7a50718d7a6493fe2f39f5bb3d5455776f387b2dcc3717667c0f7072ce8db",
+ "extended-reset-coc.bin.gz": "7068a10c8308547108cb5d0349a67db9182f0adef3917ea153916932e8392fe3",
+ "extended-reset-depth80x64.rgba": "64b553dc4b74591ca74348657c03420ab72b3003fe269b74859ddf4262702806",
+ "extended-reset-raw.rgba": "04d933453e11d15a9d9c35547ff33125b1d69d2aecd847e19adeb4961affeedc",
+ "extended-reset-raw32.rgba": "0096da3d8b6307031d6af8fd9819427952092fc41ecde5c89ceb74423395021e",
+ "extended-reset-final.rgba": "19a4f006dc210ebdf4c497b600de7c38d780ae7389471df4394f8a8bb3ed7ea8",
+ "extended-reset-final32.rgba": "b011debb9589ee976a3e200d4e43462d3efb2689ec0c2a6e2cf2715e5f3492ac",
+ "legacy-return-reset.json": "bda04590aae4a4f9499e4bc341199f5102ecef0276ccc3b58f45e6419dd5efb2",
+ "legacy-return-reset-coc.bin.gz": "ef592f764105aab0df832f1f2a98f60de727196bf409e05e7522e214799c031a",
+ "legacy-return-reset-depth80x64.rgba": "4f492c8f8952760160de001fd6c0ee10eeaaea262c5aae829eb2a358381bcca6",
+ "legacy-return-reset-raw.rgba": "5a198fd69a273f5b86d8e003058c6e86a1dd891bac81431ef2934dbe6579af24",
+ "legacy-return-reset-raw32.rgba": "9424457b259c36561b520d0bd4ceca4c5835de81174e899e8619e99eb49537a9",
+ "legacy-return-reset-final.rgba": "2cdeb7c20030543def5cd4a8cce4ac42f01d9c0908d5ef3c394cb75a63a2e19f",
+ "legacy-return-reset-final32.rgba": "3405a01208d1bb4996180d2b5d59abdc2612c87133317045d9cc4efde35176a6",
+ "accuracy-background-3500.json": "1298464462c5f5cda3014adfa220e2ba66b883b539ff1a59142bbd70941dbce1",
+ "accuracy-background-3500-coc.bin.gz": "92fa68b4d6fe171346c9030577a410cb4fc31596a8c7b82a7dfd3ac604882544",
+ "accuracy-background-3500-depth80x64.rgba": "5675820b41e74ccbd9c25adeaf9d0a409036cef016cb8c11a7407571b905b3fc",
+ "accuracy-background-3500-raw.rgba": "419c2e885f9e9e322e6c9f4dcfbc726299e63f9b26ab65c5a52b116a7b89d480",
+ "accuracy-background-3500-raw32.rgba": "2fa992ac08cccd5b015ed252875c8d1f779346b85b8c22140f5d4e71390577a2",
+ "accuracy-background-3500-final.rgba": "d4e0d76d8ed7a5bbd6eb7007f95883c02fe28337ed6e4cd3b91e4111470ab762",
+ "accuracy-background-3500-final32.rgba": "7e682816c1bfb86c355264effb7dbe0799fa71788a167739f49a659af9520400",
+ "accuracy-foreground-12500.json": "420218c16b4c0d22730e2b1ce7978d4dc573918d398c8e199cd3299554c9a1e0",
+ "accuracy-foreground-12500-coc.bin.gz": "c2ca6e36724c3796d3f115cb21940647a60c5e52c57960e993d470128f1bb729",
+ "accuracy-foreground-12500-depth80x64.rgba": "232e1761f58139c0568a5f69528de487e3f955de52d6bccae89ae541cf721a83",
+ "accuracy-foreground-12500-raw.rgba": "304c90fc46a6d4ea99cad9a45f0d73fdb48ff8a8079f42191f68ed8255e725d5",
+ "accuracy-foreground-12500-raw32.rgba": "247237e13e509873cadd474473d222b15b7518fda9e88e9886469736df395006",
+ "accuracy-foreground-12500-final.rgba": "8430437a8f9d9286d65073fe417976403f843c33a235bb70b0e63f6416264c98",
+ "accuracy-foreground-12500-final32.rgba": "7ae3162e1412ab9900e26686bd682fe592ab8ea1e39524bf41eff44142e014a4"
+});
 const requiredPasses=['sceneRender','cocFootprint','farGather','nearGather','composite','display'];
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 const read=(root,name)=>readFileSync(join(root,name));
@@ -93,8 +132,12 @@ export function isAuditedCaptureSourceDiff(source,rawDiff){
 }
 
 /** Consume only actual retained frame/pixel data; no caller-supplied PASS booleans. */
-function checkCaptureIdentity(o,root,tag,expectedPolicy,focus,issues){
+function checkCaptureIdentity(o,root,tag,expectedPolicy,focus,issues,expectedSource){
  const ui=o?.acceptedUi,c=o?.completion,source=o?.source, state=o?.cameraState;
+ if(expectedSource){
+  issue(source===expectedSource,`${tag}:capture-profile-source`,issues);
+  issue(o?.trackedSourceClean===true,`${tag}:capture-worktree-was-not-clean`,issues);
+ }
  issue(o?.tag===tag && typeof source==='string' && /^[a-f0-9]{40}$/.test(source),`${tag}:invalid-capture-identity`,issues);
  if(typeof source==='string'&&/^[a-f0-9]{40}$/.test(source)){
   try {
@@ -125,14 +168,17 @@ function checkCaptureIdentity(o,root,tag,expectedPolicy,focus,issues){
 }
 
 /** Fully re-evaluate actual frame evidence and selected pixel witnesses. */
-export function evaluatePilotApplicationEvidence(root){
+export function evaluatePilotApplicationEvidence(root,profile='historical'){
  const issues=[],results={},observations=new Map(),surveys=new Map();
+ if(!['historical','current-dc9f4983'].includes(profile))return {accepted:false,issues:['unsupported-capture-profile'],witnesses:{}};
+ const expectedSource=profile==='current-dc9f4983'?CURRENT_CAPTURE_SOURCE:undefined;
+ const retained=profile==='current-dc9f4983'?CURRENT_CAPTURE_SHA256:RETAINED_SHA256;
  try {
-  for(const [path,expected] of Object.entries(RETAINED_SHA256))issue(digest(read(root,path))===expected,`retained-digest:${path}`,issues);
+  for(const [path,expected] of Object.entries(retained))issue(digest(read(root,path))===expected,`retained-digest:${path}`,issues);
   for(const role of ROLES){
    if(!observations.has(role.tag)){
     const o=readJson(root,`${role.tag}.json`);observations.set(role.tag,o);
-    checkCaptureIdentity(o,root,role.tag,role.policy,role.focus,issues);
+    checkCaptureIdentity(o,root,role.tag,role.policy,role.focus,issues,expectedSource);
     surveys.set(role.tag,JSON.parse(execFileSync(process.execPath,[resolve('scripts/ground-glass-a2/witnesses.mjs'),root,role.tag],{encoding:'utf8',maxBuffer:20*1024*1024})));
    }
    const o=observations.get(role.tag), survey=surveys.get(role.tag), cell=survey.rows[role.row*80+role.col];
@@ -143,7 +189,7 @@ export function evaluatePilotApplicationEvidence(root){
    if(role.minDiameterPx)issue(Math.abs(result.expectedCocAtHitMm)*655/127>=role.minDiameterPx,`${role.id}:defocus`,issues);
    results[role.id]={frameId:o.frameId,row:role.row,col:role.col,pixelX:cell.pixelX,pixelY:cell.pixelY,name:cell.name,expectedCocMm:result.expectedCocAtHitMm,accepted:result.accepted};
   }
-  checkCaptureIdentity(readJson(root,'legacy-return-reset.json'),root,'legacy-return-reset','legacy',9490,issues);
+  checkCaptureIdentity(readJson(root,'legacy-return-reset.json'),root,'legacy-return-reset','legacy',9490,issues,expectedSource);
   const transition=JSON.parse(execFileSync(process.execPath,['--experimental-strip-types',resolve('scripts/ground-glass-a2/assess-transition.mjs'),root],{encoding:'utf8',maxBuffer:4*1024*1024}));
   issue(transition.depthBackedRasterRecovered>0&&transition.depthBackedRasterRecovered===transition.rasterRecovered&&transition.clearToDepth===transition.rasterRecovered&&transition.unchangedMismatches===0&&transition.canonicalStateEqual===true,'transition:recovery',issues);
   for(const mode of ['raw','final','depth80x64'])issue(read(root,`legacy-reset-${mode}.rgba`).equals(read(root,`legacy-return-reset-${mode}.rgba`)),`rollback:${mode}`,issues);
@@ -221,8 +267,8 @@ function composeClipFixtureDecision(decision){
 }
 
 /** Derive an aggregate only by re-evaluating raw retained application and fixture observations. */
-export async function evaluatePilotAggregate(root,fixtureInput){
- const application=typeof root==='string' ? evaluatePilotApplicationEvidence(root) : {accepted:false,issues:['missing-application-capture'],witnesses:{}};
+export async function evaluatePilotAggregate(root,fixtureInput,profile='historical'){
+ const application=typeof root==='string' ? evaluatePilotApplicationEvidence(root,profile) : {accepted:false,issues:['missing-application-capture'],witnesses:{}};
  const {clipObservation,clearObservation}=splitFixtureInput(fixtureInput);
  let clipFixture={accepted:false,issues:['missing-controlled-clip-fixture'],decision:null};
  let clearEdge={accepted:false,issues:['missing-clear-edge-observation'],decision:null};
@@ -269,7 +315,7 @@ export async function evaluatePilotAggregate(root,fixtureInput){
 }
 
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
- const [root,fixturePath,clearEdgePath]=process.argv.slice(2);if(!root)throw Error('Usage: node --experimental-strip-types assess-pilot.mjs <application-capture-dir> [clip-fixture-observation.json] [clear-edge-observation.json]');
+ const [root,fixturePath,clearEdgePath,profile]=process.argv.slice(2);if(!root)throw Error('Usage: node --experimental-strip-types assess-pilot.mjs <application-capture-dir> [clip-fixture-observation.json] [clear-edge-observation.json] [historical|current-dc9f4983]');
  let fixture=null;
  if(fixturePath){
   try {
@@ -282,5 +328,5 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
    }else fixture=parsed;
   }catch(e){fixture={invalidInput:e.message};}
  }
- const result=await evaluatePilotAggregate(root,fixture);console.log(JSON.stringify(result,null,2));if(!result.accepted)process.exitCode=1;
+ const result=await evaluatePilotAggregate(root,fixture,profile);console.log(JSON.stringify(result,null,2));if(!result.accepted)process.exitCode=1;
 }
