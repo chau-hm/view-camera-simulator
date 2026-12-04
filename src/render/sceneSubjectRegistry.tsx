@@ -95,6 +95,7 @@ import { CAMERA_MOVEMENT_LATTICE } from "../scenes/cameraMovementLatticeGeometry
 import obliqueArchitectureGeometry from "../scenes/obliqueArchitectureGeometry";
 import architectureForegroundGeometry from "../scenes/architectureForegroundGeometry";
 import obliqueTabletopGeometry from "../scenes/obliqueTabletopGeometry";
+import { obliqueTabletopRenderBounds } from "../scenes/presentation/obliqueTabletopStudioExtent";
 import interiorCornerGeometry from "../scenes/interiorCornerGeometry";
 import { resolveMirrorShiftStudioRenderBounds } from "./MirrorShiftStudioRoom";
 import { resolveMirrorShiftPresentationLighting } from "./mirrorShiftLighting";
@@ -662,6 +663,7 @@ export const sceneSubjectRegistry = {
   },
   "oblique-tabletop": {
     SceneSubject: ObliqueTabletopSubject,
+    rttBounds: obliqueTabletopRenderBounds,
     createRttGroup: () =>
       createRegisteredSceneAsset(OBLIQUE_TABLETOP_ASSET_KEY, {
         presentation: OBLIQUE_TABLETOP_PRESENTATION,
@@ -670,7 +672,19 @@ export const sceneSubjectRegistry = {
       disposeRegisteredSceneAsset(OBLIQUE_TABLETOP_ASSET_KEY, group),
     presentationLighting: {
       targetMm: obliqueTabletopLightingTargetMm,
-      keyOffsetWorld: { x: -2.5, y: 3.5, z: -2.5 },
+      // The key direction meets the west glazing. This is a shared
+      // presentation approximation rather than simulated light transmission.
+      keyOffsetWorld: { x: -8.8, y: 2.7, z: 0 },
+      profile: {
+        ...TEACHING_PRESENTATION_LIGHTING_PROFILE,
+        id: "oblique-tabletop-studio-daylight",
+        fill: { skyColor: "#f9f8ef", groundColor: "#a99f90", intensity: 1.05 },
+        key: {
+          ...TEACHING_PRESENTATION_LIGHTING_PROFILE.key,
+          color: "#fff1dd",
+          intensity: 1.75,
+        },
+      },
     },
   },
   "mirror-shift": {

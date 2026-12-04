@@ -4,9 +4,10 @@ import { appendFileSync, mkdtempSync, readFileSync, readdirSync, realpathSync, r
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { prepareQualifiedArchive, inspectRetainedArchive } from './retained-qualified-archive.mjs';
-import { verifyPreviousPagesOutcome, verifyPriorDeployment, verifyRetainedRelease, verifyReleaseContents } from './retained-release.mjs';
+import { verifyPreviousPagesOutcome, verifyPriorDeployment, verifyRetainedRelease, verifyReleaseContents, validateRecoveryRequest } from './retained-release.mjs';
 import { verifyPinned, verify } from './pages-artifact.mjs';
 import { checkArchive } from './release-artifact-preflight.mjs';
+import { verifyPublishedPages } from './verify-published-pages.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = 'chau-hm/view-camera-simulator';
@@ -31,6 +32,18 @@ function invocation() {
   const remote = git('ls-remote', '--heads', 'origin', 'refs/heads/main').split(/\s+/);
   if (remote[0] !== process.env.GITHUB_SHA || remote[1] !== 'refs/heads/main') fail('retained-workflow-main-moved');
 }
+export function verifyPublicationEnvironment({ runId, attempt, readApi = api } = {}) {
+  if (!id(runId) || attempt !== '1') fail('deployment-requires-fresh-dispatch');
+  const environment = readApi('environments/github-pages');
+  if (environment.name !== 'github-pages' || environment.can_admins_bypass !== false || !Array.isArray(environment.protection_rules) || !environment.protection_rules.some((rule) => rule.type === 'required_reviewers' && rule.reviewers?.length > 0)) fail('deployment-approval-not-configured');
+  const branches = readApi('environments/github-pages/deployment-branch-policies?per_page=100');
+  if (!environment.deployment_branch_policy?.custom_branch_policies || !Array.isArray(branches.branch_policies) || branches.total_count !== branches.branch_policies.length || branches.branch_policies.length !== 1 || branches.branch_policies[0].name !== 'main' || branches.branch_policies[0].type !== 'branch') fail('deployment-branch-policy-not-isolated');
+  const approvals = readApi(`actions/runs/${runId}/approvals`);
+  if (!id(String(environment.id)) || !Array.isArray(approvals)) fail('deployment-approval-evidence-unavailable');
+  const relevant = approvals.filter((entry) => Array.isArray(entry.environments) && entry.environments.some((item) => String(item.id) === String(environment.id) && item.name === 'github-pages'));
+  if (!relevant.length || relevant.at(-1).state !== 'approved' || !id(String(relevant.at(-1).user?.id))) fail('deployment-approval-not-demonstrated');
+  return { status: 'PUBLICATION_ENVIRONMENT_PROTECTED' };
+}
 function stagePath(value) {
   const temp = realpathSync(process.env.RUNNER_TEMP ?? fail('runner-temp-required'));
   const stage = realpathSync(value ?? fail('stage-required'));
@@ -46,16 +59,41 @@ function checkedStage(stage, descriptorHash, archiveHash) {
   const result = inspectRetainedArchive(bytes, descriptor, policy(), process.env.RUNNER_TEMP);
   return { bytes, descriptorBytes, descriptor, result };
 }
+// Public-state proof is produced locally from an authenticated retained archive;
+// a caller-supplied digest or a manually edited JSON record is never proof.
+export async function verifyRecoveryPublicState(recovery, { verifyRetained = verifyRetainedRelease, invalidations = policy(), tempRoot = process.env.RUNNER_TEMP, checkPublic = verifyPublishedPages } = {}) {
+  if (recovery.observation) {
+    const checked = await checkPublic({ basePath: '/view-camera-simulator/', files: recovery.observation.files }, { requireReferencedAssets: true, requireNoRedirect: true });
+    if (checked?.status !== 'PUBLICATION_VERIFIED') fail('recovery-public-state-unverified');
+    return { status: checked.status, kind: 'OBSERVED_NOT_IDENTIFIED', observationSha256: hash(Buffer.from(JSON.stringify(recovery.observation))) };
+  }
+  const retained = verifyRetained(recovery.currentTag, { invalidations });
+  if (retained.releaseId !== recovery.currentReleaseId || retained.tagObjectId !== recovery.currentTagObject || retained.archiveSha256 !== recovery.currentArchive || retained.descriptor.recordSha256 !== recovery.currentRecord || retained.descriptor.contentDigest !== recovery.currentDigest) fail('recovery-current-release-mismatch');
+  const temp = mkdtempSync(join(realpathSync(tempRoot), 'vcs-recovery-'));
+  try {
+    const archive = join(temp, 'qualified.zip');
+    writeFileSync(archive, retained.archive, { flag: 'wx', mode: 0o600 });
+    execFileSync('python3', [join(root, 'scripts/extract-pages-artifact.py'), archive, join(temp, 'contents')]);
+    const manifest = JSON.parse(readFileSync(join(temp, 'contents/candidate/manifest.json')));
+    const checked = await checkPublic(manifest, { requireNoRedirect: true });
+    if (checked?.status !== 'PUBLICATION_VERIFIED') fail('recovery-public-state-unverified');
+    const again = verifyRetained(recovery.currentTag, { invalidations });
+    if (again.releaseId !== retained.releaseId || again.tagObjectId !== retained.tagObjectId || again.archiveAssetId !== retained.archiveAssetId || again.descriptorSha256 !== retained.descriptorSha256 || again.archiveSha256 !== retained.archiveSha256) fail('recovery-current-release-changed');
+    return { status: checked.status, tag: recovery.currentTag, releaseId: retained.releaseId, tagObjectId: retained.tagObjectId, archiveSha256: retained.archiveSha256, recordSha256: retained.descriptor.recordSha256, contentDigest: retained.descriptor.contentDigest };
+  } finally { rmSync(temp, { recursive: true, force: true }); }
+}
 function prepare() {
   const source = process.env.SOURCE_SHA ?? '';
   if (source && !sha(source)) fail('invalid-selected-source');
-  const args = source ? ['--source', source] : ['--latest'];
+  const pin = process.env.QUALIFICATION_PIN ? JSON.parse(process.env.QUALIFICATION_PIN) : null;
+  const args = pin ? [pin.issuerRun, String(pin.issuerAttempt), pin.artifactId] : source ? ['--source', source] : ['--latest'];
   const selectionResult = JSON.parse(execFileSync(process.execPath, [join(root, 'scripts/qualified-artifact-verify.mjs'), ...args], { cwd: root, encoding: 'utf8', maxBuffer: 1024 * 1024 }));
-  const selected = selectionResult.result;
+  const selected = pin ? selectionResult : selectionResult.result;
   if (selected?.status !== 'QUALIFIED_ARTIFACT_VERIFIED' || (source && selected.source !== source)) fail('qualified-selection-failed');
   const selection = { runId: selected.issuerRun, attempt: String(selected.issuerAttempt), artifactId: selected.artifactId };
   const prepared = prepareQualifiedArchive(selection, { invalidations: policy(), download: (artifact) => gh('api', `repos/${repo}/actions/artifacts/${artifact}/zip`) });
   if (prepared.descriptor.recordSha256 !== selected.recordSha256 || prepared.descriptor.contentDigest !== selected.contentDigest || prepared.descriptor.source !== selected.source) fail('qualified-selection-changed');
+  if (pin) verifyQualificationPin(pin, prepared.descriptor);
   const stage = mkdtempSync(join(realpathSync(process.env.RUNNER_TEMP), 'vcs-retained-release-'));
   try {
     const descriptor = { ...prepared.descriptor, retention: { workflow: '.github/workflows/retained-release.yml', source: process.env.GITHUB_SHA, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT } };
@@ -64,6 +102,17 @@ function prepare() {
     writeFileSync(join(stage, 'qualified-pages.zip'), prepared.archive, { flag: 'wx', mode: 0o600 });
     return { stage, descriptor, descriptorHash: hash(descriptorBytes), archiveHash: hash(prepared.archive), tag: `vcs-${descriptor.source}` };
   } catch (error) { rmSync(stage, { recursive: true, force: true }); throw error; }
+}
+export function verifyQualificationPin(pin, descriptor) {
+  const keys = ['issuerRun', 'issuerAttempt', 'artifactId', 'source', 'tree', 'recordSha256', 'contentDigest', 'archiveSha256'];
+  if (!pin || Object.keys(pin).sort().join(',') !== [...keys].sort().join(',') || !id(pin.issuerRun) || !id(pin.issuerAttempt) || !id(pin.artifactId) || !sha(pin.source) || !sha(pin.tree) || !digest(pin.recordSha256) || !digest(pin.contentDigest) || !digest(pin.archiveSha256)) fail('qualification-pin-invalid');
+  for (const [key, actual] of Object.entries({ issuerRun: descriptor.issuerRun, issuerAttempt: descriptor.issuerAttempt, artifactId: descriptor.qualifiedArtifactId, source: descriptor.source, tree: descriptor.tree, recordSha256: descriptor.recordSha256, contentDigest: descriptor.contentDigest, archiveSha256: descriptor.archiveSha256 })) if (String(pin[key]) !== String(actual)) fail(`qualification-pin-mismatch:${key}`);
+}
+export function verifyReleasePin(pin, retained) {
+  const keys = ['tag', 'releaseId', 'tagObjectId', 'descriptorAssetId', 'archiveAssetId', 'descriptorSha256', 'archiveSha256', 'source', 'tree', 'recordSha256', 'contentDigest'];
+  if (!pin || Object.keys(pin).sort().join(',') !== [...keys].sort().join(',') || !/^vcs-[a-f0-9]{40}$/.test(pin.tag ?? '') || !id(pin.releaseId) || !id(pin.descriptorAssetId) || !id(pin.archiveAssetId) || !sha(pin.tagObjectId) || !sha(pin.source) || !sha(pin.tree) || ![pin.descriptorSha256, pin.archiveSha256, pin.recordSha256, pin.contentDigest].every(digest)) fail('release-pin-invalid');
+  const actual = { tag: retained.tag, releaseId: retained.releaseId, tagObjectId: retained.tagObjectId, descriptorAssetId: retained.descriptorAssetId, archiveAssetId: retained.archiveAssetId, descriptorSha256: retained.descriptorSha256, archiveSha256: retained.archiveSha256, source: retained.descriptor.source, tree: retained.descriptor.tree, recordSha256: retained.descriptor.recordSha256, contentDigest: retained.descriptor.contentDigest };
+  for (const key of keys) if (String(pin[key]) !== String(actual[key])) fail(`release-pin-mismatch:${key}`);
 }
 export function assertMatchingRetainedRelease(retained, archiveHash, recordSha256) {
   if (retained?.status !== 'RETAINED_RELEASE_VERIFIED' || retained.archiveSha256 !== archiveHash || retained.descriptor?.recordSha256 !== recordSha256) fail('retained-release-conflict');
@@ -145,11 +194,12 @@ function checkIntent(tag, descriptor) {
   if (!['deploy', 'redeploy'].includes(intent)) fail('release-intent-invalid');
   if (intent === 'redeploy') {
     if (!process.env.PRIOR_DEPLOYMENT_RUN) fail('prior-deployment-required');
-    verifyPriorDeployment(process.env.PRIOR_DEPLOYMENT_RUN, tag, descriptor.contentDigest);
-  } else if (process.env.PRIOR_DEPLOYMENT_RUN) fail('unexpected-prior-deployment');
+    verifyPriorDeployment(process.env.PRIOR_DEPLOYMENT_RUN, tag, descriptor.contentDigest, { attempt: process.env.PRIOR_DEPLOYMENT_ATTEMPT });
+  } else if (process.env.PRIOR_DEPLOYMENT_RUN || process.env.PRIOR_DEPLOYMENT_ATTEMPT) fail('unexpected-prior-deployment');
 }
 function stageRelease(tag) {
   const result = verifyRetainedRelease(tag, { invalidations: policy() });
+  if (process.env.RELEASE_PIN) verifyReleasePin(JSON.parse(process.env.RELEASE_PIN), result);
   checkIntent(tag, result.descriptor);
   const stage = mkdtempSync(join(realpathSync(process.env.RUNNER_TEMP), 'vcs-retained-release-'));
   try {
@@ -189,7 +239,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     invocation(); const mode = process.argv[2];
     if (mode === 'prepare' || mode === 'stage') {
       const r = mode === 'prepare' ? prepare() : stageRelease(process.env.RELEASE_TAG);
-      for (const [key, value] of Object.entries({ stage: r.stage, tag: r.tag, descriptor_hash: r.descriptorHash, archive_hash: r.archiveHash, source: r.descriptor.source, content_digest: r.descriptor.contentDigest })) output(key, value);
+      for (const [key, value] of Object.entries({ stage: r.stage, tag: r.tag, descriptor_hash: r.descriptorHash, archive_hash: r.archiveHash, source: r.descriptor.source, source_tree: r.descriptor.tree, record_hash: r.descriptor.recordSha256, content_digest: r.descriptor.contentDigest })) output(key, value);
       if (mode === 'stage') { output('release_id', r.releaseId); output('asset_id', r.assetId); output('tag_object_id', r.tagObjectId); }
       console.log(JSON.stringify({ status: mode === 'prepare' ? 'QUALIFIED_RETENTION_PREPARED' : 'RETAINED_RELEASE_VERIFIED', tag: r.tag, source: r.descriptor.source, contentDigest: r.descriptor.contentDigest, deploymentAuthorization: 'NOT_GRANTED', deployment: 'NOT_DEPLOYED' }));
     } else if (mode === 'restore') {
@@ -199,8 +249,34 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       if (retained.archiveSha256 !== process.env.ARCHIVE_HASH || retained.descriptorSha256 !== process.env.DESCRIPTOR_HASH || retained.releaseId !== process.env.RELEASE_ID || retained.archiveAssetId !== process.env.RELEASE_ASSET_ID || retained.tagObjectId !== process.env.TAG_OBJECT_ID || retained.descriptor.recordSha256 !== descriptor.recordSha256 || retained.descriptor.source !== descriptor.source) fail('retained-selection-changed');
       checkIntent(process.env.RELEASE_TAG, descriptor);
       execFileSync('python3', [join(root, 'scripts/extract-pages-artifact.py'), join(stage, 'qualified-pages.zip'), join(stage, 'contents')]);
+    } else if (mode === 'validate-recovery') {
+      if (!process.env.RECOVERY || process.env.RECOVERY.length > 3000) fail('recovery-request-invalid');
+      validateRecoveryRequest(JSON.parse(process.env.RECOVERY), process.env.RELEASE_TAG, process.env.CONTENT_DIGEST);
+      console.log('RECOVERY_REQUEST_BOUND_NOT_AUTHORIZED');
+    } else if (mode === 'verify-environment') {
+      console.log(JSON.stringify(verifyPublicationEnvironment({ runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT })));
     } else if (mode === 'publish') publish(stagePath(process.env.RETENTION_STAGE), process.env.DESCRIPTOR_HASH, process.env.ARCHIVE_HASH);
-    else if (mode === 'reconcile') console.log(JSON.stringify(verifyPreviousPagesOutcome(process.env.GITHUB_RUN_ID)));
+    else if (mode === 'reconcile') {
+      const run = process.env.GITHUB_RUN_ID, attempt = process.env.GITHUB_RUN_ATTEMPT;
+      const inventory = api(`actions/runs/${run}/attempts/${attempt}/jobs?per_page=100`);
+      const name = `Publish ${process.env.RELEASE_TAG} / ${process.env.CONTENT_DIGEST}`;
+      if (!Array.isArray(inventory.jobs) || inventory.total_count !== inventory.jobs.length) fail('deployment-job-inventory-invalid');
+      const jobs = inventory.jobs.filter((job) => job.name === name && String(job.run_id) === run && String(job.run_attempt) === attempt && job.status === 'in_progress');
+      if (jobs.length !== 1 || !id(String(jobs[0].id))) fail('deployment-current-job-unverified');
+      let recovery, publicProof;
+      if (process.env.RECOVERY) {
+        if (process.env.RECOVERY.length > 3000) fail('recovery-request-too-large');
+        recovery = validateRecoveryRequest(JSON.parse(process.env.RECOVERY), process.env.RELEASE_TAG, process.env.CONTENT_DIGEST);
+        publicProof = await verifyRecoveryPublicState(recovery);
+        invocation(); // Stop if main moved while public-state evidence was collected.
+        const selected = verifyRetainedRelease(process.env.RELEASE_TAG, { invalidations: policy() });
+        if (selected.releaseId !== process.env.RELEASE_ID || selected.archiveAssetId !== process.env.RELEASE_ASSET_ID || selected.tagObjectId !== process.env.TAG_OBJECT_ID || selected.descriptorSha256 !== process.env.DESCRIPTOR_HASH || selected.archiveSha256 !== process.env.ARCHIVE_HASH || selected.descriptor.contentDigest !== process.env.CONTENT_DIGEST) fail('recovery-selected-release-changed');
+      }
+      const readLog = (jobId, step) => gh('api', '--allow-escape-sequences', '-H', 'X-GitHub-Api-Version: 2026-03-10', `repos/${repo}/actions/jobs/${jobId}/steps/${step}/logs`).toString('utf8');
+      const result = verifyPreviousPagesOutcome(run, { currentJob: String(jobs[0].id), recovery, selectedTag: process.env.RELEASE_TAG, selectedDigest: process.env.CONTENT_DIGEST, publicProof, readLog });
+      invocation(); // Recheck current policy after the incident metadata reads.
+      console.log(JSON.stringify(result));
+    }
     else if (mode === 'recheck') checkedStage(stagePath(process.env.RETENTION_STAGE), process.env.DESCRIPTOR_HASH, process.env.ARCHIVE_HASH);
     else if (mode === 'verify-package') { const result = verifyPackage(stagePath(process.env.RETENTION_STAGE), process.env.DESCRIPTOR_HASH, process.env.ARCHIVE_HASH, process.env.PAGES_ARTIFACT_ID); output('package_digest', result.transportDigest); console.log(JSON.stringify(result)); }
     else fail('unknown-retained-workflow-mode');

@@ -8,6 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -293,11 +294,12 @@ jobs:
           include-hidden-files: true
       - name: Retrieve retained candidate into a fresh directory
         if: github.repository == 'chau-hm/view-camera-simulator' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.deleted == false && github.event.after == github.sha
-        uses: actions/download-artifact@v4
-        with:
-          artifact-ids: ${{ steps.upload.outputs.artifact-id }}
-          merge-multiple: true
-          path: ${{ runner.temp }}/pages-retained
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ steps.upload.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ steps.upload.outputs.artifact-digest }}
+          ARTIFACT_DESTINATION: ${{ runner.temp }}/pages-retained
+        run: node scripts/retrieve-ci-artifact.mjs
       - name: Verify retained candidate
         if: github.repository == 'chau-hm/view-camera-simulator' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.deleted == false && github.event.after == github.sha
         run: |

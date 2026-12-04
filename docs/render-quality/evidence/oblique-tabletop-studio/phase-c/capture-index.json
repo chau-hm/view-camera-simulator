@@ -1,0 +1,2004 @@
+{
+  "target": {
+    "role": "TARGET_STYLE_ONLY",
+    "sha256": "476bca64b64bf15511becbc49176847a49ab46f3c35b87451b319d04f04988b9"
+  },
+  "captures": {
+    "phase-c-baseline": {
+      "observer": {
+        "pilotId": "oblique-tabletop",
+        "sceneId": "oblique-tabletop",
+        "assetKey": "oblique-tabletop-subject",
+        "optimizationSurface": "observer-scene-viewport",
+        "captureRole": "optimization-target",
+        "view": "observer-clean",
+        "route": "/simulator/free/oblique-tabletop",
+        "viewport": {
+          "width": 1440,
+          "height": 1000,
+          "devicePixelRatio": 1
+        },
+        "renderQuality": "standard",
+        "sourceCommit": "eb9c122bb7a9223de5b2bbf01dd44d471ca66ccc",
+        "deterministicState": {
+          "sceneId": "oblique-tabletop",
+          "opticsFallbackApplied": "false",
+          "viewFocus": "scene",
+          "cameraPosition": "3.600000,3.400000,0.900000",
+          "orbitTarget": "0.000000,-0.080000,4.550000",
+          "movements": {
+            "frontTiltDeg": "0",
+            "frontSwingDeg": "0"
+          },
+          "focus": "4540",
+          "aperture": "11",
+          "renderQuality": "standard"
+        },
+        "runtime": {
+          "status": "active",
+          "rendererFamily": "webgl-renderer",
+          "executionApi": "webgl2",
+          "rendererRevision": "187",
+          "applicationFallback": "none",
+          "browserName": "chromium",
+          "browserVersion": "149.0.7827.55",
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.7827.55 Safari/537.36",
+          "operatingSystem": {
+            "platform": "darwin",
+            "architecture": "arm64",
+            "nodeVersion": "v24.3.0"
+          }
+        },
+        "subject": {
+          "sceneId": "oblique-tabletop",
+          "mounted": true,
+          "evidenceSource": "sceneCapacitySnapshot.viewportSubject from TeachingShadowParticipation subject root",
+          "objectCount": 184,
+          "meshCount": 126,
+          "renderableMeshCount": 126,
+          "effectiveTriangleCount": 7806,
+          "renderableEffectiveTriangleCount": 7806
+        },
+        "overlays": [
+          {
+            "label": "Show Focus plane",
+            "visible": false
+          },
+          {
+            "label": "Show DOF region",
+            "visible": false
+          },
+          {
+            "label": "Show Legends",
+            "visible": false
+          },
+          {
+            "label": "Show Optical geometry",
+            "visible": false
+          },
+          {
+            "label": "Show Scheimpflug construction",
+            "visible": false
+          }
+        ],
+        "canvas": {
+          "ready": true,
+          "width": 514,
+          "height": 411,
+          "distinctSampleColors": 95,
+          "nonDominantSampleFraction": 0.75390625
+        },
+        "hiddenDomControls": [
+          "Expand 3D Scene",
+          "layersView overlays\u25b4Focus planeDOF regionLegendsOptical geometryScheimpflug construction",
+          "layersView overlays\u25b4",
+          "Show Focus plane",
+          "Show DOF region",
+          "Show Legends",
+          "Show Optical geometry",
+          "Show Scheimpflug construction",
+          "Open Task and Feedback"
+        ],
+        "captureBoundary": "observer canvas locator screenshot with overlapping DOM controls temporarily hidden; scene geometry remains rendered"
+      },
+      "views": [
+        {
+          "name": "left",
+          "yaw": 3.1140082314950295,
+          "pitch": 0.5350605319068567,
+          "zoom": 0,
+          "position": [
+            0.147012,
+            3.0794,
+            -0.778178
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            514,
+            410
+          ],
+          "fov": 45
+        },
+        {
+          "name": "right",
+          "yaw": 1.5661991143390561,
+          "pitch": 0.5350605667952368,
+          "zoom": 0,
+          "position": [
+            5.330149,
+            3.0794,
+            4.574504
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            514,
+            410
+          ],
+          "fov": 45
+        },
+        {
+          "name": "wide",
+          "yaw": 2.363090961948008,
+          "pitch": 0.5963599664241624,
+          "zoom": 6,
+          "position": [
+            4.897347,
+            4.654102,
+            -0.415366
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            514,
+            410
+          ],
+          "fov": 45
+        },
+        {
+          "name": "elevated",
+          "yaw": 1.9186706488592122,
+          "pitch": 1.1480543384451338,
+          "zoom": 0,
+          "position": [
+            2.389798,
+            5.570733,
+            3.683408
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            514,
+            410
+          ],
+          "fov": 45
+        },
+        {
+          "name": "lower",
+          "yaw": 1.704122653406549,
+          "pitch": -0.1545573320058098,
+          "zoom": 0,
+          "position": [
+            6.068006,
+            -1.03386,
+            3.736147
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            514,
+            410
+          ],
+          "fov": 45
+        },
+        {
+          "name": "rear",
+          "yaw": 0.8306067079786378,
+          "pitch": 0.10596510977836761,
+          "zoom": 0,
+          "position": [
+            4.549246,
+            0.575353,
+            8.705451
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            514,
+            410
+          ],
+          "fov": 45
+        },
+        {
+          "name": "pan-attempt",
+          "yaw": 2.3630909325806932,
+          "pitch": 0.5963599900761071,
+          "zoom": 0,
+          "position": [
+            3.6,
+            3.4,
+            0.9
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            514,
+            410
+          ],
+          "fov": 45
+        },
+        {
+          "name": "expanded",
+          "yaw": 2.3630909325806932,
+          "pitch": 0.5963599900761071,
+          "zoom": 0,
+          "position": [
+            3.6,
+            3.4,
+            0.9
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            1074,
+            763
+          ],
+          "fov": 45
+        },
+        {
+          "name": "compact",
+          "yaw": 2.3630909325806932,
+          "pitch": 0.5963599900761071,
+          "zoom": 0,
+          "position": [
+            3.6,
+            3.4,
+            0.9
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            115,
+            91
+          ],
+          "fov": 45
+        }
+      ],
+      "capacity": {
+        "sceneId": "oblique-tabletop",
+        "viewportSubject": {
+          "objectCount": 184,
+          "meshCount": 126,
+          "renderableMeshCount": 126,
+          "instancedMeshCount": 0,
+          "lightCount": 0,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 120,
+          "uniqueMaterialCount": 56,
+          "uniqueTextureCount": 7,
+          "triangleCount": 7806,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 7806,
+          "renderableEffectiveTriangleCount": 7806
+        },
+        "rttSubject": {
+          "objectCount": 183,
+          "meshCount": 126,
+          "renderableMeshCount": 126,
+          "instancedMeshCount": 0,
+          "lightCount": 0,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 120,
+          "uniqueMaterialCount": 56,
+          "uniqueTextureCount": 7,
+          "triangleCount": 7806,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 7806,
+          "renderableEffectiveTriangleCount": 7806
+        },
+        "rendererResources": {
+          "geometries": 121,
+          "textures": 16
+        },
+        "visualPipeline": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "frameCadence": {
+          "p50Ms": 177.89999999850988,
+          "p95Ms": 183.70000000298023,
+          "approxFps": 5.757431198695764,
+          "count": 35
+        },
+        "groundGlass": {
+          "sceneId": "oblique-tabletop",
+          "renderQuality": "standard",
+          "internalResolution": [
+            655,
+            524
+          ],
+          "gatherResolution": [
+            655,
+            524
+          ],
+          "gatherScale": 1,
+          "sampleCount": 32,
+          "maximumCoCRadiusPx": 48,
+          "cocStorageFormat": "half-float-mm",
+          "footprintRepresentation": "local-affine-ellipse",
+          "dofTechnique": "physical-coc-near-far-oriented-gather",
+          "previewMode": "raw",
+          "rawDebug": false,
+          "devicePixelRatio": 1.5,
+          "enabled": true,
+          "profilingBackend": "cpu-fallback",
+          "timingUnit": "cpu-submit-ms",
+          "frame": {
+            "latestMs": 175.10000000149012,
+            "averageMs": 173.688571428614,
+            "p50Ms": 177.89999999850988,
+            "p95Ms": 183.70000000298023,
+            "count": 35
+          },
+          "approxFps": 5.757431198695764,
+          "groundGlassGpu": null,
+          "physicalDofGpu": null,
+          "groundGlassCpuSubmit": {
+            "latestMs": 0.6000000014901161,
+            "averageMs": 0.5485714292951993,
+            "p50Ms": 0.6000000014901161,
+            "p95Ms": 0.6999999955296516,
+            "count": 35
+          },
+          "physicalDofCpuSubmit": {
+            "latestMs": 0,
+            "averageMs": 0.03714285748345511,
+            "p50Ms": 0,
+            "p95Ms": 0.10000000149011612,
+            "count": 35
+          },
+          "profilingDiagnostics": {
+            "gpuQueryState": "unavailable",
+            "framesAttempted": 79,
+            "framesAccepted": 79,
+            "framesRejectedCapacity": 0,
+            "framesInvalidated": 0,
+            "framesCompletedGpu": 0,
+            "queriesBegun": 0,
+            "queriesBeginFailed": 0,
+            "queriesEnded": 0,
+            "queriesEndFailed": 0,
+            "queriesPolled": 0,
+            "queriesCompleted": 0,
+            "queriesUnavailable": 0,
+            "disjointEvents": 0,
+            "queriesDiscardedDisjoint": 0,
+            "queriesDroppedOwnership": 0,
+            "pendingQueries": 0,
+            "queryPoolSize": 0,
+            "availableQuerySlots": 0,
+            "pendingFrames": 0,
+            "sessionResets": 5,
+            "lastResetReason": "measurement-key-change",
+            "lastRejectedReason": null,
+            "lastGpuQueryError": null
+          },
+          "passes": {
+            "sceneRenderMs": {
+              "latestMs": 0.6000000014901161,
+              "averageMs": 0.5114285718117442,
+              "p50Ms": 0.5,
+              "p95Ms": 0.6000000014901161,
+              "count": 35
+            },
+            "cocFootprintMs": {
+              "latestMs": 0,
+              "averageMs": 0.017142857398305622,
+              "p50Ms": 0,
+              "p95Ms": 0.10000000149011612,
+              "count": 35
+            },
+            "farGatherMs": {
+              "latestMs": 0,
+              "averageMs": 0.0028571428997176034,
+              "p50Ms": 0,
+              "p95Ms": 0,
+              "count": 35
+            },
+            "nearGatherMs": {
+              "latestMs": 0,
+              "averageMs": 0.005714285799435207,
+              "p50Ms": 0,
+              "p95Ms": 0.10000000149011612,
+              "count": 35
+            },
+            "compositeMs": {
+              "latestMs": 0,
+              "averageMs": 0.011428571385996683,
+              "p50Ms": 0,
+              "p95Ms": 0.10000000149011612,
+              "count": 35
+            }
+          }
+        }
+      }
+    },
+    "phase-c-material-final": {
+      "observer": {
+        "pilotId": "oblique-tabletop",
+        "sceneId": "oblique-tabletop",
+        "assetKey": "oblique-tabletop-subject",
+        "optimizationSurface": "observer-scene-viewport",
+        "captureRole": "optimization-target",
+        "view": "observer-clean",
+        "route": "/simulator/free/oblique-tabletop",
+        "viewport": {
+          "width": 1440,
+          "height": 1000,
+          "devicePixelRatio": 1
+        },
+        "renderQuality": "standard",
+        "sourceCommit": "a92ecc02645f944bfb504c679dae356a37183cbb",
+        "deterministicState": {
+          "sceneId": "oblique-tabletop",
+          "opticsFallbackApplied": "false",
+          "viewFocus": "scene",
+          "cameraPosition": "3.600000,3.400000,0.900000",
+          "orbitTarget": "0.000000,-0.080000,4.550000",
+          "movements": {
+            "frontTiltDeg": "0",
+            "frontSwingDeg": "0"
+          },
+          "focus": "4540",
+          "aperture": "11",
+          "renderQuality": "standard"
+        },
+        "runtime": {
+          "status": "active",
+          "rendererFamily": "webgl-renderer",
+          "executionApi": "webgl2",
+          "rendererRevision": "187",
+          "applicationFallback": "none",
+          "browserName": "chromium",
+          "browserVersion": "149.0.7827.55",
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.7827.55 Safari/537.36",
+          "operatingSystem": {
+            "platform": "darwin",
+            "architecture": "arm64",
+            "nodeVersion": "v24.3.0"
+          }
+        },
+        "subject": {
+          "sceneId": "oblique-tabletop",
+          "mounted": true,
+          "evidenceSource": "sceneCapacitySnapshot.viewportSubject from TeachingShadowParticipation subject root",
+          "objectCount": 190,
+          "meshCount": 132,
+          "renderableMeshCount": 132,
+          "effectiveTriangleCount": 8140,
+          "renderableEffectiveTriangleCount": 8140
+        },
+        "overlays": [
+          {
+            "label": "Show Focus plane",
+            "visible": false
+          },
+          {
+            "label": "Show DOF region",
+            "visible": false
+          },
+          {
+            "label": "Show Legends",
+            "visible": false
+          },
+          {
+            "label": "Show Optical geometry",
+            "visible": false
+          },
+          {
+            "label": "Show Scheimpflug construction",
+            "visible": false
+          }
+        ],
+        "canvas": {
+          "ready": true,
+          "width": 514,
+          "height": 411,
+          "distinctSampleColors": 142,
+          "nonDominantSampleFraction": 0.93359375
+        },
+        "hiddenDomControls": [
+          "Expand 3D Scene",
+          "layersView overlays\u25b4Focus planeDOF regionLegendsOptical geometryScheimpflug construction",
+          "layersView overlays\u25b4",
+          "Show Focus plane",
+          "Show DOF region",
+          "Show Legends",
+          "Show Optical geometry",
+          "Show Scheimpflug construction",
+          "Open Task and Feedback"
+        ],
+        "captureBoundary": "observer canvas locator screenshot with overlapping DOM controls temporarily hidden; scene geometry remains rendered"
+      },
+      "views": [
+        {
+          "name": "left",
+          "yaw": 3.1140082314950295,
+          "pitch": 0.5350605319068567,
+          "zoom": 0,
+          "position": [
+            0.147012,
+            3.0794,
+            -0.778178
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            514,
+            410
+          ],
+          "fov": 45
+        },
+        {
+          "name": "right",
+          "yaw": 1.5661991143390561,
+          "pitch": 0.5350605667952368,
+          "zoom": 0,
+          "position": [
+            5.330149,
+            3.0794,
+            4.574504
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            514,
+            410
+          ],
+          "fov": 45
+        },
+        {
+          "name": "wide",
+          "yaw": 2.363090961948008,
+          "pitch": 0.5963599664241624,
+          "zoom": 6,
+          "position": [
+            4.897347,
+            4.654102,
+            -0.415366
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            514,
+            410
+          ],
+          "fov": 45
+        },
+        {
+          "name": "elevated",
+          "yaw": 1.9186706488592122,
+          "pitch": 1.1480543384451338,
+          "zoom": 0,
+          "position": [
+            2.389798,
+            5.570733,
+            3.683408
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            514,
+            410
+          ],
+          "fov": 45
+        },
+        {
+          "name": "lower",
+          "yaw": 1.704122653406549,
+          "pitch": -0.1545573320058098,
+          "zoom": 0,
+          "position": [
+            6.068006,
+            -1.03386,
+            3.736147
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            514,
+            410
+          ],
+          "fov": 45
+        },
+        {
+          "name": "rear",
+          "yaw": 0.8306067079786378,
+          "pitch": 0.10596510977836761,
+          "zoom": 0,
+          "position": [
+            4.549246,
+            0.575353,
+            8.705451
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            514,
+            410
+          ],
+          "fov": 45
+        },
+        {
+          "name": "pan-attempt",
+          "yaw": 2.3630909325806932,
+          "pitch": 0.5963599900761071,
+          "zoom": 0,
+          "position": [
+            3.6,
+            3.4,
+            0.9
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            514,
+            410
+          ],
+          "fov": 45
+        },
+        {
+          "name": "expanded",
+          "yaw": 2.3630909325806932,
+          "pitch": 0.5963599900761071,
+          "zoom": 0,
+          "position": [
+            3.6,
+            3.4,
+            0.9
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            1074,
+            763
+          ],
+          "fov": 45
+        },
+        {
+          "name": "compact",
+          "yaw": 2.3630909325806932,
+          "pitch": 0.5963599900761071,
+          "zoom": 0,
+          "position": [
+            3.6,
+            3.4,
+            0.9
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            115,
+            91
+          ],
+          "fov": 45
+        }
+      ],
+      "capacity": {
+        "sceneId": "oblique-tabletop",
+        "viewportSubject": {
+          "objectCount": 190,
+          "meshCount": 132,
+          "renderableMeshCount": 132,
+          "instancedMeshCount": 0,
+          "lightCount": 0,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 126,
+          "uniqueMaterialCount": 58,
+          "uniqueTextureCount": 22,
+          "triangleCount": 8140,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 8140,
+          "renderableEffectiveTriangleCount": 8140
+        },
+        "rttSubject": {
+          "objectCount": 189,
+          "meshCount": 132,
+          "renderableMeshCount": 132,
+          "instancedMeshCount": 0,
+          "lightCount": 0,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 126,
+          "uniqueMaterialCount": 58,
+          "uniqueTextureCount": 22,
+          "triangleCount": 8140,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 8140,
+          "renderableEffectiveTriangleCount": 8140
+        },
+        "rendererResources": {
+          "geometries": 127,
+          "textures": 31
+        },
+        "visualPipeline": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "frameCadence": {
+          "p50Ms": 186.20000000298023,
+          "p95Ms": 198.39999999850988,
+          "approxFps": 5.45892628567279,
+          "count": 29
+        },
+        "groundGlass": {
+          "sceneId": "oblique-tabletop",
+          "renderQuality": "standard",
+          "internalResolution": [
+            655,
+            524
+          ],
+          "gatherResolution": [
+            655,
+            524
+          ],
+          "gatherScale": 1,
+          "sampleCount": 32,
+          "maximumCoCRadiusPx": 48,
+          "cocStorageFormat": "half-float-mm",
+          "footprintRepresentation": "local-affine-ellipse",
+          "dofTechnique": "physical-coc-near-far-oriented-gather",
+          "previewMode": "raw",
+          "rawDebug": false,
+          "devicePixelRatio": 1.5,
+          "enabled": true,
+          "profilingBackend": "cpu-fallback",
+          "timingUnit": "cpu-submit-ms",
+          "frame": {
+            "latestMs": 180.5,
+            "averageMs": 183.18620689650035,
+            "p50Ms": 186.20000000298023,
+            "p95Ms": 198.39999999850988,
+            "count": 29
+          },
+          "approxFps": 5.45892628567279,
+          "groundGlassGpu": null,
+          "physicalDofGpu": null,
+          "groundGlassCpuSubmit": {
+            "latestMs": 0.5,
+            "averageMs": 0.5896551722082598,
+            "p50Ms": 0.6000000014901161,
+            "p95Ms": 0.7000000029802322,
+            "count": 29
+          },
+          "physicalDofCpuSubmit": {
+            "latestMs": 0,
+            "averageMs": 0.024137930880332815,
+            "p50Ms": 0,
+            "p95Ms": 0.10000000149011612,
+            "count": 29
+          },
+          "profilingDiagnostics": {
+            "gpuQueryState": "unavailable",
+            "framesAttempted": 51,
+            "framesAccepted": 51,
+            "framesRejectedCapacity": 0,
+            "framesInvalidated": 0,
+            "framesCompletedGpu": 0,
+            "queriesBegun": 0,
+            "queriesBeginFailed": 0,
+            "queriesEnded": 0,
+            "queriesEndFailed": 0,
+            "queriesPolled": 0,
+            "queriesCompleted": 0,
+            "queriesUnavailable": 0,
+            "disjointEvents": 0,
+            "queriesDiscardedDisjoint": 0,
+            "queriesDroppedOwnership": 0,
+            "pendingQueries": 0,
+            "queryPoolSize": 0,
+            "availableQuerySlots": 0,
+            "pendingFrames": 0,
+            "sessionResets": 5,
+            "lastResetReason": "measurement-key-change",
+            "lastRejectedReason": null,
+            "lastGpuQueryError": null
+          },
+          "passes": {
+            "sceneRenderMs": {
+              "latestMs": 0.5,
+              "averageMs": 0.565517241327927,
+              "p50Ms": 0.6000000014901161,
+              "p95Ms": 0.6999999955296516,
+              "count": 29
+            },
+            "cocFootprintMs": {
+              "latestMs": 0,
+              "averageMs": 0.010344827483440268,
+              "p50Ms": 0,
+              "p95Ms": 0.10000000149011612,
+              "count": 29
+            },
+            "farGatherMs": {
+              "latestMs": 0,
+              "averageMs": 0.006896551569987987,
+              "p50Ms": 0,
+              "p95Ms": 0.09999999403953552,
+              "count": 29
+            },
+            "nearGatherMs": {
+              "latestMs": 0,
+              "averageMs": 0.00689655182690456,
+              "p50Ms": 0,
+              "p95Ms": 0.10000000149011612,
+              "count": 29
+            },
+            "compositeMs": {
+              "latestMs": 0,
+              "averageMs": 0,
+              "p50Ms": 0,
+              "p95Ms": 0,
+              "count": 29
+            }
+          }
+        }
+      }
+    },
+    "phase-c-light": {
+      "observer": {
+        "pilotId": "oblique-tabletop",
+        "sceneId": "oblique-tabletop",
+        "assetKey": "oblique-tabletop-subject",
+        "optimizationSurface": "observer-scene-viewport",
+        "captureRole": "optimization-target",
+        "view": "observer-clean",
+        "route": "/simulator/free/oblique-tabletop",
+        "viewport": {
+          "width": 1440,
+          "height": 1000,
+          "devicePixelRatio": 1
+        },
+        "renderQuality": "standard",
+        "sourceCommit": "f4e516388110c3d97e412fc08a86fe8ee3006947",
+        "deterministicState": {
+          "sceneId": "oblique-tabletop",
+          "opticsFallbackApplied": "false",
+          "viewFocus": "scene",
+          "cameraPosition": "3.600000,3.400000,0.900000",
+          "orbitTarget": "0.000000,-0.080000,4.550000",
+          "movements": {
+            "frontTiltDeg": "0",
+            "frontSwingDeg": "0"
+          },
+          "focus": "4540",
+          "aperture": "11",
+          "renderQuality": "standard"
+        },
+        "runtime": {
+          "status": "active",
+          "rendererFamily": "webgl-renderer",
+          "executionApi": "webgl2",
+          "rendererRevision": "187",
+          "applicationFallback": "none",
+          "browserName": "chromium",
+          "browserVersion": "149.0.7827.55",
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.7827.55 Safari/537.36",
+          "operatingSystem": {
+            "platform": "darwin",
+            "architecture": "arm64",
+            "nodeVersion": "v24.3.0"
+          }
+        },
+        "subject": {
+          "sceneId": "oblique-tabletop",
+          "mounted": true,
+          "evidenceSource": "sceneCapacitySnapshot.viewportSubject from TeachingShadowParticipation subject root",
+          "objectCount": 190,
+          "meshCount": 132,
+          "renderableMeshCount": 132,
+          "effectiveTriangleCount": 8140,
+          "renderableEffectiveTriangleCount": 8140
+        },
+        "overlays": [
+          {
+            "label": "Show Focus plane",
+            "visible": false
+          },
+          {
+            "label": "Show DOF region",
+            "visible": false
+          },
+          {
+            "label": "Show Legends",
+            "visible": false
+          },
+          {
+            "label": "Show Optical geometry",
+            "visible": false
+          },
+          {
+            "label": "Show Scheimpflug construction",
+            "visible": false
+          }
+        ],
+        "canvas": {
+          "ready": true,
+          "width": 514,
+          "height": 411,
+          "distinctSampleColors": 143,
+          "nonDominantSampleFraction": 0.953125
+        },
+        "hiddenDomControls": [
+          "Expand 3D Scene",
+          "layersView overlays\u25b4Focus planeDOF regionLegendsOptical geometryScheimpflug construction",
+          "layersView overlays\u25b4",
+          "Show Focus plane",
+          "Show DOF region",
+          "Show Legends",
+          "Show Optical geometry",
+          "Show Scheimpflug construction",
+          "Open Task and Feedback"
+        ],
+        "captureBoundary": "observer canvas locator screenshot with overlapping DOM controls temporarily hidden; scene geometry remains rendered"
+      },
+      "views": [
+        {
+          "name": "left",
+          "yaw": 3.1140082314950295,
+          "pitch": 0.5350605319068567,
+          "zoom": 0,
+          "position": [
+            0.147012,
+            3.0794,
+            -0.778178
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            514,
+            410
+          ],
+          "fov": 45
+        },
+        {
+          "name": "right",
+          "yaw": 1.5661991143390561,
+          "pitch": 0.5350605667952368,
+          "zoom": 0,
+          "position": [
+            5.330149,
+            3.0794,
+            4.574504
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            514,
+            410
+          ],
+          "fov": 45
+        },
+        {
+          "name": "wide",
+          "yaw": 2.363090961948008,
+          "pitch": 0.5963599664241624,
+          "zoom": 6,
+          "position": [
+            4.897347,
+            4.654102,
+            -0.415366
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            514,
+            410
+          ],
+          "fov": 45
+        },
+        {
+          "name": "elevated",
+          "yaw": 1.9186706488592122,
+          "pitch": 1.1480543384451338,
+          "zoom": 0,
+          "position": [
+            2.389798,
+            5.570733,
+            3.683408
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            514,
+            410
+          ],
+          "fov": 45
+        },
+        {
+          "name": "lower",
+          "yaw": 1.704122653406549,
+          "pitch": -0.1545573320058098,
+          "zoom": 0,
+          "position": [
+            6.068006,
+            -1.03386,
+            3.736147
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            514,
+            410
+          ],
+          "fov": 45
+        },
+        {
+          "name": "rear",
+          "yaw": 0.8306067079786378,
+          "pitch": 0.10596510977836761,
+          "zoom": 0,
+          "position": [
+            4.549246,
+            0.575353,
+            8.705451
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            514,
+            410
+          ],
+          "fov": 45
+        },
+        {
+          "name": "pan-attempt",
+          "yaw": 2.3630909325806932,
+          "pitch": 0.5963599900761071,
+          "zoom": 0,
+          "position": [
+            3.6,
+            3.4,
+            0.9
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            514,
+            410
+          ],
+          "fov": 45
+        },
+        {
+          "name": "expanded",
+          "yaw": 2.3630909325806932,
+          "pitch": 0.5963599900761071,
+          "zoom": 0,
+          "position": [
+            3.6,
+            3.4,
+            0.9
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            1074,
+            763
+          ],
+          "fov": 45
+        },
+        {
+          "name": "compact",
+          "yaw": 2.3630909325806932,
+          "pitch": 0.5963599900761071,
+          "zoom": 0,
+          "position": [
+            3.6,
+            3.4,
+            0.9
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            115,
+            91
+          ],
+          "fov": 45
+        }
+      ],
+      "capacity": {
+        "sceneId": "oblique-tabletop",
+        "viewportSubject": {
+          "objectCount": 190,
+          "meshCount": 132,
+          "renderableMeshCount": 132,
+          "instancedMeshCount": 0,
+          "lightCount": 0,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 126,
+          "uniqueMaterialCount": 58,
+          "uniqueTextureCount": 22,
+          "triangleCount": 8140,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 8140,
+          "renderableEffectiveTriangleCount": 8140
+        },
+        "rttSubject": {
+          "objectCount": 189,
+          "meshCount": 132,
+          "renderableMeshCount": 132,
+          "instancedMeshCount": 0,
+          "lightCount": 0,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 126,
+          "uniqueMaterialCount": 58,
+          "uniqueTextureCount": 22,
+          "triangleCount": 8140,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 8140,
+          "renderableEffectiveTriangleCount": 8140
+        },
+        "rendererResources": {
+          "geometries": 127,
+          "textures": 31
+        },
+        "visualPipeline": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "frameCadence": {
+          "p50Ms": 181.60000000149012,
+          "p95Ms": 186.79999999701977,
+          "approxFps": 5.565386152176452,
+          "count": 39
+        },
+        "groundGlass": {
+          "sceneId": "oblique-tabletop",
+          "renderQuality": "standard",
+          "internalResolution": [
+            655,
+            524
+          ],
+          "gatherResolution": [
+            655,
+            524
+          ],
+          "gatherScale": 1,
+          "sampleCount": 32,
+          "maximumCoCRadiusPx": 48,
+          "cocStorageFormat": "half-float-mm",
+          "footprintRepresentation": "local-affine-ellipse",
+          "dofTechnique": "physical-coc-near-far-oriented-gather",
+          "previewMode": "raw",
+          "rawDebug": false,
+          "devicePixelRatio": 1.5,
+          "enabled": true,
+          "profilingBackend": "cpu-fallback",
+          "timingUnit": "cpu-submit-ms",
+          "frame": {
+            "latestMs": 176.20000000298023,
+            "averageMs": 179.6820512820895,
+            "p50Ms": 181.60000000149012,
+            "p95Ms": 186.79999999701977,
+            "count": 39
+          },
+          "approxFps": 5.565386152176452,
+          "groundGlassGpu": null,
+          "physicalDofGpu": null,
+          "groundGlassCpuSubmit": {
+            "latestMs": 0.6000000014901161,
+            "averageMs": 0.5820512823187388,
+            "p50Ms": 0.6000000014901161,
+            "p95Ms": 0.7000000029802322,
+            "count": 39
+          },
+          "physicalDofCpuSubmit": {
+            "latestMs": 0.10000000149011612,
+            "averageMs": 0.04615384588638941,
+            "p50Ms": 0,
+            "p95Ms": 0.10000000149011612,
+            "count": 39
+          },
+          "profilingDiagnostics": {
+            "gpuQueryState": "unavailable",
+            "framesAttempted": 70,
+            "framesAccepted": 70,
+            "framesRejectedCapacity": 0,
+            "framesInvalidated": 0,
+            "framesCompletedGpu": 0,
+            "queriesBegun": 0,
+            "queriesBeginFailed": 0,
+            "queriesEnded": 0,
+            "queriesEndFailed": 0,
+            "queriesPolled": 0,
+            "queriesCompleted": 0,
+            "queriesUnavailable": 0,
+            "disjointEvents": 0,
+            "queriesDiscardedDisjoint": 0,
+            "queriesDroppedOwnership": 0,
+            "pendingQueries": 0,
+            "queryPoolSize": 0,
+            "availableQuerySlots": 0,
+            "pendingFrames": 0,
+            "sessionResets": 5,
+            "lastResetReason": "measurement-key-change",
+            "lastRejectedReason": null,
+            "lastGpuQueryError": null
+          },
+          "passes": {
+            "sceneRenderMs": {
+              "latestMs": 0.5,
+              "averageMs": 0.5358974364323493,
+              "p50Ms": 0.5,
+              "p95Ms": 0.6000000014901161,
+              "count": 39
+            },
+            "cocFootprintMs": {
+              "latestMs": 0,
+              "averageMs": 0.01794871802513416,
+              "p50Ms": 0,
+              "p95Ms": 0.10000000149011612,
+              "count": 39
+            },
+            "farGatherMs": {
+              "latestMs": 0.10000000149011612,
+              "averageMs": 0.007692307424850953,
+              "p50Ms": 0,
+              "p95Ms": 0.09999999403953552,
+              "count": 39
+            },
+            "nearGatherMs": {
+              "latestMs": 0,
+              "averageMs": 0.012820512629472293,
+              "p50Ms": 0,
+              "p95Ms": 0.10000000149011612,
+              "count": 39
+            },
+            "compositeMs": {
+              "latestMs": 0,
+              "averageMs": 0.007692307806932009,
+              "p50Ms": 0,
+              "p95Ms": 0.10000000149011612,
+              "count": 39
+            }
+          }
+        }
+      }
+    },
+    "phase-c-final": {
+      "observer": {
+        "pilotId": "oblique-tabletop",
+        "sceneId": "oblique-tabletop",
+        "assetKey": "oblique-tabletop-subject",
+        "optimizationSurface": "observer-scene-viewport",
+        "captureRole": "optimization-target",
+        "view": "observer-clean",
+        "route": "/simulator/free/oblique-tabletop",
+        "viewport": {
+          "width": 1440,
+          "height": 1000,
+          "devicePixelRatio": 1
+        },
+        "renderQuality": "standard",
+        "sourceCommit": "81ee654e00d0ef6a5ac2f92088f7aeb7a9f1565a",
+        "deterministicState": {
+          "sceneId": "oblique-tabletop",
+          "opticsFallbackApplied": "false",
+          "viewFocus": "scene",
+          "cameraPosition": "3.273000,2.316000,-0.134000",
+          "orbitTarget": "0.000000,-0.080000,4.550000",
+          "movements": {
+            "frontTiltDeg": "0",
+            "frontSwingDeg": "0"
+          },
+          "focus": "4540",
+          "aperture": "11",
+          "renderQuality": "standard"
+        },
+        "runtime": {
+          "status": "active",
+          "rendererFamily": "webgl-renderer",
+          "executionApi": "webgl2",
+          "rendererRevision": "187",
+          "applicationFallback": "none",
+          "browserName": "chromium",
+          "browserVersion": "149.0.7827.55",
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.7827.55 Safari/537.36",
+          "operatingSystem": {
+            "platform": "darwin",
+            "architecture": "arm64",
+            "nodeVersion": "v24.3.0"
+          }
+        },
+        "subject": {
+          "sceneId": "oblique-tabletop",
+          "mounted": true,
+          "evidenceSource": "sceneCapacitySnapshot.viewportSubject from TeachingShadowParticipation subject root",
+          "objectCount": 190,
+          "meshCount": 132,
+          "renderableMeshCount": 132,
+          "effectiveTriangleCount": 8140,
+          "renderableEffectiveTriangleCount": 8140
+        },
+        "overlays": [
+          {
+            "label": "Show Focus plane",
+            "visible": false
+          },
+          {
+            "label": "Show DOF region",
+            "visible": false
+          },
+          {
+            "label": "Show Legends",
+            "visible": false
+          },
+          {
+            "label": "Show Optical geometry",
+            "visible": false
+          },
+          {
+            "label": "Show Scheimpflug construction",
+            "visible": false
+          }
+        ],
+        "canvas": {
+          "ready": true,
+          "width": 514,
+          "height": 411,
+          "distinctSampleColors": 141,
+          "nonDominantSampleFraction": 0.94140625
+        },
+        "hiddenDomControls": [
+          "Expand 3D Scene",
+          "layersView overlays\u25b4Focus planeDOF regionLegendsOptical geometryScheimpflug construction",
+          "layersView overlays\u25b4",
+          "Show Focus plane",
+          "Show DOF region",
+          "Show Legends",
+          "Show Optical geometry",
+          "Show Scheimpflug construction",
+          "Open Task and Feedback"
+        ],
+        "captureBoundary": "observer canvas locator screenshot with overlapping DOM controls temporarily hidden; scene geometry remains rendered"
+      },
+      "views": [
+        {
+          "name": "left",
+          "yaw": 3.114042260822593,
+          "pitch": 0.5349600975525369,
+          "zoom": 0,
+          "position": [
+            0.14684,
+            3.078877,
+            -0.778521
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            514,
+            410
+          ],
+          "fov": 45
+        },
+        {
+          "name": "right",
+          "yaw": 1.5662331740081268,
+          "pitch": 0.5349601288695613,
+          "zoom": 0,
+          "position": [
+            5.330488,
+            3.078877,
+            4.574324
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            514,
+            410
+          ],
+          "fov": 45
+        },
+        {
+          "name": "wide",
+          "yaw": 2.363125036760917,
+          "pitch": 0.5962594106742477,
+          "zoom": 6,
+          "position": [
+            4.897531,
+            4.653419,
+            -0.415891
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            514,
+            410
+          ],
+          "fov": 45
+        },
+        {
+          "name": "elevated",
+          "yaw": 1.9187045210123403,
+          "pitch": 1.1479537767202344,
+          "zoom": 0,
+          "position": [
+            2.390312,
+            5.570499,
+            3.68313
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            514,
+            410
+          ],
+          "fov": 45
+        },
+        {
+          "name": "lower",
+          "yaw": 1.7041566950200429,
+          "pitch": -0.15465782779779863,
+          "zoom": 0,
+          "position": [
+            6.067907,
+            -1.034479,
+            3.73595
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            514,
+            410
+          ],
+          "fov": 45
+        },
+        {
+          "name": "rear",
+          "yaw": 0.8306407392721495,
+          "pitch": 0.10586455217713157,
+          "zoom": 0,
+          "position": [
+            4.549454,
+            0.574736,
+            8.705357
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            514,
+            410
+          ],
+          "fov": 45
+        },
+        {
+          "name": "pan-attempt",
+          "yaw": 2.5316982183060044,
+          "pitch": 0.39703649972432303,
+          "zoom": 0,
+          "position": [
+            3.273,
+            2.316,
+            -0.134
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            514,
+            410
+          ],
+          "fov": 45
+        },
+        {
+          "name": "expanded",
+          "yaw": 2.5316982183060044,
+          "pitch": 0.39703649972432303,
+          "zoom": 0,
+          "position": [
+            3.273,
+            2.316,
+            -0.134
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            1074,
+            763
+          ],
+          "fov": 45
+        },
+        {
+          "name": "compact",
+          "yaw": 2.5316982183060044,
+          "pitch": 0.39703649972432303,
+          "zoom": 0,
+          "position": [
+            3.273,
+            2.316,
+            -0.134
+          ],
+          "target": [
+            0,
+            -0.08,
+            4.55
+          ],
+          "canvas": [
+            115,
+            91
+          ],
+          "fov": 45
+        }
+      ],
+      "capacity": {
+        "sceneId": "oblique-tabletop",
+        "viewportSubject": {
+          "objectCount": 190,
+          "meshCount": 132,
+          "renderableMeshCount": 132,
+          "instancedMeshCount": 0,
+          "lightCount": 0,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 126,
+          "uniqueMaterialCount": 58,
+          "uniqueTextureCount": 22,
+          "triangleCount": 8140,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 8140,
+          "renderableEffectiveTriangleCount": 8140
+        },
+        "rttSubject": {
+          "objectCount": 189,
+          "meshCount": 132,
+          "renderableMeshCount": 132,
+          "instancedMeshCount": 0,
+          "lightCount": 0,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 126,
+          "uniqueMaterialCount": 58,
+          "uniqueTextureCount": 22,
+          "triangleCount": 8140,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 8140,
+          "renderableEffectiveTriangleCount": 8140
+        },
+        "rendererResources": {
+          "geometries": 127,
+          "textures": 31
+        },
+        "visualPipeline": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "frameCadence": {
+          "p50Ms": 183.70000000298023,
+          "p95Ms": 190.69999999552965,
+          "approxFps": 5.555001638016841,
+          "count": 39
+        },
+        "groundGlass": {
+          "sceneId": "oblique-tabletop",
+          "renderQuality": "standard",
+          "internalResolution": [
+            655,
+            524
+          ],
+          "gatherResolution": [
+            655,
+            524
+          ],
+          "gatherScale": 1,
+          "sampleCount": 32,
+          "maximumCoCRadiusPx": 48,
+          "cocStorageFormat": "half-float-mm",
+          "footprintRepresentation": "local-affine-ellipse",
+          "dofTechnique": "physical-coc-near-far-oriented-gather",
+          "previewMode": "raw",
+          "rawDebug": false,
+          "devicePixelRatio": 1.5,
+          "enabled": true,
+          "profilingBackend": "cpu-fallback",
+          "timingUnit": "cpu-submit-ms",
+          "frame": {
+            "latestMs": 182.39999999850988,
+            "averageMs": 180.0179487178341,
+            "p50Ms": 183.70000000298023,
+            "p95Ms": 190.69999999552965,
+            "count": 39
+          },
+          "approxFps": 5.555001638016841,
+          "groundGlassGpu": null,
+          "physicalDofGpu": null,
+          "groundGlassCpuSubmit": {
+            "latestMs": 0.7000000029802322,
+            "averageMs": 0.5974358973594812,
+            "p50Ms": 0.6000000014901161,
+            "p95Ms": 0.7000000029802322,
+            "count": 39
+          },
+          "physicalDofCpuSubmit": {
+            "latestMs": 0.10000000149011612,
+            "averageMs": 0.04615384588638941,
+            "p50Ms": 0,
+            "p95Ms": 0.10000000149011612,
+            "count": 39
+          },
+          "profilingDiagnostics": {
+            "gpuQueryState": "unavailable",
+            "framesAttempted": 59,
+            "framesAccepted": 59,
+            "framesRejectedCapacity": 0,
+            "framesInvalidated": 0,
+            "framesCompletedGpu": 0,
+            "queriesBegun": 0,
+            "queriesBeginFailed": 0,
+            "queriesEnded": 0,
+            "queriesEndFailed": 0,
+            "queriesPolled": 0,
+            "queriesCompleted": 0,
+            "queriesUnavailable": 0,
+            "disjointEvents": 0,
+            "queriesDiscardedDisjoint": 0,
+            "queriesDroppedOwnership": 0,
+            "pendingQueries": 0,
+            "queryPoolSize": 0,
+            "availableQuerySlots": 0,
+            "pendingFrames": 0,
+            "sessionResets": 5,
+            "lastResetReason": "measurement-key-change",
+            "lastRejectedReason": null,
+            "lastGpuQueryError": null
+          },
+          "passes": {
+            "sceneRenderMs": {
+              "latestMs": 0.6000000014901161,
+              "averageMs": 0.5512820514730918,
+              "p50Ms": 0.5,
+              "p95Ms": 0.6999999955296516,
+              "count": 39
+            },
+            "cocFootprintMs": {
+              "latestMs": 0.10000000149011612,
+              "averageMs": 0.01794871802513416,
+              "p50Ms": 0,
+              "p95Ms": 0.10000000149011612,
+              "count": 39
+            },
+            "farGatherMs": {
+              "latestMs": 0,
+              "averageMs": 0.010256410218202151,
+              "p50Ms": 0,
+              "p95Ms": 0.10000000149011612,
+              "count": 39
+            },
+            "nearGatherMs": {
+              "latestMs": 0,
+              "averageMs": 0.005128205013580811,
+              "p50Ms": 0,
+              "p95Ms": 0.09999999403953552,
+              "count": 39
+            },
+            "compositeMs": {
+              "latestMs": 0,
+              "averageMs": 0.012820512629472293,
+              "p50Ms": 0,
+              "p95Ms": 0.10000000149011612,
+              "count": 39
+            }
+          }
+        }
+      }
+    }
+  },
+  "montages": {
+    "01-material.jpg": [
+      "phase-c-baseline/observer-clean.png",
+      "phase-c-material-final/observer-clean.png"
+    ],
+    "02-lighting.jpg": [
+      "phase-c-material-final/observer-clean.png",
+      "phase-c-light/observer-clean.png",
+      "phase-c-material-final/observer-rear.png",
+      "phase-c-light/observer-rear.png"
+    ],
+    "03-composition.jpg": [
+      "phase-c-light/observer-clean.png",
+      "phase-c-final/observer-clean.png",
+      "phase-c-light/observer-teaching.png",
+      "phase-c-final/observer-teaching.png"
+    ],
+    "04-inspection.jpg": [
+      "phase-c-final/observer-left.png",
+      "phase-c-final/observer-right.png",
+      "phase-c-final/observer-elevated.png",
+      "phase-c-final/observer-lower.png",
+      "phase-c-final/observer-rear.png",
+      "phase-c-final/observer-wide.png"
+    ],
+    "05-glass.jpg": [
+      "phase-c-baseline/glass-neutral-upright.png",
+      "phase-c-final/glass-neutral-upright.png",
+      "phase-c-baseline/glass-tilt.png",
+      "phase-c-final/glass-tilt.png",
+      "phase-c-baseline/glass-compound.png",
+      "phase-c-final/glass-compound.png"
+    ],
+    "06-aperture-loupe.jpg": [
+      "phase-c-final/matched-f11.png",
+      "phase-c-final/matched-f22.png",
+      "phase-c-baseline/glass-loupe.png",
+      "phase-c-final/glass-loupe.png"
+    ],
+    "07-modes.jpg": [
+      "phase-c-final/glass-neutral-raw.png",
+      "phase-c-final/glass-neutral-processed.png",
+      "phase-c-final/glass-neutral-upright.png"
+    ]
+  },
+  "responsive": [
+    {
+      "label": "desktop",
+      "viewport": [
+        1440,
+        1000
+      ],
+      "canvas": [
+        514,
+        410
+      ]
+    },
+    {
+      "label": "tablet",
+      "viewport": [
+        1024,
+        768
+      ],
+      "canvas": [
+        326,
+        260
+      ]
+    },
+    {
+      "label": "compact",
+      "viewport": [
+        412,
+        915
+      ],
+      "canvas": [
+        115,
+        91
+      ]
+    }
+  ]
+}
