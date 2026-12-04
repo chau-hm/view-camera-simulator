@@ -45,11 +45,38 @@ export type StudioRegionPlan = Readonly<{
   objectIds: readonly string[];
   emptySlots: number;
 }>;
+/** Major scene-local spatial decisions. Each entry describes a region-scale
+ * assembly; individual shelves, books and fasteners remain renderer details. */
+export type StudioSpatialFamily =
+  | "presentation-display" | "drawing-archive" | "fabrication-stock" | "collaborative-critique" | "guided-studio"
+  | "window-flatfile" | "window-cabinet" | "window-open-storage"
+  | "school-chair" | "drafting-stool"
+  | "drawing-roll-activity" | "fabrication-activity" | "school-model-activity" | "presentation-activity"
+  | "professional-project-wall" | "traditional-project-wall" | "fabrication-tool-wall" | "school-project-wall" | "guided-project-wall";
+export type StudioSpatialAssembly = Readonly<{
+  id: string;
+  regionId: StudioRegionId;
+  family: StudioSpatialFamily;
+  dimensionsMm: StudioDimensionsMm;
+  positionMm: Vec3;
+  rotationYDeg: number;
+  supportId: "studio-floor" | "studio-window-bench" | "studio-display-wall";
+  materialRole: string;
+  role: string;
+}>;
+export type StudioSpatialRegion = Readonly<{
+  id: StudioRegionId;
+  assemblyIds: readonly string[];
+  occupancy: number;
+}>;
 export type ObliqueTabletopStudioPlan = Readonly<{
   profileId: ObliqueStudioProfile;
   paletteId: string;
   regions: readonly StudioRegionPlan[];
   objects: readonly StudioAssembly[];
+  spatialAssemblies: readonly StudioSpatialAssembly[];
+  spatialRegions: readonly StudioSpatialRegion[];
+  wallPanelStyle: "school-critique" | "planned-family";
   fallbacks: readonly Readonly<{ objectId: string; reason: string; action: "authored-slot" | "omitted" }>[];
 }>;
 
@@ -181,6 +208,98 @@ export function resolveStudioAssembly(candidate: StudioAssembly, fallback: Studi
     : { assembly: fallback, fallback: { objectId: candidate.id, reason: issues.join(","), action: "authored-slot" } };
 }
 
+/** A local spatial envelope is separate from the semantic objects that sit on
+ * its surfaces. Backing and intended support contacts are allowed; positive
+ * overlap with another represented assembly is not. */
+export const getStudioSpatialBoundsMm = (assembly: StudioSpatialAssembly): Bounds3 =>
+  getYawRotatedBoxBoundsMm(assembly.positionMm, assembly.dimensionsMm, assembly.rotationYDeg);
+
+export function validateStudioSpatialAssembly(
+  assembly: StudioSpatialAssembly,
+  accepted: readonly StudioSpatialAssembly[] = [],
+  objects: readonly StudioAssembly[] = [],
+): string[] {
+  const issues: string[] = [];
+  const bounds = getStudioSpatialBoundsMm(assembly);
+  if (!hasPositiveFiniteBoxDimensionsMm(assembly.dimensionsMm) || !areBounds3Finite(bounds) || !Number.isFinite(assembly.rotationYDeg)) issues.push("non-finite-or-invalid-size");
+  if (!isWithinBounds3(bounds, room)) issues.push("outside-room");
+  const footprint = getBoundsXZMm(bounds);
+  if (assembly.id === "spatial/rear-feature") {
+    if (!isWithinBoundsXZ(footprint, { minX: -6500, maxX: 2400, minZ: 12450, maxZ: 13500 })) issues.push("outside-rear-feature-zone");
+    if (assembly.supportId !== "studio-floor" || !isSupportedAtHeightMm(bounds.min.y, floorY, 0.01)) issues.push("floor-support");
+  } else if (assembly.id.startsWith("spatial/window-storage-")) {
+    if (!isWithinBoundsXZ(footprint, { minX: -8500, maxX: -7700, minZ: 6500, maxZ: 9400 })) issues.push("outside-window-storage-zone");
+    if (assembly.supportId !== "studio-floor" || !isSupportedAtHeightMm(bounds.min.y, floorY, 0.01)) issues.push("floor-support");
+    if (bounds.max.y > -1120 + 0.01) issues.push("window-bench-underside");
+  } else if (assembly.id.startsWith("spatial/window-seat-")) {
+    if (!isWithinBoundsXZ(footprint, { minX: -7790, maxX: -7250, minZ: 7350, maxZ: 8550 })) issues.push("outside-window-seating-zone");
+    if (assembly.supportId !== "studio-floor" || !isSupportedAtHeightMm(bounds.min.y, floorY, 0.01)) issues.push("floor-support");
+    if (bounds.max.y > floorY + 1400) issues.push("window-light-clearance");
+  } else if (assembly.id.startsWith("spatial/window-activity-")) {
+    if (!isWithinBoundsXZ(footprint, windowBench)) issues.push("outside-window-bench");
+    if (assembly.supportId !== "studio-window-bench" || !isSupportedAtHeightMm(bounds.min.y, windowBench.topY, 0.01)) issues.push("window-bench-support");
+    if (bounds.max.y > floorY + 1400) issues.push("window-light-clearance");
+  } else if (assembly.id === "spatial/rear-project-wall") {
+    if (!isWithinBoundsXZ(footprint, { minX: -2100, maxX: 2100, minZ: 13585, maxZ: 13685 })) issues.push("outside-project-wall-zone");
+    if (assembly.supportId !== "studio-display-wall" || Math.abs(bounds.max.z - 13685) > 0.01) issues.push("display-wall-support");
+  } else issues.push("unknown-spatial-id");
+  if (intersectsProtectedRegionXZ(footprint, centralKeepout)) issues.push("central-and-window-clearance");
+  if (intersectsProtectedRegionXZ(footprint, doorKeepout)) issues.push("door-clearance");
+  for (const other of accepted) if (intersectsBounds3(bounds, getStudioSpatialBoundsMm(other))) issues.push(`overlap:${other.id}`);
+  for (const other of objects) if (intersectsBounds3(bounds, getStudioAssemblyBoundsMm(other))) issues.push(`overlap:${other.id}`);
+  return issues;
+}
+
+export function resolveStudioSpatialAssembly(
+  candidate: StudioSpatialAssembly, fallback: StudioSpatialAssembly,
+  accepted: readonly StudioSpatialAssembly[] = [], objects: readonly StudioAssembly[] = [],
+): { assembly: StudioSpatialAssembly | null; fallback?: { objectId: string; reason: string; action: "authored-slot" | "omitted" } } {
+  const issues = validateStudioSpatialAssembly(candidate, accepted, objects);
+  if (!issues.length) return { assembly: candidate };
+  const fallbackIssues = validateStudioSpatialAssembly(fallback, accepted, objects);
+  return fallbackIssues.length
+    ? { assembly: null, fallback: { objectId: candidate.id, reason: `${issues.join(",")};fallback:${fallbackIssues.join(",")}`, action: "omitted" } }
+    : { assembly: fallback, fallback: { objectId: candidate.id, reason: issues.join(","), action: "authored-slot" } };
+}
+
+type SpatialPolicy = Readonly<{
+  rearFamily: StudioSpatialFamily; rearSize: StudioDimensionsMm; rearX: number;
+  storage: readonly [StudioSpatialFamily, StudioSpatialFamily];
+  seat: StudioSpatialFamily; seatOffsets: readonly number[];
+  activity: StudioSpatialFamily; projectWall: StudioSpatialFamily;
+  wallPanelStyle: "school-critique" | "planned-family";
+}>;
+const spatialPolicies: Record<ObliqueStudioProfile, SpatialPolicy> = {
+  guided: { rearFamily: "guided-studio", rearSize: { width: 7300, height: 3000, depth: 1000 }, rearX: -1400, storage: ["window-flatfile", "window-open-storage"], seat: "drafting-stool", seatOffsets: [315], activity: "presentation-activity", projectWall: "guided-project-wall", wallPanelStyle: "planned-family" },
+  "contemporary-studio": { rearFamily: "presentation-display", rearSize: { width: 5000, height: 3000, depth: 1000 }, rearX: -3500, storage: ["window-cabinet", "window-cabinet"], seat: "drafting-stool", seatOffsets: [315], activity: "presentation-activity", projectWall: "professional-project-wall", wallPanelStyle: "planned-family" },
+  "traditional-drafting": { rearFamily: "drawing-archive", rearSize: { width: 3000, height: 4200, depth: 1000 }, rearX: -3500, storage: ["window-flatfile", "window-flatfile"], seat: "drafting-stool", seatOffsets: [315], activity: "drawing-roll-activity", projectWall: "traditional-project-wall", wallPanelStyle: "planned-family" },
+  "model-making-workshop": { rearFamily: "fabrication-stock", rearSize: { width: 3800, height: 3800, depth: 1000 }, rearX: -3500, storage: ["window-open-storage", "window-open-storage"], seat: "drafting-stool", seatOffsets: [315], activity: "fabrication-activity", projectWall: "fabrication-tool-wall", wallPanelStyle: "planned-family" },
+  "architecture-school": { rearFamily: "collaborative-critique", rearSize: { width: 4800, height: 3300, depth: 1000 }, rearX: -3500, storage: ["window-open-storage", "window-open-storage"], seat: "school-chair", seatOffsets: [-315, 315], activity: "school-model-activity", projectWall: "school-project-wall", wallPanelStyle: "school-critique" },
+};
+
+function makeSpatialAssemblies(profileId: ObliqueStudioProfile, materialRole: string, objects: readonly StudioAssembly[]) {
+  const policy = spatialPolicies[profileId];
+  const make = (id: string, regionId: StudioRegionId, family: StudioSpatialFamily, dimensionsMm: StudioDimensionsMm, positionMm: Vec3, supportId: StudioSpatialAssembly["supportId"], role: string): StudioSpatialAssembly =>
+    ({ id, regionId, family, dimensionsMm, positionMm, rotationYDeg: 0, supportId, materialRole, role });
+  const rear = make("spatial/rear-feature", profileId === "model-making-workshop" ? "model-making" : profileId === "architecture-school" ? "project-display" : "drawing-archive", policy.rearFamily, policy.rearSize, { x: policy.rearX, y: floorY + policy.rearSize.height / 2, z: 13000 }, "studio-floor", "profile-defining rear work area");
+  const authored: StudioSpatialAssembly[] = [rear];
+  for (const [index, z] of [6980, 8920].entries()) authored.push(make(`spatial/window-storage-${index}`, "window-workspace", policy.storage[index]!, { width: 700, height: 930, depth: 650 }, { x: -8085, y: floorY + 465, z }, "studio-floor", "bench-supported storage pedestal"));
+  for (const [index, offset] of policy.seatOffsets.entries()) {
+    const height = policy.seat === "school-chair" ? 1160 : 674;
+    authored.push(make(`spatial/window-seat-${index}`, "window-workspace", policy.seat, { width: 470, height, depth: 470 }, { x: -7535, y: floorY + height / 2, z: 7950 + offset }, "studio-floor", "seating at window workspace"));
+  }
+  for (const [index, z] of [7300, 8500].entries()) authored.push(make(`spatial/window-activity-${index}`, "window-workspace", policy.activity, { width: 760, height: 400, depth: 400 }, { x: -8165, y: windowBench.topY + 200, z }, "studio-window-bench", "supported window-side work group"));
+  authored.push(make("spatial/rear-project-wall", "project-display", policy.projectWall, { width: 3910, height: 1260, depth: 100 }, { x: -20, y: floorY + 2330, z: 13635 }, "studio-display-wall", "profile-specific rear project display"));
+  const assemblies: StudioSpatialAssembly[] = [];
+  const fallbacks: { objectId: string; reason: string; action: "authored-slot" | "omitted" }[] = [];
+  for (const candidate of authored) {
+    const result = resolveStudioSpatialAssembly(candidate, candidate, assemblies, objects);
+    if (result.assembly) assemblies.push(result.assembly);
+    if (result.fallback) fallbacks.push(result.fallback);
+  }
+  return { assemblies, fallbacks, wallPanelStyle: policy.wallPanelStyle };
+}
+
 /** Serializable, renderer-neutral curation. Guided is authored, not a seeded identity. */
 export function createObliqueTabletopStudioPlan(descriptor?: SceneVariationDescriptor): ObliqueTabletopStudioPlan {
   if (descriptor && (descriptor.identity.sceneId !== "oblique-tabletop" || descriptor.identity.schemaVersion !== 1)) {
@@ -256,5 +375,10 @@ export function createObliqueTabletopStudioPlan(descriptor?: SceneVariationDescr
     { id: "window-workspace", role: "daylit window-side working bench", density: "dense", grouping: "curated work groups on authored bench", objectIds: objects.filter((object) => object.regionId === "window-workspace").map((object) => object.id), emptySlots: windowSlots.length - objects.filter((object) => object.regionId === "window-workspace").length },
     ...peripheralRegions,
   ];
-  return { profileId, paletteId, regions, objects, fallbacks };
+  const spatial = makeSpatialAssemblies(profileId, paletteId, objects);
+  const spatialRegions = regionIds.concat(["window-workspace"]).map((id): StudioSpatialRegion => {
+    const assemblyIds = spatial.assemblies.filter((assembly) => assembly.regionId === id).map((assembly) => assembly.id);
+    return { id, assemblyIds, occupancy: assemblyIds.length };
+  });
+  return { profileId, paletteId, regions, objects, spatialAssemblies: spatial.assemblies, spatialRegions, wallPanelStyle: spatial.wallPanelStyle, fallbacks: [...fallbacks, ...spatial.fallbacks] };
 }

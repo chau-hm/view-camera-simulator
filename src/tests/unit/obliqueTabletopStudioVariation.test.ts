@@ -5,6 +5,9 @@ import {
   OBLIQUE_STUDIO_PROFILES,
   resolveStudioAssembly,
   validateStudioAssembly,
+  validateStudioSpatialAssembly,
+  resolveStudioSpatialAssembly,
+  type StudioSpatialAssembly,
   type StudioAssembly,
 } from "../../scenes/obliqueTabletopStudioVariation";
 import { createSceneVariantIdentity, createSeededRandomStream, resolveSceneVariationDescriptor } from "../../scenes/sceneVariation";
@@ -20,10 +23,10 @@ const descriptor = (seed: number): SceneVariationDescriptor => {
 describe("Oblique Tabletop studio curation", () => {
   it("pins representative schema-v1 plan signatures", () => {
     const signatures = [
-      [0, "f51036cd23c1e256e79255fee646d5ad613d56750031b770f429ef37e7b1b9d0"],
-      [1, "8028ba45098ac860914653c79f4b56ff708668a10f1e5cee8a8c9ec2a12de2e3"],
-      [2, "e15ec5676e6712072f11b26cd47d2feff4e0608c89781342f248b7e2d7ee51e8"],
-      [9, "5ca76162375f2ce5305bec0a2ec364b95e8bcfba765c0b4d654e02eac0b937ea"],
+      [0, "5719ea2afb0fa21ddab1b9a45fa916e7cedf71c5f36c0ea1b641f4ea50813496"],
+      [1, "c82ca4848375d6bfa655ee980b3a1f612db062c8d83ecd70b848f3f70aa92f8e"],
+      [2, "b19e3975c2319cdcb117829e4c5933b9b29c279be1fad04426d1c58d3ef6506f"],
+      [9, "d35a09739a8f0b342b6b7c6465f7b0cfdaef2e1f8a4f79782018b1718d7fd4b2"],
     ] as const;
     for (const [seed, expected] of signatures) {
       const encoded = JSON.stringify(createObliqueTabletopStudioPlan(descriptor(seed)));
@@ -55,6 +58,14 @@ describe("Oblique Tabletop studio curation", () => {
         expect(object.supportId).toBe(support);
         accepted.push(object);
       }
+      const spatialAccepted: StudioSpatialAssembly[] = [];
+      for (const assembly of first.spatialAssemblies) {
+        expect(validateStudioSpatialAssembly(assembly, spatialAccepted, first.objects), `${seed}:${assembly.id}`).toEqual([]);
+        spatialAccepted.push(assembly);
+      }
+      expect(first.spatialAssemblies).toHaveLength(first.profileId === "architecture-school" ? 8 : 7);
+      expect(first.spatialRegions.flatMap((region) => region.assemblyIds).sort()).toEqual(first.spatialAssemblies.map((assembly) => assembly.id).sort());
+      expect(first.spatialRegions.every((region) => region.occupancy === region.assemblyIds.length)).toBe(true);
       const signature = first.objects.map(({ regionId, family }) => `${regionId}:${family}`).join("|");
       const signatures = profiles.get(first.profileId) ?? new Set<string>();
       signatures.add(signature);
@@ -112,6 +123,8 @@ describe("Oblique Tabletop studio curation", () => {
     expect(a.profileId).toBe(b.profileId);
     const stripMaterials = (objects: typeof a.objects) => objects.map((object) => ({ ...object, materialRole: "ignored" }));
     expect(stripMaterials(a.objects)).toEqual(stripMaterials(b.objects));
+    const stripSpatialMaterials = (assemblies: typeof a.spatialAssemblies) => assemblies.map((assembly) => ({ ...assembly, materialRole: "ignored" }));
+    expect(stripSpatialMaterials(a.spatialAssemblies)).toEqual(stripSpatialMaterials(b.spatialAssemblies));
   });
 
   it("keeps unrelated objects stable when the wall-order stream changes", () => {
@@ -140,6 +153,40 @@ describe("Oblique Tabletop studio curation", () => {
     expect(blocked.fallback).toMatchObject({ objectId: safe.id, action: "omitted" });
     expect(validateStudioAssembly({ ...safe, positionMm: { ...safe.positionMm, x: 0, z: 13000 } })).toContain("outside-region-slot");
     expect(validateStudioAssembly({ ...safe, dimensionsMm: { ...safe.dimensionsMm, width: Number.NaN } })).toContain("non-finite-or-invalid-size");
+  });
+
+  it("selects profile-specific major supported spatial assemblies without changing seed identities", () => {
+    const profiles = [
+      [0, "architecture-school", "collaborative-critique"], [4, "architecture-school", "collaborative-critique"],
+      [1, "model-making-workshop", "fabrication-stock"], [3, "model-making-workshop", "fabrication-stock"],
+      [2, "contemporary-studio", "presentation-display"], [5, "contemporary-studio", "presentation-display"],
+      [9, "traditional-drafting", "drawing-archive"], [15, "traditional-drafting", "drawing-archive"],
+    ] as const;
+    for (const [seed, profile, family] of profiles) {
+      const plan = createObliqueTabletopStudioPlan(descriptor(seed));
+      expect(plan.profileId).toBe(profile);
+      expect(plan.spatialAssemblies.find((entry) => entry.id === "spatial/rear-feature")?.family).toBe(family);
+      expect(plan.spatialAssemblies.find((entry) => entry.id === "spatial/rear-feature")?.supportId).toBe("studio-floor");
+    }
+    const guided = createObliqueTabletopStudioPlan();
+    expect(guided.spatialAssemblies.find((entry) => entry.id === "spatial/rear-feature")?.family).toBe("guided-studio");
+    expect(guided.fallbacks).toEqual([]);
+  });
+
+  it("rejects unsafe rear, seat, wall and activity placements and resolves bounded fallback", () => {
+    const plan = createObliqueTabletopStudioPlan(descriptor(0));
+    const rear = plan.spatialAssemblies.find((entry) => entry.id === "spatial/rear-feature")!;
+    const invalid = { ...rear, positionMm: { ...rear.positionMm, z: 12000 } };
+    expect(validateStudioSpatialAssembly(invalid)).toContain("outside-rear-feature-zone");
+    expect(validateStudioSpatialAssembly(invalid)).toContain("central-and-window-clearance");
+    expect(validateStudioSpatialAssembly({ ...rear, positionMm: { ...rear.positionMm, y: rear.positionMm.y + 20 } })).toContain("floor-support");
+    expect(resolveStudioSpatialAssembly(invalid, rear).fallback?.action).toBe("authored-slot");
+    expect(resolveStudioSpatialAssembly(invalid, rear, [rear]).fallback?.action).toBe("omitted");
+    const wall = plan.spatialAssemblies.find((entry) => entry.id === "spatial/rear-project-wall")!;
+    expect(validateStudioSpatialAssembly({ ...wall, positionMm: { ...wall.positionMm, z: wall.positionMm.z - 4 } })).toContain("display-wall-support");
+    const activity = plan.spatialAssemblies.find((entry) => entry.id === "spatial/window-activity-0")!;
+    expect(validateStudioSpatialAssembly({ ...activity, positionMm: { ...activity.positionMm, y: activity.positionMm.y + 2 } })).toContain("window-bench-support");
+    expect(validateStudioSpatialAssembly(activity, [activity])).toContain(`overlap:${activity.id}`);
   });
 
   it("rejects an unrelated scene identity or unsupported scene-specific schema", () => {
