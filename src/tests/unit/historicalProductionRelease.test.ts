@@ -18,14 +18,14 @@ afterEach(() => {
 });
 
 const git = (cwd: string, args: string[]) => {
-  const result = spawnSync("git", args, { cwd, encoding: "utf8" });
+  const result = spawnSync("git", args, { cwd, encoding: "utf8", timeout: 15_000 });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`git ${args[0]} failed: ${result.stderr}`);
   return result.stdout.trim();
 };
 
 const runGit = async (args: string[], cwd: string, allowFailure = false) => {
-  const result = spawnSync("git", args, { cwd, encoding: "utf8" });
+  const result = spawnSync("git", args, { cwd, encoding: "utf8", timeout: 15_000 });
   if (result.error) throw result.error;
   const normalized = { status: result.status ?? 1, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };
   if (!allowFailure && normalized.status !== 0) throw new Error(`git ${args[0]} failed: ${normalized.stderr.trim()}`);
