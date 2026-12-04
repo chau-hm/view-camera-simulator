@@ -23,10 +23,10 @@ const descriptor = (seed: number): SceneVariationDescriptor => {
 describe("Oblique Tabletop studio curation", () => {
   it("pins representative schema-v1 plan signatures", () => {
     const signatures = [
-      [0, "5719ea2afb0fa21ddab1b9a45fa916e7cedf71c5f36c0ea1b641f4ea50813496"],
-      [1, "c82ca4848375d6bfa655ee980b3a1f612db062c8d83ecd70b848f3f70aa92f8e"],
-      [2, "b19e3975c2319cdcb117829e4c5933b9b29c279be1fad04426d1c58d3ef6506f"],
-      [9, "d35a09739a8f0b342b6b7c6465f7b0cfdaef2e1f8a4f79782018b1718d7fd4b2"],
+      [0, "ef7eca962985979dd3ac659a6e0176e490deb19fbf02f852aefd8bf2df4b17e1"],
+      [1, "39c83ba97151cbca89b6287f79a48c29d024991c2fa559f815b4d9060ab6dc06"],
+      [2, "6374e272d7061e266b8ae4eaa594dd31ec7a7139a605d91db3a4e67ad6b293b2"],
+      [9, "d88ea4df30d959a76f11b8e366ee976e4e656ec5be41d875d3dcb50340febb8d"],
     ] as const;
     for (const [seed, expected] of signatures) {
       const encoded = JSON.stringify(createObliqueTabletopStudioPlan(descriptor(seed)));
@@ -52,7 +52,7 @@ describe("Oblique Tabletop studio curation", () => {
       expect(new Set(first.objects.map(({ id }) => id)).size).toBe(first.objects.length);
       const accepted: StudioAssembly[] = [];
       for (const object of first.objects) {
-        expect(validateStudioAssembly(object, accepted), `${seed}:${object.id}`).toEqual([]);
+        expect(validateStudioAssembly(object, accepted, first.spatialAssemblies), `${seed}:${object.id}`).toEqual([]);
         const support = object.id.startsWith("studio/display-") ? "studio-display-wall" :
           object.regionId === "window-workspace" ? "studio-window-bench" : "studio-floor";
         expect(object.supportId).toBe(support);
@@ -63,7 +63,7 @@ describe("Oblique Tabletop studio curation", () => {
         expect(validateStudioSpatialAssembly(assembly, spatialAccepted, first.objects), `${seed}:${assembly.id}`).toEqual([]);
         spatialAccepted.push(assembly);
       }
-      expect(first.spatialAssemblies).toHaveLength(first.profileId === "architecture-school" ? 8 : 7);
+      expect(first.spatialAssemblies).toHaveLength(first.profileId === "architecture-school" ? 10 : first.profileId === "contemporary-studio" ? 8 : 9);
       expect(first.spatialRegions.flatMap((region) => region.assemblyIds).sort()).toEqual(first.spatialAssemblies.map((assembly) => assembly.id).sort());
       expect(first.spatialRegions.every((region) => region.occupancy === region.assemblyIds.length)).toBe(true);
       const signature = first.objects.map(({ regionId, family }) => `${regionId}:${family}`).join("|");
@@ -85,7 +85,7 @@ describe("Oblique Tabletop studio curation", () => {
     expect(validateStudioAssembly({ ...first, positionMm: { ...first.positionMm, y: first.positionMm.y + 2 } })).toContain("window-bench-support");
     expect(validateStudioAssembly({ ...first, positionMm: { ...first.positionMm, x: -7500 } })).toContain("outside-region-slot");
     expect(validateStudioAssembly({ ...first, dimensionsMm: { ...first.dimensionsMm, height: 500 }, positionMm: { ...first.positionMm, y: -800 } })).toContain("window-light-clearance");
-    expect(resolveStudioAssembly({ ...first, positionMm: { ...first.positionMm, x: -7500 } }, first).fallback?.action).toBe("authored-slot");
+    expect(resolveStudioAssembly({ ...first, positionMm: { ...first.positionMm, x: -7500 } }, first, [], plan.spatialAssemblies).fallback?.action).toBe("authored-slot");
     expect(validateStudioAssembly(first, [first])).toContain(`overlap:${first.id}`);
   });
 
@@ -143,12 +143,13 @@ describe("Oblique Tabletop studio curation", () => {
   });
 
   it("uses a valid local fallback and reports omission when both placements are unsafe", () => {
-    const safe = createObliqueTabletopStudioPlan().objects[0]!;
+    const guided = createObliqueTabletopStudioPlan();
+    const safe = guided.objects[0]!;
     const invalid = { ...safe, positionMm: { ...safe.positionMm, x: 0 } };
-    const result = resolveStudioAssembly(invalid, safe);
+    const result = resolveStudioAssembly(invalid, safe, [], guided.spatialAssemblies);
     expect(result.assembly).toEqual(safe);
     expect(result.fallback).toMatchObject({ objectId: safe.id, action: "authored-slot" });
-    const blocked = resolveStudioAssembly(invalid, safe, [safe]);
+    const blocked = resolveStudioAssembly(invalid, safe, [safe], guided.spatialAssemblies);
     expect(blocked.assembly).toBeNull();
     expect(blocked.fallback).toMatchObject({ objectId: safe.id, action: "omitted" });
     expect(validateStudioAssembly({ ...safe, positionMm: { ...safe.positionMm, x: 0, z: 13000 } })).toContain("outside-region-slot");
@@ -187,6 +188,41 @@ describe("Oblique Tabletop studio curation", () => {
     const activity = plan.spatialAssemblies.find((entry) => entry.id === "spatial/window-activity-0")!;
     expect(validateStudioSpatialAssembly({ ...activity, positionMm: { ...activity.positionMm, y: activity.positionMm.y + 2 } })).toContain("window-bench-support");
     expect(validateStudioSpatialAssembly(activity, [activity])).toContain(`overlap:${activity.id}`);
+  });
+
+  it("keeps school objects on two physically separate desks and rejects the unsupported circulation gap", () => {
+    const school = createObliqueTabletopStudioPlan(descriptor(0));
+    const desks = school.spatialAssemblies.filter((entry) => entry.family === "school-desk");
+    expect(desks.map((desk) => [desk.positionMm.z, desk.dimensionsMm.depth])).toEqual([[6855, 1490], [9045, 1490]]);
+    expect(school.omissions).toEqual([{ objectId: "studio/window-middle", reason: "circulation gap between school desks" }]);
+    expect(school.objects.some((entry) => entry.id === "studio/window-middle")).toBe(false);
+    const props = school.objects.filter((entry) => entry.supportId === "studio-window-bench");
+    expect(props.map((entry) => entry.supportAssemblyId)).toEqual(["spatial/window-workstation-0", "spatial/window-workstation-1"]);
+    for (const prop of props) expect(validateStudioAssembly(prop, [], desks)).toEqual([]);
+    const invalidGapProp = { ...props[0]!, id: "studio/window-middle", positionMm: { ...props[0]!.positionMm, z: 7950 } };
+    expect(validateStudioAssembly(invalidGapProp, [], desks)).toContain("workstation-support");
+    expect(resolveStudioAssembly(invalidGapProp, props[0]!, [], desks).fallback?.action).toBe("authored-slot");
+    const seats = school.spatialAssemblies.filter((entry) => entry.family === "school-chair");
+    expect(seats.map((seat) => [seat.positionMm.x, seat.positionMm.z, seat.associatedWorkstationId])).toEqual([
+      [-7440, 7300, "spatial/window-workstation-0"], [-7440, 8600, "spatial/window-workstation-1"],
+    ]);
+  });
+
+  it("represents profile workstations and limits intentional nested-envelope exceptions", () => {
+    const workshop = createObliqueTabletopStudioPlan(descriptor(1));
+    const cart = workshop.spatialAssemblies.find((entry) => entry.family === "fabrication-cart")!;
+    expect(cart.positionMm).toEqual({ x: -7000, y: -1525, z: 6700 });
+    expect(validateStudioSpatialAssembly({ ...cart, positionMm: { ...cart.positionMm, x: -6800 } })).toContain("central-and-window-clearance");
+    const traditional = createObliqueTabletopStudioPlan(descriptor(9));
+    expect(traditional.spatialAssemblies.filter((entry) => entry.family === "window-flatfile")).toHaveLength(3);
+    expect(traditional.spatialAssemblies.find((entry) => entry.id === "spatial/window-seat-0")?.positionMm.z).toBe(9950);
+    const desktop = traditional.spatialAssemblies.find((entry) => entry.id === "spatial/window-workstation-0")!;
+    const cabinet = traditional.spatialAssemblies.find((entry) => entry.id === "spatial/window-storage-0")!;
+    expect(validateStudioSpatialAssembly(cabinet, [desktop])).not.toContain(`overlap:${desktop.id}`);
+    const unassociated = { ...cabinet, associatedWorkstationId: "spatial/window-workstation-99" };
+    expect(validateStudioSpatialAssembly(unassociated, [desktop])).toContain(`overlap:${desktop.id}`);
+    const bogus = { ...cabinet, id: "spatial/rear-feature", associatedWorkstationId: desktop.id };
+    expect(validateStudioSpatialAssembly(bogus, [desktop])).toContain(`overlap:${desktop.id}`);
   });
 
   it("rejects an unrelated scene identity or unsupported scene-specific schema", () => {
