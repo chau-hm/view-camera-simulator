@@ -359,3 +359,50 @@ test("the studio covers the measured Observer views and keeps the station in sig
     expect(blocked, "Observer sightlines to the central board").toEqual([]);
   });
 });
+
+test("representative seeded studio assemblies preserve mounted targets and the window key path", async () => {
+  const { resolveSceneVariationDescriptor, createSceneVariantIdentity } = await import("../../scenes/sceneVariation");
+  const seeds = [null, 0, 4, 1, 3, 2, 5, 9, 15];
+  for (const seed of seeds) {
+    const descriptor = seed === null ? undefined : (resolveSceneVariationDescriptor(obliqueTabletopScene, createSceneVariantIdentity("oblique-tabletop", seed, 1)) ?? undefined);
+    if (seed !== null && !descriptor) throw new Error("Expected variation descriptor");
+    const root = createRegisteredSceneAsset(OBLIQUE_TABLETOP_ASSET_KEY, {
+      presentation: OBLIQUE_TABLETOP_PRESENTATION, variationDescriptor: descriptor,
+    });
+    const scene = new THREE.Scene(); scene.add(root); scene.updateMatrixWorld(true);
+    try {
+      const meshes = visibleMeshes(root);
+      const added = meshes.filter((mesh) => hasAncestorNamed(mesh, "oblique-tabletop-variant-studio-furnishings") || hasAncestorNamed(mesh, "oblique-tabletop-window-work-groups") || hasAncestorNamed(mesh, "oblique-tabletop-project-display-groups") || hasAncestorNamed(mesh, "oblique-tabletop-window-bench-storage") || hasAncestorNamed(mesh, "oblique-tabletop-rear-project-wall") || hasAncestorNamed(mesh, "oblique-tabletop-window-seating"));
+      expect(added.length, `seed ${seed}`).toBeGreaterThan(0);
+      const planned = await import("../../scenes/obliqueTabletopStudioVariation");
+      const assemblies: THREE.Object3D[] = [];
+      root.traverse((object) => { if (object.userData.studioAssembly) assemblies.push(object); });
+      expect(assemblies.length).toBe(planned.createObliqueTabletopStudioPlan(descriptor).objects.length);
+      for (const assembly of assemblies) {
+        const actual = new THREE.Box3().setFromObject(assembly);
+        const bound = planned.getStudioAssemblyBoundsMm(assembly.userData.studioAssembly);
+        const envelope = new THREE.Box3(worldPoint(bound.min), worldPoint(bound.max)).expandByScalar(0.00001);
+        expect(envelope.containsBox(actual), `seed ${seed}: ${assembly.name} actual ${JSON.stringify(actual)} envelope ${JSON.stringify(envelope)}`).toBe(true);
+      }
+      const stationCenter = worldPoint(geometry.subjectBoard.center);
+      for (const [label, [x, y, z]] of measuredObserverViews) {
+        const camera = new THREE.Vector3(x, y, z);
+        const ray = new THREE.Raycaster(camera, stationCenter.clone().sub(camera).normalize());
+        const hit = ray.intersectObjects(meshes, false)[0];
+        expect(hit && hasAncestorNamed(hit.object, "oblique-tabletop-subject-board-assembly"), `seed ${seed}: ${label} Observer sightline`).toBe(true);
+      }
+      const normalBasis = geometry.subjectBoardTransformBasis.localY;
+      const normal = new THREE.Vector3(normalBasis.x, normalBasis.y, normalBasis.z).normalize();
+      const lenses = [{}, geometry.tiltOnlyCalibration, obliqueTabletopCompoundCalibration.public, { ...obliqueTabletopCompoundCalibration.public, aperture: 22 as const }].map((state) =>
+        worldPoint(deriveOpticsState({ ...DEFAULT_CAMERA_STATE, ...obliqueTabletopScene.cameraPreset, ...state, activeSceneId: obliqueTabletopScene.id }, obliqueTabletopScene).lensCenterWorld));
+      for (const sample of [...geometry.subjectBoardAnalyticalSurfaceSamples, ...geometry.subjectBoardVisibleFocusSamples, ...geometry.boardMarkers]) {
+        const point = worldPoint(sample.worldPosition);
+        const surface = findSurfaceNear(meshes, point, normal, `seed ${seed}: ${sample.id}`);
+        for (const lens of lenses) assertLensSeesSurface(meshes, lens, surface, `seed ${seed}: ${sample.id}`);
+        const lightDirection = new THREE.Vector3(-8.8, 2.7, 0);
+        const hits = new THREE.Raycaster(point.clone().addScaledVector(normal, 0.002), lightDirection.clone().normalize(), 0, lightDirection.length()).intersectObjects(added, false);
+        expect(hits, `seed ${seed}: ${sample.id} added object in key path`).toHaveLength(0);
+      }
+    } finally { scene.remove(root); disposeRegisteredSceneAsset(OBLIQUE_TABLETOP_ASSET_KEY, root); }
+  }
+});

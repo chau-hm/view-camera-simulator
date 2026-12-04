@@ -218,3 +218,9 @@ The schema-v2 props/layout evidence is recorded in
 Reusable renderer-neutral placement geometry and constraint guidance is
 documented in
 [`architecture/REUSABLE_PROP_VARIATION_PATTERN.md`](architecture/REUSABLE_PROP_VARIATION_PATTERN.md).
+
+## Oblique Tabletop studio (schema v1)
+
+Oblique Tabletop opts into its own schema v1 for Free Practice. A stable `(sceneId, seed, schemaVersion)` selects a renderer-neutral, hierarchical plan: one of contemporary studio, traditional drafting, model-making workshop or architecture school; regional groupings; and bounded individual assemblies. Existing namespaced streams keep layout, props and material draws independent. The authored Guided studio does not use a seeded identity. Existing seed URL, regeneration and Guided-route policies apply.
+
+The studio planner reserves the canonical board, targets, physical camera approach and window-light path. It validates floor, window-bench and display-wall support and their local envelopes against the represented room, with deterministic local fallback and explicit omission if that fallback is unsafe. These analytical checks are supplemented by mounted target and light-path ray tests; they are not a general physics or illumination simulator. Observer and Ground Glass instantiate the same plan through independently owned scene assets, while focus and aperture remain separate from variation identity. The canonical room, board, drawings, focus details, Observer framing and scene-specific lighting stay fixed.
