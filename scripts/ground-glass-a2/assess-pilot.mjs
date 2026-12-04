@@ -145,10 +145,10 @@ export function evaluatePilotApplicationEvidence(root){
   }
   checkCaptureIdentity(readJson(root,'legacy-return-reset.json'),root,'legacy-return-reset','legacy',9490,issues);
   const transition=JSON.parse(execFileSync(process.execPath,['--experimental-strip-types',resolve('scripts/ground-glass-a2/assess-transition.mjs'),root],{encoding:'utf8',maxBuffer:4*1024*1024}));
-  issue(transition.rasterRecovered>0&&transition.clearToDepth===transition.rasterRecovered&&transition.unchangedMismatches===0&&transition.canonicalStateEqual===true,'transition:recovery',issues);
+  issue(transition.depthBackedRasterRecovered>0&&transition.depthBackedRasterRecovered===transition.rasterRecovered&&transition.clearToDepth===transition.rasterRecovered&&transition.unchangedMismatches===0&&transition.canonicalStateEqual===true,'transition:recovery',issues);
   for(const mode of ['raw','final','depth80x64'])issue(read(root,`legacy-reset-${mode}.rgba`).equals(read(root,`legacy-return-reset-${mode}.rgba`)),`rollback:${mode}`,issues);
   issue(gunzipSync(read(root,'legacy-reset-coc.bin.gz')).equals(gunzipSync(read(root,'legacy-return-reset-coc.bin.gz'))),'rollback:coc',issues);
-  return {accepted:issues.length===0,issues,witnesses:results,transition:{rasterRecovered:transition.rasterRecovered,clearToDepth:transition.clearToDepth,unchangedMismatches:transition.unchangedMismatches}};
+  return {accepted:issues.length===0,issues,witnesses:results,transition:{rasterRecovered:transition.rasterRecovered,clearToDepth:transition.clearToDepth,depthBackedRasterRecovered:transition.depthBackedRasterRecovered,unchangedMismatches:transition.unchangedMismatches}};
  } catch(e){issues.push(`evidence-error:${e.message}`);return {accepted:false,issues,witnesses:results};}
 }
 

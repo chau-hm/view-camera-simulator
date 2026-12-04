@@ -18,7 +18,7 @@ const frames=names.map(tag=>{
 });
 const checks=frames.map(({tag,o,samples,frameIssues})=>({tag,frameId:o.frameId,requestId:o.request.requestId,near:o.nearM,far:o.farM,policy:o.acceptedUi['data-rtt-render-extent-policy'],frameIssues,rawIssues:samples.raw.issues,finalIssues:samples.final.issues}));
 const stale=[[0,1],[1,2]].map(([a,b])=>({old:names[a],current:names[b],issues:evaluateGroundGlassA1Frame({...frames[b].frame,capture:frames[a].frame.capture},'processed')}));
-const ledger={};let unchangedMismatches=0,rasterRecovered=0,clearToDepth=0;const example=[];
+const ledger={};let unchangedMismatches=0,rasterRecovered=0,clearToDepth=0,depthBackedRasterRecovered=0;const example=[];
 const depthBuffers=names.map(tag=>readFileSync(join(root,tag+'-depth80x64.rgba')));
 const encoding=frames[0].o.depthEncoding;
 if(!['rgb24-normalized','float32-bits-rgba8-le'].includes(encoding)||depthBuffers.some(bytes=>bytes.length!==80*64*4)||frames.some(({o})=>o.grid?.length!==5120||o.attachmentDepthBits!==24||o.depthEncoding!==encoding||(encoding==='float32-bits-rgba8-le'&&o.depthSampling!=='texelFetch-pixel-center')||o.acceptedUi?.['data-actual-execution-api']!=='webgl2'))throw Error('Invalid A2 depth observation');
@@ -35,10 +35,10 @@ for(let i=0;i<5120;i++){
   const raw0=frames[0].samples.raw.source.subarray(offset,offset+4),raw1=frames[1].samples.raw.source.subarray(offset,offset+4);
   const depth0=depthAt(depthBuffers[0],depthOffset),depth1=depthAt(depthBuffers[1],depthOffset);
   const colorChanged=!raw0.subarray(0,3).equals(raw1.subarray(0,3)),clear=depth0===1&&depth1<1;
-  if(colorChanged)rasterRecovered++;if(clear)clearToDepth++;
+  if(colorChanged)rasterRecovered++;if(clear)clearToDepth++;if(colorChanged&&clear)depthBackedRasterRecovered++;
   if(example.length<3&&colorChanged&&clear)example.push({row,col,pixelX:x,pixelY:y,name:b[2],depthM:b[1],legacyRgba:[...raw0],extendedRgba:[...raw1],legacyDepth:depth0,extendedDepth:depth1,depthEncoding:encoding});
  }
 }
-const result={checks,stale,ledger,unchangedMismatches,rasterRecovered,clearToDepth,example,canonicalStateEqual:JSON.stringify(frames[0].o.cameraState)===JSON.stringify(frames[1].o.cameraState)&&JSON.stringify(frames[0].o.cameraState)===JSON.stringify(frames[2].o.cameraState)};
+const result={checks,stale,ledger,unchangedMismatches,rasterRecovered,clearToDepth,depthBackedRasterRecovered,example,canonicalStateEqual:JSON.stringify(frames[0].o.cameraState)===JSON.stringify(frames[1].o.cameraState)&&JSON.stringify(frames[0].o.cameraState)===JSON.stringify(frames[2].o.cameraState)};
 console.log(JSON.stringify(result,null,2));
-if(checks.some(c=>c.frameIssues.length||c.rawIssues.length||c.finalIssues.length)||checks.map(c=>c.policy).join(',')!=='legacy,extended,legacy'||new Set(checks.map(c=>c.requestId)).size!==3||checks[0].near!==checks[1].near||checks[0].near!==checks[2].near||checks[1].far<=checks[0].far||checks[0].far!==checks[2].far||stale.some(x=>!x.issues.includes('capture-transaction-mismatch'))||unchangedMismatches||!result.canonicalStateEqual||!rasterRecovered)process.exitCode=1;
+if(checks.some(c=>c.frameIssues.length||c.rawIssues.length||c.finalIssues.length)||checks.map(c=>c.policy).join(',')!=='legacy,extended,legacy'||new Set(checks.map(c=>c.requestId)).size!==3||checks[0].near!==checks[1].near||checks[0].near!==checks[2].near||checks[1].far<=checks[0].far||checks[0].far!==checks[2].far||stale.some(x=>!x.issues.includes('capture-transaction-mismatch'))||unchangedMismatches||!result.canonicalStateEqual||!depthBackedRasterRecovered||depthBackedRasterRecovered!==rasterRecovered||clearToDepth!==rasterRecovered)process.exitCode=1;

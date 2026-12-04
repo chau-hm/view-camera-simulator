@@ -28,7 +28,25 @@ describe('A2 retained transition assessor',()=>{
    const extended=join(root,'extended-reset.json');const o=JSON.parse(readFileSync(extended,'utf8'));
    const pixels=Buffer.from(readFileSync(join(root,'extended-reset-raw.rgba')));pixels[0]=127;const prov=makePixelProvenance(pixels,32,32,o.frameId);o.pixelProvenance.raw=prov.evidence;writeFileSync(join(root,'extended-reset-raw.rgba'),pixels);writeFileSync(join(root,'extended-reset-raw32.rgba'),prov.sample);writeFileSync(extended,JSON.stringify(o));
    const run=()=>spawnSync(process.execPath,['--experimental-strip-types','scripts/ground-glass-a2/assess-transition.mjs',root],{encoding:'utf8'});
-   expect(run().status).toBe(0);
+   const positive=run();expect(positive.status).toBe(0);
+   expect(JSON.parse(positive.stdout).depthBackedRasterRecovered).toBe(1);
+   const depthPath=join(root,'extended-reset-depth80x64.rgba');
+   const validDepth=readFileSync(depthPath);
+   // Changed RGB without a clear-to-finite depth transition is not recovery.
+   writeFileSync(depthPath,Buffer.alloc(80*64*4,255));expect(run().status).not.toBe(0);
+   // Equal marginal counts at different independently identified first hits are insufficient.
+   const second=63*80+1;
+   for(const name of names){
+    const path=join(root,`${name}.json`),record=JSON.parse(readFileSync(path,'utf8'));
+    record.grid[second]=name==='extended-reset'?['architecture',15,'wall-2',{pixelX:1,pixelY:0}]:['clipped',15,'wall-2',{pixelX:1,pixelY:0}];
+    writeFileSync(path,JSON.stringify(record));
+   }
+   const disjoint=Buffer.alloc(80*64*4,255);disjoint[4]=0;disjoint[5]=0;disjoint[6]=0;
+   writeFileSync(depthPath,disjoint);
+   const mismatch=run();expect(mismatch.status).not.toBe(0);
+   expect(JSON.parse(mismatch.stdout)).toMatchObject({rasterRecovered:1,clearToDepth:1,depthBackedRasterRecovered:0});
+   rmSync(depthPath);expect(run().status).not.toBe(0);
+   writeFileSync(depthPath,validDepth);
    for(const [i,name] of names.entries()){
     const path=join(root,`${name}.json`),record=JSON.parse(readFileSync(path,'utf8'));
     record.depthEncoding='float32-bits-rgba8-le';record.depthSampling='texelFetch-pixel-center';
