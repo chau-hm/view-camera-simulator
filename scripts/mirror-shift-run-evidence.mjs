@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { stripVTControlCharacters } from 'node:util';
 
 // Interpret one reviewed, source-bound Mirror Shift push run. This establishes
 // only that push's browser evidence; it is not cumulative qualification or
@@ -16,9 +17,58 @@ const SETUP = 'Install dependencies and Chromium';
 const REFLECTION = 'Run Mirror Shift WebGL reflection qualification';
 const GATHER = 'Run ordinary Ground Glass gather qualification';
 
+const SEEDED_WORKFLOW = '28cdb0cd1ba372f3ddb357851374fa2dfe610ac2';
+const CONTROLS = 'Run Ground Glass optical-response fault controls';
+const SEEDED_DEPENDENCIES = {
+  'scripts/local-ci/mirror-shift-browser.mjs': 'c8a52bab59c41aa49bc138bc6e01163438c12175',
+  'scripts/local-ci/owners.json': 'f67d3f8ed08756771e4226d7acd7be3d11a6852f',
+  'scripts/local-ci/selection.mjs': '2fd4b14556e27f3818ae7c77419cd2117626ce06',
+  'scripts/local-ci/reporting.mjs': '4eee685234a6eab396000d9031fc9f1ce9f22da3',
+  'scripts/local-ci/source-state.mjs': '3077b4e419402e085c09cd942d043a749686a8bd',
+  'scripts/e2e-spec-policy.mjs': 'e9280e9b9082c80aca0165531f432c5b8cfb2764',
+  'scripts/ci-local.mjs': '7d9bd70b109309c12f534e701c4d95a7aa1e07b4',
+  'package.json': '67632e46d4929703cfea38ebb7635f2f3bed58e0',
+  'package-lock.json': 'c2c2b080d313809454c394ca3f4c2271443cc988',
+  'playwright.config.ts': 'f9b9a508b08748b9d20cc8774a5637305db69c82',
+  'playwright.rq3a.config.ts': '4bebff5667e8349f7e0ea26a70afe2c83ef60c35',
+  'src/tests/e2e/ground-glass-dof-stability.spec.ts': '5b981ddc5c02edb21c05c518aee0e79961d9c52e',
+  'src/tests/e2e/helpers/groundGlassStabilityTap.ts': '67e3985506867a6f50738ec46f960b251547130a',
+  'src/tests/render-quality/groundGlassA1OpticalAcceptance.ts': '562e5b172c3b923446137e8475e7f0eb427301dd',
+  'src/tests/render-quality/e2e/ground-glass-dof-edge.spec.ts': '22e430c820f6f277d4d36dfedd16f85ca46d04e5',
+};
+export const SEEDED_EXTRA_SEEDS = ['1308956167', '2216828045', '2706139994'];
+export function browserProfile(blob) {
+  if (blob === REVIEWED_WORKFLOW) return 'legacy';
+  if (blob === SEEDED_WORKFLOW) return 'seeded';
+  return null;
+}
+
+export function verifyBrowserSource({ source, tree }, workflowBlob, { cwd = process.cwd(), runCommand = execFileSync } = {}) {
+  const git = (ref) => runCommand('git', ['rev-parse', '--verify', ref], { cwd, encoding: 'utf8' }).toString().trim();
+  if (!SHA.test(source ?? '') || !SHA.test(tree ?? '') || !browserProfile(workflowBlob) ||
+      git(`${source}^{tree}`) !== tree || git(`${source}:${WORKFLOW}`) !== workflowBlob) throw new Error('mirror-shift-evidence-unverified:source-profile');
+  if (browserProfile(workflowBlob) === 'seeded') for (const [path, expected] of Object.entries(SEEDED_DEPENDENCIES)) {
+    if (git(`${source}:${path}`) !== expected) throw new Error(`mirror-shift-evidence-unverified:dependency:${path}`);
+  }
+}
+
+export function verifySeededGatherEvidence(gatherLog, controlsLog) {
+  const gather = stripVTControlCharacters(gatherLog ?? '');
+  const controls = stripVTControlCharacters(controlsLog ?? '');
+  // The pinned step runs the first seed via Local CI, whose successful output
+  // summarizes the nested runner. The other seeds emit their own evidence.
+  if (!gather.includes('PASS: Playwright Chromium: ground-glass-dof-stability.spec.ts') ||
+      SEEDED_EXTRA_SEEDS.some((seed) => !gather.includes(`Ground Glass seeded stability evidence {"seed":"${seed}",`))) {
+    throw new Error('mirror-shift-evidence-unverified:seeded-gather');
+  }
+  if (!controls.includes('Ground Glass DOF depth-edge fixture:') || !/\b1 passed\b/.test(controls)) {
+    throw new Error('mirror-shift-evidence-unverified:optical-response-controls');
+  }
+}
+
 export function assessMirrorShiftRun({ source, workflowBlob, run, attempt, jobs, routeLog }) {
   const fail = (reason) => { throw new Error(`mirror-shift-evidence-unverified:${reason}`); };
-  if (!SHA.test(source ?? '') || workflowBlob !== REVIEWED_WORKFLOW || !validId(run?.id) ||
+  if (!SHA.test(source ?? '') || !browserProfile(workflowBlob) || !validId(run?.id) ||
       !Number.isSafeInteger(attempt) || attempt < 1 || run.run_attempt !== attempt || run.path !== WORKFLOW ||
       run.event !== 'push' || run.head_branch !== 'main' || run.head_sha !== source ||
       run.repository?.full_name !== REPOSITORY || run.head_repository?.full_name !== REPOSITORY ||
@@ -47,6 +97,7 @@ export function assessMirrorShiftRun({ source, workflowBlob, run, attempt, jobs,
   step(SETUP, reflection ? 'success' : 'skipped');
   step(REFLECTION, reflection ? 'success' : 'skipped');
   step(GATHER, sharedGather ? 'success' : 'skipped');
+  if (browserProfile(workflowBlob) === 'seeded') step(CONTROLS, sharedGather ? 'success' : 'skipped');
   return { status: 'PUSH_BROWSER_EVIDENCE_CONSISTENT', source, runId: String(run.id), attempt, jobId: String(matches[0].id), routeStep: routeStep.number,
     changedPathCount: Number(decisions[0][1]), reflection: reflection ? 'EXECUTED' : 'NOT_APPLICABLE_TO_PUSH',
     sharedGather: sharedGather ? 'EXECUTED' : 'NOT_APPLICABLE_TO_PUSH', cumulativeQualification: 'NOT_ESTABLISHED' };
@@ -55,9 +106,10 @@ export function assessMirrorShiftRun({ source, workflowBlob, run, attempt, jobs,
 // Reuse only lanes actually executed for this exact source. A skipped lane is
 // not cumulative proof and must be supplemented; no older candidate is selected.
 export function findExecutedMirrorShiftRun({ source, tree, workflowBlob }, { runCommand = execFileSync } = {}) {
-  if (!SHA.test(source ?? '') || !SHA.test(tree ?? '') || workflowBlob !== REVIEWED_WORKFLOW) return null;
+  if (!SHA.test(source ?? '') || !SHA.test(tree ?? '') || !browserProfile(workflowBlob)) return null;
   const gh = (...args) => runCommand('gh', args, { maxBuffer: 32 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] }).toString('utf8');
   try {
+    if (browserProfile(workflowBlob) === 'seeded') verifyBrowserSource({ source, tree }, workflowBlob, { runCommand });
     const pages = JSON.parse(gh('api', '--paginate', '--slurp', `repos/${REPOSITORY}/actions/workflows/mirror-shift-qualification.yml/runs?branch=main&event=push&head_sha=${source}&per_page=100`));
     if (!Array.isArray(pages) || !pages.length || pages.some((page) => !Array.isArray(page?.workflow_runs) || !Number.isSafeInteger(page.total_count))) return null;
     const runs = pages.flatMap((page) => page.workflow_runs);
@@ -79,8 +131,11 @@ export function findExecutedMirrorShiftRun({ source, tree, workflowBlob }, { run
       if (result.reflection !== 'EXECUTED') continue;
       const reflectionLog = getStep(REFLECTION);
       const gatherLog = result.sharedGather === 'EXECUTED' ? getStep(GATHER) : '';
+      const seeded = browserProfile(workflowBlob) === 'seeded';
+      const controlsLog = seeded && result.sharedGather === 'EXECUTED' ? getStep(CONTROLS) : '';
+      if (seeded && result.sharedGather === 'EXECUTED') verifySeededGatherEvidence(gatherLog, controlsLog);
       if (!reflectionLog.trim() || (result.sharedGather === 'EXECUTED' && !gatherLog.trim())) continue;
-      return { status: 'MIRROR_SHIFT_SOURCE_RUN_VERIFIED', source, tree, reflection: result.reflection, sharedGather: result.sharedGather, runId: result.runId, attempt: result.attempt, jobId: result.jobId, details: { source, tree, routeLog, reflectionLog, gatherLog } };
+      return { status: 'MIRROR_SHIFT_SOURCE_RUN_VERIFIED', source, tree, reflection: result.reflection, sharedGather: result.sharedGather, runId: result.runId, attempt: result.attempt, jobId: result.jobId, details: { source, tree, routeLog, reflectionLog, gatherLog, ...(seeded ? { controlsLog } : {}) } };
     }
   } catch { /* Supplemental execution supplies the missing evidence. */ }
   return null;

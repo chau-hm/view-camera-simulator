@@ -7,8 +7,8 @@ import { qualifyCandidate, verifyReleaseBContract } from './release-artifact-qua
 import { runPreflight, checkArchive } from './release-artifact-preflight.mjs';
 import { verifyPinned } from './pages-artifact.mjs';
 import { executeMirrorShiftSupplement } from './mirror-shift-supplement.mjs';
-import { findExecutedMirrorShiftRun } from './mirror-shift-run-evidence.mjs';
-import { compatibleQualifiedArtifactPaths } from './historical-source-execution.mjs';
+import { findExecutedMirrorShiftRun, browserProfile, verifyBrowserSource, verifySeededGatherEvidence } from './mirror-shift-run-evidence.mjs';
+import { compatibleQualifiedArtifactPaths, reviewedOwnerPredecessors } from './historical-source-execution.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = 'chau-hm/view-camera-simulator';
@@ -31,9 +31,18 @@ export async function issueQualifiedArtifact(ids, { preflight = runPreflight, qu
   const blobs = Object.fromEntries(paths.map((path) => [path, git('rev-parse', `${candidate.source}:${path}`)]));
   for (const path of paths) {
     if (blobs[path] === git('rev-parse', `HEAD:${path}`)) continue;
-    if (path === paths[0] && compatibleQualifiedArtifactPaths(JSON.parse(execFileSync('git', ['show', `${candidate.source}:${path}`], { cwd: root })), JSON.parse(readFileSync(join(root, path), 'utf8')))) continue;
+    if (path === paths[0]) {
+      const trusted = readFileSync(join(root, path));
+      const predecessors = reviewedOwnerPredecessors(trusted);
+      if (predecessors.some(({ blob }) => blob === blobs[path])) continue;
+      const selected = JSON.parse(execFileSync('git', ['show', `${candidate.source}:${path}`], { cwd: root }));
+      if (compatibleQualifiedArtifactPaths(selected, predecessors.at(-1)?.manifest ?? JSON.parse(trusted))) continue;
+    }
+    if (path === paths[2] && browserProfile(blobs[path]) === 'legacy' && browserProfile(git('rev-parse', `HEAD:${path}`)) === 'seeded') continue;
     throw new Error(`qualified-issuer-source-policy-unreviewed:${path}`);
   }
+  const profile = browserProfile(blobs[paths[2]]);
+  if (profile === 'seeded') verifyBrowserSource(candidate, blobs[paths[2]], { cwd: root });
   const stage = mkdtempSync(join(realpathSync(tempRoot), 'vcs-qualified-'));
   try {
     const archive = download(ids[5]);
@@ -50,9 +59,10 @@ export async function issueQualifiedArtifact(ids, { preflight = runPreflight, qu
     if (supplement && (supplement.status !== 'MIRROR_SHIFT_SUPPLEMENT_EXECUTED' || supplement.source !== candidate.source || supplement.tree !== candidate.tree || supplement.reflection !== (missing.reflection ? 'EXECUTED' : 'NOT_RUN') || supplement.sharedGather !== (missing.sharedGather ? 'EXECUTED' : 'NOT_RUN'))) throw new Error('qualified-issuer-browser-supplement-invalid');
     let complete = reused ?? supplement;
     if (reused && supplement) complete = { ...reused, status: 'MIRROR_SHIFT_COMBINED_VERIFIED', reflection: 'EXECUTED', sharedGather: 'EXECUTED', supplementalExecutionMs: supplement.executionMs,
-      details: { source: candidate.source, tree: candidate.tree, routeLog: reused.details.routeLog, reflectionLog: reused.details.reflectionLog || supplement.details.reflectionLog, gatherLog: reused.details.gatherLog || supplement.details.gatherLog } };
+      details: { source: candidate.source, tree: candidate.tree, routeLog: reused.details.routeLog, reflectionLog: reused.details.reflectionLog || supplement.details.reflectionLog, gatherLog: reused.details.gatherLog || supplement.details.gatherLog, ...(profile === 'seeded' ? { controlsLog: reused.details.controlsLog || supplement.details.controlsLog } : {}) } };
     const { details, ...browserEvidence } = complete;
     if (details?.source !== candidate.source || details?.tree !== candidate.tree || typeof details.reflectionLog !== 'string' || !details.reflectionLog.trim() || typeof details.gatherLog !== 'string' || !details.gatherLog.trim()) throw new Error('qualified-issuer-browser-evidence-missing');
+    if (profile === 'seeded') verifySeededGatherEvidence(details.gatherLog, details.controlsLog);
     const browserBytes = json(details);
     browserEvidence.detailsSha256 = hash(browserBytes);
     writeFileSync(join(stage, 'browser-evidence.json'), browserBytes, { flag: 'wx', mode: 0o600 });

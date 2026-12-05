@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { gunzipSync } from "node:zlib";
 import { tmpdir } from "node:os";
 // @ts-expect-error JavaScript implementation has no declarations
 import { verifyQualifiedArtifact, listQualifiedArtifacts } from "../../../scripts/qualified-artifact-verify.mjs";
@@ -74,7 +75,11 @@ describe("qualified artifact read-only verification", () => {
     cpSync("package.json", join(repo, "package.json"));
     mkdirSync(join(repo, ".github/workflows"), { recursive: true });
     cpSync(".github/workflows/qualified-artifact.yml", join(repo, ".github/workflows/qualified-artifact.yml"));
-    cpSync(".github/workflows/mirror-shift-qualification.yml", join(repo, ".github/workflows/mirror-shift-qualification.yml"));
+    // This fixture exercises verification of legacy records across issuer generations.
+    const legacyWorkflow = gunzipSync(Buffer.from("H4sIAAAAAAAC/61V72/bNhD9rr/iFgx1A4xSVvSTgAwLliwr0GWFEyAoisGgqZPFjiIV/rBnJPnfe6QcW3KdAMNiGDZEnu7evXt81LzFEv6U1hoL142sPcytWTm0cBe4krUU3Eujs8zoMgPoglIzi3cBne+fXRP/gV7jWjToSvjScqn/zrIObSudo7ddDBFGe9SeAizyKsvoWQRrUYt13F5YE7oS2gSFuQiFbaCwH+/vYSF9E+Y5LinHTBNsOD2FyRDPBN68gdrYlvu3k86y+5PHyU+j9/JheK5DO0d7DA8PT0EWa3h8jFipF1RMatZZs7DoCLW3AbPsq5mnbihUoYjU9O3boB2jBwjzoH1ginuqkbacx871UQAMdKL8twbFPyZ4SrSUuMIKmsgKbD7BRSZ5KuAKsQn+dfl+G7EiyOX2KQEqYZ+occOxQu4aPug4PqWOnz41etGwCjvKDieDDZqmk84zYbGizJIrAljTL5Eybu0aPYQOrkyF+Vf3TEsOfeiYppiXmor7bBkrR2rfvf++VBwC9DryLDa41W/Um6VyOwSyIu0RjbhdoamVqQg4YWXnXaGM4IoJWRwSYt5SP3sQPmjnuVJAlKEmZoREB1xXNGFrWhnaUflNollqf7dDo0sqyRO8nH664F2+E1kSe1TgZIz9YUhW14KQo4V/oVN8vbJy0XiQG6SMRZrjjB2IJ5B7XU2DHrvCLc4vPw5Uv2cP/7+TX9heK7RK7ZRpIGVtBOmnIuz0NStN8x0NaJd/kIUxfIfMdSjAWVHEA+mKZ14br0cz0hVbKO4cW3DfkAmlM5HHbPlAU69WZRfEUrOvWolUoLkdbG+zH5i7sZWk6DVcJnxwGfFBz8ILY4/e80NvnAqrt8fRjXspjEQfJSHMxr5dEILMdbKLHcuG7InsZrapvVXO0LJQL4eO8enj2efb6YfLP25m13/9fnN7Nr2YTS+uzi+mF9PZ9c3Z1fnZ9LyEo5+P9kzgRcUd4J2WitEAK1MzOmBzqaRfP8fvJ7pL0C7Jb5JzUf4RoXTAOmOHlkXEcrXiazck9D+crbHrhk4ZXjFuvaxp7UXrTXgPXseHNUBXBI+XRs4X8ZoveniFkCwRWgwCpRYqkLM3siLHZLVU+HTBDoJquh76PToRxHMJK2519g0+NvDoswgAAA==", "base64"));
+    expect(createHash("sha1").update(`blob ${legacyWorkflow.length}\0`).update(legacyWorkflow).digest("hex"))
+      .toBe("28afdd9eed1d88749cf3956233ffdb04f30090a9");
+    writeFileSync(join(repo, ".github/workflows/mirror-shift-qualification.yml"), legacyWorkflow);
     const git = (...args: string[]) => execFileSync("git", args, { cwd: repo, encoding: "utf8" }).trim();
     git("init", "-q"); git("config", "user.name", "Fixture"); git("config", "user.email", "fixture@example.invalid");
     git("add", "."); git("commit", "-qm", "issuer A"); const a = git("rev-parse", "HEAD");
@@ -280,7 +285,10 @@ describe("qualification issuer sequencing", () => {
     const bytes = readFileSync(zip);
     const candidate = { status: "RELEASE_PREFLIGHT_VERIFIED", source, tree: sourceTree, artifact: { id: "99", transportSize: bytes.length, transportDigest: `sha256:${hash(bytes)}` }, identity, ci: { runId: "1", attempt: 1 }, producer: { runId: "1", attempt: 1 } };
     const ids = [source, "1", "1", "1", "1", "99"];
-    const browser = () => ({ status: "MIRROR_SHIFT_SUPPLEMENT_EXECUTED", source, tree: sourceTree, reflection: "EXECUTED", sharedGather: "EXECUTED", details: { source, tree: sourceTree, reflectionLog: "passed", gatherLog: "passed" } });
+    const gatherLog = ["PASS: Playwright Chromium: ground-glass-dof-stability.spec.ts",
+      ...["1308956167", "2216828045", "2706139994"].map((seed) => `Ground Glass seeded stability evidence {"seed":"${seed}","requestId":"fixture"}`)].join("\n");
+    const controlsLog = "Ground Glass DOF depth-edge fixture: {}\n1 passed";
+    const browser = () => ({ status: "MIRROR_SHIFT_SUPPLEMENT_EXECUTED", source, tree: sourceTree, reflection: "EXECUTED", sharedGather: "EXECUTED", details: { source, tree: sourceTree, reflectionLog: "passed", gatherLog, controlsLog } });
     let called = 0;
     const qualify = async (_ids: string[], options: { sourceEra: () => Promise<unknown> }) => {
       called++; expect(await options.sourceEra()).toMatchObject({ currentOnlyOwnerStatus: "SUPPLEMENT_EXECUTED" });
@@ -289,17 +297,17 @@ describe("qualification issuer sequencing", () => {
     const result = await issueQualifiedArtifact(ids, { preflight: async () => candidate, findBrowserEvidence: () => null, browser, qualify, download: () => bytes, tempRoot: temp });
     expect(called).toBe(1); expect(result.record).toMatchObject({ status: "ARTIFACT_QUALIFIED", source, tree: sourceTree, deploymentAuthorization: "NOT_GRANTED" });
     expect(readFileSync(join(result.stage, "browser-evidence.json"), "utf8")).toContain("passed");
-    const reused = { status: "MIRROR_SHIFT_SOURCE_RUN_VERIFIED", source, tree: sourceTree, reflection: "EXECUTED", sharedGather: "EXECUTED", runId: "7", attempt: 1, jobId: "8", details: { source, tree: sourceTree, routeLog: "routing", reflectionLog: "passed", gatherLog: "passed" } };
+    const reused = { status: "MIRROR_SHIFT_SOURCE_RUN_VERIFIED", source, tree: sourceTree, reflection: "EXECUTED", sharedGather: "EXECUTED", runId: "7", attempt: 1, jobId: "8", details: { source, tree: sourceTree, routeLog: "routing", reflectionLog: "passed", gatherLog, controlsLog } };
     const reuseQualify = async (_ids: string[], options: { sourceEra: () => Promise<unknown> }) => {
       expect(await options.sourceEra()).toMatchObject({ currentOnlyOwnerStatus: "SOURCE_RUN_EXECUTED" });
       return { status: "RELEASE_HISTORICALLY_QUALIFIED", deploymentAuthorization: "NOT_GRANTED", deployment: "NOT_DEPLOYED", historicalDecision: "QUALIFIED_WITH_LEGACY_ARCHIVAL", candidate };
     };
     const reuseResult = await issueQualifiedArtifact(ids, { preflight: async () => candidate, findBrowserEvidence: () => reused, browser: () => { throw new Error("unexpected browser execution"); }, qualify: reuseQualify, download: () => bytes, tempRoot: temp });
     expect(reuseResult.record.browserEvidence.status).toBe("MIRROR_SHIFT_SOURCE_RUN_VERIFIED");
-    const partial = { ...reused, sharedGather: "NOT_APPLICABLE_TO_PUSH", details: { ...reused.details, gatherLog: "" } };
+    const partial = { ...reused, sharedGather: "NOT_APPLICABLE_TO_PUSH", details: { ...reused.details, gatherLog: "", controlsLog: "" } };
     const partialBrowser = (_input: unknown, options: { lanes: { reflection: boolean; sharedGather: boolean } }) => {
       expect(options.lanes).toEqual({ reflection: false, sharedGather: true });
-      return { status: "MIRROR_SHIFT_SUPPLEMENT_EXECUTED", source, tree: sourceTree, reflection: "NOT_RUN", sharedGather: "EXECUTED", details: { source, tree: sourceTree, reflectionLog: "", gatherLog: "gather passed" } };
+      return { status: "MIRROR_SHIFT_SUPPLEMENT_EXECUTED", source, tree: sourceTree, reflection: "NOT_RUN", sharedGather: "EXECUTED", details: { source, tree: sourceTree, reflectionLog: "", gatherLog, controlsLog } };
     };
     const partialQualify = async (_ids: string[], options: { sourceEra: () => Promise<unknown> }) => {
       expect(await options.sourceEra()).toMatchObject({ currentOnlyOwnerStatus: "SOURCE_RUN_AND_SUPPLEMENT" });
@@ -307,6 +315,11 @@ describe("qualification issuer sequencing", () => {
     };
     const partialResult = await issueQualifiedArtifact(ids, { preflight: async () => candidate, findBrowserEvidence: () => partial, browser: partialBrowser, qualify: partialQualify, download: () => bytes, tempRoot: temp });
     expect(partialResult.record.browserEvidence).toMatchObject({ status: "MIRROR_SHIFT_COMBINED_VERIFIED", reflection: "EXECUTED", sharedGather: "EXECUTED" });
+    expect(JSON.parse(readFileSync(join(partialResult.stage, "browser-evidence.json"), "utf8")))
+      .toMatchObject({ routeLog: "routing", reflectionLog: "passed", gatherLog, controlsLog });
+    await expect(issueQualifiedArtifact(ids, { preflight: async () => candidate,
+      findBrowserEvidence: () => ({ ...reused, details: { ...reused.details, controlsLog: "" } }),
+      browser, qualify, download: () => bytes, tempRoot: temp })).rejects.toThrow(/optical-response-controls/);
     await expect(issueQualifiedArtifact(ids, { preflight: async () => candidate, findBrowserEvidence: () => null, browser: () => { throw new Error("browser failed"); }, qualify, download: () => bytes, tempRoot: temp })).rejects.toThrow("browser failed");
     expect(called).toBe(1);
   });

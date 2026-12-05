@@ -230,16 +230,32 @@ export function compatibleQualifiedArtifactPaths(source, trusted) {
   return JSON.stringify({ ...trusted, sharedQualificationPaths: next.filter((path) => !QUALIFIED_ARTIFACT_PATHS.has(path)), ordinaryCiPaths: owners }) === JSON.stringify(source);
 }
 
-// A single current ordinary-CI owner is compatible with the exact previously
-// reviewed manifest; no other historical ownership or validator changes follow.
+// Each edge authenticates exact bytes in both directions of reconstruction.
+const ownerTransitions = [
+  ["21c5bd12c047b9be6f410546fa463d8638a00c02", "614cc14aa0dffe17ad469f120f9b085f9467edeb",
+    '    {"path": "src/tests/e2e/helpers/groundGlassStabilityTap.ts", "owner": "ordinary-ci:mirror-shift-reflection"},\n'],
+  ["614cc14aa0dffe17ad469f120f9b085f9467edeb", "2aec92a04f57065a0275ed6ce72a55d562e16090",
+    '    {"path": "src/tests/unit/renderQualityRq1CaptureProvenance.test.ts", "owner": "ordinary-ci:unit-tests"},\n'],
+];
+const manifestBlob = (bytes) => createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
+
+export function reviewedOwnerPredecessors(input) {
+  let bytes = Buffer.from(input);
+  const predecessors = [];
+  for (;;) {
+    const edge = ownerTransitions.find(([successor]) => successor === manifestBlob(bytes));
+    if (!edge) return predecessors;
+    const [, blob, line] = edge;
+    const text = bytes.toString();
+    if (text.split(line).length !== 2) return [];
+    bytes = Buffer.from(text.replace(line, ""));
+    if (manifestBlob(bytes) !== blob) return [];
+    predecessors.push({ blob, bytes, manifest: JSON.parse(bytes.toString()) });
+  }
+}
+
 export function reviewedPreRq1OwnerManifest(bytes) {
-  const text = bytes.toString();
-  const line = '    {"path": "src/tests/unit/renderQualityRq1CaptureProvenance.test.ts", "owner": "ordinary-ci:unit-tests"},\n';
-  if (text.split(line).length !== 2) return null;
-  const previous = Buffer.from(text.replace(line, ""));
-  const blob = createHash("sha1").update(`blob ${previous.length}\0`).update(previous).digest("hex");
-  if (blob !== "2aec92a04f57065a0275ed6ce72a55d562e16090") return null;
-  return { blob, bytes: previous, manifest: JSON.parse(previous.toString()) };
+  return reviewedOwnerPredecessors(bytes).find(({ blob }) => blob === "2aec92a04f57065a0275ed6ce72a55d562e16090") ?? null;
 }
 
 // Retain the already reviewed Mirror Shift compatibility contract after the
@@ -313,7 +329,9 @@ export function executeSourceValidators({ sourceSha, sourceTreeSha }, { reposito
       let trustedManifestBytes;
       if (path === "scripts/historical-evidence-manifest.json") {
         trustedManifestBytes = call("git", ["show", `HEAD:${path}`], root);
-        const priorOwner = reviewedPreRq1OwnerManifest(trustedManifestBytes);
+        const ownerPredecessors = reviewedOwnerPredecessors(trustedManifestBytes);
+        if (ownerPredecessors.some(({ blob }) => blob === sourceBlob)) { contract[path] = sourceBlob; continue; }
+        const priorOwner = ownerPredecessors.at(-1);
         if (priorOwner) {
           trustedBlob = priorOwner.blob;
           trustedManifest = priorOwner.manifest;
