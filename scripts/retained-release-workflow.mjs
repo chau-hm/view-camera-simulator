@@ -85,13 +85,15 @@ export async function verifyRecoveryPublicState(recovery, { verifyRetained = ver
 function prepare() {
   const source = process.env.SOURCE_SHA ?? '';
   if (source && !sha(source)) fail('invalid-selected-source');
-  const args = source ? ['--source', source] : ['--latest'];
+  const pin = process.env.QUALIFICATION_PIN ? JSON.parse(process.env.QUALIFICATION_PIN) : null;
+  const args = pin ? [pin.issuerRun, String(pin.issuerAttempt), pin.artifactId] : source ? ['--source', source] : ['--latest'];
   const selectionResult = JSON.parse(execFileSync(process.execPath, [join(root, 'scripts/qualified-artifact-verify.mjs'), ...args], { cwd: root, encoding: 'utf8', maxBuffer: 1024 * 1024 }));
-  const selected = selectionResult.result;
+  const selected = pin ? selectionResult : selectionResult.result;
   if (selected?.status !== 'QUALIFIED_ARTIFACT_VERIFIED' || (source && selected.source !== source)) fail('qualified-selection-failed');
   const selection = { runId: selected.issuerRun, attempt: String(selected.issuerAttempt), artifactId: selected.artifactId };
   const prepared = prepareQualifiedArchive(selection, { invalidations: policy(), download: (artifact) => gh('api', `repos/${repo}/actions/artifacts/${artifact}/zip`) });
   if (prepared.descriptor.recordSha256 !== selected.recordSha256 || prepared.descriptor.contentDigest !== selected.contentDigest || prepared.descriptor.source !== selected.source) fail('qualified-selection-changed');
+  if (pin) verifyQualificationPin(pin, prepared.descriptor);
   const stage = mkdtempSync(join(realpathSync(process.env.RUNNER_TEMP), 'vcs-retained-release-'));
   try {
     const descriptor = { ...prepared.descriptor, retention: { workflow: '.github/workflows/retained-release.yml', source: process.env.GITHUB_SHA, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT } };
@@ -100,6 +102,17 @@ function prepare() {
     writeFileSync(join(stage, 'qualified-pages.zip'), prepared.archive, { flag: 'wx', mode: 0o600 });
     return { stage, descriptor, descriptorHash: hash(descriptorBytes), archiveHash: hash(prepared.archive), tag: `vcs-${descriptor.source}` };
   } catch (error) { rmSync(stage, { recursive: true, force: true }); throw error; }
+}
+export function verifyQualificationPin(pin, descriptor) {
+  const keys = ['issuerRun', 'issuerAttempt', 'artifactId', 'source', 'tree', 'recordSha256', 'contentDigest', 'archiveSha256'];
+  if (!pin || Object.keys(pin).sort().join(',') !== [...keys].sort().join(',') || !id(pin.issuerRun) || !id(pin.issuerAttempt) || !id(pin.artifactId) || !sha(pin.source) || !sha(pin.tree) || !digest(pin.recordSha256) || !digest(pin.contentDigest) || !digest(pin.archiveSha256)) fail('qualification-pin-invalid');
+  for (const [key, actual] of Object.entries({ issuerRun: descriptor.issuerRun, issuerAttempt: descriptor.issuerAttempt, artifactId: descriptor.qualifiedArtifactId, source: descriptor.source, tree: descriptor.tree, recordSha256: descriptor.recordSha256, contentDigest: descriptor.contentDigest, archiveSha256: descriptor.archiveSha256 })) if (String(pin[key]) !== String(actual)) fail(`qualification-pin-mismatch:${key}`);
+}
+export function verifyReleasePin(pin, retained) {
+  const keys = ['tag', 'releaseId', 'tagObjectId', 'descriptorAssetId', 'archiveAssetId', 'descriptorSha256', 'archiveSha256', 'source', 'tree', 'recordSha256', 'contentDigest'];
+  if (!pin || Object.keys(pin).sort().join(',') !== [...keys].sort().join(',') || !/^vcs-[a-f0-9]{40}$/.test(pin.tag ?? '') || !id(pin.releaseId) || !id(pin.descriptorAssetId) || !id(pin.archiveAssetId) || !sha(pin.tagObjectId) || !sha(pin.source) || !sha(pin.tree) || ![pin.descriptorSha256, pin.archiveSha256, pin.recordSha256, pin.contentDigest].every(digest)) fail('release-pin-invalid');
+  const actual = { tag: retained.tag, releaseId: retained.releaseId, tagObjectId: retained.tagObjectId, descriptorAssetId: retained.descriptorAssetId, archiveAssetId: retained.archiveAssetId, descriptorSha256: retained.descriptorSha256, archiveSha256: retained.archiveSha256, source: retained.descriptor.source, tree: retained.descriptor.tree, recordSha256: retained.descriptor.recordSha256, contentDigest: retained.descriptor.contentDigest };
+  for (const key of keys) if (String(pin[key]) !== String(actual[key])) fail(`release-pin-mismatch:${key}`);
 }
 export function assertMatchingRetainedRelease(retained, archiveHash, recordSha256) {
   if (retained?.status !== 'RETAINED_RELEASE_VERIFIED' || retained.archiveSha256 !== archiveHash || retained.descriptor?.recordSha256 !== recordSha256) fail('retained-release-conflict');
@@ -186,6 +199,7 @@ function checkIntent(tag, descriptor) {
 }
 function stageRelease(tag) {
   const result = verifyRetainedRelease(tag, { invalidations: policy() });
+  if (process.env.RELEASE_PIN) verifyReleasePin(JSON.parse(process.env.RELEASE_PIN), result);
   checkIntent(tag, result.descriptor);
   const stage = mkdtempSync(join(realpathSync(process.env.RUNNER_TEMP), 'vcs-retained-release-'));
   try {

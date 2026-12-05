@@ -6,8 +6,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { verifyPinned } from './pages-artifact.mjs';
 
-import { REPO, MAX_ARCHIVE, WORKFLOWS, INTEGRATED_PAGES_BLOB, INTEGRATED_SOURCE_BLOBS, CI_STEPS, PRODUCER_STEPS, verifyRun, requireJob, verifyArtifactMetadata, assessCandidateMetadata, validateJobInventory } from './release-candidate-eligibility.mjs';
-export { WORKFLOWS, INTEGRATED_PAGES_BLOB, INTEGRATED_SOURCE_BLOBS, CI_STEPS, PRODUCER_STEPS, verifyRun, requireJob, verifyArtifactMetadata };
+import { REPO, MAX_ARCHIVE, WORKFLOWS, INTEGRATED_PAGES_BLOB, INTEGRATED_SOURCE_BLOBS, RETRIEVAL_PAGES_BLOB, RETRIEVAL_SOURCE_BLOBS, CI_STEPS, PRODUCER_STEPS, verifyRun, requireJob, verifyArtifactMetadata, assessCandidateMetadata, validateJobInventory } from './release-candidate-eligibility.mjs';
+export { WORKFLOWS, INTEGRATED_PAGES_BLOB, INTEGRATED_SOURCE_BLOBS, RETRIEVAL_PAGES_BLOB, RETRIEVAL_SOURCE_BLOBS, CI_STEPS, PRODUCER_STEPS, verifyRun, requireJob, verifyArtifactMetadata };
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 const fail = (message) => { throw new Error(message); };
 
@@ -56,8 +56,10 @@ export function runPreflight(args, { runCommand = execFileSync, tempRoot = tmpdi
   try { tree = git('rev-parse', `${source}^{tree}`); } catch { fail('UNVERIFIED: source tree unavailable'); }
   const blobs = {};
   try {
-    for (const path of [...Object.keys(WORKFLOWS), ...Object.keys(INTEGRATED_SOURCE_BLOBS)]) {
-      if (path in INTEGRATED_SOURCE_BLOBS && git('rev-parse', `${source}:.github/workflows/pages.yml`) !== INTEGRATED_PAGES_BLOB) continue;
+    const pagesBlob = git('rev-parse', `${source}:.github/workflows/pages.yml`);
+    for (const path of [...Object.keys(WORKFLOWS), ...Object.keys(INTEGRATED_SOURCE_BLOBS), ...Object.keys(RETRIEVAL_SOURCE_BLOBS)]) {
+      if (path in INTEGRATED_SOURCE_BLOBS && ![INTEGRATED_PAGES_BLOB, RETRIEVAL_PAGES_BLOB].includes(pagesBlob)) continue;
+      if (path in RETRIEVAL_SOURCE_BLOBS && pagesBlob !== RETRIEVAL_PAGES_BLOB) continue;
       blobs[path] = git('rev-parse', `${source}:${path}`);
     }
   } catch { fail('UNVERIFIED: source workflow or build profile unavailable'); }

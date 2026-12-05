@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -17,14 +18,14 @@ afterEach(() => {
 });
 
 const git = (cwd: string, args: string[]) => {
-  const result = spawnSync("git", args, { cwd, encoding: "utf8" });
+  const result = spawnSync("git", args, { cwd, encoding: "utf8", timeout: 15_000 });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`git ${args[0]} failed: ${result.stderr}`);
   return result.stdout.trim();
 };
 
 const runGit = async (args: string[], cwd: string, allowFailure = false) => {
-  const result = spawnSync("git", args, { cwd, encoding: "utf8" });
+  const result = spawnSync("git", args, { cwd, encoding: "utf8", timeout: 15_000 });
   if (result.error) throw result.error;
   const normalized = { status: result.status ?? 1, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };
   if (!allowFailure && normalized.status !== 0) throw new Error(`git ${args[0]} failed: ${normalized.stderr.trim()}`);
@@ -163,7 +164,8 @@ describe("source-bound production routing", () => {
     const changedOwner = git(fixture.work, ["rev-parse", "HEAD"]);
     writeFileSync(resolve(fixture.work, owner), readFileSync(resolve(process.cwd(), owner)));
     expect((await plan(changedOwner)).decision).toBe("UNVERIFIED");
-  });
+  // Real Git repositories and repeated source discovery took 8.2 s on hosted CI.
+  }, 20_000);
 });
 
 describe("production historical release proof", () => {

@@ -766,11 +766,13 @@ describe("Local CI argument and ownership contracts", () => {
     const reflection = ["src/render/MirrorShiftObserverPlanarCapture.tsx"];
     const gather = ["src/render/groundGlassDofShaderSources.ts"];
     const ordinaryGather = ["src/tests/e2e/ground-glass-dof-stability.spec.ts"];
+    const stabilityTap = ["src/tests/e2e/helpers/groundGlassStabilityTap.ts"];
     const docs = ["docs/architecture/mirror-shift-planar-reflection.md"];
     const scene = ["src/scenes/definitions/mirror-shift.ts"];
     expect(selectMirrorShiftBrowserQualification(reflection, manifest.owners)).toEqual({ reflection: true, sharedGather: false });
     expect(selectMirrorShiftBrowserQualification(gather, manifest.owners)).toEqual({ reflection: true, sharedGather: true });
     expect(selectMirrorShiftBrowserQualification(ordinaryGather, manifest.owners)).toEqual({ reflection: true, sharedGather: true });
+    expect(selectMirrorShiftBrowserQualification(stabilityTap, manifest.owners)).toEqual({ reflection: true, sharedGather: true });
     expect(selectMirrorShiftBrowserQualification(docs, manifest.owners)).toEqual({ reflection: false, sharedGather: false });
 
     const discovered = (await readdir(mirrorShiftReflectionTestDir, { recursive: true }))

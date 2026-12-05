@@ -36,7 +36,7 @@ export function inspectRetainedArchive(bytes, descriptor, invalidations, tempRoo
         String(record.issuer?.runId) !== String(descriptor.issuerRun) || String(record.issuer?.attempt) !== String(descriptor.issuerAttempt) ||
         record.identity?.contentDigest !== descriptor.contentDigest || record.deploymentAuthorization !== 'NOT_GRANTED' || record.deployment !== 'NOT_DEPLOYED') fail('retained-record-identity-mismatch');
     const identity = verifyPinned(join(unpacked, 'candidate'), record.identity, { sourceCommit: record.source, sourceTree: record.tree }, true);
-    return { status: 'RETAINED_CONTENT_VERIFIED', source: record.source, tree: record.tree, recordSha256: descriptor.recordSha256, identity, deploymentAuthorization: 'NOT_GRANTED', deployment: 'NOT_DEPLOYED' };
+    return { status: 'RETAINED_CONTENT_VERIFIED', source: record.source, tree: record.tree, recordSha256: descriptor.recordSha256, identity, candidate: record.candidate, ci: record.ci, producer: record.producer, deploymentAuthorization: 'NOT_GRANTED', deployment: 'NOT_DEPLOYED' };
   } finally { rmSync(stage, { recursive: true, force: true }); }
 }
 

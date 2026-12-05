@@ -1,6 +1,7 @@
+// @vitest-environment node
 import { createHash, randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { cp, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { captureBelongsToRun, currentRunCaptureIds, findCurrentCaptureIds } from "../../../scripts/render-quality/rq1-capture-provenance.mjs";
@@ -57,16 +58,28 @@ describe("RQ1 capture run provenance and native classification", () => {
   });
 
   it("excludes previous-run native files from the capture runner inventory", async () => {
-    const fixture = await createCheckerFixture();
+    const baseline = resolve(process.cwd(), "docs/render-quality/rq1-baseline");
+    const directory = await mkdtemp(join(resolve(process.cwd(), "docs/render-quality"), ".rq1-inventory-fixture-"));
     try {
-      const manifest = JSON.parse(await readFile(resolve(process.cwd(), "docs/render-quality/rq1-baseline/states.json"), "utf8"));
+      const manifest = JSON.parse(await readFile(resolve(baseline, "states.json"), "utf8"));
       const nativeSpecs = manifest.states.flatMap((state: { captures: Array<{ captureId: string; path: string; rendererFamily: string }> }) =>
         state.captures.filter((capture) => capture.rendererFamily === "webgpu-renderer"),
       );
       expect(nativeSpecs).toHaveLength(2);
-      expect(await findCurrentCaptureIds(nativeSpecs, fixture.directory, currentRun)).toEqual([]);
+      for (const capture of nativeSpecs) {
+        const metadataPath = `captures/${capture.captureId}.json`;
+        for (const path of [metadataPath, capture.path]) {
+          await mkdir(resolve(directory, path, ".."), { recursive: true });
+          await cp(resolve(baseline, path), resolve(directory, path));
+        }
+      }
+      expect(await findCurrentCaptureIds(nativeSpecs, directory, currentRun)).toEqual([]);
+      const sidecar = resolve(directory, "captures", `${nativeSpecs[0].captureId}.json`);
+      const metadata = JSON.parse(await readFile(sidecar, "utf8"));
+      await writeFile(sidecar, JSON.stringify({ ...metadata, captureRunId: currentRun.captureRunId, captureRunSourceCommit: currentRun.sourceCommit }));
+      expect(await findCurrentCaptureIds(nativeSpecs, directory, currentRun)).toEqual([nativeSpecs[0].captureId]);
     } finally {
-      await rm(fixture.directory, { recursive: true, force: true });
+      await rm(directory, { recursive: true, force: true });
     }
   });
 

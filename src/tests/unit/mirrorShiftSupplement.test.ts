@@ -1,9 +1,9 @@
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { executeMirrorShiftSupplement } from "../../../scripts/mirror-shift-supplement.mjs";
-import { readFileSync } from "node:fs";
 // @ts-expect-error Existing JavaScript helper has no declarations
 import { compatibleQualifiedArtifactPaths } from "../../../scripts/historical-source-execution.mjs";
 
@@ -14,7 +14,7 @@ describe("selected-source Mirror Shift supplemental evidence", () => {
     const calls: { command: string; args: string[]; env: Record<string, string> }[] = [];
     const run = (command: string, args: string[], options: { env: Record<string, string> }) => {
       calls.push({ command, args, env: options.env });
-      const result = args.join(" ") === `rev-parse ${source}^{tree}` || args.join(" ") === "rev-parse HEAD^{tree}" ? tree : args.join(" ") === "rev-parse HEAD" ? source : "";
+      const result = args.join(" ") === `rev-parse ${source}^{tree}` || args.join(" ") === "rev-parse HEAD^{tree}" ? tree : args.join(" ") === "rev-parse HEAD" ? source : args[1]?.endsWith(":.github/workflows/mirror-shift-qualification.yml") ? "28afdd9eed1d88749cf3956233ffdb04f30090a9" : "";
       return { status: 0, stdout: result };
     };
     try {
@@ -33,7 +33,7 @@ describe("selected-source Mirror Shift supplemental evidence", () => {
   it("fails closed on a failed browser run and still cleans up", () => {
     const tempRoot = mkdtempSync(join(tmpdir(), "vcs-mirror-test-"));
     const run = (command: string, args: string[]) => ({ status: command === "npm" && args.includes("mirror-shift-reflection") ? 1 : 0, stderr: command === "npm" && args.includes("mirror-shift-reflection") ? "browser diagnostic" : "",
-      stdout: args.join(" ") === `rev-parse ${source}^{tree}` || args.join(" ") === "rev-parse HEAD^{tree}" ? tree : args.join(" ") === "rev-parse HEAD" ? source : "" });
+      stdout: args.join(" ") === `rev-parse ${source}^{tree}` || args.join(" ") === "rev-parse HEAD^{tree}" ? tree : args.join(" ") === "rev-parse HEAD" ? source : args[1]?.endsWith(":.github/workflows/mirror-shift-qualification.yml") ? "28afdd9eed1d88749cf3956233ffdb04f30090a9" : "" });
     try {
       expect(() => executeMirrorShiftSupplement({ source, tree }, { run, tempRoot })).toThrow(/mirror-supplement-command-failed:npm[\s\S]*browser diagnostic/);
       expect(readdirSync(tempRoot)).toEqual([]);
@@ -43,7 +43,7 @@ describe("selected-source Mirror Shift supplemental evidence", () => {
     const tempRoot = mkdtempSync(join(tmpdir(), "vcs-mirror-test-"));
     const calls: string[][] = [];
     const run = (_command: string, args: string[]) => { calls.push(args); return { status: 0,
-      stdout: args.join(" ") === `rev-parse ${source}^{tree}` || args.join(" ") === "rev-parse HEAD^{tree}" ? tree : args.join(" ") === "rev-parse HEAD" ? source : "passed" }; };
+      stdout: args.join(" ") === `rev-parse ${source}^{tree}` || args.join(" ") === "rev-parse HEAD^{tree}" ? tree : args.join(" ") === "rev-parse HEAD" ? source : args[1]?.endsWith(":.github/workflows/mirror-shift-qualification.yml") ? "28afdd9eed1d88749cf3956233ffdb04f30090a9" : "passed" }; };
     try {
       // Empty status output is required for the clean-checkout assertion.
       const cleanRun = (command: string, args: string[]) => args[0] === "status" ? { status: 0, stdout: "" } : run(command, args);
@@ -53,6 +53,51 @@ describe("selected-source Mirror Shift supplemental evidence", () => {
       expect(calls.some((args) => args.includes("src/tests/e2e/ground-glass-dof-stability.spec.ts"))).toBe(true);
     } finally { rmSync(tempRoot, { recursive: true, force: true }); }
   });
+  it.each(["complete", "failed control", "changed dependency"])("executes the selected seeded gather contract: %s", (scenario) => {
+    const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" }).trim();
+    const selected = { source: git("rev-parse", "HEAD"), tree: git("rev-parse", "HEAD^{tree}") };
+    const tempRoot = mkdtempSync(join(tmpdir(), "vcs-mirror-test-"));
+    const executedSeeds: string[] = [];
+    const browserCommands: string[][] = [];
+    const run = (command: string, args: string[], { env }: { env: Record<string, string> }) => {
+      if (command === "git") {
+        if (args[0] !== "rev-parse") return { status: 0, stdout: "" };
+        if (scenario === "changed dependency" && args.at(-1)?.endsWith(":src/tests/e2e/helpers/groundGlassStabilityTap.ts")) {
+          return { status: 0, stdout: "0".repeat(40) };
+        }
+        return { status: 0, stdout: git(...args) };
+      }
+      browserCommands.push(args);
+      if (args[0] === "ci") return { status: 0, stdout: "" };
+      const seed = env.GROUND_GLASS_STABILITY_SEED;
+      if (seed) {
+        executedSeeds.push(seed);
+        expect(env.PLAYWRIGHT_SOFTWARE_RENDERER_STANDARD).toBe("1");
+        expect(args).toContain("src/tests/e2e/ground-glass-dof-stability.spec.ts");
+      }
+      if (command === "npx") {
+        expect(args).toContain("--grep");
+        expect(args).toContain("--retries=0");
+        return { status: 0, stdout: `Ground Glass seeded stability evidence {"seed":"${seed}","requestId":"fixture"}` };
+      }
+      if (seed) return { status: 0, stdout: "PASS: Playwright Chromium: ground-glass-dof-stability.spec.ts" };
+      expect(args).toEqual(["run", "render-quality:rq3a:verify"]);
+      return { status: scenario === "failed control" ? 1 : 0, stdout: "Ground Glass DOF depth-edge fixture: {}\n1 passed" };
+    };
+    try {
+      const execute = () => executeMirrorShiftSupplement(selected, { run, tempRoot, lanes: { reflection: false, sharedGather: true } });
+      if (scenario === "complete") {
+        expect(execute()).toMatchObject({ ...selected, reflection: "NOT_RUN", sharedGather: "EXECUTED",
+          details: { controlsLog: expect.stringContaining("depth-edge fixture") } });
+      } else {
+        expect(execute).toThrow(scenario === "failed control" ? /command-failed:npm/ : /dependency:.*groundGlassStabilityTap/);
+      }
+      if (scenario === "changed dependency") expect(browserCommands).toEqual([]);
+      else expect(executedSeeds).toEqual(["2326068016", "1308956167", "2216828045", "2706139994"]);
+      expect(readdirSync(tempRoot)).toEqual([]);
+    } finally { rmSync(tempRoot, { recursive: true, force: true }); }
+  });
+
 });
 
 describe("initial qualification policy compatibility", () => {

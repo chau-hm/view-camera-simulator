@@ -259,23 +259,21 @@ describe("scene subject registry", () => {
     expect(getSceneSubjectRegistration(FRINGE_CLUB_RUNTIME_ASSET_KEY)).toBeUndefined();
     publicIds.forEach((sceneId) => expect(definedSceneIds.has(sceneId)).toBe(true));
 
-    const implementationIds: string[] = [];
-    for (const sceneId of publicSceneIds) {
-      const assetKey = publicSceneAssetSlots[sceneId];
-      const registration = resolveSceneAsset(assetKey);
-      implementationIds.push(registration.implementationId);
-
-      const group = createRegisteredRttSubject(sceneId);
-      try {
-        expect(group, `public scene ${sceneId} must construct an RTT group`).not.toBeNull();
-        expect(group?.userData.assetImplementationId).toBe(
-          registration.implementationId,
-        );
-      } finally {
-        if (group) disposeRegisteredRttSubject(sceneId, group);
-      }
-    }
+    const implementationIds = publicSceneIds.map((sceneId) =>
+      resolveSceneAsset(publicSceneAssetSlots[sceneId]).implementationId,
+    );
     expect(new Set(implementationIds).size).toBe(publicSceneIds.length);
+  });
+
+  it.each(publicSceneIds)("constructs the registered RTT subject for %s", (sceneId) => {
+    const registration = resolveSceneAsset(publicSceneAssetSlots[sceneId]);
+    const group = createRegisteredRttSubject(sceneId);
+    try {
+      expect(group, `public scene ${sceneId} must construct an RTT group`).not.toBeNull();
+      expect(group?.userData.assetImplementationId).toBe(registration.implementationId);
+    } finally {
+      if (group) disposeRegisteredRttSubject(sceneId, group);
+    }
   });
 
   it("keeps implementation architecture when a published scene is hidden", () => {
@@ -437,10 +435,6 @@ describe("scene subject registry", () => {
       expect(isGroundGlassRttScene(entry.id), `public scene ${entry.id} must use RTT`).toBe(true);
       expect(getSceneSubjectRegistration(entry.id), `public scene ${entry.id} needs a subject registration`).toBeDefined();
       expect(getRegisteredSceneSubject(entry.id), `public scene ${entry.id} needs a React subject`).toBeDefined();
-
-      const group = createRegisteredRttSubject(entry.id);
-      expect(group, `public scene ${entry.id} needs an RTT subject factory`).not.toBeNull();
-      if (group) disposeRegisteredRttSubject(entry.id, group);
     }
   });
 
