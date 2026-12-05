@@ -16,7 +16,7 @@ const softwareRenderer = process.env.PLAYWRIGHT_SOFTWARE_RENDERER_STANDARD === "
 if (softwareRenderer) test.use({ viewport: { width: 1100, height: 740 } });
 
 const stabilitySeed = process.env.GROUND_GLASS_STABILITY_SEED ?? "284719";
-const extentPolicy = process.env.GROUND_GLASS_STABILITY_EXTENT_POLICY ?? "legacy";
+const extentPolicy = process.env.GROUND_GLASS_STABILITY_EXTENT_POLICY ?? "extended";
 if (extentPolicy !== "legacy" && extentPolicy !== "extended") throw new Error("Unsupported stability extent policy");
 const allowedStabilitySeeds = new Set([
   "284719",
@@ -247,6 +247,7 @@ const evaluateStabilityObservation = (
   }
   if (observation.acceptedUi["data-rtt-render-extent-policy"] !== extentPolicy ||
       observation.request.effectiveRenderExtentPolicyIdentity !== observation.completion.request.effectiveRenderExtentPolicyIdentity ||
+      (extentPolicy === "legacy" && observation.request.effectiveRenderExtentPolicyIdentity !== undefined) ||
       (extentPolicy === "extended" && (!observation.request.effectiveRenderExtentPolicyIdentity ||
         JSON.parse(observation.request.effectiveRenderExtentPolicyIdentity)[2] !== "extended"))) {
     issues.push("effective-extent-policy-mismatch");
@@ -335,7 +336,7 @@ test("Architecture + Foreground DOF regression stays finite across Raw RTT toggl
   });
 
   stabilityTapServer = await startGroundGlassStabilityTapServer();
-  await page.goto(`${stabilityTapServer.baseUrl}/simulator/free/architecture-foreground?rttDiagnostics=1&seed=${stabilitySeed}&sv=1${extentPolicy === "extended" ? "&a2Extent=extended" : ""}`);
+  await page.goto(`${stabilityTapServer.baseUrl}/simulator/free/architecture-foreground?rttDiagnostics=1&seed=${stabilitySeed}&sv=1${extentPolicy === "legacy" ? "&a2Extent=legacy" : ""}`);
   await selectSoftwareRendererQuality(page);
   const setMovement = softwareRenderer ? setRangeDirectOnGrid : setStepRangeInput;
   await setMovement(page, "Rise", 20);
@@ -490,7 +491,7 @@ test("Architecture + Foreground DOF remains finite through a transition sequence
       console.info(`Ground Glass transition ${label}: ${Date.now() - start} ms`);
     }
   };
-  await timed("route", () => page.goto(`/simulator/free/architecture-foreground?rttDiagnostics=1&seed=${stabilitySeed}&sv=1${extentPolicy === "extended" ? "&a2Extent=extended" : ""}`));
+  await timed("route", () => page.goto(`/simulator/free/architecture-foreground?rttDiagnostics=1&seed=${stabilitySeed}&sv=1${extentPolicy === "legacy" ? "&a2Extent=legacy" : ""}`));
   await selectSoftwareRendererQuality(page);
   const rtt = page.getByTestId("ground-glass-rtt");
   const checkpoints = [

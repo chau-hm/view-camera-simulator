@@ -15,15 +15,14 @@ import type {
 } from "./groundGlassRttDimensions";
 import type { GroundGlassInspectionWindow } from "./groundGlassInspectionWindow";
 
-const subscribePilotExtentQuery = (listener: () => void): (() => void) => {
+const subscribeCourtyardExtentQuery = (listener: () => void): (() => void) => {
   if (typeof window === "undefined") return () => undefined;
   window.addEventListener("popstate", listener);
   return () => window.removeEventListener("popstate", listener);
 };
 
-const readPilotExtentQuery = (): boolean => import.meta.env.DEV &&
-  typeof window !== "undefined" &&
-  new URLSearchParams(window.location.search).get("a2Extent") === "extended";
+const readCourtyardExtentEnabled = (): boolean => typeof window === "undefined" ||
+  new URLSearchParams(window.location.search).get("a2Extent") !== "legacy";
 
 export type GroundGlassRenderSurfaceProps = {
   opticsState: DerivedOpticsState;
@@ -73,8 +72,8 @@ export const GroundGlassRenderSurface = ({
   const rttRuntimeInfo = explicitRuntimeInfo;
   const runtimeInfoChange = explicitRuntimeInfoChange;
   const sceneId = scene.id;
-  const pilotExtentEnabled = useSyncExternalStore(subscribePilotExtentQuery, readPilotExtentQuery, () => false);
-  const courtyardExtentIntent = import.meta.env.DEV && sceneId === "architecture-foreground" && pilotExtentEnabled
+  const courtyardExtentEnabled = useSyncExternalStore(subscribeCourtyardExtentQuery, readCourtyardExtentEnabled, () => true);
+  const courtyardExtentIntent = sceneId === "architecture-foreground" && courtyardExtentEnabled
     ? Object.freeze({ enabled: true, version: 1 })
     : undefined;
   const [backendDiagnostics, setBackendDiagnostics] = useState<GroundGlassBackendDiagnostics | null>(null);
