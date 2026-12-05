@@ -121,6 +121,8 @@ const CAPTURE_PATHS=Object.freeze([
 export function isAuditedCaptureSourceDiff(source,rawDiff){
  if(typeof rawDiff!=='string')return false;
  if(rawDiff==='')return true;
+ // Exact reviewed production policy-selection change; optical renderer and scene bytes remain unchanged.
+ if(source===CURRENT_CAPTURE_SOURCE)return rawDiff===':100644 100644 158625bf77d2eb7e60ceb9882061179a3be808b5 c781b01a618b9587e2ca7886a1af7e24c2b0bfe0 M\0src/render/GroundGlassRenderSurface.tsx\0';
  if(source!==AUDITED_CAPTURE_SOURCE)return false;
  const fields=rawDiff.split('\0');
  if(fields.pop()!==''||fields.length!==AUDITED_CAPTURE_DIFF.length*2)return false;

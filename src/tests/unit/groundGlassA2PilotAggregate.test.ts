@@ -93,6 +93,17 @@ const makeSyntheticClearEdgeObservation=():A2GroundGlassClearEdgeObservation=>{
  };
 };
 
+describe('production activation capture equivalence',()=>{
+ it('accepts only the exact current-source policy blob transition',()=>{
+  const source='dc9f4983616e7b741e65f2c35fe01f9e8fd15908';
+  const diff=':100644 100644 158625bf77d2eb7e60ceb9882061179a3be808b5 c781b01a618b9587e2ca7886a1af7e24c2b0bfe0 M\0src/render/GroundGlassRenderSurface.tsx\0';
+  expect(isAuditedCaptureSourceDiff(source,diff)).toBe(true);
+  expect(isAuditedCaptureSourceDiff(source,diff.replace('c781','c780'))).toBe(false);
+  expect(isAuditedCaptureSourceDiff(source,diff+diff)).toBe(false);
+  expect(isAuditedCaptureSourceDiff('0'.repeat(40),diff)).toBe(false);
+ });
+});
+
 describe('current recapture profile',()=>{
  it('fails closed for an unsupported profile and missing current capture data',()=>{
   expect(evaluatePilotApplicationEvidence('/nonexistent-a2-retained-evidence','unknown' as 'historical').issues).toContain('unsupported-capture-profile');

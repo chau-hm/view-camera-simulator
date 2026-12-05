@@ -67,6 +67,11 @@ const CAPTURE_RELEVANT_PATHS = Object.freeze([
   "playwright.config.ts",
   "vitest.config.ts",
 ]);
+// Only the reviewed surface policy-selection blob pair is compatible with
+// the clean post-main capture; any other capture-source diff fails closed.
+export const isAuditedTiltedActivationDiff = (source, rawDiff) => rawDiff === "" ||
+  (source === A2_TILTED_CAPTURE_SOURCE_PINS.postMainRecapture &&
+   rawDiff === ":100644 100644 158625bf77d2eb7e60ceb9882061179a3be808b5 c781b01a618b9587e2ca7886a1af7e24c2b0bfe0 M\0src/render/GroundGlassRenderSurface.tsx\0");
 const ROLE_NAMES = Object.freeze(["commonNear", "commonFar", "recovered"]);
 const VISIBLE_SURVEY_KINDS = new Set(["hero", "architecture", "ground", "forecourt", "added-ground"]);
 const RECOVERED_SURVEY_KINDS = new Set(["architecture", "added-ground"]);
@@ -126,7 +131,8 @@ const verifyCaptureSource = (observation, tag, issues) => {
     addIssue(issues, `${tag}:renderer-source-unavailable`);
   }
   try {
-    execFileSync("git", ["diff", "--quiet", source, "HEAD", "--", ...CAPTURE_RELEVANT_PATHS]);
+    const diff = execFileSync("git", ["diff", "--raw", "--no-abbrev", "--no-renames", "-z", source, "HEAD", "--", ...CAPTURE_RELEVANT_PATHS], { encoding: "utf8", maxBuffer: 4 * 1024 * 1024 });
+    if (!isAuditedTiltedActivationDiff(source, diff)) throw new Error("unreviewed capture source diff");
     execFileSync("git", ["diff", "--quiet", "HEAD", "--", ...CAPTURE_RELEVANT_PATHS]);
   } catch {
     addIssue(issues, `${tag}:capture-relevant-source-changed-since-capture`);

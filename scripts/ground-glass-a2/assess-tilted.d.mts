@@ -5,6 +5,7 @@ export const A2_TILTED_CAPTURE_SOURCE_PINS: Readonly<{
 }>;
 
 export function isSupportedTiltedCaptureSource(source: unknown): source is string;
+export function isAuditedTiltedActivationDiff(source: unknown, rawDiff: unknown): boolean;
 
 export function evaluateA2TiltedVisibilityRecovery(legacy: unknown, extended: unknown, state: string): Readonly<{
   accepted: boolean;
