@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
+import { browserProfile, SEEDED_EXTRA_SEEDS, verifyBrowserSource, verifySeededGatherEvidence } from './mirror-shift-run-evidence.mjs';
 
 // Execute the existing focused browser contracts against the selected source.
 // This is supplemental evidence, not a qualification or an issuer credential.
@@ -24,6 +25,12 @@ export function executeMirrorShiftSupplement({ source, tree }, { repositoryRoot 
   const git = (args, cwd = root) => call('git', args, cwd, environment);
   try {
     if (git(['rev-parse', `${source}^{tree}`]) !== tree) throw new Error('mirror-supplement-tree-mismatch');
+    const selectedWorkflow = git(['rev-parse', `${source}:.github/workflows/mirror-shift-qualification.yml`]);
+    if (!browserProfile(selectedWorkflow)) throw new Error('mirror-supplement-unreviewed-workflow');
+    const seeded = browserProfile(selectedWorkflow) === 'seeded';
+    if (seeded) verifyBrowserSource({ source, tree }, selectedWorkflow, {
+      cwd: root, runCommand: (_command, args) => git(args),
+    });
     git(['worktree', 'add', '--detach', checkout, source]);
     added = true;
     const verify = () => {
@@ -39,10 +46,25 @@ export function executeMirrorShiftSupplement({ source, tree }, { repositoryRoot 
       '--e2e-spec', 'src/tests/mirror-shift-reflection/mirror-shift-ground-glass-gather-depth.spec.ts',
       '--e2e-spec', 'src/tests/mirror-shift-reflection/mirror-shift-ground-glass-reflection-focus.spec.ts',
       '--e2e-spec', 'src/tests/mirror-shift-reflection/mirror-shift-planar-reflection.spec.ts'], checkout, env) : '';
-    const gatherLog = lanes.sharedGather ? call('npm', ['run', 'ci:local:focused', '--', '--verbose', '--e2e-spec', 'src/tests/e2e/ground-glass-dof-stability.spec.ts'], checkout,
-      { ...env, PLAYWRIGHT_SOFTWARE_RENDERER_STANDARD: '1' }) : '';
+    let gatherLog = '', controlsLog = '';
+    if (lanes.sharedGather) {
+      const spec = 'src/tests/e2e/ground-glass-dof-stability.spec.ts';
+      const gatherEnv = { ...env, PLAYWRIGHT_SOFTWARE_RENDERER_STANDARD: '1' };
+      gatherLog = call('npm', ['run', 'ci:local:focused', '--', '--verbose', '--e2e-spec', spec], checkout,
+        seeded ? { ...gatherEnv, GROUND_GLASS_STABILITY_SEED: '2326068016' } : gatherEnv);
+      if (seeded) {
+        for (const seed of SEEDED_EXTRA_SEEDS) {
+          gatherLog += '\n' + call('npx', ['playwright', 'test', '--config=playwright.config.ts', '--project=chromium',
+            '--workers=1', '--retries=0', '--reporter=list', '--grep',
+            'Architecture \\+ Foreground DOF regression stays finite across Raw RTT toggles', spec], checkout,
+          { ...gatherEnv, GROUND_GLASS_STABILITY_SEED: seed });
+        }
+        controlsLog = call('npm', ['run', 'render-quality:rq3a:verify'], checkout, env);
+        verifySeededGatherEvidence(gatherLog, controlsLog);
+      }
+    }
     verify();
-    return { status: 'MIRROR_SHIFT_SUPPLEMENT_EXECUTED', source, tree, reflection: lanes.reflection ? 'EXECUTED' : 'NOT_RUN', sharedGather: lanes.sharedGather ? 'EXECUTED' : 'NOT_RUN', worktrees: 1, dependencyInstallations: 1, executionMs: Date.now() - startedAt, cleanup: 'REMOVED_ON_SUCCESS', details: { source, tree, reflectionLog, gatherLog } };
+    return { status: 'MIRROR_SHIFT_SUPPLEMENT_EXECUTED', source, tree, reflection: lanes.reflection ? 'EXECUTED' : 'NOT_RUN', sharedGather: lanes.sharedGather ? 'EXECUTED' : 'NOT_RUN', worktrees: 1, dependencyInstallations: 1, executionMs: Date.now() - startedAt, cleanup: 'REMOVED_ON_SUCCESS', details: { source, tree, reflectionLog, gatherLog, ...(seeded ? { controlsLog } : {}) } };
   } finally {
     try { if (added || existsSync(join(checkout, '.git'))) git(['worktree', 'remove', '--force', checkout]); }
     finally { rmSync(temp, { recursive: true, force: true }); }
