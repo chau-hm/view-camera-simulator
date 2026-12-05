@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { assessMirrorShiftRun, findExecutedMirrorShiftRun, verifySeededGatherEvidence } from "../../../scripts/mirror-shift-run-evidence.mjs";
+import { execFileSync } from "node:child_process";
+import { assessMirrorShiftRun, findExecutedMirrorShiftRun, verifyBrowserSource, verifySeededGatherEvidence } from "../../../scripts/mirror-shift-run-evidence.mjs";
 
 const source = "7a19cd887ca1cb5308d3e908ffdf7f749c8a9bee";
 const blob = "28afdd9eed1d88749cf3956233ffdb04f30090a9";
@@ -117,5 +118,21 @@ describe("PR #411 seeded browser evidence", () => {
       expect(() => verifySeededGatherEvidence(complete.replace(line, ""), controlLog)).toThrow(/seeded-gather/);
     }
     expect(() => verifySeededGatherEvidence(complete, "1 passed")).toThrow(/optical-response-controls/);
+  });
+});
+
+describe("A2 exact seeded source profile", () => {
+  it("accepts the pinned A2 and canonical sources and rejects mutated A2 dependencies", () => {
+    const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" }).trim();
+    const workflow = "28cdb0cd1ba372f3ddb357851374fa2dfe610ac2";
+    for (const ref of ["HEAD", "bd116ad2eb40959d298e6fa78c24a8907b1bdf37"]) {
+      const source = git("rev-parse", ref), tree = git("rev-parse", `${ref}^{tree}`);
+      expect(() => verifyBrowserSource({ source, tree }, workflow)).not.toThrow();
+    }
+    const source = git("rev-parse", "HEAD"), tree = git("rev-parse", "HEAD^{tree}");
+    for (const path of ["src/tests/e2e/helpers/groundGlassStabilityTap.ts", "src/render/GroundGlassRenderSurface.tsx", "src/render/groundGlassFrameRequest.ts"]) {
+      const runCommand = (_command: string, args: string[]) => args.at(-1) === `${source}:${path}` ? "0".repeat(40) : git(...args);
+      expect(() => verifyBrowserSource({ source, tree }, workflow, { runCommand })).toThrow(/dependency:/);
+    }
   });
 });

@@ -36,6 +36,21 @@ const SEEDED_DEPENDENCIES = {
   'src/tests/render-quality/groundGlassA1OpticalAcceptance.ts': '562e5b172c3b923446137e8475e7f0eb427301dd',
   'src/tests/render-quality/e2e/ground-glass-dof-edge.spec.ts': '22e430c820f6f277d4d36dfedd16f85ca46d04e5',
 };
+// Exact A2 production-default variant of the seeded workflow. All other
+// seeded dependencies retain their canonical #416 identities.
+const A2_STABILITY_SPEC = '5fdb4efe9fd5fef2310a0ea951d595f61ecbc1f9';
+const A2_SEEDED_DEPENDENCIES = {
+  ...SEEDED_DEPENDENCIES,
+  'src/tests/e2e/ground-glass-dof-stability.spec.ts': A2_STABILITY_SPEC,
+  'src/tests/e2e/helpers/groundGlassStabilityTap.ts': '5facf88ab9c8490750e14a1d20639a4603587519',
+  'src/render/GroundGlassRenderSurface.tsx': 'c781b01a618b9587e2ca7886a1af7e24c2b0bfe0',
+  'src/render/GroundGlassRTT.tsx': '9fa26c68e6e6fdbd9026fb9a6410fa07c25eb892',
+  'src/render/GroundGlassRenderHost.tsx': '7829d042259d5f741d34b1854813c759b3d861db',
+  'src/render/groundGlassSceneProfiles.ts': '9c470715c65b786b3cd32ff31fa388d093e4c56e',
+  'src/render/groundGlassFrameRequest.ts': 'e4af0484a4c6e6a126ded62b67b25f5cb08e92e0',
+  'src/render/sceneSubjectRegistry.tsx': '7c26526ffb7b4b18c950e5f0ffeed5fcb4bad064',
+  'src/scenes/presentation/architectureForeground.ts': 'a97f9e327efee7d4ab47b2f0b5dbcc7dfa039fee',
+};
 export const SEEDED_EXTRA_SEEDS = ['1308956167', '2216828045', '2706139994'];
 export function browserProfile(blob) {
   if (blob === REVIEWED_WORKFLOW) return 'legacy';
@@ -47,8 +62,12 @@ export function verifyBrowserSource({ source, tree }, workflowBlob, { cwd = proc
   const git = (ref) => runCommand('git', ['rev-parse', '--verify', ref], { cwd, encoding: 'utf8' }).toString().trim();
   if (!SHA.test(source ?? '') || !SHA.test(tree ?? '') || !browserProfile(workflowBlob) ||
       git(`${source}^{tree}`) !== tree || git(`${source}:${WORKFLOW}`) !== workflowBlob) throw new Error('mirror-shift-evidence-unverified:source-profile');
-  if (browserProfile(workflowBlob) === 'seeded') for (const [path, expected] of Object.entries(SEEDED_DEPENDENCIES)) {
-    if (git(`${source}:${path}`) !== expected) throw new Error(`mirror-shift-evidence-unverified:dependency:${path}`);
+  if (browserProfile(workflowBlob) === 'seeded') {
+    const spec = git(`${source}:src/tests/e2e/ground-glass-dof-stability.spec.ts`);
+    const dependencies = spec === A2_STABILITY_SPEC ? A2_SEEDED_DEPENDENCIES : SEEDED_DEPENDENCIES;
+    for (const [path, expected] of Object.entries(dependencies)) {
+      if (git(`${source}:${path}`) !== expected) throw new Error(`mirror-shift-evidence-unverified:dependency:${path}`);
+    }
   }
 }
 
