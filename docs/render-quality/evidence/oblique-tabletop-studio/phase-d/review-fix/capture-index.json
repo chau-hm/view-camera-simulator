@@ -1,0 +1,288 @@
+{
+  "baselineA": "95743abeb325cb09ae24fbc77f6619ec4b837245",
+  "baselineB": "c8c3fc30b98d1d00c0bfa115159adf5dc3e274d5",
+  "selectedRuntime": "689c0a4def8294540a3296b6b40a98d83f14035a",
+  "targetSha256": "476bca64b64bf15511becbc49176847a49ab46f3c35b87451b319d04f04988b9",
+  "seeds": {
+    "0": {
+      "profile": "architecture-school",
+      "reviewed": {
+        "url": "sceneCapacityProfiling=1&dofProfiling=1&seed=0&sv=1",
+        "defaultCamera": "3.273000,2.316000,-0.134000",
+        "alternateCamera": "-5.011534,2.316000,7.295344",
+        "renderQuality": "standard",
+        "devicePixelRatio": 1.5,
+        "internalResolution": [
+          655,
+          524
+        ],
+        "gatherResolution": [
+          655,
+          524
+        ],
+        "sampleCount": 32
+      },
+      "selected": {
+        "url": "sceneCapacityProfiling=1&dofProfiling=1&seed=0&sv=1",
+        "defaultCamera": "3.273000,2.316000,-0.134000",
+        "alternateCamera": "-5.011534,2.316000,7.295344",
+        "renderQuality": "standard",
+        "devicePixelRatio": 1.5,
+        "internalResolution": [
+          655,
+          524
+        ],
+        "gatherResolution": [
+          655,
+          524
+        ],
+        "sampleCount": 32
+      }
+    },
+    "4": {
+      "profile": "architecture-school",
+      "reviewed": {
+        "url": "sceneCapacityProfiling=1&dofProfiling=1&seed=4&sv=1",
+        "defaultCamera": "3.273000,2.316000,-0.134000",
+        "alternateCamera": "-5.011534,2.316000,7.295344",
+        "renderQuality": "standard",
+        "devicePixelRatio": 1.5,
+        "internalResolution": [
+          655,
+          524
+        ],
+        "gatherResolution": [
+          655,
+          524
+        ],
+        "sampleCount": 32
+      },
+      "selected": {
+        "url": "sceneCapacityProfiling=1&dofProfiling=1&seed=4&sv=1",
+        "defaultCamera": "3.273000,2.316000,-0.134000",
+        "alternateCamera": "-5.011534,2.316000,7.295344",
+        "renderQuality": "standard",
+        "devicePixelRatio": 1.5,
+        "internalResolution": [
+          655,
+          524
+        ],
+        "gatherResolution": [
+          655,
+          524
+        ],
+        "sampleCount": 32
+      }
+    },
+    "1": {
+      "profile": "model-making-workshop",
+      "reviewed": {
+        "url": "sceneCapacityProfiling=1&dofProfiling=1&seed=1&sv=1",
+        "defaultCamera": "3.273000,2.316000,-0.134000",
+        "alternateCamera": "-5.011534,2.316000,7.295344",
+        "renderQuality": "standard",
+        "devicePixelRatio": 1.5,
+        "internalResolution": [
+          655,
+          524
+        ],
+        "gatherResolution": [
+          655,
+          524
+        ],
+        "sampleCount": 32
+      },
+      "selected": {
+        "url": "sceneCapacityProfiling=1&dofProfiling=1&seed=1&sv=1",
+        "defaultCamera": "3.273000,2.316000,-0.134000",
+        "alternateCamera": "-5.011534,2.316000,7.295344",
+        "renderQuality": "standard",
+        "devicePixelRatio": 1.5,
+        "internalResolution": [
+          655,
+          524
+        ],
+        "gatherResolution": [
+          655,
+          524
+        ],
+        "sampleCount": 32
+      }
+    },
+    "3": {
+      "profile": "model-making-workshop",
+      "reviewed": {
+        "url": "sceneCapacityProfiling=1&dofProfiling=1&seed=3&sv=1",
+        "defaultCamera": "3.273000,2.316000,-0.134000",
+        "alternateCamera": "-5.011534,2.316000,7.295344",
+        "renderQuality": "standard",
+        "devicePixelRatio": 1.5,
+        "internalResolution": [
+          655,
+          524
+        ],
+        "gatherResolution": [
+          655,
+          524
+        ],
+        "sampleCount": 32
+      },
+      "selected": {
+        "url": "sceneCapacityProfiling=1&dofProfiling=1&seed=3&sv=1",
+        "defaultCamera": "3.273000,2.316000,-0.134000",
+        "alternateCamera": "-5.011534,2.316000,7.295344",
+        "renderQuality": "standard",
+        "devicePixelRatio": 1.5,
+        "internalResolution": [
+          655,
+          524
+        ],
+        "gatherResolution": [
+          655,
+          524
+        ],
+        "sampleCount": 32
+      }
+    },
+    "2": {
+      "profile": "contemporary-studio",
+      "reviewed": {
+        "url": "sceneCapacityProfiling=1&dofProfiling=1&seed=2&sv=1",
+        "defaultCamera": "3.273000,2.316000,-0.134000",
+        "alternateCamera": "-5.011534,2.316000,7.295344",
+        "renderQuality": "standard",
+        "devicePixelRatio": 1.5,
+        "internalResolution": [
+          655,
+          524
+        ],
+        "gatherResolution": [
+          655,
+          524
+        ],
+        "sampleCount": 32
+      },
+      "selected": {
+        "url": "sceneCapacityProfiling=1&dofProfiling=1&seed=2&sv=1",
+        "defaultCamera": "3.273000,2.316000,-0.134000",
+        "alternateCamera": "-5.011534,2.316000,7.295344",
+        "renderQuality": "standard",
+        "devicePixelRatio": 1.5,
+        "internalResolution": [
+          655,
+          524
+        ],
+        "gatherResolution": [
+          655,
+          524
+        ],
+        "sampleCount": 32
+      }
+    },
+    "5": {
+      "profile": "contemporary-studio",
+      "reviewed": {
+        "url": "sceneCapacityProfiling=1&dofProfiling=1&seed=5&sv=1",
+        "defaultCamera": "3.273000,2.316000,-0.134000",
+        "alternateCamera": "-5.011534,2.316000,7.295344",
+        "renderQuality": "standard",
+        "devicePixelRatio": 1.5,
+        "internalResolution": [
+          655,
+          524
+        ],
+        "gatherResolution": [
+          655,
+          524
+        ],
+        "sampleCount": 32
+      },
+      "selected": {
+        "url": "sceneCapacityProfiling=1&dofProfiling=1&seed=5&sv=1",
+        "defaultCamera": "3.273000,2.316000,-0.134000",
+        "alternateCamera": "-5.011534,2.316000,7.295344",
+        "renderQuality": "standard",
+        "devicePixelRatio": 1.5,
+        "internalResolution": [
+          655,
+          524
+        ],
+        "gatherResolution": [
+          655,
+          524
+        ],
+        "sampleCount": 32
+      }
+    },
+    "9": {
+      "profile": "traditional-drafting",
+      "reviewed": {
+        "url": "sceneCapacityProfiling=1&dofProfiling=1&seed=9&sv=1",
+        "defaultCamera": "3.273000,2.316000,-0.134000",
+        "alternateCamera": "-5.011534,2.316000,7.295344",
+        "renderQuality": "standard",
+        "devicePixelRatio": 1.5,
+        "internalResolution": [
+          655,
+          524
+        ],
+        "gatherResolution": [
+          655,
+          524
+        ],
+        "sampleCount": 32
+      },
+      "selected": {
+        "url": "sceneCapacityProfiling=1&dofProfiling=1&seed=9&sv=1",
+        "defaultCamera": "3.273000,2.316000,-0.134000",
+        "alternateCamera": "-5.011534,2.316000,7.295344",
+        "renderQuality": "standard",
+        "devicePixelRatio": 1.5,
+        "internalResolution": [
+          655,
+          524
+        ],
+        "gatherResolution": [
+          655,
+          524
+        ],
+        "sampleCount": 32
+      }
+    },
+    "15": {
+      "profile": "traditional-drafting",
+      "reviewed": {
+        "url": "sceneCapacityProfiling=1&dofProfiling=1&seed=15&sv=1",
+        "defaultCamera": "3.273000,2.316000,-0.134000",
+        "alternateCamera": "-5.011534,2.316000,7.295344",
+        "renderQuality": "standard",
+        "devicePixelRatio": 1.5,
+        "internalResolution": [
+          655,
+          524
+        ],
+        "gatherResolution": [
+          655,
+          524
+        ],
+        "sampleCount": 32
+      },
+      "selected": {
+        "url": "sceneCapacityProfiling=1&dofProfiling=1&seed=15&sv=1",
+        "defaultCamera": "3.273000,2.316000,-0.134000",
+        "alternateCamera": "-5.011534,2.316000,7.295344",
+        "renderQuality": "standard",
+        "devicePixelRatio": 1.5,
+        "internalResolution": [
+          655,
+          524
+        ],
+        "gatherResolution": [
+          655,
+          524
+        ],
+        "sampleCount": 32
+      }
+    }
+  }
+}
