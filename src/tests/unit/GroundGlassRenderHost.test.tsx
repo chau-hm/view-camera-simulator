@@ -1,4 +1,5 @@
 import React from "react";
+import * as THREE from "three";
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GroundGlassRenderHost, GroundGlassRenderHostStateProvider } from "../../render/GroundGlassRenderHost";
@@ -20,6 +21,11 @@ import {
 } from "./groundGlassBackendTestFixtures";
 import { understandingCameraMovementsScene } from "../../scenes/definitions/understanding-camera-movements";
 import { architectureRiseScene } from "../../scenes/definitions/architecture-rise";
+import { architectureForegroundScene } from "../../scenes/definitions/architecture-foreground";
+import { CAMERA_MOVEMENT_BASELINE_PRESENTATION } from "../../scenes/presentation/understandingCameraMovements";
+import { createSceneVariantIdentity, resolveSceneVariationDescriptor } from "../../scenes/sceneVariation";
+import { getGroundGlassSceneProfile } from "../../render/groundGlassSceneProfiles";
+import { createGroundGlassRenderExtentPolicyIdentity } from "../../render/groundGlassFrameRequest";
 import type {
   GroundGlassBackendDiagnosticDetails,
   GroundGlassMountedRuntimeEvidence,
@@ -191,10 +197,13 @@ const webGpuAdapterProps = (generationId: string): MockWebGpuAdapterProps => {
 const completedFrame = (
   props: GroundGlassWebGLAdapterProps,
   frameId: string,
+  effectivePolicyIdentity?: string,
 ): Extract<GroundGlassFrameResult, { status: "completed" }> => ({
   status: "completed",
   generation: props.generation,
-  request: props.request.identity,
+  request: effectivePolicyIdentity === undefined
+    ? props.request.identity
+    : { ...props.request.identity, effectiveRenderExtentPolicyIdentity: effectivePolicyIdentity },
   frameId,
   requiredOperations: "all-completed",
 });
@@ -291,6 +300,156 @@ afterEach(() => {
 });
 
 describe("GroundGlassRenderHost request and lifecycle authority", () => {
+  it("accepts legacy, owner-validated extended, and legacy requests with distinct identities", async () => {
+    const owner = new GroundGlassRenderHostState();
+    const scene = architectureForegroundScene;
+    const variationDescriptor = resolveSceneVariationDescriptor(
+      scene,
+      createSceneVariantIdentity(scene.id, 284719, 1),
+    )!;
+    const legacy = createGroundGlassRequestInput({ scene, variationDescriptor });
+    const view = render(hostTree(owner, legacy));
+    const firstState = owner.getSnapshot("default");
+    if (!firstState.activeGeneration || !firstState.activeRequest) throw new Error("Expected the legacy renderer request");
+    const generationId = firstState.activeGeneration.generationId;
+    const legacyRequestId = firstState.activeRequest.identity.requestId;
+
+    const optIn = createGroundGlassRequestInput({
+      scene,
+      variationDescriptor,
+      renderExtentIntent: { enabled: true, version: 1 },
+    });
+    view.rerender(hostTree(owner, optIn));
+    const pendingState = owner.getSnapshot("default");
+    if (!pendingState.activeRequest) throw new Error("Expected the opt-in pending request");
+    const pendingRequestId = pendingState.activeRequest.identity.requestId;
+    expect(pendingRequestId).not.toBe(legacyRequestId);
+    expect(pendingState.activeRequest.renderExtent).toBeUndefined();
+
+    const rttScene = new THREE.Scene();
+    const ownerSlot = {};
+    const mounted = getGroundGlassSceneProfile(scene).mountSubject(rttScene, {
+      scene,
+      cameraMovementPresentation: CAMERA_MOVEMENT_BASELINE_PRESENTATION,
+      presentationRegion: "middle",
+      variationDescriptor,
+    }, ownerSlot);
+    const witness = mounted?.renderExtentWitness;
+    if (!witness) throw new Error("Expected the registered Architecture + Foreground witness");
+    act(() => adapterProps(generationId).onRenderExtentWitness(witness, pendingState.activeRequest!.identity));
+
+    await waitFor(() => {
+      const extended = owner.getSnapshot("default").activeRequest;
+      expect(extended?.renderExtent?.policy).toBe("extended");
+      expect(extended?.identity.requestId).not.toBe(pendingRequestId);
+    });
+    const extendedState = owner.getSnapshot("default");
+    const extendedRequestId = extendedState.activeRequest!.identity.requestId;
+    expect(extendedState.activeGeneration?.generationId).toBe(generationId);
+
+    view.rerender(hostTree(owner, legacy));
+    await waitFor(() => {
+      const returnedLegacy = owner.getSnapshot("default").activeRequest;
+      expect(returnedLegacy?.renderExtent).toBeUndefined();
+      expect(returnedLegacy?.identity.requestId).not.toBe(extendedRequestId);
+    });
+    mounted?.dispose();
+    view.unmount();
+  });
+
+  it("rejects a legacy fallback under a revoked extended request before accepting fresh legacy output", async () => {
+    const owner = new GroundGlassRenderHostState();
+    const scene = architectureForegroundScene;
+    const variationDescriptor = resolveSceneVariationDescriptor(
+      scene,
+      createSceneVariantIdentity(scene.id, 284719, 1),
+    )!;
+    const request = createGroundGlassRequestInput({
+      scene,
+      variationDescriptor,
+      renderExtentIntent: { enabled: true, version: 1 },
+    });
+    const published = vi.fn();
+    const view = render(hostTree(owner, request, published));
+    const initial = owner.getSnapshot("default");
+    if (!initial.activeGeneration || !initial.activeRequest) throw new Error("Expected the opt-in request");
+    const generationId = initial.activeGeneration.generationId;
+    const rttScene = new THREE.Scene();
+    const ownerSlot = {};
+    const mounted = getGroundGlassSceneProfile(scene).mountSubject(rttScene, {
+      scene,
+      cameraMovementPresentation: CAMERA_MOVEMENT_BASELINE_PRESENTATION,
+      presentationRegion: "middle",
+      variationDescriptor,
+    }, ownerSlot);
+    const witness = mounted?.renderExtentWitness;
+    if (!witness) throw new Error("Expected a validated courtyard witness");
+
+    act(() => adapterProps(generationId).onRenderExtentWitness(witness, initial.activeRequest!.identity));
+    await waitFor(() => expect(owner.getSnapshot("default").activeRequest?.renderExtent?.policy).toBe("extended"));
+    const extendedState = owner.getSnapshot("default");
+    const extendedRequest = extendedState.activeRequest;
+    if (!extendedRequest || !extendedState.activeGeneration) throw new Error("Expected accepted extension");
+    const extendedRequestId = extendedRequest.identity.requestId;
+    expect(extendedRequest.identity.effectiveRenderExtentPolicyIdentity).toBe(
+      createGroundGlassRenderExtentPolicyIdentity(scene.id, "extended", witness.identity),
+    );
+    const activeAdapter = adapterProps(generationId);
+    act(() => activeAdapter.onRendererMounted(activeAdapter.generation, "webgl2"));
+
+    // Replacing the actual registered subject in the same owner slot revokes its witness while the
+    // host still holds the already accepted extended request. The renderer's revocation observation
+    // schedules a fresh semantic request; completion acceptance must reject the interim legacy frame.
+    const replacement = getGroundGlassSceneProfile(scene).mountSubject(rttScene, {
+      scene,
+      cameraMovementPresentation: CAMERA_MOVEMENT_BASELINE_PRESENTATION,
+      presentationRegion: "middle",
+      variationDescriptor,
+    }, ownerSlot);
+    const replacementWitness = replacement?.renderExtentWitness;
+    if (!replacementWitness) throw new Error("Expected the replacement owner witness");
+    mounted?.dispose();
+    const incompatibleFallback = completedFrame(
+      activeAdapter,
+      "legacy-fallback-under-extended-request",
+      createGroundGlassRenderExtentPolicyIdentity(scene.id, "legacy"),
+    );
+    act(() => {
+      activeAdapter.onRenderExtentWitnessRevoked(witness.identity, extendedRequest.identity);
+      activeAdapter.onFrameResult(incompatibleFallback);
+    });
+    expect(published).not.toHaveBeenCalled();
+    expect(owner.getSnapshot("default").frame.lastSuccessfullyCompleted).toBeNull();
+
+    await waitFor(() => {
+      const activeRequest = owner.getSnapshot("default").activeRequest;
+      expect(activeRequest?.renderExtent).toBeUndefined();
+      expect(activeRequest?.identity.requestId).not.toBe(extendedRequestId);
+    });
+    const freshLegacy = owner.getSnapshot("default").activeRequest;
+    if (!freshLegacy) throw new Error("Expected a fresh legacy request");
+
+    // A late witness callback from the disposed owner cannot re-establish extension under the
+    // fresh request identity.
+    act(() => adapterProps(generationId).onRenderExtentWitness(witness, extendedRequest.identity));
+    expect(owner.getSnapshot("default").activeRequest?.identity.requestId).toBe(freshLegacy.identity.requestId);
+    expect(owner.getSnapshot("default").activeRequest?.renderExtent).toBeUndefined();
+
+    const validLegacyResult = completedFrame(adapterProps(generationId), "fresh-legacy-frame");
+    act(() => adapterProps(generationId).onFrameResult(validLegacyResult));
+    await waitFor(() => expect(published).toHaveBeenCalledTimes(1));
+    expect(owner.getSnapshot("default").frame.lastSuccessfullyCompleted).toMatchObject({
+      request: freshLegacy.identity,
+      frameId: "fresh-legacy-frame",
+    });
+    act(() => adapterProps(generationId).onRenderExtentWitness(replacementWitness, freshLegacy.identity));
+    await waitFor(() => expect(owner.getSnapshot("default").activeRequest?.renderExtent?.identity)
+      .toBe(replacementWitness.identity));
+    expect(owner.getSnapshot("default").activeRequest?.identity.requestId).not.toBe(freshLegacy.identity.requestId);
+    replacement?.dispose();
+    view.unmount();
+  });
+
   it("keeps an active WebGPU selection isolated while a pending host requests WebGL", () => {
     const owner = new GroundGlassRenderHostState();
     const webGpuInput = architectureRiseWebGpuPolicyInput();
@@ -835,6 +994,43 @@ describe("GroundGlassRenderHost request and lifecycle authority", () => {
     expect(owner.canPublishFrameNow("default", state.activeHostId!, pendingResult)).toBe(false);
     expect(owner.getSnapshot("default").frame.lastSuccessfullyCompleted).toBeNull();
     view.unmount();
+  });
+
+  it("creates fresh request identities when only the render extent semantics change", () => {
+    const owner = new GroundGlassRenderHostState();
+    const legacyInput = createGroundGlassRequestInput();
+    const extendedInput = {
+      ...legacyInput,
+      renderExtent: {
+        policy: "extended" as const,
+        version: 1,
+        identity: "courtyard-v1",
+        reason: "candidate extent",
+        assetId: "architecture-foreground-subject",
+        assetImplementationId: "architecture-foreground-v1",
+        subjectGeneration: 1,
+        ownerSlotIdentity: "registered-rtt-owner-slot-host-fixture",
+        variationIdentity: "seed-284719-schema-1",
+        resolvedMaterialIdentity: "materials-v1:2:abcdef01",
+        photographicMeshCount: 2,
+        measuredBoundsMm: { min: { x: -90, y: -10, z: 0 }, max: { x: 90, y: 20, z: 450 } },
+        bounds: { min: { x: -100, y: -20, z: -10 }, max: { x: 100, y: 30, z: 500 } },
+      },
+    };
+
+    owner.attachHost("default", "host-a");
+    owner.acceptRequest("default", "host-a", legacyInput);
+    const legacyId = owner.getSnapshot("default").activeRequest?.identity.requestId;
+    owner.acceptRequest("default", "host-a", extendedInput);
+    const extendedRequest = owner.getSnapshot("default").activeRequest;
+    owner.acceptRequest("default", "host-a", legacyInput);
+    const returnedLegacyId = owner.getSnapshot("default").activeRequest?.identity.requestId;
+
+    expect(extendedRequest?.identity.requestId).not.toBe(legacyId);
+    expect(extendedRequest?.renderExtent?.identity).toBe("courtyard-v1");
+    expect(owner.getSnapshot("default").frame.current?.request.requestId).toBe(returnedLegacyId);
+    expect(returnedLegacyId).not.toBe(extendedRequest?.identity.requestId);
+    expect(returnedLegacyId).not.toBe(legacyId);
   });
 
   it("activates a replacement with only its latest request after confirmed cleanup", () => {

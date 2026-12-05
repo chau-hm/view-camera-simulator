@@ -6,7 +6,7 @@ import { injectUnique, instrumentRenderer } from "../../../../scripts/ground-gla
 
 /** Current-main test tap target. The historical A1 producer pin stays immutable. */
 export const GROUND_GLASS_STABILITY_RENDERER_SHA256 =
-  "efd2a4799d2a1e28b444ee0ce7802137100370c2297f356ad58a78526a21d6aa";
+  "f30c880e59c44830d03ac07ea94538334c0909b796c3b6000cfc14b3adcdbbe2";
 
 const copyThroughFlag = "__ggStabilityCopyThrough";
 
@@ -62,7 +62,19 @@ export async function startGroundGlassStabilityTapServer(): Promise<{
             `Ground Glass stability tap requires reviewed current renderer ${GROUND_GLASS_STABILITY_RENDERER_SHA256}; found ${rendererSha256}`,
           );
         }
-        return { code: instrumentRenderer(code, tap), map: null };
+        // Adapt only this current test-owned tap to A2's effective completion.
+        // The historical producer and its pinned anchor remain untouched.
+        const adapted = injectUnique(
+          code,
+          "          request: completedRequestIdentity ?? frameRequest,",
+          "          request: frameRequest,",
+        );
+        const instrumented = instrumentRenderer(adapted, tap);
+        return { code: injectUnique(
+          instrumented,
+          "        const auditCompletion = {\n          status: \"completed\",\n          generation: frameGeneration,\n          request: frameRequest,",
+          "        const auditCompletion = {\n          status: \"completed\",\n          generation: frameGeneration,\n          request: completedRequestIdentity ?? frameRequest,",
+        ), map: null };
       },
     }],
   });
