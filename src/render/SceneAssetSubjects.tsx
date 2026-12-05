@@ -307,12 +307,22 @@ export const InteriorCornerSubject = ({
   );
 };
 
-export const ObliqueTabletopSubject = () => (
-  <RegisteredSceneAsset
-    assetKey={OBLIQUE_TABLETOP_ASSET_KEY}
-    request={obliqueTabletopRequest}
-  />
-);
+export const ObliqueTabletopSubject = ({
+  variationDescriptor,
+}: {
+  variationDescriptor?: SceneVariationDescriptor;
+}) => {
+  const request = useMemo(
+    () => ({ ...obliqueTabletopRequest, variationDescriptor }),
+    [variationDescriptor],
+  );
+  return (
+    <RegisteredSceneAsset
+      assetKey={OBLIQUE_TABLETOP_ASSET_KEY}
+      request={request}
+    />
+  );
+};
 
 export const StillLifeStudioSubject = ({
   variationDescriptor,
