@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assessMirrorShiftRun, findExecutedMirrorShiftRun } from "../../../scripts/mirror-shift-run-evidence.mjs";
+import { assessMirrorShiftRun, findExecutedMirrorShiftRun, verifySeededGatherEvidence } from "../../../scripts/mirror-shift-run-evidence.mjs";
 
 const source = "7a19cd887ca1cb5308d3e908ffdf7f749c8a9bee";
 const blob = "28afdd9eed1d88749cf3956233ffdb04f30090a9";
@@ -85,5 +85,37 @@ describe("reuse of exact-source browser runs", () => {
     const result = findExecutedMirrorShiftRun({ source, tree: "b".repeat(40), workflowBlob: blob }, { runCommand: f.runCommand });
     expect(result).toMatchObject({ reflection: "EXECUTED", sharedGather: "NOT_APPLICABLE_TO_PUSH" });
     expect(f.calls.filter((call) => call.endsWith("/logs"))).toHaveLength(2);
+  });
+});
+
+describe("PR #411 seeded browser evidence", () => {
+  const workflowBlob = "28cdb0cd1ba372f3ddb357851374fa2dfe610ac2";
+  const controls = "Run Ground Glass optical-response fault controls";
+  it("requires actual control execution whenever the seeded gather lane runs", () => {
+    const x = fixture();
+    x.workflowBlob = workflowBlob;
+    x.routeLog = log(true, true);
+    for (const step of x.jobs.jobs[0].steps) step.conclusion = "success";
+    expect(() => assessMirrorShiftRun(x)).toThrow(/step:Run Ground Glass optical-response/);
+    x.jobs.jobs[0].steps.push({ name: controls, number: 7, status: "completed", conclusion: "success" });
+    expect(assessMirrorShiftRun(x).sharedGather).toBe("EXECUTED");
+    x.jobs.jobs[0].steps[6].conclusion = "skipped";
+    expect(() => assessMirrorShiftRun(x)).toThrow(/step:Run Ground Glass optical-response/);
+    x.routeLog = log(true, false);
+    x.jobs.jobs[0].steps[5].conclusion = "skipped";
+    expect(assessMirrorShiftRun(x).sharedGather).toBe("NOT_APPLICABLE_TO_PUSH");
+  });
+
+  it("rejects missing seed evidence, missing focused completion and missing control output", () => {
+    const seedLines = ["1308956167", "2216828045", "2706139994"].map((seed) =>
+      `Ground Glass seeded stability evidence {"seed":"${seed}","requestId":"example"}`);
+    const focused = "PASS: Playwright Chromium: ground-glass-dof-stability.spec.ts";
+    const controlLog = "Ground Glass DOF depth-edge fixture: {}\n1 passed (9s)";
+    const complete = [focused, ...seedLines].join("\n");
+    expect(() => verifySeededGatherEvidence(complete, controlLog)).not.toThrow();
+    for (const line of [focused, ...seedLines]) {
+      expect(() => verifySeededGatherEvidence(complete.replace(line, ""), controlLog)).toThrow(/seeded-gather/);
+    }
+    expect(() => verifySeededGatherEvidence(complete, "1 passed")).toThrow(/optical-response-controls/);
   });
 });
