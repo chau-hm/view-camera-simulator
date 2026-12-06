@@ -1,0 +1,45 @@
+name: Diagnostic prebuilt seeded navigation
+on:
+  push:
+    branches: [fix/seeded-production-navigation-diagnostic]
+permissions:
+  contents: read
+jobs:
+  prebuilt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Select exact feature revision
+        run: |
+          git checkout --detach HEAD^
+          git log -1 --format='%H %T'
+          test -z "$(git status --porcelain)"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Build and pin diagnostic payload
+        run: |
+          node scripts/pages-artifact.mjs prepare "$RUNNER_TEMP/diagnostic-pages"
+          node scripts/pages-artifact.mjs pin "$RUNNER_TEMP/diagnostic-pages" "$RUNNER_TEMP/diagnostic-pin.json" "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})"
+      - name: Run full prebuilt qualification
+        env:
+          VCS_PAGES_ARTIFACT: ${{ runner.temp }}/diagnostic-pages/payload
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/diagnostic-tests.json
+        run: npm run test:e2e -- --config=playwright.pages-artifact.config.ts --project=chromium-pages-artifact --workers=1 --retries=0 --trace=retain-on-failure --reporter=list,json
+      - name: Verify unchanged diagnostic payload
+        run: node scripts/pages-artifact.mjs verify-pinned "$RUNNER_TEMP/diagnostic-pages" "$RUNNER_TEMP/diagnostic-pin.json" "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagnostic-seeded-navigation-evidence
+          path: |
+            ${{ runner.temp }}/diagnostic-tests.json
+            ${{ runner.temp }}/diagnostic-pin.json
+            test-results/
+          retention-days: 3
