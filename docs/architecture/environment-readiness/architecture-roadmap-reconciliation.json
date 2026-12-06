@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "baseline_commit": "4f3419bdc0a94854ec133a0446ee7128ad07ff8d",
+  "reconciliation_status": "complete_with_evidence_gaps",
+  "items": [
+    {
+      "id": "A0",
+      "disposition": "COMPLETE",
+      "remaining_gap": "Historical audit accepted; old sequencing superseded.",
+      "evidence_references": [
+        "09-implementation-roadmap.md"
+      ],
+      "dependencies": [],
+      "proposed_scope": "Preserve audit"
+    },
+    {
+      "id": "A0.1",
+      "disposition": "COMPLETE",
+      "remaining_gap": "Protections need per-migration application.",
+      "evidence_references": [
+        "../../../src/tests/unit/canonicalSubjectSignatures.test.ts"
+      ],
+      "dependencies": [],
+      "proposed_scope": "Keep test integrity"
+    },
+    {
+      "id": "A1",
+      "disposition": "COMPLETE",
+      "remaining_gap": "Qualification is limited to retained fixtures and sources.",
+      "evidence_references": [
+        "10-ground-glass-diagnostic-qualification.md"
+      ],
+      "dependencies": [
+        "A0.1"
+      ],
+      "proposed_scope": "Reuse evidence contracts, not historical captures as current proof"
+    },
+    {
+      "id": "A2",
+      "disposition": "COMPLETE",
+      "remaining_gap": "Native WebGPU and Broad E2E not qualified.",
+      "evidence_references": [
+        "11-opt-in-courtyard-render-extent.md"
+      ],
+      "dependencies": [
+        "A1"
+      ],
+      "proposed_scope": "Preserve extent and legacy policy"
+    },
+    {
+      "id": "A3",
+      "disposition": "NEEDS_EVIDENCE",
+      "remaining_gap": "Shared failure and ownership semantics are unproven.",
+      "evidence_references": [
+        "../../../src/render/architecture-rise/environment/UrbanGeometry.ts"
+      ],
+      "dependencies": [
+        "A1"
+      ],
+      "proposed_scope": "Read-only ownership and equivalence comparison"
+    },
+    {
+      "id": "A3-studio",
+      "disposition": "SATISFIED_INDIRECTLY",
+      "remaining_gap": "Studio batching is not a drop-in Rise finalizer.",
+      "evidence_references": [
+        "../../../src/render/table-tilt/TableTiltStudioBatch.ts"
+      ],
+      "dependencies": [],
+      "proposed_scope": "Reuse only under established contract"
+    },
+    {
+      "id": "A4-aperture",
+      "disposition": "NEEDS_EVIDENCE",
+      "remaining_gap": "Equivalent practical callers not established.",
+      "evidence_references": [
+        "../../../src/render/architecture-rise/environment/UrbanBuildings.ts"
+      ],
+      "dependencies": [
+        "A1"
+      ],
+      "proposed_scope": "Compare one pair"
+    },
+    {
+      "id": "A4-ground-uv",
+      "disposition": "DEFER",
+      "remaining_gap": "World and normalized UV semantics differ.",
+      "evidence_references": [
+        "../../../src/render/architecture-foreground/environment/ArchitectureForegroundCourtyard.ts"
+      ],
+      "dependencies": [],
+      "proposed_scope": "Wait for a matching caller"
+    },
+    {
+      "id": "A4-specialized",
+      "disposition": "DEFER",
+      "remaining_gap": "Scene-specific construction dominates.",
+      "evidence_references": [
+        "04-procedural-consolidation.md"
+      ],
+      "dependencies": [],
+      "proposed_scope": "Retain local construction"
+    },
+    {
+      "id": "A5",
+      "disposition": "DEFER",
+      "remaining_gap": "No proven shared mechanism and consumer yet.",
+      "evidence_references": [
+        "04-procedural-consolidation.md"
+      ],
+      "dependencies": [],
+      "proposed_scope": "One scene and one mechanism only when justified"
+    },
+    {
+      "id": "A6",
+      "disposition": "NARROW",
+      "remaining_gap": "Complete pose/visibility/return contract not established.",
+      "evidence_references": [
+        "05-observer-inspection.md"
+      ],
+      "dependencies": [
+        "A1"
+      ],
+      "proposed_scope": "One test-owned descriptor for a demonstrated need"
+    }
+  ],
+  "exclusions": [
+    "production source and configuration",
+    "release and qualification policy",
+    "runtime or test threshold changes",
+    "renderer migration",
+    "scene redesign",
+    "deployment"
+  ],
+  "recommended_next_action": {
+    "type": "read_only_evidence",
+    "id": "A3",
+    "scope": "Compare Rise and Foreground finalization ownership, failure paths and actual duplication before proposing implementation."
+  },
+  "metadata_notice": "Planning metadata only; not release qualification evidence."
+}
