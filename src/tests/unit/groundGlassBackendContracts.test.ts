@@ -28,7 +28,13 @@ const request = (
   requestId = "request-1",
   channelId = "primary",
   sceneId = SYNTHETIC_SCENE_ID,
-): GroundGlassAcceptedRequestIdentity => ({ requestId, channelId, sceneId });
+  effectiveRenderExtentPolicyIdentity?: string,
+): GroundGlassAcceptedRequestIdentity => ({
+  requestId,
+  channelId,
+  sceneId,
+  ...(effectiveRenderExtentPolicyIdentity ? { effectiveRenderExtentPolicyIdentity } : {}),
+});
 
 const completedFrame = (
   requestIdentity = request(),
@@ -59,6 +65,12 @@ describe("Ground Glass accepted request freshness", () => {
     expect(
       canPublishGroundGlassFrame(completedFrame(request("older-request")), mountedState(request("new-request"))),
     ).toBe(false);
+  });
+
+  it("rejects a legacy-policy completion for an accepted extended request identity", () => {
+    const accepted = request("a2-extended", "primary", SYNTHETIC_SCENE_ID, "extended:slot-a");
+    const fallback = completedFrame(request("a2-extended", "primary", SYNTHETIC_SCENE_ID, "legacy"));
+    expect(canPublishGroundGlassFrame(fallback, mountedState(accepted))).toBe(false);
   });
 
   it("rejects a matching request from a retired renderer generation", () => {

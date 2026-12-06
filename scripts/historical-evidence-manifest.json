@@ -330,6 +330,130 @@
       "owner": "ordinary-ci:unit-tests"
     },
     {
+      "path": "scripts/ground-glass-a2/capture.mjs",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "scripts/ground-glass-a2/tilted-reference.mjs",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "scripts/ground-glass-a2/tilted-reference.d.mts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "scripts/ground-glass-a2/assess-tilted.mjs",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "scripts/ground-glass-a2/assess-tilted.d.mts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "scripts/ground-glass-a2/assess-tilted-aggregate.mjs",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "scripts/ground-glass-a2/assess-tilted-aggregate.d.mts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/unit/groundGlassA2TiltedAggregate.test.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/unit/groundGlassA2TiltedReference.test.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/unit/groundGlassA2TiltedCaptureSource.test.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/unit/groundGlassA2TiltedVisibility.test.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/unit/groundGlassA2TiltedResponseAssessment.test.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/unit/groundGlassA2Compatibility.test.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "scripts/ground-glass-a2/capture-tilted.mjs",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "scripts/ground-glass-a2/clear-edge-assessment.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/e2e/fixtures/ground-glass-a2-clear-edge.html",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/e2e/fixtures/ground-glass-a2-clear-edge-harness.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/render-quality/e2e/ground-glass-a2-clear-edge.spec.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "scripts/ground-glass-a2/clip-fixture-assessment.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/render-quality/e2e/ground-glass-a2-clip-fixture.spec.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/e2e/fixtures/ground-glass-a2-tilted-response.html",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/e2e/fixtures/ground-glass-a2-tilted-response-harness.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "scripts/ground-glass-a2/tilted-response-assessment.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/render-quality/e2e/ground-glass-a2-tilted-response.spec.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "docs/architecture/environment-readiness/a2-tilted-response-spec.md",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "scripts/ground-glass-a2/assess-pilot.mjs",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "scripts/ground-glass-a2/assess-pilot.d.mts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/unit/groundGlassA2PilotAggregate.test.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "scripts/ground-glass-a2/precision-observer.d.mts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/unit/groundGlassA2CaptureOracle.test.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/unit/groundGlassA2TransitionEvidence.test.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
       "path": "scripts/ground-glass-a1/assess.mjs",
       "owner": "ordinary-ci:unit-tests"
     },

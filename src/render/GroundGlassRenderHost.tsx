@@ -27,7 +27,12 @@ import type {
 } from "./backend/groundGlassBackendContracts";
 import { selectGroundGlassBackend, type GroundGlassBackendPolicyInput } from "./backend/groundGlassBackendPolicy";
 import type { GroundGlassFrameRequest, GroundGlassFrameRequestInput } from "./groundGlassFrameRequest";
-import { createGroundGlassFrameRequestFingerprint } from "./groundGlassFrameRequest";
+import {
+  createGroundGlassFrameRequestFingerprint,
+  createGroundGlassRenderExtentSnapshotFromWitness,
+} from "./groundGlassFrameRequest";
+import type { RegisteredCourtyardSubjectWitness } from "./sceneSubjectRegistry";
+import { isCurrentMountedCourtyardWitness } from "./sceneSubjectRegistry";
 import {
   createGroundGlassWebGpuAttemptIdentity,
   holdGroundGlassFrameResultForTest,
@@ -51,6 +56,11 @@ import {
 } from "./testing/m7nRendererLifecycleTrace";
 
 const GroundGlassRenderHostStateContext = createContext<GroundGlassRenderHostState | null>(null);
+
+type OwnerIssuedRenderExtent = Readonly<{
+  sourceRequestFingerprint: string;
+  snapshot: NonNullable<GroundGlassFrameRequestInput["renderExtent"]>;
+}>;
 
 class GroundGlassAdapterErrorBoundary extends Component<{
   children: ReactNode;
@@ -135,11 +145,20 @@ export const GroundGlassRenderHost = ({
   const sharedOwner = useContext(GroundGlassRenderHostStateContext);
   const [localOwner] = useState(() => new GroundGlassRenderHostState());
   const owner = sharedOwner ?? localOwner;
+  const [ownerIssuedRenderExtent, setOwnerIssuedRenderExtent] = useState<OwnerIssuedRenderExtent | null>(null);
   const reactId = useId();
   const [hostId] = useState(() => `gg-host-${reactId}-${Math.random().toString(36).slice(2)}`);
   const [WebGpuAdapter, setWebGpuAdapter] = useState<ComponentType<GroundGlassWebGpuAdapterProps> | null>(null);
   const channel = request.channel;
-  const fingerprint = createGroundGlassFrameRequestFingerprint(request);
+  const baseRequest = useMemo(() => ({ ...request, renderExtent: undefined }), [request]);
+  const baseRequestFingerprint = createGroundGlassFrameRequestFingerprint(baseRequest);
+  const semanticRequest = useMemo(() => {
+    const ownerResult = ownerIssuedRenderExtent?.sourceRequestFingerprint === baseRequestFingerprint
+      ? ownerIssuedRenderExtent.snapshot
+      : undefined;
+    return { ...baseRequest, renderExtent: request.renderExtentIntent?.enabled ? ownerResult : undefined };
+  }, [baseRequest, baseRequestFingerprint, ownerIssuedRenderExtent, request.renderExtentIntent?.enabled]);
+  const fingerprint = createGroundGlassFrameRequestFingerprint(semanticRequest);
   const subscribe = useCallback(
     (listener: () => void) => owner.subscribe(channel, listener),
     [channel, owner],
@@ -156,9 +175,46 @@ export const GroundGlassRenderHost = ({
   diagnosticsChangeRef.current = onDiagnosticsChange;
   framePublishedRef.current = onFramePublished;
 
+  const handleRenderExtentWitness = useCallback((
+    witness: RegisteredCourtyardSubjectWitness,
+    sourceRequestIdentity: GroundGlassFrameRequest["identity"],
+  ) => {
+    if (!request.renderExtentIntent?.enabled || request.renderExtentIntent.version !== witness.declarationVersion) return;
+    const current = owner.getSnapshot(channel);
+    if (current.activeHostId !== hostId || current.activeRequest?.identity.requestId !== sourceRequestIdentity.requestId) return;
+    const currentVariationIdentity = current.activeRequest.variationDescriptor
+      ? JSON.stringify(current.activeRequest.variationDescriptor.identity)
+      : "canonical";
+    if (!isCurrentMountedCourtyardWitness(witness, current.activeRequest.scene.id, currentVariationIdentity)) return;
+    const snapshot = createGroundGlassRenderExtentSnapshotFromWitness(witness);
+    setOwnerIssuedRenderExtent((previous) =>
+      previous?.sourceRequestFingerprint === baseRequestFingerprint && previous.snapshot.identity === snapshot.identity
+        ? previous
+        : { sourceRequestFingerprint: baseRequestFingerprint, snapshot });
+  }, [baseRequestFingerprint, channel, hostId, owner, request.renderExtentIntent]);
+
+  const handleRenderExtentWitnessRevoked = useCallback((
+    extentIdentity: string,
+    sourceRequestIdentity: GroundGlassFrameRequest["identity"],
+  ) => {
+    const current = owner.getSnapshot(channel);
+    if (
+      !extentIdentity ||
+      current.activeHostId !== hostId ||
+      current.activeRequest?.identity.requestId !== sourceRequestIdentity.requestId ||
+      current.activeRequest.renderExtent?.policy !== "extended" ||
+      current.activeRequest.renderExtent.identity !== extentIdentity
+    ) return;
+    setOwnerIssuedRenderExtent((previous) =>
+      previous?.sourceRequestFingerprint === baseRequestFingerprint && previous.snapshot.identity === extentIdentity
+        ? null
+        : previous,
+    );
+  }, [baseRequestFingerprint, channel, hostId, owner]);
+
   const policyInput = useMemo(
-    () => createGroundGlassRawWebGpuPolicyInput(request, state.retryState),
-    [request, state.retryState],
+    () => createGroundGlassRawWebGpuPolicyInput(semanticRequest, state.retryState),
+    [semanticRequest, state.retryState],
   );
   const policyInputIdentity = JSON.stringify(policyInput);
 
@@ -186,7 +242,7 @@ export const GroundGlassRenderHost = ({
       ...policyInput,
       retryState: owner.getSnapshot(channel).retryState,
     };
-    owner.acceptRequest(channel, hostId, request, acceptedPolicyInput);
+    owner.acceptRequest(channel, hostId, semanticRequest, acceptedPolicyInput);
     const acceptedState = owner.getSnapshot(channel);
     const acceptedRequest = acceptedState.activeHostId === hostId ? acceptedState.activeRequest : null;
     if (acceptedRequest) {
@@ -218,13 +274,13 @@ export const GroundGlassRenderHost = ({
       if (rendererLifecycleTraceEnabled) recordRendererLifecycleEvent({
         surface: "ground-glass",
         event: "ground-glass-request-not-active-after-acceptance",
-        sceneId: request.scene.id,
+        sceneId: semanticRequest.scene.id,
         mountGeneration: hostId,
         status: "not-active",
         detail: { channel },
       });
     }
-  }, [channel, fingerprint, hostId, owner, policyInput, policyInputIdentity, request]);
+  }, [channel, fingerprint, hostId, owner, policyInput, policyInputIdentity, semanticRequest]);
 
   const generation = state.activeGeneration;
   const activeForThisHost = state.activeHostId === hostId && generation !== null;
@@ -679,6 +735,8 @@ export const GroundGlassRenderHost = ({
       <GroundGlassWebGLAdapter
         request={acceptedRequest}
         generation={generation}
+        onRenderExtentWitness={handleRenderExtentWitness}
+          onRenderExtentWitnessRevoked={handleRenderExtentWitnessRevoked}
         onAdapterStarted={handleAdapterStarted}
         onRendererMounted={handleRendererMounted}
         onFrameResult={handleFrameResult}

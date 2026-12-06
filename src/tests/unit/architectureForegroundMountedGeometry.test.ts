@@ -10,6 +10,8 @@ import { toWorld, vecToWorld } from "../../render/rttUtils";
 import geometry from "../../scenes/architectureForegroundGeometry";
 import { architectureForegroundScene as scene } from "../../scenes/definitions/architecture-foreground";
 import { ARCHITECTURE_FOREGROUND_PRESENTATION as presentation } from "../../scenes/presentation/architectureForeground";
+import { COURTYARD_RENDER_EXTENT_V1 } from "../../scenes/presentation/architectureForeground";
+import { createSceneVariantIdentity, resolveSceneVariationDescriptor } from "../../scenes/sceneVariation";
 import type { CameraState } from "../../types/camera";
 import type { Vec3 } from "../../types/optics";
 import type { FocusTarget } from "../../types/scene";
@@ -82,6 +84,26 @@ function probeSurface(subject: THREE.Group, lens: THREE.Vector3, target: FocusTa
 }
 
 describe("registered Architecture + Foreground geometry", () => {
+  it.each([284719, 1, 0xffffffff])("contains the mounted courtyard for material seed %i", seed => {
+    const variationDescriptor = resolveSceneVariationDescriptor(scene, createSceneVariantIdentity(scene.id, seed, 1))!;
+    const subject = createRegisteredSceneAsset(assetKey, { presentation, variationDescriptor });
+    try {
+      subject.updateMatrixWorld(true);
+      const courtyard = subject.getObjectByName(COURTYARD_RENDER_EXTENT_V1.assetId);
+      expect(courtyard).toBeDefined();
+      // Conservative world-space box includes the complete courtyard subtree, including
+      // any non-photographic descendants; this is not a visibility qualification.
+      const box = new THREE.Box3().setFromObject(courtyard!, true);
+      const bounds = COURTYARD_RENDER_EXTENT_V1.bounds;
+      expect(box.isEmpty()).toBe(false);
+      for (const axis of ["x", "y", "z"] as const) {
+        expect(box.min[axis] * 1000).toBeGreaterThanOrEqual(bounds.min[axis]);
+        expect(box.max[axis] * 1000).toBeLessThanOrEqual(bounds.max[axis]);
+        expect(scene.bounds.min[axis]).toBeGreaterThanOrEqual(bounds.min[axis]);
+        expect(scene.bounds.max[axis]).toBeLessThanOrEqual(bounds.max[axis]);
+      }
+    } finally { disposeRegisteredSceneAsset(assetKey, subject); }
+  });
   const solve = {
     frontTiltDeg: geometry.neutralCalibration.publicTiltFocusSolutionDeg,
     focusDistanceMm: geometry.neutralCalibration.publicTiltFocusFocusDistanceMm,

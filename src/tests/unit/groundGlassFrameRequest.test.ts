@@ -8,6 +8,8 @@ import type { SceneDefinition } from "../../types/scene";
 import {
   createGroundGlassFrameRequest,
   createGroundGlassFrameRequestFingerprint,
+  getGroundGlassRequestRenderExtentPolicyIdentity,
+  isGroundGlassRenderExtentSnapshotWellFormed,
 } from "../../render/groundGlassFrameRequest";
 import { createGroundGlassRequestInput } from "./groundGlassFrameRequestFixtures";
 
@@ -63,6 +65,89 @@ describe("Ground Glass accepted frame requests", () => {
     changedInputs.forEach((input) => {
       expect(createGroundGlassFrameRequestFingerprint(input)).not.toBe(baseKey);
     });
+  });
+
+  it("treats a render extent snapshot as semantic state and freezes the accepted snapshot", () => {
+    const base = createGroundGlassRequestInput();
+    const renderExtent = {
+      policy: "extended" as const,
+      version: 1,
+      identity: "courtyard-v1",
+      reason: "candidate courtyard snapshot",
+      assetId: "architecture-foreground-subject",
+      assetImplementationId: "architecture-foreground-v1",
+      subjectGeneration: 1,
+      ownerSlotIdentity: "registered-rtt-owner-slot-test",
+      variationIdentity: "seed-284719-schema-1",
+      resolvedMaterialIdentity: "materials-v1:2:abcdef01",
+      photographicMeshCount: 2,
+      measuredBoundsMm: { min: { x: -90, y: -10, z: 0 }, max: { x: 90, y: 20, z: 450 } },
+      bounds: { min: { x: -100, y: -20, z: -10 }, max: { x: 100, y: 30, z: 500 } },
+    };
+    const input = { ...base, renderExtent };
+    const request = createGroundGlassFrameRequest(input, identity);
+    const originalMaxZ = renderExtent.bounds.max.z;
+
+    renderExtent.bounds.max.z += 1;
+
+    expect(request.renderExtent?.bounds.max.z).toBe(originalMaxZ);
+    expect(Object.isFrozen(request.renderExtent)).toBe(true);
+    expect(Object.isFrozen(request.renderExtent?.bounds.max)).toBe(true);
+    expect(createGroundGlassFrameRequestFingerprint(base)).not.toBe(
+      createGroundGlassFrameRequestFingerprint(input),
+    );
+    expect(createGroundGlassFrameRequestFingerprint({
+      ...base,
+      renderExtent: { ...renderExtent, policy: "legacy" },
+    })).not.toBe(createGroundGlassFrameRequestFingerprint(input));
+    expect(createGroundGlassFrameRequestFingerprint({
+      ...base,
+      renderExtent: { ...renderExtent, bounds: { ...renderExtent.bounds, max: { ...renderExtent.bounds.max, z: 600 } } },
+    })).not.toBe(createGroundGlassFrameRequestFingerprint(input));
+    expect(getGroundGlassRequestRenderExtentPolicyIdentity({ ...base, renderExtentIntent: { enabled: true, version: 1 } }))
+      .toContain('"legacy"');
+    expect(getGroundGlassRequestRenderExtentPolicyIdentity({ ...base, renderExtent: request.renderExtent }))
+      .toContain('"extended"');
+    const acceptedInput = { ...base, renderExtent: request.renderExtent };
+    expect(createGroundGlassFrameRequestFingerprint({
+      ...base,
+      renderExtent: { ...request.renderExtent!, ownerSlotIdentity: "different-owner-slot" },
+    })).not.toBe(createGroundGlassFrameRequestFingerprint(acceptedInput));
+  });
+
+  it("fails closed on malformed, nonfinite, inverted, or unbounded render extents", () => {
+    const base = createGroundGlassRequestInput();
+    const validFields = {
+      policy: "extended" as const,
+      version: 1,
+      identity: "courtyard-v1",
+      reason: "candidate extent",
+      assetId: "architecture-foreground-subject",
+      assetImplementationId: "architecture-foreground-v1",
+      subjectGeneration: 1,
+      ownerSlotIdentity: "registered-rtt-owner-slot-test",
+      variationIdentity: "seed-284719-schema-1",
+      resolvedMaterialIdentity: "materials-v1:2:abcdef01",
+      photographicMeshCount: 2,
+      measuredBoundsMm: { min: { x: -90, y: -10, z: 0 }, max: { x: 90, y: 20, z: 450 } },
+    };
+    const invalidExtents = [
+      { ...validFields, ownerSlotIdentity: undefined },
+      { ...validFields, bounds: null },
+      { ...validFields, bounds: { min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: Infinity, z: 1 } } },
+      { ...validFields, bounds: { min: { x: 2, y: 0, z: 0 }, max: { x: 1, y: 1, z: 1 } } },
+      { ...validFields, bounds: { min: { x: -25_001, y: 0, z: 0 }, max: { x: 1, y: 1, z: 1 } } },
+      { ...validFields, bounds: { min: { x: 0, y: 0, z: 0 }, max: { x: 30_001, y: 1, z: 1 } } },
+    ];
+
+    for (const extent of invalidExtents) {
+      expect(isGroundGlassRenderExtentSnapshotWellFormed(extent)).toBe(false);
+      const input = { ...base, renderExtent: extent } as typeof base;
+      expect(createGroundGlassFrameRequestFingerprint(input)).toBe(
+        createGroundGlassFrameRequestFingerprint(base),
+      );
+      expect(createGroundGlassFrameRequest(input, identity).renderExtent).toBeUndefined();
+    }
   });
 
   it("treats the variation identity as a render-relevant subject request input", () => {
