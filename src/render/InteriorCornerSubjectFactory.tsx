@@ -7,6 +7,10 @@ import {
   disposeTeachingSubjectResources,
 } from "./TeachingMaterials";
 import { createProceduralSurfaceMaterial } from "./ProceduralSurfaceMaterials";
+import { addModernistAccents } from "./interior-corner/ModernistAccents";
+import { addModernistCredenza } from "./interior-corner/ModernistCredenza";
+import { addModernistLounge } from "./interior-corner/ModernistLounge";
+import type { ModernistPalette } from "./interior-corner/ModernistParts";
 import type { SceneVariationDescriptor } from "../types/sceneVariation";
 import { resolveInteriorCornerMaterialVariationSeeds } from "../scenes/interiorCornerMaterialVariation";
 import {
@@ -518,7 +522,7 @@ const addInteriorFurnitureStructure = (
 
 // This review composition is mounted through the regular registered asset in
 // development. Seeded identities keep their historical support geometry.
-const createModernistInteriorCornerBlockout = (geometry: InteriorCornerGeometry) => {
+const createModernistInteriorCornerPreview = (geometry: InteriorCornerGeometry) => {
   const { room } = geometry;
   const { floorY, ceilingY, nearZ, depth, width, interiorSideSurfaceX, interiorBackSurfaceZ } = room;
   const root = new THREE.Group();
@@ -527,7 +531,7 @@ const createModernistInteriorCornerBlockout = (geometry: InteriorCornerGeometry)
   const plaster = createStandardMaterial("#d2bea5");
   const ceiling = createStandardMaterial("#ddc6a9");
   const trim = createStandardMaterial("#d5bea3");
-  const walnut = createStandardMaterial("#62442f");
+  const diagnosticFrame = createStandardMaterial("#62442f");
   const darkWalnut = createStandardMaterial("#422e24");
   const timber = createProceduralSurfaceMaterial({
     color: "#896246",
@@ -544,18 +548,28 @@ const createModernistInteriorCornerBlockout = (geometry: InteriorCornerGeometry)
     normalStrength: 0.035,
   });
   const artworkAccent = createStandardMaterial("#c48b62", 0.7);
-  const diagnosticMaterials = { wood: walnut, artwork, artworkAccent };
-  const leather = createStandardMaterial("#86583a", 0.77);
-  const paper = createStandardMaterial("#e0c495", 0.95);
-  const clay = createStandardMaterial("#bd9d80", 0.84);
-  const umber = createStandardMaterial("#4a3d32", 0.8);
-  const rugMaterial = createProceduralSurfaceMaterial({
-    color: "#ab967d",
-    pattern: "fabric",
-    repeat: [3, 4],
-    roughness: 0.98,
-    normalStrength: 0.14,
-  });
+  const diagnosticMaterials = { wood: diagnosticFrame, artwork, artworkAccent };
+  const furnishings: ModernistPalette = {
+    walnut: createProceduralSurfaceMaterial({
+      color: "#8a5b3c",
+      pattern: "wood",
+      repeat: [1.4, 3],
+      roughness: 0.85,
+      normalStrength: 0.085,
+    }),
+    darkWalnut,
+    leather: createStandardMaterial("#a1633c", 0.78),
+    paper: createStandardMaterial("#e3cba5", 0.95),
+    clay: createStandardMaterial("#c0a183", 0.84),
+    umber: createStandardMaterial("#4a3d32", 0.8),
+    rug: createProceduralSurfaceMaterial({
+      color: "#ab967d",
+      pattern: "fabric",
+      repeat: [3, 4],
+      roughness: 0.98,
+      normalStrength: 0.14,
+    }),
+  };
 
   const box = (
     name: string,
@@ -563,24 +577,6 @@ const createModernistInteriorCornerBlockout = (geometry: InteriorCornerGeometry)
     position: [number, number, number],
     material: THREE.Material,
   ) => addBox({ root, name: `interior-corner-${name}`, size, position, material });
-  const cylinder = (
-    name: string,
-    topRadius: number,
-    bottomRadius: number,
-    height: number,
-    position: [number, number, number],
-    material: THREE.Material,
-  ) => {
-    const mesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(toWorld(topRadius), toWorld(bottomRadius), toWorld(height), 20),
-      material,
-    );
-    mesh.name = `interior-corner-${name}`;
-    mesh.position.set(toWorld(position[0]), toWorld(position[1]), toWorld(position[2]));
-    root.add(mesh);
-    return mesh;
-  };
-
   const centerZ = nearZ + depth / 2;
   const centerY = floorY + room.height / 2;
   const interiorWidth = interiorSideSurfaceX + width / 2;
@@ -613,60 +609,9 @@ const createModernistInteriorCornerBlockout = (geometry: InteriorCornerGeometry)
 
   geometry.wallDetails.forEach((detail) => addSideArtwork(geometry, root, detail, diagnosticMaterials));
 
-  const credenzaX = -700;
-  const credenzaZ = interiorBackSurfaceZ - 300;
-  for (const [side, x] of [["left", -1810], ["right", 410]] as const) {
-    box(`credenza-support-${side}`, [94, 150, 395], [x, floorY + 75, credenzaZ], darkWalnut);
-  }
-  box("console", [2480, 500, 480], [credenzaX, floorY + 400, credenzaZ], darkWalnut);
-  box("console-top", [2520, 40, 510], [credenzaX, floorY + 670, credenzaZ], walnut);
-  for (const x of [-1520, 120]) {
-    box(`credenza-door-${x}`, [770, 462, 22], [x, floorY + 400, credenzaZ - 251], walnut);
-  }
-  for (const height of [238, 400, 562]) {
-    box(`credenza-drawer-${height}`, [810, 138, 22],
-      [credenzaX, floorY + height, credenzaZ - 251], walnut);
-  }
-
-  const displayZ = interiorBackSurfaceZ - 26;
-  const displayY = 920;
-  box("rear-art-frame", [1900, 1700, 52], [credenzaX, displayY, displayZ], darkWalnut);
-  box("rear-art-paper", [1810, 1610, 8], [credenzaX, displayY, displayZ - 30], paper);
-  box("rear-art-rust", [715, 748, 3], [credenzaX - 435, displayY + 335, displayZ - 35.5], leather);
-  box("rear-art-umber", [500, 625, 3], [credenzaX + 535, displayY - 390, displayZ - 35.5], umber);
-
-  cylinder("display-vessel", 64, 125, 270, [-1490, floorY + 825, credenzaZ], clay);
-  box("display-book-lower", [270, 42, 185], [-865, floorY + 711, credenzaZ - 35], umber);
-  box("display-book-upper", [235, 34, 170], [-855, floorY + 749, credenzaZ - 49], paper);
-  cylinder("display-bowl", 143, 62, 95, [-250, floorY + 737.5, credenzaZ + 22], umber);
-
-  const daybedX = -1530;
-  const daybedZ = 5790;
-  for (const [end, z] of [["front", 4880], ["back", 6700]] as const) {
-    box(`daybed-support-${end}`, [640, 285, 72], [daybedX, floorY + 142.5, z], darkWalnut);
-  }
-  box("daybed-platform", [800, 70, 2280], [daybedX, floorY + 320, daybedZ], walnut);
-  box("daybed-seat", [776, 152, 2248], [daybedX, floorY + 431, daybedZ], leather);
-  const bolster = cylinder("daybed-bolster", 108, 108, 665,
-    [daybedX, floorY + 615, daybedZ + 910], leather);
-  bolster.rotation.z = Math.PI / 2;
-
-  const lampX = -2140;
-  const lampZ = 8630;
-  cylinder("lamp-foot", 186, 222, 38, [lampX, floorY + 19, lampZ], darkWalnut);
-  cylinder("lamp-stem", 24, 26, 1420, [lampX, floorY + 748, lampZ], walnut);
-  cylinder("lamp-shade", 232, 305, 350, [lampX, floorY + 1633, lampZ], paper);
-
-  const rugTopY = floorY + 18;
-  box("rug", [2450, 18, 3810], [145, floorY + 9, 5290], rugMaterial);
-  for (const [end, z] of [["front", 4810], ["back", 5570]] as const) {
-    box(`coffee-support-${end}`, [550, 316, 116], [280, rugTopY + 158, z], darkWalnut);
-  }
-  const coffeeTop = cylinder("coffee-top", 565, 565, 42, [280, rugTopY + 337, 5190], walnut);
-  coffeeTop.scale.z = 1.27;
-  cylinder("coffee-vessel", 55, 91, 164, [470, rugTopY + 440, 5340], clay);
-  box("coffee-book", [230, 39, 155], [34, rugTopY + 377.5, 5040], paper);
-
+  addModernistCredenza(root, floorY, furnishings);
+  addModernistLounge(root, floorY, furnishings);
+  addModernistAccents(root, floorY, furnishings);
   addFocusProbes(geometry, root);
   return root;
 };
@@ -676,7 +621,7 @@ export const createInteriorCornerGroup = (
 ): THREE.Group => {
   const { geometry } = request.presentation;
   if (import.meta.env.DEV && import.meta.env.VITE_INTERIOR_CORNER_BLOCKOUT === "true" && !request.variationDescriptor) {
-    return createModernistInteriorCornerBlockout(geometry);
+    return createModernistInteriorCornerPreview(geometry);
   }
   const propVariationPlan = resolveInteriorCornerPropVariationPlan(request.variationDescriptor);
   const plannedRug = propVariationPlan?.props.find((prop) => prop.kind === "rug");
