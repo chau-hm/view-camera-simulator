@@ -12,6 +12,8 @@ export const RETRIEVAL_PAGES_BLOB = 'c0fad04adc0a77d29397c5c0d3a04f012d98a743';
 export const RETRIEVAL_SOURCE_BLOBS = Object.freeze({ 'scripts/retrieve-ci-artifact.mjs': '905c6894b1e499be54e9025001c0308073fedd45', 'scripts/extract-pages-artifact.py': '716bdcc4e0f5ee7d74dbe68faf702672b9919914' });
 // The integrated workflow calls source-side build and Preview code. Pin the
 // reviewed profile independently of producer-declared manifest metadata.
+export const SEEDED_NAVIGATION_SPEC = 'src/tests/scene-variation-e2e/architecture-rise-seeded-materials-subpath-production.spec.ts';
+export const SPLIT_SEEDED_NAVIGATION_BLOB = '5cf5f9bc73340259cb599c49d178ed6e3603a854';
 export const INTEGRATED_SOURCE_BLOBS = Object.freeze({
   'scripts/pages-artifact.mjs': '2e5268c81b9ee0cc6ed9fe2b677b82aa1770667d',
   'scripts/pages-artifact-server.mjs': '6f65062056965afa7618696f1116b7fbe65b3956',
@@ -20,7 +22,7 @@ export const INTEGRATED_SOURCE_BLOBS = Object.freeze({
   'vite.config.ts': '2d5bd5682141657159e6b99c31f210729e2b62c2',
   'src/tests/e2e/architecture-rise-webgpu-production.spec.ts': '19ba2813a4e259a427dd606ae7a40e402ee17d42',
   'src/tests/scene-variation-e2e/pages-artifact.spec.ts': 'f14aa0bcab77431e020ae2f72b6a667ee2487d3e',
-  'src/tests/scene-variation-e2e/architecture-rise-seeded-materials-subpath-production.spec.ts': '667d13eb3714272f98ff9e547491e8b90f7b8e3a',
+  [SEEDED_NAVIGATION_SPEC]: '667d13eb3714272f98ff9e547491e8b90f7b8e3a',
 });
 export const CI_STEPS = ['Checkout', 'Require successful historical qualification and fail-open routing', 'Lint', 'Type-check', 'Unit and integration tests', 'Run ordinary Chromium application smoke', 'Verify production preview WebGL isolation', 'Validate M7R broad E2E recovery evidence integrity', 'Validate M7V E2E qualification lane and skip governance policy'];
 export const PRODUCER_STEPS = ['Test artifact and workflow contracts', 'Build and identify candidate', 'Pin original identity outside the candidate', 'Test prebuilt candidate', 'Verify unchanged payload', 'Retain candidate and identity', 'Retrieve retained candidate into a fresh directory', 'Verify retained candidate'];
@@ -73,7 +75,8 @@ export function assessCandidateMetadata({ source, ciId, ciAttempt, producerId, p
     }
     if (integratedCI) for (const [path, expected] of Object.entries(INTEGRATED_SOURCE_BLOBS)) {
       if (typeof blobs[path] !== 'string') throw new Error('UNVERIFIED:source build profile unavailable');
-      if (blobs[path] !== expected) fail(`unreviewed integrated build profile: ${path}`);
+      const reviewedSplit = pagesBlob === RETRIEVAL_PAGES_BLOB && path === SEEDED_NAVIGATION_SPEC && blobs[path] === SPLIT_SEEDED_NAVIGATION_BLOB;
+      if (blobs[path] !== expected && !reviewedSplit) fail(`unreviewed integrated build profile: ${path}`);
     }
     for (const [path, expected] of Object.entries(WORKFLOWS)) if (path !== '.github/workflows/pages.yml' && blobs[path] !== expected) fail(`unreviewed workflow: ${path}`);
     const policy = integratedCI && ciId === producerId && ciAttempt === producerAttempt ? 'main-ci-integrated-v1' : 'historical-two-run-v1';
