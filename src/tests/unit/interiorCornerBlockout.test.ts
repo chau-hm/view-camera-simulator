@@ -5,6 +5,8 @@ import {
   createInteriorCornerGroup,
   disposeInteriorCornerGroup,
 } from "../../render/InteriorCornerSubjectFactory";
+import { configureTeachingShadowParticipation } from "../../render/TeachingLighting";
+import { collectSceneGraphCapacity } from "../../render/sceneCapacityProfiling";
 import { projectWorldPointToFilmPlaneGroundGlass } from "../../render/groundGlassFilmPlaneProjection";
 import { createRegisteredRttSubject } from "../../render/sceneSubjectRegistry";
 import { toWorld } from "../../render/rttUtils";
@@ -22,28 +24,181 @@ const firstHit = (group: THREE.Group, origin: THREE.Vector3, point: Vec3) =>
 
 afterEach(() => vi.unstubAllEnvs());
 
-describe("Interior Corner blockout", () => {
-  it("grounds the major masses and connects the tabletop to its supports", () => {
-    vi.stubEnv(previewFlag, "true");
-    const subject = createInteriorCornerGroup({ presentation: INTERIOR_CORNER_PRESENTATION });
-    const bounds = (suffix: string) => {
-      const object = subject.getObjectByName(`interior-corner-${suffix}`);
-      if (!object) throw new Error(`Missing blockout part ${suffix}`);
-      return new THREE.Box3().setFromObject(object);
-    };
-    try {
-      const ground = toWorld(geometry.room.floorY);
-      for (const name of ["credenza-support-left", "daybed-support-front", "lamp-foot", "rug"]) {
-        expect(bounds(name).min.y).toBeCloseTo(ground, 6);
+const previewSubject = () => {
+  vi.stubEnv(previewFlag, "true");
+  const root = createInteriorCornerGroup({ presentation: INTERIOR_CORNER_PRESENTATION });
+  root.updateMatrixWorld(true);
+  return root;
+};
+
+const part = (root: THREE.Group, suffix: string) => {
+  const object = root.getObjectByName(`interior-corner-${suffix}`);
+  if (!object) throw new Error(`Missing preview part ${suffix}`);
+  return object;
+};
+
+const bounds = (object: THREE.Object3D) => new THREE.Box3().setFromObject(object);
+
+function restsOn(object: THREE.Object3D, support: THREE.Box3) {
+  const base = bounds(object);
+  const tolerance = toWorld(1);
+  return Math.abs(base.min.y - support.max.y) <= tolerance &&
+    base.min.x >= support.min.x - tolerance && base.max.x <= support.max.x + tolerance &&
+    base.min.z >= support.min.z - tolerance && base.max.z <= support.max.z + tolerance;
+}
+
+function ownedResources(group: THREE.Group) {
+  const resources = new Set<THREE.BufferGeometry | THREE.Material | THREE.Texture>();
+  group.traverse(object => {
+    if (!(object instanceof THREE.Mesh)) return;
+    resources.add(object.geometry);
+    const materials: THREE.Material[] = Array.isArray(object.material) ? object.material : [object.material];
+    for (const material of materials) {
+      resources.add(material);
+      for (const value of Object.values(material)) {
+        if (value instanceof THREE.Texture) resources.add(value);
       }
-      expect(bounds("credenza-support-left").max.y).toBeCloseTo(bounds("console").min.y, 6);
-      expect(bounds("daybed-support-front").max.y).toBeCloseTo(bounds("daybed-platform").min.y, 6);
-      expect(bounds("coffee-support-front").min.y).toBeCloseTo(bounds("rug").max.y, 6);
-      expect(bounds("coffee-support-front").max.y).toBeCloseTo(bounds("coffee-top").min.y, 6);
-      expect(bounds("coffee-vessel").min.y).toBeCloseTo(bounds("coffee-top").max.y, 6);
-      expect(bounds("coffee-top").intersectsBox(bounds("daybed-seat"))).toBe(false);
+    }
+  });
+  return resources;
+}
+
+afterEach(() => vi.restoreAllMocks());
+
+describe("Interior Corner canonical preview", () => {
+  it("fits the built furniture and props to their supports", () => {
+    const root = previewSubject();
+    const object = (suffix: string) => part(root, suffix);
+    const box = (suffix: string) => bounds(object(suffix));
+    try {
+      const floor = box("floor");
+      for (const foot of [
+        "credenza-support-left-front", "credenza-support-left-rear",
+        "credenza-support-right-front", "credenza-support-right-rear",
+        "daybed-foot-front-left", "daybed-foot-front-right",
+        "daybed-foot-back-left", "daybed-foot-back-right",
+        "lamp-foot-0", "lamp-foot-1", "lamp-foot-2", "rug",
+      ]) expect(restsOn(object(foot), floor), foot).toBe(true);
+      for (const side of ["left", "right"]) {
+        expect(box(`console-side-${side}`).max.y).toBeCloseTo(box("console-top").min.y, 6);
+        expect(box(`console-side-${side}`).min.y).toBeCloseTo(box("console-bottom").max.y, 6);
+        expect(box(`credenza-support-${side}-front`).max.y).toBeCloseTo(box("console-bottom").min.y, 6);
+      }
+      expect(box("credenza-door-left").intersectsBox(box("credenza-drawer-middle"))).toBe(false);
+      expect(box("daybed-support-front").max.y).toBeCloseTo(box("daybed-platform").min.y, 6);
+      expect(restsOn(object("daybed-seat"), box("daybed-platform"))).toBe(true);
+      expect(box("daybed-bolster").min.y).toBeCloseTo(box("daybed-quilt-left-5").max.y, 6);
+      for (const index of [0, 1, 2]) {
+        expect(box(`lamp-leg-${index}`).intersectsBox(box(`lamp-foot-${index}`))).toBe(true);
+        expect(box(`lamp-leg-${index}`).intersectsBox(box("lamp-lower-collar"))).toBe(true);
+      }
+      expect(box("lamp-lower-collar").intersectsBox(box("lamp-shade"))).toBe(true);
+      for (const end of ["front", "back"]) {
+        const name = `coffee-support-${end}`;
+        expect(restsOn(object(name), box("rug-pile"))).toBe(true);
+        expect(box(name).max.y).toBeCloseTo(box("coffee-top").min.y, 6);
+      }
+      for (const name of ["display-vessel", "display-bowl", "display-book-lower-lower-cover", "collector-sculpture-plinth"]) {
+        expect(restsOn(object(name), box("console-top")), name).toBe(true);
+      }
+      for (const name of ["coffee-vessel", "coffee-book-lower-lower-cover"]) {
+        expect(restsOn(object(name), box("coffee-top")), name).toBe(true);
+      }
+      for (const stack of ["display", "coffee"]) {
+        expect(box(`${stack}-book-upper-lower-cover`).min.y).toBeCloseTo(box(`${stack}-book-lower-upper-cover`).max.y, 6);
+      }
+      expect(restsOn(object("collector-sculpture-loop"), box("collector-sculpture-plinth"))).toBe(true);
+      const furniture = ["credenza", "daybed", "coffee-table", "lamp"];
+      furniture.forEach((name, index) => {
+        for (const neighbor of furniture.slice(index + 1)) {
+          expect(box(name).intersectsBox(box(neighbor)), `${name} and ${neighbor}`).toBe(false);
+        }
+      });
+
+      const vessel = object("coffee-vessel");
+      vessel.position.y += toWorld(10);
+      expect(restsOn(vessel, box("coffee-top"))).toBe(false);
     } finally {
-      disposeInteriorCornerGroup(subject);
+      disposeInteriorCornerGroup(root);
+    }
+  });
+
+  it("keeps the sculptural and storage openings in the built geometry", () => {
+    const root = previewSubject();
+    try {
+      const door = part(root, "credenza-door-left");
+      const pocket = part(root, "credenza-door-left-core");
+      const center = door.getWorldPosition(new THREE.Vector3());
+      const castFromFront = (object: THREE.Object3D, point: THREE.Vector3) =>
+        new THREE.Raycaster(point, new THREE.Vector3(0, 0, 1)).intersectObject(object);
+      const frontOfPull = center.clone().add(worldVector({ x: 310, y: 111, z: -80 }));
+      expect(castFromFront(door, frontOfPull)).toHaveLength(0);
+      expect(castFromFront(pocket, frontOfPull).length).toBeGreaterThan(0);
+      expect(castFromFront(door, frontOfPull.clone().add(worldVector({ x: -40, y: 0, z: 0 }))).length).toBeGreaterThan(0);
+
+      const loop = part(root, "collector-sculpture-loop");
+      const insideLoop = loop.getWorldPosition(new THREE.Vector3()).add(worldVector({ x: 0, y: 129, z: -100 }));
+      expect(castFromFront(loop, insideLoop)).toHaveLength(0);
+      expect(castFromFront(loop, insideLoop.clone().add(worldVector({ x: -59, y: 0, z: 0 }))).length).toBeGreaterThan(0);
+      for (const name of ["display-vessel", "coffee-vessel", "display-bowl"]) {
+        const vessel = part(root, name);
+        const opening = vessel.getWorldPosition(new THREE.Vector3());
+        const vesselBounds = bounds(vessel);
+        opening.y = vesselBounds.max.y + toWorld(20);
+        const bottom = new THREE.Raycaster(opening, new THREE.Vector3(0, -1, 0)).intersectObject(vessel)[0];
+        expect(bottom).toBeDefined();
+        expect(bottom.point.y).toBeLessThan(vesselBounds.getCenter(new THREE.Vector3()).y);
+      }
+    } finally {
+      disposeInteriorCornerGroup(root);
+    }
+  });
+
+  it("limits the shared shadow exclusions to the preview ceiling members", () => {
+    const root = previewSubject();
+    vi.stubEnv(previewFlag, "false");
+    const legacy = createInteriorCornerGroup({ presentation: INTERIOR_CORNER_PRESENTATION });
+    try {
+      configureTeachingShadowParticipation(root);
+      configureTeachingShadowParticipation(legacy);
+      for (const name of ["ceiling", "daylight-edge-beam", "preview-upper-trim",
+        "ceiling-beam-4000", "ceiling-beam-6300", "ceiling-beam-8600", "ceiling-beam-10760"]) {
+        expect(part(root, name).castShadow, name).toBe(false);
+      }
+      expect(part(legacy, "side-cornice").castShadow).toBe(true);
+      expect(root.getObjectByName("interior-wall-near-frame-top")?.castShadow).toBe(true);
+      expect(part(root, "credenza-support-left-front").castShadow).toBe(true);
+      expect(part(root, "floor").receiveShadow).toBe(true);
+    } finally {
+      disposeInteriorCornerGroup(root);
+      disposeInteriorCornerGroup(legacy);
+    }
+  });
+
+  it("builds equivalent independent subject resources and releases each one once", () => {
+    const preview = previewSubject();
+    const rtt = createRegisteredRttSubject("interior-corner");
+    if (!rtt) throw new Error("Missing registered Ground Glass subject");
+    try {
+      expect(collectSceneGraphCapacity(rtt)).toEqual(collectSceneGraphCapacity(preview));
+      const viewportResources = ownedResources(preview);
+      const rttResources = ownedResources(rtt);
+      for (const resource of viewportResources) expect(rttResources.has(resource)).toBe(false);
+      for (const geometry of viewportResources) {
+        if (!(geometry instanceof THREE.BufferGeometry)) continue;
+        expect(geometry.attributes.position.count).toBeGreaterThan(0);
+        expect(geometry.attributes.position.array.every(Number.isFinite)).toBe(true);
+      }
+      const viewportDisposals = [...viewportResources].map(resource => vi.spyOn(resource, "dispose"));
+      const rttDisposals = [...rttResources].map(resource => vi.spyOn(resource, "dispose"));
+      disposeInteriorCornerGroup(preview);
+      for (const spy of viewportDisposals) expect(spy).toHaveBeenCalledOnce();
+      for (const spy of rttDisposals) expect(spy).not.toHaveBeenCalled();
+      disposeInteriorCornerGroup(rtt);
+      for (const spy of rttDisposals) expect(spy).toHaveBeenCalledOnce();
+    } finally {
+      if (preview.children.length) disposeInteriorCornerGroup(preview);
+      if (rtt.children.length) disposeInteriorCornerGroup(rtt);
     }
   });
 
