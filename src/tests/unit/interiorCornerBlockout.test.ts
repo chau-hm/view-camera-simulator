@@ -178,7 +178,12 @@ describe("Interior Corner canonical preview", () => {
   it("builds equivalent independent subject resources and releases each one once", () => {
     const preview = previewSubject();
     const rtt = createRegisteredRttSubject("interior-corner");
-    if (!rtt) throw new Error("Missing registered Ground Glass subject");
+    if (!rtt) {
+      disposeInteriorCornerGroup(preview);
+      throw new Error("Missing registered Ground Glass subject");
+    }
+    let previewReleased = false;
+    let rttReleased = false;
     try {
       expect(collectSceneGraphCapacity(rtt)).toEqual(collectSceneGraphCapacity(preview));
       const viewportResources = ownedResources(preview);
@@ -192,13 +197,15 @@ describe("Interior Corner canonical preview", () => {
       const viewportDisposals = [...viewportResources].map(resource => vi.spyOn(resource, "dispose"));
       const rttDisposals = [...rttResources].map(resource => vi.spyOn(resource, "dispose"));
       disposeInteriorCornerGroup(preview);
+      previewReleased = true;
       for (const spy of viewportDisposals) expect(spy).toHaveBeenCalledOnce();
       for (const spy of rttDisposals) expect(spy).not.toHaveBeenCalled();
       disposeInteriorCornerGroup(rtt);
+      rttReleased = true;
       for (const spy of rttDisposals) expect(spy).toHaveBeenCalledOnce();
     } finally {
-      if (preview.children.length) disposeInteriorCornerGroup(preview);
-      if (rtt.children.length) disposeInteriorCornerGroup(rtt);
+      if (!previewReleased) disposeInteriorCornerGroup(preview);
+      if (!rttReleased) disposeInteriorCornerGroup(rtt);
     }
   });
 
