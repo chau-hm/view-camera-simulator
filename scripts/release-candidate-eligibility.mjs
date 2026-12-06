@@ -13,7 +13,7 @@ export const RETRIEVAL_SOURCE_BLOBS = Object.freeze({ 'scripts/retrieve-ci-artif
 // The integrated workflow calls source-side build and Preview code. Pin the
 // reviewed profile independently of producer-declared manifest metadata.
 export const SEEDED_NAVIGATION_SPEC = 'src/tests/scene-variation-e2e/architecture-rise-seeded-materials-subpath-production.spec.ts';
-export const SPLIT_SEEDED_NAVIGATION_BLOB = '206af6a35bfcba74190d35705e5822266e0fed27';
+export const SPLIT_SEEDED_NAVIGATION_BLOB = '5cf5f9bc73340259cb599c49d178ed6e3603a854';
 export const INTEGRATED_SOURCE_BLOBS = Object.freeze({
   'scripts/pages-artifact.mjs': '2e5268c81b9ee0cc6ed9fe2b677b82aa1770667d',
   'scripts/pages-artifact-server.mjs': '6f65062056965afa7618696f1116b7fbe65b3956',

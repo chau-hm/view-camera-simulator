@@ -63,7 +63,9 @@ test("production subpath preserves the Architecture Rise share URL and reopens t
 });
 
 test("production subpath restores Architecture Rise rendering across regeneration, Back and Forward", async ({ page }) => {
-  test.setTimeout(300_000);
+  // Hosted prebuilt timing reached Forward after 245 s on this four-stage
+  // journey. Reserve time for Forward without changing individual assertions.
+  test.setTimeout(420_000);
   const controls = await test.step("Open original seed and verify rendering", async () => {
     await page.goto(SEEDED_ROUTE);
     return waitForSeededScene(page, INITIAL_SEED);

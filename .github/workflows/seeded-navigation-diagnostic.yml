@@ -15,7 +15,7 @@ jobs:
           persist-credentials: false
       - name: Select exact feature revision
         run: |
-          git checkout --detach c3db62ce509e9d782b4befa79fda3191758f8cb3
+          git checkout --detach HEAD^2
           git log -1 --format='%H %T'
           test -z "$(git status --porcelain)"
       - uses: actions/setup-node@v4
@@ -33,6 +33,7 @@ jobs:
           PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/diagnostic-tests.json
         run: npm run test:e2e -- --config=playwright.pages-artifact.config.ts --project=chromium-pages-artifact --workers=1 --retries=0 --reporter=list,json
       - name: Verify unchanged diagnostic payload
+        if: always()
         run: node scripts/pages-artifact.mjs verify-pinned "$RUNNER_TEMP/diagnostic-pages" "$RUNNER_TEMP/diagnostic-pin.json" "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})"
       - uses: actions/upload-artifact@v4
         if: always()
