@@ -19,15 +19,22 @@ script=injectUnique(script,'requireReviewedRenderer(sourceBytes);',`const a2Rend
 script=injectUnique(script,'code = instrumentRenderer(code, tap);','code = instrumentA2Renderer(code, a2RendererSha, tap);');
 script=script.replaceAll('new URL("./rtt-tap.txt", import.meta.url)',`new URL(${JSON.stringify(pathToFileURL(resolve(a1,'rtt-tap.txt')).href)})`);
 script=script.replaceAll('new URL("./" + file, import.meta.url)',`new URL("./" + file, ${JSON.stringify(pathToFileURL(resolve(a1,'capture.mjs')).href)})`);
-script=injectUnique(script,'const url="/simulator/free/architecture-foreground?rttDiagnostics=1&dofProfiling=1"',`const url="/simulator/free/architecture-foreground?rttDiagnostics=1&dofProfiling=1${policy==='extended'?'&a2Extent=extended':''}"`);
+script=injectUnique(script,'const url="/simulator/free/architecture-foreground?rttDiagnostics=1&dofProfiling=1"',`const url="/simulator/free/architecture-foreground?rttDiagnostics=1&dofProfiling=1&a2Extent=${policy==='extended'?'extended':'legacy'}"`);
+// Bind every saved frame to the effective host policy and current renderer clip.
+script=injectUnique(script,'  async function probe(tag,grid=false){',`  let a2ExpectedPolicy=${JSON.stringify(policy==='extended'?'extended':'legacy')};
+  async function probe(tag,grid=false){`);
+script=injectUnique(script,'    const {raw,final,coc,depth,...data}=result;',`    if(ui["data-rtt-render-extent-policy"]!==a2ExpectedPolicy || result.completion?.request?.requestId!==result.request?.requestId || result.completion?.frameId!==result.frameId || result.completion?.status!=="completed" || result.completion?.request?.effectiveRenderExtentPolicyIdentity!==result.request?.effectiveRenderExtentPolicyIdentity || Number(ui["data-rtt-camera-near-world"])!==result.nearM || Number(ui["data-rtt-camera-far-world"])!==result.farM) throw Error("A2 effective policy or capture provenance mismatch");
+    const {raw,final,coc,depth,...data}=result;`);
 const sequence=policy === 'transition' ? `  await probe("legacy-reset",true);
   const priorId=await rtt.getAttribute("data-frame-request-id");
   await page.evaluate(()=>{const u=new URL(location.href);u.searchParams.set("a2Extent","extended");history.pushState({},"",u);dispatchEvent(new PopStateEvent("popstate"));});
+  a2ExpectedPolicy="extended";
   await expect(rtt).toHaveAttribute("data-rtt-render-extent-policy","extended",{timeout:35000});
   await expect.poll(()=>rtt.getAttribute("data-frame-request-id"),{timeout:35000}).not.toBe(priorId);
   await probe("extended-reset",true);
   const extendedId=await rtt.getAttribute("data-frame-request-id");
-  await page.evaluate(()=>{const u=new URL(location.href);u.searchParams.delete("a2Extent");history.pushState({},"",u);dispatchEvent(new PopStateEvent("popstate"));});
+  await page.evaluate(()=>{const u=new URL(location.href);u.searchParams.set("a2Extent","legacy");history.pushState({},"",u);dispatchEvent(new PopStateEvent("popstate"));});
+  a2ExpectedPolicy="legacy";
   await expect(rtt).toHaveAttribute("data-rtt-render-extent-policy","legacy",{timeout:35000});
   await expect.poll(()=>rtt.getAttribute("data-frame-request-id"),{timeout:35000}).not.toBe(extendedId);
   await probe("legacy-return-reset",true);` : `  await probe("reset-1",true);`;
