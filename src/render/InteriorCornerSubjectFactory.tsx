@@ -598,7 +598,7 @@ const createModernistInteriorCornerBlockout = (geometry: InteriorCornerGeometry)
     [interiorCenterX, floorY + 71, interiorBackSurfaceZ - 15], trim);
   box("side-baseboard", [30, 142, interiorDepth - 30],
     [interiorSideSurfaceX - 15, floorY + 71, interiorCenterZ - 15], trim);
-  box("side-cornice", [38, 82, interiorDepth],
+  box("preview-upper-trim", [38, 82, interiorDepth],
     [interiorSideSurfaceX - 19, ceilingY - 330, interiorCenterZ], trim);
   box("daylight-edge-beam", [190, 145, interiorDepth],
     [-width / 2 + 95, ceilingY - 72.5, interiorCenterZ], ceiling);

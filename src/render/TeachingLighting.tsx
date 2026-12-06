@@ -29,6 +29,14 @@ const SHADOW_RECEIVER_NAME =
 // The retained transparent sapphire would otherwise darken the dial and rear movement.
 const NON_CASTING_SCENE_MESH_NAMES = new Set([
   "interior-corner-ceiling",
+  // The development preview's shallow trim and beams otherwise project
+  // diagonal stripes across all three diagnostic artworks.
+  "interior-corner-preview-upper-trim",
+  "interior-corner-daylight-edge-beam",
+  "interior-corner-ceiling-beam-4000",
+  "interior-corner-ceiling-beam-6300",
+  "interior-corner-ceiling-beam-8600",
+  "interior-corner-ceiling-beam-10760",
   "front-sapphire",
   "rear-sapphire",
 ]);
