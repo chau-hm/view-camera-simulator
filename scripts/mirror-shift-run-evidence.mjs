@@ -51,6 +51,9 @@ const A2_SEEDED_DEPENDENCIES = {
   'src/render/sceneSubjectRegistry.tsx': '7c26526ffb7b4b18c950e5f0ffeed5fcb4bad064',
   'src/scenes/presentation/architectureForeground.ts': 'a97f9e327efee7d4ab47b2f0b5dbcc7dfa039fee',
 };
+const A2_OBLIQUE_VARIATION_DEPENDENCIES = { ...A2_SEEDED_DEPENDENCIES,
+  'src/render/sceneSubjectRegistry.tsx': '0437d9e0da732841a3cd591a0ae4764122dcf134',
+};
 export const SEEDED_EXTRA_SEEDS = ['1308956167', '2216828045', '2706139994'];
 export function browserProfile(blob) {
   if (blob === REVIEWED_WORKFLOW) return 'legacy';
@@ -64,7 +67,10 @@ export function verifyBrowserSource({ source, tree }, workflowBlob, { cwd = proc
       git(`${source}^{tree}`) !== tree || git(`${source}:${WORKFLOW}`) !== workflowBlob) throw new Error('mirror-shift-evidence-unverified:source-profile');
   if (browserProfile(workflowBlob) === 'seeded') {
     const spec = git(`${source}:src/tests/e2e/ground-glass-dof-stability.spec.ts`);
-    const dependencies = spec === A2_STABILITY_SPEC ? A2_SEEDED_DEPENDENCIES : SEEDED_DEPENDENCIES;
+    const registry = spec === A2_STABILITY_SPEC ? git(`${source}:src/render/sceneSubjectRegistry.tsx`) : null;
+    const dependencies = spec === A2_STABILITY_SPEC
+      ? (registry === A2_OBLIQUE_VARIATION_DEPENDENCIES['src/render/sceneSubjectRegistry.tsx'] ? A2_OBLIQUE_VARIATION_DEPENDENCIES : A2_SEEDED_DEPENDENCIES)
+      : SEEDED_DEPENDENCIES;
     for (const [path, expected] of Object.entries(dependencies)) {
       if (git(`${source}:${path}`) !== expected) throw new Error(`mirror-shift-evidence-unverified:dependency:${path}`);
     }

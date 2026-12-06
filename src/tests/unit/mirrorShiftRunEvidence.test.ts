@@ -125,12 +125,12 @@ describe("A2 exact seeded source profile", () => {
   it("accepts the pinned A2 and canonical sources and rejects mutated A2 dependencies", () => {
     const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" }).trim();
     const workflow = "28cdb0cd1ba372f3ddb357851374fa2dfe610ac2";
-    for (const ref of ["HEAD", "bd116ad2eb40959d298e6fa78c24a8907b1bdf37"]) {
+    for (const ref of ["HEAD", "7d781fc9592dc976c7c6185ca4228167abfda0f4", "bd116ad2eb40959d298e6fa78c24a8907b1bdf37"]) {
       const source = git("rev-parse", ref), tree = git("rev-parse", `${ref}^{tree}`);
       expect(() => verifyBrowserSource({ source, tree }, workflow)).not.toThrow();
     }
     const source = git("rev-parse", "HEAD"), tree = git("rev-parse", "HEAD^{tree}");
-    for (const path of ["src/tests/e2e/helpers/groundGlassStabilityTap.ts", "src/render/GroundGlassRenderSurface.tsx", "src/render/groundGlassFrameRequest.ts"]) {
+    for (const path of ["src/tests/e2e/helpers/groundGlassStabilityTap.ts", "src/render/GroundGlassRenderSurface.tsx", "src/render/groundGlassFrameRequest.ts", "src/render/sceneSubjectRegistry.tsx"]) {
       const runCommand = (_command: string, args: string[]) => args.at(-1) === `${source}:${path}` ? "0".repeat(40) : git(...args);
       expect(() => verifyBrowserSource({ source, tree }, workflow, { runCommand })).toThrow(/dependency:/);
     }
