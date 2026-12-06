@@ -45,7 +45,7 @@ describe('A2 integrated capture review fixes',()=>{
 });
 
 describe("A2 checkout preflight", () => {
-  it.each(["remote", "missing", "commit", "tree", "missing blob", "blob"])("fails closed on %s evidence", async (failure) => {
+  it.each(["remote", "missing", "commit", "tree", "missing blob", "blob"] as const)("fails closed on %s evidence", async (failure) => {
     // @ts-expect-error JavaScript preflight has no declaration
     const { prepareA2TestSources } = await import("../../../scripts/fetch-a2-test-sources.mjs");
     const source = "dc9f4983616e7b741e65f2c35fe01f9e8fd15908";
