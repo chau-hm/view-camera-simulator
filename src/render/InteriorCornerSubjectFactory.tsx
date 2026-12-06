@@ -98,7 +98,7 @@ const addSideArtwork = (
   geometry: InteriorCornerGeometry,
   root: THREE.Object3D,
   detail: InteriorCornerGeometry["wallDetails"][number],
-  materials: InteriorCornerMaterials,
+  materials: Pick<InteriorCornerMaterials, "wood" | "artwork" | "artworkAccent">,
 ) => {
   const group = new THREE.Group();
   group.name = `interior-corner-wall-detail-${detail.id}`;
@@ -516,10 +516,167 @@ const addInteriorFurnitureStructure = (
   root.add(structure);
 };
 
+// This review composition is mounted through the regular registered asset in
+// development. Seeded identities keep their historical support geometry.
+const createModernistInteriorCornerBlockout = (geometry: InteriorCornerGeometry) => {
+  const { room, furnitureSupportSurfacesMm: { rug } } = geometry;
+  const { floorY, ceilingY, nearZ, depth, width, interiorSideSurfaceX, interiorBackSurfaceZ } = room;
+  const root = new THREE.Group();
+  root.name = "interior-corner-subject";
+
+  const plaster = createStandardMaterial("#c9ad8f");
+  const ceiling = createStandardMaterial("#ddc6a9");
+  const trim = createStandardMaterial("#d5bea3");
+  const walnut = createStandardMaterial("#62442f");
+  const darkWalnut = createStandardMaterial("#422e24");
+  const timber = createProceduralSurfaceMaterial({
+    color: "#896246",
+    pattern: "wood",
+    repeat: [0.8, 1.7],
+    roughness: 0.96,
+    normalStrength: 0.035,
+  });
+  const artwork = createProceduralSurfaceMaterial({
+    color: "#66808a",
+    pattern: "paper",
+    repeat: [1, 1],
+    roughness: 0.96,
+    normalStrength: 0.035,
+  });
+  const artworkAccent = createStandardMaterial("#c48b62", 0.7);
+  const diagnosticMaterials = { wood: walnut, artwork, artworkAccent };
+  const leather = createStandardMaterial("#86583a", 0.77);
+  const paper = createStandardMaterial("#e0c495", 0.95);
+  const clay = createStandardMaterial("#bd9d80", 0.84);
+  const umber = createStandardMaterial("#4a3d32", 0.8);
+  const rugMaterial = createProceduralSurfaceMaterial({
+    color: "#ab967d",
+    pattern: "fabric",
+    repeat: [3, 4],
+    roughness: 0.98,
+    normalStrength: 0.14,
+  });
+
+  const box = (
+    name: string,
+    size: [number, number, number],
+    position: [number, number, number],
+    material: THREE.Material,
+  ) => addBox({ root, name: `interior-corner-${name}`, size, position, material });
+  const cylinder = (
+    name: string,
+    topRadius: number,
+    bottomRadius: number,
+    height: number,
+    position: [number, number, number],
+    material: THREE.Material,
+  ) => {
+    const mesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(toWorld(topRadius), toWorld(bottomRadius), toWorld(height), 20),
+      material,
+    );
+    mesh.name = `interior-corner-${name}`;
+    mesh.position.set(toWorld(position[0]), toWorld(position[1]), toWorld(position[2]));
+    root.add(mesh);
+    return mesh;
+  };
+
+  const centerZ = nearZ + depth / 2;
+  const centerY = floorY + room.height / 2;
+  const interiorWidth = interiorSideSurfaceX + width / 2;
+  const interiorCenterX = (interiorSideSurfaceX - width / 2) / 2;
+  const interiorDepth = interiorBackSurfaceZ - nearZ;
+  const interiorCenterZ = nearZ + interiorDepth / 2;
+
+  box("floor", [width, 80, depth], [0, floorY - 40, centerZ], timber);
+  box("back-wall", [width, room.height, room.wallThickness], [0, centerY, room.backWallZ], plaster);
+  // Stop at the back-wall face so neither wall has coincident end surfaces.
+  box("receding-side-wall", [room.wallThickness, room.height, interiorDepth],
+    [room.sideWallX, centerY, interiorCenterZ], plaster);
+  box("ceiling", [width, 120, depth], [0, ceilingY + 60, centerZ], ceiling);
+  box("back-baseboard", [interiorWidth, 142, 30],
+    [interiorCenterX, floorY + 71, interiorBackSurfaceZ - 15], trim);
+  box("side-baseboard", [30, 142, interiorDepth - 30],
+    [interiorSideSurfaceX - 15, floorY + 71, interiorCenterZ - 15], trim);
+  box("side-cornice", [38, 82, interiorDepth],
+    [interiorSideSurfaceX - 19, ceilingY - 330, interiorCenterZ], trim);
+  box("daylight-edge-beam", [190, 330, interiorDepth],
+    [-width / 2 + 95, ceilingY - 165, interiorCenterZ], ceiling);
+  for (const z of [4000, 6300, 8600, 10760]) {
+    box(`ceiling-beam-${z}`, [interiorWidth - 190, 300, 225],
+      [interiorCenterX + 95, ceilingY - 150, z], ceiling);
+  }
+  for (let x = -2560; x < interiorSideSurfaceX; x += 320) {
+    box(`floor-joint-${x}`, [4, 0.8, interiorDepth],
+      [x, floorY + 0.4, interiorCenterZ], darkWalnut);
+  }
+
+  geometry.wallDetails.forEach((detail) => addSideArtwork(geometry, root, detail, diagnosticMaterials));
+
+  const credenzaX = -1050;
+  const credenzaZ = interiorBackSurfaceZ - 300;
+  for (const x of [-1890, -210]) {
+    box(`credenza-support-${x}`, [94, 150, 395], [x, floorY + 75, credenzaZ], darkWalnut);
+  }
+  box("console", [1860, 500, 480], [credenzaX, floorY + 400, credenzaZ], darkWalnut);
+  box("console-top", [1900, 40, 510], [credenzaX, floorY + 670, credenzaZ], walnut);
+  for (const x of [-1660, -440]) {
+    box(`credenza-door-${x}`, [568, 462, 22], [x, floorY + 400, credenzaZ - 251], walnut);
+  }
+  for (const height of [238, 400, 562]) {
+    box(`credenza-drawer-${height}`, [620, 138, 22],
+      [credenzaX, floorY + height, credenzaZ - 251], walnut);
+  }
+
+  const displayZ = interiorBackSurfaceZ - 26;
+  const displayY = 1420;
+  box("rear-art-frame", [1680, 1650, 52], [credenzaX, displayY, displayZ], darkWalnut);
+  box("rear-art-paper", [1590, 1560, 8], [credenzaX, displayY, displayZ - 30], paper);
+  box("rear-art-rust", [640, 720, 3], [credenzaX - 390, displayY + 335, displayZ - 35.5], leather);
+  box("rear-art-umber", [470, 625, 3], [credenzaX + 485, displayY - 390, displayZ - 35.5], umber);
+
+  cylinder("display-vessel", 64, 125, 270, [-1560, floorY + 825, credenzaZ], clay);
+  box("display-book-lower", [270, 42, 185], [-1070, floorY + 711, credenzaZ - 35], umber);
+  box("display-book-upper", [235, 34, 170], [-1060, floorY + 749, credenzaZ - 49], paper);
+  cylinder("display-bowl", 143, 62, 95, [-480, floorY + 737.5, credenzaZ + 22], umber);
+
+  const daybedX = -1760;
+  const daybedZ = 6890;
+  for (const z of [6040, 7740]) {
+    box(`daybed-support-${z}`, [560, 285, 72], [daybedX, floorY + 142.5, z], darkWalnut);
+  }
+  box("daybed-platform", [720, 70, 2040], [daybedX, floorY + 320, daybedZ], walnut);
+  box("daybed-seat", [702, 152, 2010], [daybedX, floorY + 431, daybedZ], leather);
+  const bolster = cylinder("daybed-bolster", 108, 108, 596,
+    [daybedX, floorY + 615, daybedZ + 800], leather);
+  bolster.rotation.z = Math.PI / 2;
+
+  const lampX = -2250;
+  const lampZ = 9210;
+  cylinder("lamp-foot", 174, 190, 38, [lampX, floorY + 19, lampZ], darkWalnut);
+  cylinder("lamp-stem", 24, 26, 1420, [lampX, floorY + 748, lampZ], walnut);
+  cylinder("lamp-shade", 198, 280, 350, [lampX, floorY + 1633, lampZ], paper);
+
+  box("rug", [rug.size.x, rug.size.y, rug.size.z], [rug.center.x, rug.center.y, rug.center.z], rugMaterial);
+  for (const z of [5540, 6200]) {
+    box(`coffee-support-${z}`, [520, 316, 116], [320, rug.topY + 158, z], darkWalnut);
+  }
+  const coffeeTop = cylinder("coffee-top", 500, 500, 42, [320, rug.topY + 337, 5870], walnut);
+  coffeeTop.scale.z = 1.32;
+  cylinder("coffee-vessel", 55, 91, 164, [470, rug.topY + 440, 6020], clay);
+  box("coffee-book", [230, 39, 155], [94, rug.topY + 377.5, 5760], paper);
+
+  addFocusProbes(geometry, root);
+  return root;
+};
+
 export const createInteriorCornerGroup = (
   request: InteriorCornerAssetRequest,
 ): THREE.Group => {
   const { geometry } = request.presentation;
+  if (import.meta.env.DEV && import.meta.env.VITE_INTERIOR_CORNER_BLOCKOUT === "true" && !request.variationDescriptor) {
+    return createModernistInteriorCornerBlockout(geometry);
+  }
   const propVariationPlan = resolveInteriorCornerPropVariationPlan(request.variationDescriptor);
   const plannedRug = propVariationPlan?.props.find((prop) => prop.kind === "rug");
   const rugColors = plannedRug
