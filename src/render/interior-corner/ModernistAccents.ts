@@ -1,0 +1,225 @@
+import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { toWorld } from "../rttUtils";
+import {
+  modernistBox,
+  modernistGroup,
+  modernistLathe,
+  modernistLayoutMm,
+  modernistMesh,
+  modernistStrut,
+  type ModernistPalette,
+} from "./ModernistParts";
+
+type PointMm = readonly [x: number, y: number, z: number];
+type LatheProfile = readonly (readonly [radius: number, y: number])[];
+
+const pointToWorld = ([x, y, z]: PointMm) =>
+  new THREE.Vector3(toWorld(x), toWorld(y), toWorld(z));
+
+function addFloorLamp(root: THREE.Group, floorY: number, materials: ModernistPalette) {
+  const { lamp: { x, z, height, shadeWidth } } = modernistLayoutMm;
+  const lamp = modernistGroup(root, "lamp", [x, floorY, z]);
+  const shadeBottom = 1410;
+  const shadeTop = height - 32;
+  const shadeRadius = shadeWidth / 2 - 2.5;
+  const collarRadius = 31;
+  const footRadius = 223;
+
+  // Three tapered timber legs carry the metal hub directly beneath the shade.
+  for (const [index, angle] of [Math.PI / 2, 7 * Math.PI / 6, 11 * Math.PI / 6].entries()) {
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const footX = cos * footRadius;
+    const footZ = sin * footRadius;
+    modernistMesh(lamp, `lamp-foot-${index}`, modernistLathe(
+      [[0, 0], [15, 0], [16, 2], [16, 10], [12, 13], [0, 13]], 12,
+    ), materials.umber, [footX, 0, footZ]);
+    modernistStrut(lamp, `lamp-leg-${index}`, [footX, 9, footZ],
+      [cos * 18, shadeBottom - 12, sin * 18], 13, 19, materials.walnut, 12);
+  }
+  modernistMesh(lamp, "lamp-lower-collar", modernistLathe([
+    [0, shadeBottom - 32], [21, shadeBottom - 32], [23, shadeBottom - 27],
+    [25, shadeBottom - 4], [35, shadeBottom + 1], [35, shadeBottom + 8],
+    [0, shadeBottom + 8],
+  ]), materials.umber, [0, 0, 0]);
+
+  const paperProfile = (angle: number): readonly [number, number] => [
+    Math.max(collarRadius, shadeRadius * Math.pow(Math.sin(angle), 0.76)),
+    shadeBottom + (shadeTop - shadeBottom) * (1 - Math.cos(angle)) / 2,
+  ];
+  const meridian = Array.from({ length: 25 }, (_, index) => paperProfile(index * Math.PI / 24));
+  modernistMesh(lamp, "lamp-shade", modernistLathe([
+    [0, shadeBottom], ...meridian, [0, shadeTop],
+  ], 48), materials.paper, [0, 0, 0]);
+
+  // Keep the fine rib profiles just proud of the faceted paper shell.
+  // Lower contrast holds the ring pattern together in the smaller film view.
+  const rings = Array.from({ length: 11 }, (_, index) => {
+    const [radius, y] = paperProfile((index + 1) * Math.PI / 12);
+    const ring = new THREE.TorusGeometry(toWorld(radius + 2.1), toWorld(1.25), 4, 48);
+    return ring.rotateX(Math.PI / 2).translate(0, toWorld(y), 0);
+  });
+  const ribs = Array.from({ length: 8 }, (_, index) => {
+    const angle = index * Math.PI / 4;
+    const curve = new THREE.CatmullRomCurve3(meridian.map(([radius, y]) =>
+      pointToWorld([(radius + 2.1) * Math.cos(angle), y, (radius + 2.1) * Math.sin(angle)])),
+    );
+    return new THREE.TubeGeometry(curve, 24, toWorld(1.05), 4, false);
+  });
+  const ribParts = [...rings, ...ribs];
+  const ribGeometry = mergeGeometries(ribParts);
+  ribParts.forEach((part) => part.dispose());
+  if (ribGeometry) {
+    const shadeTrim = new THREE.MeshStandardMaterial({ color: "#ccaf88", roughness: 0.89 });
+    modernistMesh(lamp, "lamp-shade-ribs", ribGeometry, shadeTrim, [0, 0, 0]);
+  }
+  modernistMesh(lamp, "lamp-top-cap", modernistLathe([
+    [0, shadeTop - 3], [34, shadeTop - 3], [34, shadeTop + 4], [20, shadeTop + 7],
+    [8, shadeTop + 12], [8, height - 4], [5, height], [0, height],
+  ]), materials.umber, [0, 0, 0]);
+}
+
+// Profiles run from the outer foot up over the rim and back down the inner
+// wall to the well. Opaque finishes still expose the true opening and lip.
+const displayVaseProfile = [
+  [0, 6], [57, 6], [60, 0], [69, 0], [71, 5], [72, 13], [83, 22],
+  [102, 44], [116, 73], [122, 108], [120, 137], [107, 167], [87, 191],
+  [60, 210], [44, 225], [41, 246], [43, 259], [48, 264], [48, 269],
+  [44, 272], [38, 272], [36, 268], [36, 249], [33, 228], [46, 207],
+  [72, 189], [94, 165], [107, 137], [111, 109], [105, 77], [92, 49],
+  [73, 30], [53, 20], [0, 20],
+] as const satisfies LatheProfile;
+
+const tableVaseProfile = [
+  [0, 5], [40, 5], [42, 0], [52, 0], [54, 8], [64, 18], [79, 39], [88, 70],
+  [87, 99], [79, 125], [63, 148], [45, 159], [34, 168], [33, 181],
+  [37, 186], [37, 192], [34, 194], [29, 194], [27, 189], [26, 174],
+  [29, 164], [42, 151], [60, 137], [73, 113], [79, 94], [79, 70],
+  [69, 42], [55, 22], [37, 16], [0, 16],
+] as const satisfies LatheProfile;
+
+const bowlProfile = [
+  [0, 5], [45, 5], [48, 0], [61, 0], [65, 5], [65, 10], [53, 15],
+  [54, 24], [82, 37], [109, 56], [126, 76], [133, 90], [132, 95],
+  [127, 96], [124, 92], [119, 79], [104, 64], [81, 49], [53, 37],
+  [30, 32], [0, 30],
+] as const satisfies LatheProfile;
+
+function addBook(
+  stack: THREE.Group,
+  name: string,
+  dimensions: Readonly<{ width: number; depth: number; thickness: number }>,
+  [x, y, z]: PointMm,
+  angle: number,
+  cover: THREE.Material,
+  pages: THREE.Material,
+) {
+  const { width, depth, thickness } = dimensions;
+  const board = 3;
+  const book = modernistGroup(stack, name, [x, y, z]);
+  book.rotation.y = angle;
+  modernistBox(book, `${name}-lower-cover`, [width, board, depth], [0, board / 2, 0], cover, 1);
+  modernistBox(book, `${name}-pages`, [width - 9, thickness - 2 * board, depth - 9],
+    [0, thickness / 2, 0], pages, 1);
+  modernistBox(book, `${name}-upper-cover`, [width, board, depth],
+    [0, thickness - board / 2, 0], cover, 1);
+  modernistBox(book, `${name}-spine`, [width - 2, thickness - 2 * board, 6],
+    [0, thickness / 2, -depth / 2 + 3], cover, 2);
+}
+
+function addDisplayStems(vase: THREE.Group, materials: ModernistPalette) {
+  const stems: ReadonlyArray<Readonly<{
+    stem: readonly PointMm[];
+    forkAt: number;
+    tips: readonly PointMm[];
+  }>> = [
+    {
+      stem: [[-5, 235, 7], [-29, 308, 5], [-70, 382, -6], [-151, 475, -29], [-194, 514, -44]],
+      forkAt: 0.63,
+      tips: [[-158, 437, -5], [-206, 458, 17]],
+    },
+    {
+      stem: [[3, 237, -4], [22, 321, 13], [50, 403, 24], [86, 500, 5], [117, 571, -19]],
+      forkAt: 0.65,
+      tips: [[123, 497, 38], [166, 502, 62]],
+    },
+    {
+      stem: [[8, 229, 8], [7, 328, -30], [-1, 419, -52], [-24, 512, -88], [-62, 590, -116]],
+      forkAt: 0.65,
+      tips: [[-75, 495, -89], [-110, 535, -112]],
+    },
+  ];
+  for (const [index, { stem, forkAt, tips }] of stems.entries()) {
+    const stalk = new THREE.CatmullRomCurve3(stem.map(pointToWorld));
+    const split = new THREE.CatmullRomCurve3([stalk.getPoint(forkAt), ...tips.map(pointToWorld)]);
+    for (const [branchIndex, curve] of [stalk, split].entries()) {
+      const branchName = `display-vase-stem-${index}-${branchIndex}`;
+      modernistMesh(vase, branchName, new THREE.TubeGeometry(
+        curve, 14, toWorld(branchIndex === 0 ? 2.25 : 1.35), 5, false,
+      ), materials.darkWalnut, [0, 0, 0]);
+      for (const [budIndex, bud] of [0.72, 0.89, 0.99].entries()) {
+        const pos = curve.getPoint(bud);
+        const node = modernistMesh(vase, `${branchName}-bud-${budIndex}`,
+          new THREE.SphereGeometry(toWorld(4.2), 6, 4), materials.leather, [0, 0, 0]);
+        node.position.copy(pos);
+        node.scale.set(1, 1.45, 0.92);
+      }
+    }
+  }
+}
+
+function addCollectorSculpture(display: THREE.Group, materials: ModernistPalette) {
+  const plinthHeight = 33;
+  const sculpture = modernistGroup(display, "collector-sculpture", [875, 0, 24]);
+  modernistBox(sculpture, "collector-sculpture-plinth", [209, plinthHeight, 146],
+    [0, plinthHeight / 2, 0], materials.darkWalnut, 3);
+  const silhouette = new THREE.Shape()
+    .moveTo(toWorld(-57), toWorld(5))
+    .bezierCurveTo(toWorld(-107), toWorld(59), toWorld(-101), toWorld(150), toWorld(-69), toWorld(224))
+    .bezierCurveTo(toWorld(-45), toWorld(274), toWorld(16), toWorld(341), toWorld(61), toWorld(317))
+    .bezierCurveTo(toWorld(110), toWorld(291), toWorld(82), toWorld(225), toWorld(80), toWorld(188))
+    .bezierCurveTo(toWorld(74), toWorld(109), toWorld(94), toWorld(44), toWorld(49), toWorld(5))
+    .closePath();
+  const opening = new THREE.Path()
+    .moveTo(toWorld(-33), toWorld(66))
+    .bezierCurveTo(toWorld(-48), toWorld(107), toWorld(-31), toWorld(179), toWorld(3), toWorld(232))
+    .bezierCurveTo(toWorld(24), toWorld(265), toWorld(46), toWorld(254), toWorld(43), toWorld(218))
+    .bezierCurveTo(toWorld(36), toWorld(168), toWorld(52), toWorld(80), toWorld(22), toWorld(62))
+    .bezierCurveTo(toWorld(1), toWorld(48), toWorld(-24), toWorld(48), toWorld(-33), toWorld(66))
+    .closePath();
+  silhouette.holes.push(opening);
+  const form = new THREE.ExtrudeGeometry(silhouette, {
+    depth: toWorld(49),
+    bevelEnabled: true,
+    bevelSize: toWorld(5),
+    bevelThickness: toWorld(5),
+    bevelSegments: 2,
+    curveSegments: 10,
+  });
+  // The sculpted loop is anchored through the plinth at its flat lower edge.
+  modernistMesh(sculpture, "collector-sculpture-loop", form, materials.umber, [0, plinthHeight, -24.5]);
+}
+
+export function addModernistAccents(root: THREE.Group, floorY: number, materials: ModernistPalette) {
+  addFloorLamp(root, floorY, materials);
+  const { credenza, rug, table } = modernistLayoutMm;
+  const display = modernistGroup(root, "collector-display", [credenza.x, floorY + credenza.height, credenza.z]);
+  const tallVase = modernistGroup(display, "display-vase", [-805, 0, 40]);
+  modernistMesh(tallVase, "display-vessel", modernistLathe(displayVaseProfile), materials.clay, [0, 0, 0]);
+  addDisplayStems(tallVase, materials);
+  modernistMesh(display, "display-bowl", modernistLathe(bowlProfile), materials.umber, [339, 0, 12]);
+  addBook(display, "display-book-lower", { width: 320, depth: 210, thickness: 38 },
+    [-270, 0, -17], 0.025, materials.umber, materials.paper);
+  addBook(display, "display-book-upper", { width: 283, depth: 180, thickness: 29 },
+    [-278, 38, -19], -0.095, materials.leather, materials.paper);
+  addCollectorSculpture(display, materials);
+
+  const tabletop = modernistGroup(root, "coffee-table-display",
+    [table.x, floorY + rug.thickness + table.height, table.z]);
+  modernistMesh(tabletop, "coffee-vessel", modernistLathe(tableVaseProfile), materials.clay, [195, 0, 91]);
+  addBook(tabletop, "coffee-book-lower", { width: 264, depth: 170, thickness: 33 },
+    [-217, 0, -123], 0.11, materials.umber, materials.paper);
+  addBook(tabletop, "coffee-book-upper", { width: 226, depth: 144, thickness: 25 },
+    [-218, 33, -124], -0.03, materials.leather, materials.paper);
+}
