@@ -100,9 +100,15 @@ describe("Interior Corner blockout", () => {
       ];
       for (const origin of origins) {
         for (const target of geometry.focusTargets) {
+          expect(firstHit(legacy, origin, target.worldPosition)).toMatch(
+            new RegExp(`^${target.id}-artwork(?:-|$)`),
+          );
           for (const sample of target.sampleWorldPositions ?? []) {
+            // At grazing angles a legacy frame rail can be the first hit at
+            // the panel's edge. Keep that baseline geometry as well as the
+            // exposed center rather than changing the diagnostic surface.
             const baselineHit = firstHit(legacy, origin, sample);
-            expect(baselineHit).toMatch(new RegExp(`^${target.id}-artwork(?:-|$)`));
+            expect(baselineHit).toMatch(new RegExp(`^${target.id}-(?:artwork|frame)(?:-|$)`));
             expect(firstHit(preview, origin, sample)).toBe(baselineHit);
             expect(firstHit(rtt, origin, sample)).toBe(baselineHit);
           }
