@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -28,7 +28,11 @@ describe("A1 retained source preparation for ordinary tests",()=>{
     writeFileSync(git,`#!/bin/sh\nprintf 'git %s\\n' "$*" >> "$A1_TEST_TRACE"\ncase "$1" in\ncat-file) test -f "$A1_TEST_MARKER";;\nfetch) if [ "$A1_TEST_FAIL" = 1 ]; then exit 1; fi; : > "$A1_TEST_MARKER";;\nrev-parse) printf 'false\\n';;\n*) exit 1;;\nesac\n`);
     writeFileSync(vitest,`#!/bin/sh\nprintf 'vitest\\n' >> "$A1_TEST_TRACE"\n`);
     chmodSync(git,0o755);chmodSync(vitest,0o755);
-    const result=spawnSync(process.execPath,[resolve("scripts/test.mjs"),"--run"],{cwd:process.cwd(),env:{...process.env,CI:ci,PATH:`${root}:${process.env.PATH}`,A1_TEST_TRACE:trace,A1_TEST_MARKER:marker,A1_TEST_FAIL:fail?"1":"0"},encoding:"utf8"});
+    // Isolate the A1 subprocess fixture from the independent A2 preflight.
+    mkdirSync(join(root, "scripts"));
+    writeFileSync(join(root, "scripts/fetch-a2-test-sources.mjs"), "");
+    cpSync("scripts/fetch-m7k-execution-source.mjs", join(root, "scripts/fetch-m7k-execution-source.mjs"));
+    const result=spawnSync(process.execPath,[resolve("scripts/test.mjs"),"--run"],{cwd:root,env:{...process.env,CI:ci,PATH:`${root}:${process.env.PATH}`,A1_TEST_TRACE:trace,A1_TEST_MARKER:marker,A1_TEST_FAIL:fail?"1":"0"},encoding:"utf8"});
     const log=readFileSync(trace,"utf8");
     expect(log.includes("git fetch ")).toBe(fetch);
     expect(log.includes("vitest\n")).toBe(success);
