@@ -4,6 +4,7 @@ import type {
   ObliqueTabletopSubjectSample,
 } from "../scenes/obliqueTabletopGeometry";
 import type { ObliqueTabletopPresentation } from "../scenes/presentation/obliqueTabletop";
+import type { SceneVariationDescriptor } from "../types/sceneVariation";
 import { createProceduralSurfaceMaterial } from "./ProceduralSurfaceMaterials";
 import { toWorld } from "./rttUtils";
 import {
@@ -15,6 +16,8 @@ import { addStudioRoom, studioFootprint } from "./oblique-tabletop/StudioRoom";
 import { createDraftingDetailMaterial, createReferenceTabMaterial } from "./oblique-tabletop/DetailPrints";
 import { createWorktopOak } from "./oblique-tabletop/WorktopOak";
 import { createDraftingSheetTexture } from "./oblique-tabletop/DraftingSheet";
+import { createObliqueTabletopStudioPlan } from "../scenes/obliqueTabletopStudioVariation";
+import { studioPalette } from "./oblique-tabletop/StudioPalette";
 
 const standardMaterial = (color: string, roughness = 0.84) =>
   new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 });
@@ -24,6 +27,7 @@ const basicMaterial = (color: string) => new THREE.MeshBasicMaterial({ color });
 type ObliqueTabletopGeometry = ObliqueTabletopPresentation["geometry"];
 export type ObliqueTabletopAssetRequest = Readonly<{
   presentation: ObliqueTabletopPresentation;
+  variationDescriptor?: SceneVariationDescriptor;
 }>;
 
 const setSubjectBoardTransform = (
@@ -228,6 +232,8 @@ export function createObliqueTabletopGroup(
   request: ObliqueTabletopAssetRequest,
 ): THREE.Group {
   const { geometry } = request.presentation;
+  const plan = request.variationDescriptor ? createObliqueTabletopStudioPlan(request.variationDescriptor) : undefined;
+  const palette = studioPalette(plan);
   const root = new THREE.Group();
   root.name = "oblique-tabletop-subject";
 
@@ -237,7 +243,7 @@ export function createObliqueTabletopGroup(
       toWorld(studioFootprint.depth),
     ),
     createProceduralSurfaceMaterial({
-      pattern: "concrete", color: "#afa99d", repeat: [6, 6], roughness: 0.91, normalStrength: 0.32,
+      pattern: "concrete", color: palette.floor, repeat: [6, 6], roughness: 0.91, normalStrength: 0.32,
     }),
   );
   floorMesh.name = "oblique-tabletop-floor";
@@ -262,6 +268,8 @@ export function createObliqueTabletopGroup(
   });
   const endGrain = tabletopEdge.clone();
   endGrain.color.set("#d5bca0");
+  const worktop = createWorktopOak();
+  worktop.color.set(palette.table);
   const tabletopMesh = new THREE.Mesh(
     new THREE.BoxGeometry(
       toWorld(geometry.tabletop.width),
@@ -271,7 +279,7 @@ export function createObliqueTabletopGroup(
     [
       endGrain,
       endGrain,
-      createWorktopOak(),
+      worktop,
       standardMaterial("#896642"),
       tabletopEdge,
       tabletopEdge,
@@ -279,7 +287,7 @@ export function createObliqueTabletopGroup(
   );
   tabletopMesh.name = "oblique-tabletop-tabletop";
   tabletopAssembly.add(tabletopMesh);
-  addStudioProps(tabletopAssembly, geometry.tabletop.thickness / 2);
+  addStudioProps(tabletopAssembly, geometry.tabletop.thickness / 2, palette.mat);
   root.add(tabletopAssembly);
 
   const boardAssembly = new THREE.Group();
@@ -315,7 +323,7 @@ export function createObliqueTabletopGroup(
 
   addDraftingUnderframe(root, geometry);
   addBoardConstruction(root, boardAssembly, geometry);
-  addStudioRoom(root, geometry.floor, mapForDisplay);
+  addStudioRoom(root, geometry.floor, mapForDisplay, plan);
 
   return root;
 }

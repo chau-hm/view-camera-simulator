@@ -1,0 +1,1773 @@
+{
+  "baselineRevision": "95743abeb325cb09ae24fbc77f6619ec4b837245",
+  "runtimeRevision": "9d0d5c1acfa412fe8fcd56c2a6b508e78e76c115",
+  "targetSha256": "476bca64b64bf15511becbc49176847a49ab46f3c35b87451b319d04f04988b9",
+  "captures": {
+    "0": {
+      "profile": "architecture-school",
+      "seed": 0,
+      "url": "http://127.0.0.1:4183/simulator/free/oblique-tabletop?sceneCapacityProfiling=1&dofProfiling=1&seed=0&sv=1",
+      "defaultCamera": "3.273000,2.316000,-0.134000",
+      "alternateCamera": "-5.011534,2.316000,7.295344",
+      "snapshot": {
+        "sceneId": "oblique-tabletop",
+        "viewportSubject": {
+          "objectCount": 256,
+          "meshCount": 183,
+          "renderableMeshCount": 183,
+          "instancedMeshCount": 0,
+          "lightCount": 0,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 177,
+          "uniqueMaterialCount": 79,
+          "uniqueTextureCount": 22,
+          "triangleCount": 10092,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 10092,
+          "renderableEffectiveTriangleCount": 10092
+        },
+        "rttSubject": {
+          "objectCount": 255,
+          "meshCount": 183,
+          "renderableMeshCount": 183,
+          "instancedMeshCount": 0,
+          "lightCount": 0,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 177,
+          "uniqueMaterialCount": 79,
+          "uniqueTextureCount": 22,
+          "triangleCount": 10092,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 10092,
+          "renderableEffectiveTriangleCount": 10092
+        },
+        "rendererResources": {
+          "geometries": 175,
+          "textures": 31
+        },
+        "visualPipeline": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "frameCadence": {
+          "p50Ms": 426.59999999403954,
+          "p95Ms": 469.69999998807907,
+          "approxFps": 2.3873375615711496,
+          "count": 60
+        },
+        "groundGlass": {
+          "sceneId": "oblique-tabletop",
+          "renderQuality": "high",
+          "internalResolution": [
+            1028,
+            822
+          ],
+          "gatherResolution": [
+            1028,
+            822
+          ],
+          "gatherScale": 1,
+          "sampleCount": 32,
+          "maximumCoCRadiusPx": 48,
+          "cocStorageFormat": "half-float-mm",
+          "footprintRepresentation": "local-affine-ellipse",
+          "dofTechnique": "physical-coc-near-far-oriented-gather",
+          "previewMode": "upright",
+          "rawDebug": false,
+          "devicePixelRatio": 2,
+          "enabled": true,
+          "profilingBackend": "cpu-fallback",
+          "timingUnit": "cpu-submit-ms",
+          "frame": {
+            "latestMs": 431.5,
+            "averageMs": 418.87666666706406,
+            "p50Ms": 426.59999999403954,
+            "p95Ms": 469.69999998807907,
+            "count": 60
+          },
+          "approxFps": 2.3873375615711496,
+          "groundGlassGpu": null,
+          "physicalDofGpu": null,
+          "groundGlassCpuSubmit": {
+            "latestMs": 0.5999999940395355,
+            "averageMs": 0.6349999999006589,
+            "p50Ms": 0.5999999940395355,
+            "p95Ms": 0.800000011920929,
+            "count": 60
+          },
+          "physicalDofCpuSubmit": {
+            "latestMs": 0,
+            "averageMs": 0.034999998410542806,
+            "p50Ms": 0,
+            "p95Ms": 0.09999999403953552,
+            "count": 60
+          },
+          "profilingDiagnostics": {
+            "gpuQueryState": "unavailable",
+            "framesAttempted": 197,
+            "framesAccepted": 197,
+            "framesRejectedCapacity": 0,
+            "framesInvalidated": 0,
+            "framesCompletedGpu": 0,
+            "queriesBegun": 0,
+            "queriesBeginFailed": 0,
+            "queriesEnded": 0,
+            "queriesEndFailed": 0,
+            "queriesPolled": 0,
+            "queriesCompleted": 0,
+            "queriesUnavailable": 0,
+            "disjointEvents": 0,
+            "queriesDiscardedDisjoint": 0,
+            "queriesDroppedOwnership": 0,
+            "pendingQueries": 0,
+            "queryPoolSize": 0,
+            "availableQuerySlots": 0,
+            "pendingFrames": 0,
+            "sessionResets": 2,
+            "lastResetReason": "measurement-key-change",
+            "lastRejectedReason": null,
+            "lastGpuQueryError": null
+          },
+          "passes": {
+            "sceneRenderMs": {
+              "latestMs": 0.5999999940395355,
+              "averageMs": 0.6000000014901161,
+              "p50Ms": 0.5999999940395355,
+              "p95Ms": 0.7000000178813934,
+              "count": 60
+            },
+            "cocFootprintMs": {
+              "latestMs": 0,
+              "averageMs": 0.011666666467984517,
+              "p50Ms": 0,
+              "p95Ms": 0.09999999403953552,
+              "count": 60
+            },
+            "farGatherMs": {
+              "latestMs": 0,
+              "averageMs": 0.00833333283662796,
+              "p50Ms": 0,
+              "p95Ms": 0.09999999403953552,
+              "count": 60
+            },
+            "nearGatherMs": {
+              "latestMs": 0,
+              "averageMs": 0.0066666662693023685,
+              "p50Ms": 0,
+              "p95Ms": 0.09999999403953552,
+              "count": 60
+            },
+            "compositeMs": {
+              "latestMs": 0,
+              "averageMs": 0.00833333283662796,
+              "p50Ms": 0,
+              "p95Ms": 0.09999999403953552,
+              "count": 60
+            }
+          }
+        }
+      }
+    },
+    "4": {
+      "profile": "architecture-school",
+      "seed": 4,
+      "url": "http://127.0.0.1:4183/simulator/free/oblique-tabletop?sceneCapacityProfiling=1&dofProfiling=1&seed=4&sv=1",
+      "defaultCamera": "3.273000,2.316000,-0.134000",
+      "alternateCamera": "-5.011534,2.316000,7.295344",
+      "snapshot": {
+        "sceneId": "oblique-tabletop",
+        "viewportSubject": {
+          "objectCount": 256,
+          "meshCount": 183,
+          "renderableMeshCount": 183,
+          "instancedMeshCount": 0,
+          "lightCount": 0,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 177,
+          "uniqueMaterialCount": 79,
+          "uniqueTextureCount": 22,
+          "triangleCount": 10092,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 10092,
+          "renderableEffectiveTriangleCount": 10092
+        },
+        "rttSubject": {
+          "objectCount": 255,
+          "meshCount": 183,
+          "renderableMeshCount": 183,
+          "instancedMeshCount": 0,
+          "lightCount": 0,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 177,
+          "uniqueMaterialCount": 79,
+          "uniqueTextureCount": 22,
+          "triangleCount": 10092,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 10092,
+          "renderableEffectiveTriangleCount": 10092
+        },
+        "rendererResources": {
+          "geometries": 176,
+          "textures": 31
+        },
+        "visualPipeline": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "frameCadence": {
+          "p50Ms": 517.3000000119209,
+          "p95Ms": 555.2000000178814,
+          "approxFps": 1.9302410871125204,
+          "count": 60
+        },
+        "groundGlass": {
+          "sceneId": "oblique-tabletop",
+          "renderQuality": "high",
+          "internalResolution": [
+            1028,
+            822
+          ],
+          "gatherResolution": [
+            1028,
+            822
+          ],
+          "gatherScale": 1,
+          "sampleCount": 32,
+          "maximumCoCRadiusPx": 48,
+          "cocStorageFormat": "half-float-mm",
+          "footprintRepresentation": "local-affine-ellipse",
+          "dofTechnique": "physical-coc-near-far-oriented-gather",
+          "previewMode": "raw",
+          "rawDebug": false,
+          "devicePixelRatio": 2,
+          "enabled": true,
+          "profilingBackend": "cpu-fallback",
+          "timingUnit": "cpu-submit-ms",
+          "frame": {
+            "latestMs": 493.59999999403954,
+            "averageMs": 518.0699999998013,
+            "p50Ms": 517.3000000119209,
+            "p95Ms": 555.2000000178814,
+            "count": 60
+          },
+          "approxFps": 1.9302410871125204,
+          "groundGlassGpu": null,
+          "physicalDofGpu": null,
+          "groundGlassCpuSubmit": {
+            "latestMs": 0.800000011920929,
+            "averageMs": 0.8466666653752327,
+            "p50Ms": 0.800000011920929,
+            "p95Ms": 1.2000000178813934,
+            "count": 60
+          },
+          "physicalDofCpuSubmit": {
+            "latestMs": 0,
+            "averageMs": 0.06333333204189937,
+            "p50Ms": 0.09999999403953552,
+            "p95Ms": 0.19999998807907104,
+            "count": 60
+          },
+          "profilingDiagnostics": {
+            "gpuQueryState": "unavailable",
+            "framesAttempted": 75,
+            "framesAccepted": 75,
+            "framesRejectedCapacity": 0,
+            "framesInvalidated": 0,
+            "framesCompletedGpu": 0,
+            "queriesBegun": 0,
+            "queriesBeginFailed": 0,
+            "queriesEnded": 0,
+            "queriesEndFailed": 0,
+            "queriesPolled": 0,
+            "queriesCompleted": 0,
+            "queriesUnavailable": 0,
+            "disjointEvents": 0,
+            "queriesDiscardedDisjoint": 0,
+            "queriesDroppedOwnership": 0,
+            "pendingQueries": 0,
+            "queryPoolSize": 0,
+            "availableQuerySlots": 0,
+            "pendingFrames": 0,
+            "sessionResets": 1,
+            "lastResetReason": "measurement-key-change",
+            "lastRejectedReason": null,
+            "lastGpuQueryError": null
+          },
+          "passes": {
+            "sceneRenderMs": {
+              "latestMs": 0.800000011920929,
+              "averageMs": 0.7833333333333333,
+              "p50Ms": 0.7999999821186066,
+              "p95Ms": 1,
+              "count": 60
+            },
+            "cocFootprintMs": {
+              "latestMs": 0,
+              "averageMs": 0.03166666676600774,
+              "p50Ms": 0,
+              "p95Ms": 0.10000002384185791,
+              "count": 60
+            },
+            "farGatherMs": {
+              "latestMs": 0,
+              "averageMs": 0.011666665971279144,
+              "p50Ms": 0,
+              "p95Ms": 0.09999999403953552,
+              "count": 60
+            },
+            "nearGatherMs": {
+              "latestMs": 0,
+              "averageMs": 0.0066666662693023685,
+              "p50Ms": 0,
+              "p95Ms": 0.09999999403953552,
+              "count": 60
+            },
+            "compositeMs": {
+              "latestMs": 0,
+              "averageMs": 0.01333333303531011,
+              "p50Ms": 0,
+              "p95Ms": 0.09999999403953552,
+              "count": 60
+            }
+          }
+        }
+      }
+    },
+    "1": {
+      "profile": "model-making-workshop",
+      "seed": 1,
+      "url": "http://127.0.0.1:4183/simulator/free/oblique-tabletop?sceneCapacityProfiling=1&dofProfiling=1&seed=1&sv=1",
+      "defaultCamera": "3.273000,2.316000,-0.134000",
+      "alternateCamera": "-5.011534,2.316000,7.295344",
+      "snapshot": {
+        "sceneId": "oblique-tabletop",
+        "viewportSubject": {
+          "objectCount": 256,
+          "meshCount": 184,
+          "renderableMeshCount": 184,
+          "instancedMeshCount": 0,
+          "lightCount": 0,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 178,
+          "uniqueMaterialCount": 81,
+          "uniqueTextureCount": 22,
+          "triangleCount": 9956,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 9956,
+          "renderableEffectiveTriangleCount": 9956
+        },
+        "rttSubject": {
+          "objectCount": 255,
+          "meshCount": 184,
+          "renderableMeshCount": 184,
+          "instancedMeshCount": 0,
+          "lightCount": 0,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 178,
+          "uniqueMaterialCount": 81,
+          "uniqueTextureCount": 22,
+          "triangleCount": 9956,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 9956,
+          "renderableEffectiveTriangleCount": 9956
+        },
+        "rendererResources": {
+          "geometries": 174,
+          "textures": 31
+        },
+        "visualPipeline": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "frameCadence": {
+          "p50Ms": 429.90000000596046,
+          "p95Ms": 452.5,
+          "approxFps": 2.3819259459234683,
+          "count": 60
+        },
+        "groundGlass": {
+          "sceneId": "oblique-tabletop",
+          "renderQuality": "high",
+          "internalResolution": [
+            1028,
+            822
+          ],
+          "gatherResolution": [
+            1028,
+            822
+          ],
+          "gatherScale": 1,
+          "sampleCount": 32,
+          "maximumCoCRadiusPx": 48,
+          "cocStorageFormat": "half-float-mm",
+          "footprintRepresentation": "local-affine-ellipse",
+          "dofTechnique": "physical-coc-near-far-oriented-gather",
+          "previewMode": "upright",
+          "rawDebug": false,
+          "devicePixelRatio": 2,
+          "enabled": true,
+          "profilingBackend": "cpu-fallback",
+          "timingUnit": "cpu-submit-ms",
+          "frame": {
+            "latestMs": 439.19999998807907,
+            "averageMs": 419.82833333313465,
+            "p50Ms": 429.90000000596046,
+            "p95Ms": 452.5,
+            "count": 60
+          },
+          "approxFps": 2.3819259459234683,
+          "groundGlassGpu": null,
+          "physicalDofGpu": null,
+          "groundGlassCpuSubmit": {
+            "latestMs": 0.5999999940395355,
+            "averageMs": 0.6483333349227905,
+            "p50Ms": 0.6000000238418579,
+            "p95Ms": 0.800000011920929,
+            "count": 60
+          },
+          "physicalDofCpuSubmit": {
+            "latestMs": 0,
+            "averageMs": 0.02666666607062022,
+            "p50Ms": 0,
+            "p95Ms": 0.09999999403953552,
+            "count": 60
+          },
+          "profilingDiagnostics": {
+            "gpuQueryState": "unavailable",
+            "framesAttempted": 212,
+            "framesAccepted": 212,
+            "framesRejectedCapacity": 0,
+            "framesInvalidated": 0,
+            "framesCompletedGpu": 0,
+            "queriesBegun": 0,
+            "queriesBeginFailed": 0,
+            "queriesEnded": 0,
+            "queriesEndFailed": 0,
+            "queriesPolled": 0,
+            "queriesCompleted": 0,
+            "queriesUnavailable": 0,
+            "disjointEvents": 0,
+            "queriesDiscardedDisjoint": 0,
+            "queriesDroppedOwnership": 0,
+            "pendingQueries": 0,
+            "queryPoolSize": 0,
+            "availableQuerySlots": 0,
+            "pendingFrames": 0,
+            "sessionResets": 2,
+            "lastResetReason": "measurement-key-change",
+            "lastRejectedReason": null,
+            "lastGpuQueryError": null
+          },
+          "passes": {
+            "sceneRenderMs": {
+              "latestMs": 0.5999999940395355,
+              "averageMs": 0.6216666688521703,
+              "p50Ms": 0.5999999940395355,
+              "p95Ms": 0.7000000178813934,
+              "count": 60
+            },
+            "cocFootprintMs": {
+              "latestMs": 0,
+              "averageMs": 0.011666666467984517,
+              "p50Ms": 0,
+              "p95Ms": 0.09999999403953552,
+              "count": 60
+            },
+            "farGatherMs": {
+              "latestMs": 0,
+              "averageMs": 0.009999999900658925,
+              "p50Ms": 0,
+              "p95Ms": 0.09999999403953552,
+              "count": 60
+            },
+            "nearGatherMs": {
+              "latestMs": 0,
+              "averageMs": 0.0016666665673255921,
+              "p50Ms": 0,
+              "p95Ms": 0,
+              "count": 60
+            },
+            "compositeMs": {
+              "latestMs": 0,
+              "averageMs": 0.0033333331346511843,
+              "p50Ms": 0,
+              "p95Ms": 0,
+              "count": 60
+            }
+          }
+        }
+      }
+    },
+    "3": {
+      "profile": "model-making-workshop",
+      "seed": 3,
+      "url": "http://127.0.0.1:4183/simulator/free/oblique-tabletop?sceneCapacityProfiling=1&dofProfiling=1&seed=3&sv=1",
+      "defaultCamera": "3.273000,2.316000,-0.134000",
+      "alternateCamera": "-5.011534,2.316000,7.295344",
+      "snapshot": {
+        "sceneId": "oblique-tabletop",
+        "viewportSubject": {
+          "objectCount": 256,
+          "meshCount": 184,
+          "renderableMeshCount": 184,
+          "instancedMeshCount": 0,
+          "lightCount": 0,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 178,
+          "uniqueMaterialCount": 81,
+          "uniqueTextureCount": 22,
+          "triangleCount": 9956,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 9956,
+          "renderableEffectiveTriangleCount": 9956
+        },
+        "rttSubject": {
+          "objectCount": 255,
+          "meshCount": 184,
+          "renderableMeshCount": 184,
+          "instancedMeshCount": 0,
+          "lightCount": 0,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 178,
+          "uniqueMaterialCount": 81,
+          "uniqueTextureCount": 22,
+          "triangleCount": 9956,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 9956,
+          "renderableEffectiveTriangleCount": 9956
+        },
+        "rendererResources": {
+          "geometries": 177,
+          "textures": 31
+        },
+        "visualPipeline": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "frameCadence": {
+          "p50Ms": 439.09999999403954,
+          "p95Ms": 452.59999999403954,
+          "approxFps": 2.278414679066821,
+          "count": 60
+        },
+        "groundGlass": {
+          "sceneId": "oblique-tabletop",
+          "renderQuality": "high",
+          "internalResolution": [
+            1028,
+            822
+          ],
+          "gatherResolution": [
+            1028,
+            822
+          ],
+          "gatherScale": 1,
+          "sampleCount": 32,
+          "maximumCoCRadiusPx": 48,
+          "cocStorageFormat": "half-float-mm",
+          "footprintRepresentation": "local-affine-ellipse",
+          "dofTechnique": "physical-coc-near-far-oriented-gather",
+          "previewMode": "raw",
+          "rawDebug": false,
+          "devicePixelRatio": 2,
+          "enabled": true,
+          "profilingBackend": "cpu-fallback",
+          "timingUnit": "cpu-submit-ms",
+          "frame": {
+            "latestMs": 447.5,
+            "averageMs": 438.90166666656734,
+            "p50Ms": 439.09999999403954,
+            "p95Ms": 452.59999999403954,
+            "count": 60
+          },
+          "approxFps": 2.278414679066821,
+          "groundGlassGpu": null,
+          "physicalDofGpu": null,
+          "groundGlassCpuSubmit": {
+            "latestMs": 0.800000011920929,
+            "averageMs": 0.7183333332339923,
+            "p50Ms": 0.699999988079071,
+            "p95Ms": 0.9000000059604645,
+            "count": 60
+          },
+          "physicalDofCpuSubmit": {
+            "latestMs": 0,
+            "averageMs": 0.04666666736205419,
+            "p50Ms": 0,
+            "p95Ms": 0.10000002384185791,
+            "count": 60
+          },
+          "profilingDiagnostics": {
+            "gpuQueryState": "unavailable",
+            "framesAttempted": 76,
+            "framesAccepted": 76,
+            "framesRejectedCapacity": 0,
+            "framesInvalidated": 0,
+            "framesCompletedGpu": 0,
+            "queriesBegun": 0,
+            "queriesBeginFailed": 0,
+            "queriesEnded": 0,
+            "queriesEndFailed": 0,
+            "queriesPolled": 0,
+            "queriesCompleted": 0,
+            "queriesUnavailable": 0,
+            "disjointEvents": 0,
+            "queriesDiscardedDisjoint": 0,
+            "queriesDroppedOwnership": 0,
+            "pendingQueries": 0,
+            "queryPoolSize": 0,
+            "availableQuerySlots": 0,
+            "pendingFrames": 0,
+            "sessionResets": 1,
+            "lastResetReason": "measurement-key-change",
+            "lastRejectedReason": null,
+            "lastGpuQueryError": null
+          },
+          "passes": {
+            "sceneRenderMs": {
+              "latestMs": 0.800000011920929,
+              "averageMs": 0.671666665871938,
+              "p50Ms": 0.6000000238418579,
+              "p95Ms": 0.800000011920929,
+              "count": 60
+            },
+            "cocFootprintMs": {
+              "latestMs": 0,
+              "averageMs": 0.018333332240581514,
+              "p50Ms": 0,
+              "p95Ms": 0.09999999403953552,
+              "count": 60
+            },
+            "farGatherMs": {
+              "latestMs": 0,
+              "averageMs": 0.011666667461395264,
+              "p50Ms": 0,
+              "p95Ms": 0.09999999403953552,
+              "count": 60
+            },
+            "nearGatherMs": {
+              "latestMs": 0,
+              "averageMs": 0.0066666672627131145,
+              "p50Ms": 0,
+              "p95Ms": 0.09999999403953552,
+              "count": 60
+            },
+            "compositeMs": {
+              "latestMs": 0,
+              "averageMs": 0.010000000397364298,
+              "p50Ms": 0,
+              "p95Ms": 0.09999999403953552,
+              "count": 60
+            }
+          }
+        }
+      }
+    },
+    "2": {
+      "profile": "contemporary-studio",
+      "seed": 2,
+      "url": "http://127.0.0.1:4183/simulator/free/oblique-tabletop?sceneCapacityProfiling=1&dofProfiling=1&seed=2&sv=1",
+      "defaultCamera": "3.273000,2.316000,-0.134000",
+      "alternateCamera": "-5.011534,2.316000,7.295344",
+      "snapshot": {
+        "sceneId": "oblique-tabletop",
+        "viewportSubject": {
+          "objectCount": 258,
+          "meshCount": 186,
+          "renderableMeshCount": 186,
+          "instancedMeshCount": 0,
+          "lightCount": 0,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 180,
+          "uniqueMaterialCount": 83,
+          "uniqueTextureCount": 22,
+          "triangleCount": 9784,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 9784,
+          "renderableEffectiveTriangleCount": 9784
+        },
+        "rttSubject": {
+          "objectCount": 257,
+          "meshCount": 186,
+          "renderableMeshCount": 186,
+          "instancedMeshCount": 0,
+          "lightCount": 0,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 180,
+          "uniqueMaterialCount": 83,
+          "uniqueTextureCount": 22,
+          "triangleCount": 9784,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 9784,
+          "renderableEffectiveTriangleCount": 9784
+        },
+        "rendererResources": {
+          "geometries": 178,
+          "textures": 31
+        },
+        "visualPipeline": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "frameCadence": {
+          "p50Ms": 441,
+          "p95Ms": 474.40000000596046,
+          "approxFps": 2.302308447938711,
+          "count": 60
+        },
+        "groundGlass": {
+          "sceneId": "oblique-tabletop",
+          "renderQuality": "high",
+          "internalResolution": [
+            1028,
+            822
+          ],
+          "gatherResolution": [
+            1028,
+            822
+          ],
+          "gatherScale": 1,
+          "sampleCount": 32,
+          "maximumCoCRadiusPx": 48,
+          "cocStorageFormat": "half-float-mm",
+          "footprintRepresentation": "local-affine-ellipse",
+          "dofTechnique": "physical-coc-near-far-oriented-gather",
+          "previewMode": "upright",
+          "rawDebug": false,
+          "devicePixelRatio": 2,
+          "enabled": true,
+          "profilingBackend": "cpu-fallback",
+          "timingUnit": "cpu-submit-ms",
+          "frame": {
+            "latestMs": 448.2999999821186,
+            "averageMs": 434.34666666636866,
+            "p50Ms": 441,
+            "p95Ms": 474.40000000596046,
+            "count": 60
+          },
+          "approxFps": 2.302308447938711,
+          "groundGlassGpu": null,
+          "physicalDofGpu": null,
+          "groundGlassCpuSubmit": {
+            "latestMs": 0.699999988079071,
+            "averageMs": 0.676666663090388,
+            "p50Ms": 0.699999988079071,
+            "p95Ms": 0.800000011920929,
+            "count": 60
+          },
+          "physicalDofCpuSubmit": {
+            "latestMs": 0,
+            "averageMs": 0.04833333243926366,
+            "p50Ms": 0,
+            "p95Ms": 0.10000002384185791,
+            "count": 60
+          },
+          "profilingDiagnostics": {
+            "gpuQueryState": "unavailable",
+            "framesAttempted": 200,
+            "framesAccepted": 200,
+            "framesRejectedCapacity": 0,
+            "framesInvalidated": 0,
+            "framesCompletedGpu": 0,
+            "queriesBegun": 0,
+            "queriesBeginFailed": 0,
+            "queriesEnded": 0,
+            "queriesEndFailed": 0,
+            "queriesPolled": 0,
+            "queriesCompleted": 0,
+            "queriesUnavailable": 0,
+            "disjointEvents": 0,
+            "queriesDiscardedDisjoint": 0,
+            "queriesDroppedOwnership": 0,
+            "pendingQueries": 0,
+            "queryPoolSize": 0,
+            "availableQuerySlots": 0,
+            "pendingFrames": 0,
+            "sessionResets": 2,
+            "lastResetReason": "measurement-key-change",
+            "lastRejectedReason": null,
+            "lastGpuQueryError": null
+          },
+          "passes": {
+            "sceneRenderMs": {
+              "latestMs": 0.699999988079071,
+              "averageMs": 0.6283333306511243,
+              "p50Ms": 0.5999999940395355,
+              "p95Ms": 0.7000000178813934,
+              "count": 60
+            },
+            "cocFootprintMs": {
+              "latestMs": 0,
+              "averageMs": 0.02166666587193807,
+              "p50Ms": 0,
+              "p95Ms": 0.09999999403953552,
+              "count": 60
+            },
+            "farGatherMs": {
+              "latestMs": 0,
+              "averageMs": 0.011666666964689891,
+              "p50Ms": 0,
+              "p95Ms": 0.09999999403953552,
+              "count": 60
+            },
+            "nearGatherMs": {
+              "latestMs": 0,
+              "averageMs": 0.0033333331346511843,
+              "p50Ms": 0,
+              "p95Ms": 0,
+              "count": 60
+            },
+            "compositeMs": {
+              "latestMs": 0,
+              "averageMs": 0.011666666467984517,
+              "p50Ms": 0,
+              "p95Ms": 0.09999999403953552,
+              "count": 60
+            }
+          }
+        }
+      }
+    },
+    "5": {
+      "profile": "contemporary-studio",
+      "seed": 5,
+      "url": "http://127.0.0.1:4183/simulator/free/oblique-tabletop?sceneCapacityProfiling=1&dofProfiling=1&seed=5&sv=1",
+      "defaultCamera": "3.273000,2.316000,-0.134000",
+      "alternateCamera": "-5.011534,2.316000,7.295344",
+      "snapshot": {
+        "sceneId": "oblique-tabletop",
+        "viewportSubject": {
+          "objectCount": 258,
+          "meshCount": 186,
+          "renderableMeshCount": 186,
+          "instancedMeshCount": 0,
+          "lightCount": 0,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 180,
+          "uniqueMaterialCount": 83,
+          "uniqueTextureCount": 22,
+          "triangleCount": 9784,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 9784,
+          "renderableEffectiveTriangleCount": 9784
+        },
+        "rttSubject": {
+          "objectCount": 257,
+          "meshCount": 186,
+          "renderableMeshCount": 186,
+          "instancedMeshCount": 0,
+          "lightCount": 0,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 180,
+          "uniqueMaterialCount": 83,
+          "uniqueTextureCount": 22,
+          "triangleCount": 9784,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 9784,
+          "renderableEffectiveTriangleCount": 9784
+        },
+        "rendererResources": {
+          "geometries": 176,
+          "textures": 31
+        },
+        "visualPipeline": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "frameCadence": {
+          "p50Ms": 426.5,
+          "p95Ms": 450.80000001192093,
+          "approxFps": 2.3246533360728687,
+          "count": 60
+        },
+        "groundGlass": {
+          "sceneId": "oblique-tabletop",
+          "renderQuality": "high",
+          "internalResolution": [
+            1028,
+            822
+          ],
+          "gatherResolution": [
+            1028,
+            822
+          ],
+          "gatherScale": 1,
+          "sampleCount": 32,
+          "maximumCoCRadiusPx": 48,
+          "cocStorageFormat": "half-float-mm",
+          "footprintRepresentation": "local-affine-ellipse",
+          "dofTechnique": "physical-coc-near-far-oriented-gather",
+          "previewMode": "raw",
+          "rawDebug": false,
+          "devicePixelRatio": 2,
+          "enabled": true,
+          "profilingBackend": "cpu-fallback",
+          "timingUnit": "cpu-submit-ms",
+          "frame": {
+            "latestMs": 461.7999999821186,
+            "averageMs": 430.17166666636865,
+            "p50Ms": 426.5,
+            "p95Ms": 450.80000001192093,
+            "count": 60
+          },
+          "approxFps": 2.3246533360728687,
+          "groundGlassGpu": null,
+          "physicalDofGpu": null,
+          "groundGlassCpuSubmit": {
+            "latestMs": 0.7000000178813934,
+            "averageMs": 0.6483333309491476,
+            "p50Ms": 0.699999988079071,
+            "p95Ms": 0.800000011920929,
+            "count": 60
+          },
+          "physicalDofCpuSubmit": {
+            "latestMs": 0,
+            "averageMs": 0.0449999988079071,
+            "p50Ms": 0,
+            "p95Ms": 0.09999999403953552,
+            "count": 60
+          },
+          "profilingDiagnostics": {
+            "gpuQueryState": "unavailable",
+            "framesAttempted": 74,
+            "framesAccepted": 74,
+            "framesRejectedCapacity": 0,
+            "framesInvalidated": 0,
+            "framesCompletedGpu": 0,
+            "queriesBegun": 0,
+            "queriesBeginFailed": 0,
+            "queriesEnded": 0,
+            "queriesEndFailed": 0,
+            "queriesPolled": 0,
+            "queriesCompleted": 0,
+            "queriesUnavailable": 0,
+            "disjointEvents": 0,
+            "queriesDiscardedDisjoint": 0,
+            "queriesDroppedOwnership": 0,
+            "pendingQueries": 0,
+            "queryPoolSize": 0,
+            "availableQuerySlots": 0,
+            "pendingFrames": 0,
+            "sessionResets": 1,
+            "lastResetReason": "measurement-key-change",
+            "lastRejectedReason": null,
+            "lastGpuQueryError": null
+          },
+          "passes": {
+            "sceneRenderMs": {
+              "latestMs": 0.7000000178813934,
+              "averageMs": 0.6033333321412404,
+              "p50Ms": 0.5999999940395355,
+              "p95Ms": 0.699999988079071,
+              "count": 60
+            },
+            "cocFootprintMs": {
+              "latestMs": 0,
+              "averageMs": 0.013333332538604737,
+              "p50Ms": 0,
+              "p95Ms": 0.09999999403953552,
+              "count": 60
+            },
+            "farGatherMs": {
+              "latestMs": 0,
+              "averageMs": 0.013333333532015483,
+              "p50Ms": 0,
+              "p95Ms": 0.09999999403953552,
+              "count": 60
+            },
+            "nearGatherMs": {
+              "latestMs": 0,
+              "averageMs": 0.011666665971279144,
+              "p50Ms": 0,
+              "p95Ms": 0.09999999403953552,
+              "count": 60
+            },
+            "compositeMs": {
+              "latestMs": 0,
+              "averageMs": 0.0066666667660077415,
+              "p50Ms": 0,
+              "p95Ms": 0.09999999403953552,
+              "count": 60
+            }
+          }
+        }
+      }
+    },
+    "9": {
+      "profile": "traditional-drafting",
+      "seed": 9,
+      "url": "http://127.0.0.1:4183/simulator/free/oblique-tabletop?sceneCapacityProfiling=1&dofProfiling=1&seed=9&sv=1",
+      "defaultCamera": "3.273000,2.316000,-0.134000",
+      "alternateCamera": "-5.011534,2.316000,7.295344",
+      "snapshot": {
+        "sceneId": "oblique-tabletop",
+        "viewportSubject": {
+          "objectCount": 250,
+          "meshCount": 178,
+          "renderableMeshCount": 178,
+          "instancedMeshCount": 0,
+          "lightCount": 0,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 172,
+          "uniqueMaterialCount": 81,
+          "uniqueTextureCount": 22,
+          "triangleCount": 10320,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 10320,
+          "renderableEffectiveTriangleCount": 10320
+        },
+        "rttSubject": {
+          "objectCount": 249,
+          "meshCount": 178,
+          "renderableMeshCount": 178,
+          "instancedMeshCount": 0,
+          "lightCount": 0,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 172,
+          "uniqueMaterialCount": 81,
+          "uniqueTextureCount": 22,
+          "triangleCount": 10320,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 10320,
+          "renderableEffectiveTriangleCount": 10320
+        },
+        "rendererResources": {
+          "geometries": 170,
+          "textures": 31
+        },
+        "visualPipeline": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "frameCadence": {
+          "p50Ms": 527.8999999761581,
+          "p95Ms": 576,
+          "approxFps": 1.9317201323887025,
+          "count": 60
+        },
+        "groundGlass": {
+          "sceneId": "oblique-tabletop",
+          "renderQuality": "high",
+          "internalResolution": [
+            1028,
+            822
+          ],
+          "gatherResolution": [
+            1028,
+            822
+          ],
+          "gatherScale": 1,
+          "sampleCount": 32,
+          "maximumCoCRadiusPx": 48,
+          "cocStorageFormat": "half-float-mm",
+          "footprintRepresentation": "local-affine-ellipse",
+          "dofTechnique": "physical-coc-near-far-oriented-gather",
+          "previewMode": "upright",
+          "rawDebug": false,
+          "devicePixelRatio": 2,
+          "enabled": true,
+          "profilingBackend": "cpu-fallback",
+          "timingUnit": "cpu-submit-ms",
+          "frame": {
+            "latestMs": 467.7999999821186,
+            "averageMs": 517.673333332936,
+            "p50Ms": 527.8999999761581,
+            "p95Ms": 576,
+            "count": 60
+          },
+          "approxFps": 1.9317201323887025,
+          "groundGlassGpu": null,
+          "physicalDofGpu": null,
+          "groundGlassCpuSubmit": {
+            "latestMs": 0.5999999940395355,
+            "averageMs": 0.6966666678587595,
+            "p50Ms": 0.699999988079071,
+            "p95Ms": 0.800000011920929,
+            "count": 60
+          },
+          "physicalDofCpuSubmit": {
+            "latestMs": 0,
+            "averageMs": 0.05,
+            "p50Ms": 0,
+            "p95Ms": 0.10000002384185791,
+            "count": 60
+          },
+          "profilingDiagnostics": {
+            "gpuQueryState": "unavailable",
+            "framesAttempted": 203,
+            "framesAccepted": 203,
+            "framesRejectedCapacity": 0,
+            "framesInvalidated": 0,
+            "framesCompletedGpu": 0,
+            "queriesBegun": 0,
+            "queriesBeginFailed": 0,
+            "queriesEnded": 0,
+            "queriesEndFailed": 0,
+            "queriesPolled": 0,
+            "queriesCompleted": 0,
+            "queriesUnavailable": 0,
+            "disjointEvents": 0,
+            "queriesDiscardedDisjoint": 0,
+            "queriesDroppedOwnership": 0,
+            "pendingQueries": 0,
+            "queryPoolSize": 0,
+            "availableQuerySlots": 0,
+            "pendingFrames": 0,
+            "sessionResets": 2,
+            "lastResetReason": "measurement-key-change",
+            "lastRejectedReason": null,
+            "lastGpuQueryError": null
+          },
+          "passes": {
+            "sceneRenderMs": {
+              "latestMs": 0.5999999940395355,
+              "averageMs": 0.6466666678587596,
+              "p50Ms": 0.6000000238418579,
+              "p95Ms": 0.7999999821186066,
+              "count": 60
+            },
+            "cocFootprintMs": {
+              "latestMs": 0,
+              "averageMs": 0.023333332935969033,
+              "p50Ms": 0,
+              "p95Ms": 0.09999999403953552,
+              "count": 60
+            },
+            "farGatherMs": {
+              "latestMs": 0,
+              "averageMs": 0.008333333830038706,
+              "p50Ms": 0,
+              "p95Ms": 0.09999999403953552,
+              "count": 60
+            },
+            "nearGatherMs": {
+              "latestMs": 0,
+              "averageMs": 0.0066666662693023685,
+              "p50Ms": 0,
+              "p95Ms": 0.09999999403953552,
+              "count": 60
+            },
+            "compositeMs": {
+              "latestMs": 0,
+              "averageMs": 0.011666666964689891,
+              "p50Ms": 0,
+              "p95Ms": 0.09999999403953552,
+              "count": 60
+            }
+          }
+        }
+      }
+    },
+    "15": {
+      "profile": "traditional-drafting",
+      "seed": 15,
+      "url": "http://127.0.0.1:4183/simulator/free/oblique-tabletop?sceneCapacityProfiling=1&dofProfiling=1&seed=15&sv=1",
+      "defaultCamera": "3.273000,2.316000,-0.134000",
+      "alternateCamera": "-5.011534,2.316000,7.295344",
+      "snapshot": {
+        "sceneId": "oblique-tabletop",
+        "viewportSubject": {
+          "objectCount": 250,
+          "meshCount": 178,
+          "renderableMeshCount": 178,
+          "instancedMeshCount": 0,
+          "lightCount": 0,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 172,
+          "uniqueMaterialCount": 81,
+          "uniqueTextureCount": 22,
+          "triangleCount": 10320,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 10320,
+          "renderableEffectiveTriangleCount": 10320
+        },
+        "rttSubject": {
+          "objectCount": 249,
+          "meshCount": 178,
+          "renderableMeshCount": 178,
+          "instancedMeshCount": 0,
+          "lightCount": 0,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 172,
+          "uniqueMaterialCount": 81,
+          "uniqueTextureCount": 22,
+          "triangleCount": 10320,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 10320,
+          "renderableEffectiveTriangleCount": 10320
+        },
+        "rendererResources": {
+          "geometries": 170,
+          "textures": 31
+        },
+        "visualPipeline": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "frameCadence": {
+          "p50Ms": 492.40000000596046,
+          "p95Ms": 590,
+          "approxFps": 1.814484378316199,
+          "count": 53
+        },
+        "groundGlass": {
+          "sceneId": "oblique-tabletop",
+          "renderQuality": "high",
+          "internalResolution": [
+            1028,
+            822
+          ],
+          "gatherResolution": [
+            1028,
+            822
+          ],
+          "gatherScale": 1,
+          "sampleCount": 32,
+          "maximumCoCRadiusPx": 48,
+          "cocStorageFormat": "half-float-mm",
+          "footprintRepresentation": "local-affine-ellipse",
+          "dofTechnique": "physical-coc-near-far-oriented-gather",
+          "previewMode": "raw",
+          "rawDebug": false,
+          "devicePixelRatio": 2,
+          "enabled": true,
+          "profilingBackend": "cpu-fallback",
+          "timingUnit": "cpu-submit-ms",
+          "frame": {
+            "latestMs": 519.4000000059605,
+            "averageMs": 551.1207547170936,
+            "p50Ms": 492.40000000596046,
+            "p95Ms": 590,
+            "count": 53
+          },
+          "approxFps": 1.814484378316199,
+          "groundGlassGpu": null,
+          "physicalDofGpu": null,
+          "groundGlassCpuSubmit": {
+            "latestMs": 0.800000011920929,
+            "averageMs": 4.547169813569987,
+            "p50Ms": 0.800000011920929,
+            "p95Ms": 1.4000000059604645,
+            "count": 53
+          },
+          "physicalDofCpuSubmit": {
+            "latestMs": 0.10000002384185791,
+            "averageMs": 2.466037738435673,
+            "p50Ms": 0.09999999403953552,
+            "p95Ms": 0.20000001788139343,
+            "count": 53
+          },
+          "profilingDiagnostics": {
+            "gpuQueryState": "unavailable",
+            "framesAttempted": 53,
+            "framesAccepted": 53,
+            "framesRejectedCapacity": 0,
+            "framesInvalidated": 0,
+            "framesCompletedGpu": 0,
+            "queriesBegun": 0,
+            "queriesBeginFailed": 0,
+            "queriesEnded": 0,
+            "queriesEndFailed": 0,
+            "queriesPolled": 0,
+            "queriesCompleted": 0,
+            "queriesUnavailable": 0,
+            "disjointEvents": 0,
+            "queriesDiscardedDisjoint": 0,
+            "queriesDroppedOwnership": 0,
+            "pendingQueries": 0,
+            "queryPoolSize": 0,
+            "availableQuerySlots": 0,
+            "pendingFrames": 0,
+            "sessionResets": 1,
+            "lastResetReason": "measurement-key-change",
+            "lastRejectedReason": null,
+            "lastGpuQueryError": null
+          },
+          "passes": {
+            "sceneRenderMs": {
+              "latestMs": 0.699999988079071,
+              "averageMs": 2.081132075134313,
+              "p50Ms": 0.7999999821186066,
+              "p95Ms": 1.300000011920929,
+              "count": 53
+            },
+            "cocFootprintMs": {
+              "latestMs": 0,
+              "averageMs": 0.23773584950645016,
+              "p50Ms": 0,
+              "p95Ms": 0.10000002384185791,
+              "count": 53
+            },
+            "farGatherMs": {
+              "latestMs": 0,
+              "averageMs": 0.8301886792452831,
+              "p50Ms": 0,
+              "p95Ms": 0.09999999403953552,
+              "count": 53
+            },
+            "nearGatherMs": {
+              "latestMs": 0.10000002384185791,
+              "averageMs": 0.016981133312549232,
+              "p50Ms": 0,
+              "p95Ms": 0.10000002384185791,
+              "count": 53
+            },
+            "compositeMs": {
+              "latestMs": 0,
+              "averageMs": 1.3811320763713908,
+              "p50Ms": 0,
+              "p95Ms": 0.10000002384185791,
+              "count": 53
+            }
+          }
+        }
+      }
+    }
+  },
+  "guided": {
+    "sceneId": "oblique-tabletop",
+    "viewportSubject": {
+      "objectCount": 241,
+      "meshCount": 172,
+      "renderableMeshCount": 172,
+      "instancedMeshCount": 0,
+      "lightCount": 0,
+      "lineCount": 0,
+      "pointsCount": 0,
+      "uniqueGeometryCount": 166,
+      "uniqueMaterialCount": 80,
+      "uniqueTextureCount": 22,
+      "triangleCount": 10344,
+      "instancedTriangleCount": 0,
+      "effectiveTriangleCount": 10344,
+      "renderableEffectiveTriangleCount": 10344
+    },
+    "rttSubject": {
+      "objectCount": 240,
+      "meshCount": 172,
+      "renderableMeshCount": 172,
+      "instancedMeshCount": 0,
+      "lightCount": 0,
+      "lineCount": 0,
+      "pointsCount": 0,
+      "uniqueGeometryCount": 166,
+      "uniqueMaterialCount": 80,
+      "uniqueTextureCount": 22,
+      "triangleCount": 10344,
+      "instancedTriangleCount": 0,
+      "effectiveTriangleCount": 10344,
+      "renderableEffectiveTriangleCount": 10344
+    },
+    "rendererResources": {
+      "geometries": 162,
+      "textures": 31
+    },
+    "visualPipeline": {
+      "renderer": {
+        "surface": "ground-glass",
+        "activeBackend": "webgl",
+        "colorRenderTarget": {
+          "status": "available",
+          "backend": "webgl",
+          "evidence": "ground-glass-framebuffer-probe"
+        },
+        "shadowMaps": {
+          "status": "active",
+          "type": "pcf"
+        },
+        "toneMapping": {
+          "active": true,
+          "mode": "aces-filmic",
+          "exposure": 1,
+          "outputColorSpace": "srgb"
+        }
+      },
+      "groundGlassPipeline": {
+        "rtt": {
+          "status": "active",
+          "implementation": "webgl-render-target-bundle",
+          "backendCoupling": "webgl"
+        },
+        "dof": {
+          "status": "available",
+          "activeOnProcessedPath": true,
+          "implementation": "custom-glsl-multipass",
+          "backendCoupling": "webgl"
+        }
+      }
+    },
+    "frameCadence": {
+      "p50Ms": 414.90000000596046,
+      "p95Ms": 452.5,
+      "approxFps": 2.370623236847851,
+      "count": 60
+    },
+    "groundGlass": {
+      "sceneId": "oblique-tabletop",
+      "renderQuality": "high",
+      "internalResolution": [
+        1028,
+        822
+      ],
+      "gatherResolution": [
+        1028,
+        822
+      ],
+      "gatherScale": 1,
+      "sampleCount": 32,
+      "maximumCoCRadiusPx": 48,
+      "cocStorageFormat": "half-float-mm",
+      "footprintRepresentation": "local-affine-ellipse",
+      "dofTechnique": "physical-coc-near-far-oriented-gather",
+      "previewMode": "raw",
+      "rawDebug": false,
+      "devicePixelRatio": 2,
+      "enabled": true,
+      "profilingBackend": "cpu-fallback",
+      "timingUnit": "cpu-submit-ms",
+      "frame": {
+        "latestMs": 409.10000002384186,
+        "averageMs": 421.8300000001987,
+        "p50Ms": 414.90000000596046,
+        "p95Ms": 452.5,
+        "count": 60
+      },
+      "approxFps": 2.370623236847851,
+      "groundGlassGpu": null,
+      "physicalDofGpu": null,
+      "groundGlassCpuSubmit": {
+        "latestMs": 0.699999988079071,
+        "averageMs": 0.7533333356181781,
+        "p50Ms": 0.7000000178813934,
+        "p95Ms": 0.9000000059604645,
+        "count": 60
+      },
+      "physicalDofCpuSubmit": {
+        "latestMs": 0,
+        "averageMs": 0.04166666716337204,
+        "p50Ms": 0,
+        "p95Ms": 0.10000002384185791,
+        "count": 60
+      },
+      "profilingDiagnostics": {
+        "gpuQueryState": "unavailable",
+        "framesAttempted": 64,
+        "framesAccepted": 64,
+        "framesRejectedCapacity": 0,
+        "framesInvalidated": 0,
+        "framesCompletedGpu": 0,
+        "queriesBegun": 0,
+        "queriesBeginFailed": 0,
+        "queriesEnded": 0,
+        "queriesEndFailed": 0,
+        "queriesPolled": 0,
+        "queriesCompleted": 0,
+        "queriesUnavailable": 0,
+        "disjointEvents": 0,
+        "queriesDiscardedDisjoint": 0,
+        "queriesDroppedOwnership": 0,
+        "pendingQueries": 0,
+        "queryPoolSize": 0,
+        "availableQuerySlots": 0,
+        "pendingFrames": 0,
+        "sessionResets": 1,
+        "lastResetReason": "measurement-key-change",
+        "lastRejectedReason": null,
+        "lastGpuQueryError": null
+      },
+      "passes": {
+        "sceneRenderMs": {
+          "latestMs": 0.699999988079071,
+          "averageMs": 0.711666668454806,
+          "p50Ms": 0.699999988079071,
+          "p95Ms": 0.9000000059604645,
+          "count": 60
+        },
+        "cocFootprintMs": {
+          "latestMs": 0,
+          "averageMs": 0.015000000596046448,
+          "p50Ms": 0,
+          "p95Ms": 0.09999999403953552,
+          "count": 60
+        },
+        "farGatherMs": {
+          "latestMs": 0,
+          "averageMs": 0.016666666666666666,
+          "p50Ms": 0,
+          "p95Ms": 0.09999999403953552,
+          "count": 60
+        },
+        "nearGatherMs": {
+          "latestMs": 0,
+          "averageMs": 0.005000000198682149,
+          "p50Ms": 0,
+          "p95Ms": 0,
+          "count": 60
+        },
+        "compositeMs": {
+          "latestMs": 0,
+          "averageMs": 0.004999999701976776,
+          "p50Ms": 0,
+          "p95Ms": 0,
+          "count": 60
+        }
+      }
+    }
+  }
+}

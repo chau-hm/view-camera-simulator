@@ -1,0 +1,175 @@
+{
+  "targetSha256": "476bca64b64bf15511becbc49176847a49ab46f3c35b87451b319d04f04988b9",
+  "reviewedHead": "5ddc362a4ed3fb034e528dbf21e138b261aac328",
+  "initialBlockout": "c1bbf4ccc4057a70aec4f0f4efbb3723f597d922",
+  "revisedBlockout": "a4b65238f5fad2de1eb36709eeac662152cc2d01",
+  "finalBlockout": "88ea97effee3449cebd49fc14ece4da5e4352bb3",
+  "neutralBuildFlag": "VITE_D6_NEUTRAL_BLOCKOUT=1 (temporary diagnostic, not shipped)",
+  "captures": {
+    "0": {
+      "profile": "architecture-school",
+      "defaultPosition": "3.273000,2.316000,-0.134000",
+      "alternatePosition": "-5.011534,2.316000,7.295344",
+      "elevatedPosition": "0.000004,6.116225,4.549995",
+      "renderQuality": "standard",
+      "rttDpr": 1.5,
+      "internalResolution": [
+        655,
+        524
+      ],
+      "gatherResolution": [
+        655,
+        524
+      ],
+      "sampleCount": 32,
+      "viewportSubject": {
+        "objectCount": 289,
+        "meshCount": 204,
+        "renderableMeshCount": 204,
+        "instancedMeshCount": 0,
+        "lightCount": 0,
+        "lineCount": 0,
+        "pointsCount": 0,
+        "uniqueGeometryCount": 198,
+        "uniqueMaterialCount": 81,
+        "uniqueTextureCount": 22,
+        "triangleCount": 9500,
+        "instancedTriangleCount": 0,
+        "effectiveTriangleCount": 9500,
+        "renderableEffectiveTriangleCount": 9500
+      }
+    },
+    "1": {
+      "profile": "model-making-workshop",
+      "defaultPosition": "3.273000,2.316000,-0.134000",
+      "alternatePosition": "-5.011534,2.316000,7.295344",
+      "elevatedPosition": "0.000004,6.116225,4.549995",
+      "renderQuality": "standard",
+      "rttDpr": 1.5,
+      "internalResolution": [
+        655,
+        524
+      ],
+      "gatherResolution": [
+        655,
+        524
+      ],
+      "sampleCount": 32,
+      "viewportSubject": {
+        "objectCount": 291,
+        "meshCount": 207,
+        "renderableMeshCount": 207,
+        "instancedMeshCount": 0,
+        "lightCount": 0,
+        "lineCount": 0,
+        "pointsCount": 0,
+        "uniqueGeometryCount": 201,
+        "uniqueMaterialCount": 80,
+        "uniqueTextureCount": 22,
+        "triangleCount": 9078,
+        "instancedTriangleCount": 0,
+        "effectiveTriangleCount": 9078,
+        "renderableEffectiveTriangleCount": 9078
+      }
+    },
+    "2": {
+      "profile": "contemporary-studio",
+      "defaultPosition": "3.273000,2.316000,-0.134000",
+      "alternatePosition": "-5.011534,2.316000,7.295344",
+      "elevatedPosition": "0.000004,6.116225,4.549995",
+      "renderQuality": "standard",
+      "rttDpr": 1.5,
+      "internalResolution": [
+        655,
+        524
+      ],
+      "gatherResolution": [
+        655,
+        524
+      ],
+      "sampleCount": 32,
+      "viewportSubject": {
+        "objectCount": 281,
+        "meshCount": 198,
+        "renderableMeshCount": 198,
+        "instancedMeshCount": 0,
+        "lightCount": 0,
+        "lineCount": 0,
+        "pointsCount": 0,
+        "uniqueGeometryCount": 192,
+        "uniqueMaterialCount": 79,
+        "uniqueTextureCount": 22,
+        "triangleCount": 8406,
+        "instancedTriangleCount": 0,
+        "effectiveTriangleCount": 8406,
+        "renderableEffectiveTriangleCount": 8406
+      }
+    },
+    "9": {
+      "profile": "traditional-drafting",
+      "defaultPosition": "3.273000,2.316000,-0.134000",
+      "alternatePosition": "-5.011534,2.316000,7.295344",
+      "elevatedPosition": "0.000004,6.116225,4.549995",
+      "renderQuality": "standard",
+      "rttDpr": 1.5,
+      "internalResolution": [
+        655,
+        524
+      ],
+      "gatherResolution": [
+        655,
+        524
+      ],
+      "sampleCount": 32,
+      "viewportSubject": {
+        "objectCount": 276,
+        "meshCount": 192,
+        "renderableMeshCount": 192,
+        "instancedMeshCount": 0,
+        "lightCount": 0,
+        "lineCount": 0,
+        "pointsCount": 0,
+        "uniqueGeometryCount": 186,
+        "uniqueMaterialCount": 77,
+        "uniqueTextureCount": 22,
+        "triangleCount": 9522,
+        "instancedTriangleCount": 0,
+        "effectiveTriangleCount": 9522,
+        "renderableEffectiveTriangleCount": 9522
+      }
+    },
+    "guided": {
+      "profile": "guided",
+      "defaultPosition": "3.273000,2.316000,-0.134000",
+      "alternatePosition": "-5.011534,2.316000,7.295344",
+      "elevatedPosition": "0.000004,6.116225,4.549995",
+      "renderQuality": "standard",
+      "rttDpr": 1.5,
+      "internalResolution": [
+        655,
+        524
+      ],
+      "gatherResolution": [
+        655,
+        524
+      ],
+      "sampleCount": 32,
+      "viewportSubject": {
+        "objectCount": 260,
+        "meshCount": 180,
+        "renderableMeshCount": 180,
+        "instancedMeshCount": 0,
+        "lightCount": 0,
+        "lineCount": 0,
+        "pointsCount": 0,
+        "uniqueGeometryCount": 174,
+        "uniqueMaterialCount": 78,
+        "uniqueTextureCount": 22,
+        "triangleCount": 9040,
+        "instancedTriangleCount": 0,
+        "effectiveTriangleCount": 9040,
+        "renderableEffectiveTriangleCount": 9040
+      }
+    }
+  }
+}

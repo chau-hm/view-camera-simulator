@@ -3,6 +3,7 @@ import geometry from "../obliqueTabletopGeometry";
 
 export const obliqueTabletopScene: SceneDefinition = {
   id: "oblique-tabletop",
+  sceneVariation: { enabled: true, schemaVersion: 1 },
   name: "Oblique Tabletop",
   description:
     "Photograph an inclined plan board resting on a normal table. Because the board recedes near-to-far and laterally, Tilt alone cannot align the whole subject plane; Swing is also required.",

@@ -664,9 +664,10 @@ export const sceneSubjectRegistry = {
   "oblique-tabletop": {
     SceneSubject: ObliqueTabletopSubject,
     rttBounds: obliqueTabletopRenderBounds,
-    createRttGroup: () =>
+    createRttGroup: (options) =>
       createRegisteredSceneAsset(OBLIQUE_TABLETOP_ASSET_KEY, {
         presentation: OBLIQUE_TABLETOP_PRESENTATION,
+        variationDescriptor: options?.variationDescriptor,
       }),
     disposeRttGroup: (group) =>
       disposeRegisteredSceneAsset(OBLIQUE_TABLETOP_ASSET_KEY, group),

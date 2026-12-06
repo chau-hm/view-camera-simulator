@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { toWorld } from "../rttUtils";
 import { box, matte, roundPart, consolidateParts } from "./construction";
 
-function createCuttingMatMaterial() {
+function createCuttingMatMaterial(tint: string) {
   const size = 256;
   const pixels = new Uint8Array(size * size * 4);
   for (let z = 0; z < size; z++) {
@@ -20,7 +20,7 @@ function createCuttingMatMaterial() {
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.generateMipmaps = true;
   texture.needsUpdate = true;
-  return new THREE.MeshStandardMaterial({ map: texture, roughness: 0.87 });
+  return new THREE.MeshStandardMaterial({ map: texture, color: tint, roughness: 0.87 });
 }
 
 function makeSquare() {
@@ -186,12 +186,12 @@ function makePavilionModel() {
   return model;
 }
 
-export function addStudioProps(table: THREE.Group, tabletopTop: number) {
+export function addStudioProps(table: THREE.Group, tabletopTop: number, matTint = "#ffffff") {
   const objects = new THREE.Group();
   objects.name = "oblique-tabletop-context-props";
   objects.position.y = toWorld(tabletopTop);
 
-  box(objects, createCuttingMatMaterial(), [1100, 5, 710], [1190, 2.5, -1240],
+  box(objects, createCuttingMatMaterial(matTint), [1100, 5, 710], [1190, 2.5, -1240],
     "oblique-tabletop-cutting-mat");
   const square = makeSquare();
   square.position.set(toWorld(1350), toWorld(5), toWorld(-1250));
