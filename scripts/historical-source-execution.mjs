@@ -232,6 +232,132 @@ export function compatibleQualifiedArtifactPaths(source, trusted) {
 
 // Each edge authenticates exact bytes in both directions of reconstruction.
 const ownerTransitions = [
+  ["6b311c87efb0d8044a1db3cbde83dc27bdf2c483", "21c5bd12c047b9be6f410546fa463d8638a00c02",
+    `      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "scripts/ground-glass-a2/capture.mjs",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "scripts/ground-glass-a2/tilted-reference.mjs",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "scripts/ground-glass-a2/tilted-reference.d.mts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "scripts/ground-glass-a2/assess-tilted.mjs",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "scripts/ground-glass-a2/assess-tilted.d.mts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "scripts/ground-glass-a2/assess-tilted-aggregate.mjs",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "scripts/ground-glass-a2/assess-tilted-aggregate.d.mts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/unit/groundGlassA2TiltedAggregate.test.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/unit/groundGlassA2TiltedReference.test.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/unit/groundGlassA2TiltedCaptureSource.test.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/unit/groundGlassA2TiltedVisibility.test.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/unit/groundGlassA2TiltedResponseAssessment.test.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/unit/groundGlassA2Compatibility.test.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "scripts/ground-glass-a2/capture-tilted.mjs",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "scripts/ground-glass-a2/clear-edge-assessment.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/e2e/fixtures/ground-glass-a2-clear-edge.html",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/e2e/fixtures/ground-glass-a2-clear-edge-harness.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/render-quality/e2e/ground-glass-a2-clear-edge.spec.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "scripts/ground-glass-a2/clip-fixture-assessment.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/render-quality/e2e/ground-glass-a2-clip-fixture.spec.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/e2e/fixtures/ground-glass-a2-tilted-response.html",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/e2e/fixtures/ground-glass-a2-tilted-response-harness.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "scripts/ground-glass-a2/tilted-response-assessment.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/render-quality/e2e/ground-glass-a2-tilted-response.spec.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "docs/architecture/environment-readiness/a2-tilted-response-spec.md",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "scripts/ground-glass-a2/assess-pilot.mjs",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "scripts/ground-glass-a2/assess-pilot.d.mts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/unit/groundGlassA2PilotAggregate.test.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "scripts/ground-glass-a2/precision-observer.d.mts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/unit/groundGlassA2CaptureOracle.test.ts",
+      "owner": "ordinary-ci:unit-tests"
+    },
+    {
+      "path": "src/tests/unit/groundGlassA2TransitionEvidence.test.ts",
+`],
   ["21c5bd12c047b9be6f410546fa463d8638a00c02", "614cc14aa0dffe17ad469f120f9b085f9467edeb",
     '    {"path": "src/tests/e2e/helpers/groundGlassStabilityTap.ts", "owner": "ordinary-ci:mirror-shift-reflection"},\n'],
   ["614cc14aa0dffe17ad469f120f9b085f9467edeb", "2aec92a04f57065a0275ed6ce72a55d562e16090",

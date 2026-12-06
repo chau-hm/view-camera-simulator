@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 import { REVISION } from "three";
 import type { DerivedOpticsState } from "../types/optics";
 import { GroundGlassRenderHost } from "./GroundGlassRenderHost";
@@ -14,6 +14,15 @@ import type {
   GroundGlassRttRuntimeInfoChangeHandler,
 } from "./groundGlassRttDimensions";
 import type { GroundGlassInspectionWindow } from "./groundGlassInspectionWindow";
+
+const subscribeCourtyardExtentQuery = (listener: () => void): (() => void) => {
+  if (typeof window === "undefined") return () => undefined;
+  window.addEventListener("popstate", listener);
+  return () => window.removeEventListener("popstate", listener);
+};
+
+const readCourtyardExtentEnabled = (): boolean => typeof window === "undefined" ||
+  new URLSearchParams(window.location.search).get("a2Extent") !== "legacy";
 
 export type GroundGlassRenderSurfaceProps = {
   opticsState: DerivedOpticsState;
@@ -63,6 +72,10 @@ export const GroundGlassRenderSurface = ({
   const rttRuntimeInfo = explicitRuntimeInfo;
   const runtimeInfoChange = explicitRuntimeInfoChange;
   const sceneId = scene.id;
+  const courtyardExtentEnabled = useSyncExternalStore(subscribeCourtyardExtentQuery, readCourtyardExtentEnabled, () => true);
+  const courtyardExtentIntent = sceneId === "architecture-foreground" && courtyardExtentEnabled
+    ? Object.freeze({ enabled: true, version: 1 })
+    : undefined;
   const [backendDiagnostics, setBackendDiagnostics] = useState<GroundGlassBackendDiagnostics | null>(null);
   const testEvidenceEnabled = import.meta.env.DEV && import.meta.env.VITE_GROUND_GLASS_WEBGPU_TEST_SEAM === "true";
   const policyDecision = backendDiagnostics?.policySelection.policyDecision;
@@ -83,6 +96,9 @@ export const GroundGlassRenderSurface = ({
         data-three-revision={import.meta.env.DEV ? REVISION : undefined}
         data-rtt-channel={channel}
         data-rtt-scene-id={sceneId}
+        data-rtt-render-extent-policy={rttRuntimeInfo?.renderExtentPolicy}
+        data-rtt-render-extent-reason={rttRuntimeInfo?.renderExtentReason}
+        data-rtt-render-extent-identity={rttRuntimeInfo?.renderExtentIdentity}
         data-renderer-generation={backendDiagnostics?.rendererGeneration?.generationId}
         data-frame-request-id={backendDiagnostics?.requestIdentity.requestId}
         data-frame-channel-id={backendDiagnostics?.requestIdentity.channelId}
@@ -258,6 +274,7 @@ export const GroundGlassRenderSurface = ({
             inspectionWindow,
             presentationRegion,
             effectiveCameraMovementCalibration,
+            renderExtentIntent: courtyardExtentIntent,
           })}
           onRuntimeInfoChange={runtimeInfoChange}
           onDiagnosticsChange={handleBackendDiagnosticsChange}
