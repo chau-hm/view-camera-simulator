@@ -12,6 +12,10 @@
   "writeScope": {
     "allowedPaths": [
       "src/render/InteriorCornerSubjectFactory.tsx",
+      "src/render/interior-corner/ModernistParts.ts",
+      "src/render/interior-corner/ModernistCredenza.ts",
+      "src/render/interior-corner/ModernistLounge.ts",
+      "src/render/interior-corner/ModernistAccents.ts",
       ".dream-loop/**"
     ],
     "protectedPaths": [
