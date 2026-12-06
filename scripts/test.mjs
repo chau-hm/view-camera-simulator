@@ -6,6 +6,8 @@ import { spawn, spawnSync } from "node:child_process";
 const a1Source = "e41d675aff3da1317d1ccbf173df299e5c1d9fe2";
 const a1Path = "src/render/GroundGlassRTT.tsx";
 if (process.env.CI && process.env.CI !== "false") {
+  const a2Preparation = spawnSync(process.execPath, ["scripts/fetch-a2-test-sources.mjs"], { stdio: "inherit" });
+  if (a2Preparation.status !== 0) process.exit(a2Preparation.status || 1);
   const hasObject = [ `${a1Source}^{commit}`, `${a1Source}:${a1Path}` ].every((object) =>
     spawnSync("git", ["cat-file", "-e", object], { stdio: "ignore" }).status === 0,
   );
