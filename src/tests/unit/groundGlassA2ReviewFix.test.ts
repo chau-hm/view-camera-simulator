@@ -43,3 +43,32 @@ describe('A2 integrated capture review fixes',()=>{
   expect(isAuditedCaptureSourceDiff('0'.repeat(40),reset)).toBe(false);
  });
 });
+
+describe("A2 checkout preflight", () => {
+  it.each(["remote", "missing", "commit", "tree", "missing blob", "blob"] as const)("fails closed on %s evidence", async (failure) => {
+    // @ts-expect-error JavaScript preflight has no declaration
+    const { prepareA2TestSources } = await import("../../../scripts/fetch-a2-test-sources.mjs");
+    const source = "dc9f4983616e7b741e65f2c35fe01f9e8fd15908";
+    const tree = "d2249c0e4e76c6bbfec498eb0f2bb4c0717b5050";
+    const blob = "9fa26c68e6e6fdbd9026fb9a6410fa07c25eb892";
+    const calls: string[][] = [];
+    const run = (_command: string, args: string[]) => {
+      calls.push(args);
+      const [, action, ...rest] = args;
+      if (action === "remote") return { status: 0, stdout: failure === "remote" ? "https://example.com/other.git" : "https://github.com/chau-hm/view-camera-simulator.git" };
+      if (action === "fetch") return { status: 1, stdout: "" };
+      if (rest.at(-1) === `${source}^{commit}`) return { status: failure === "missing" ? 1 : 0, stdout: failure === "commit" ? tree : source };
+      if (rest.at(-1) === `${source}^{tree}`) return { status: 0, stdout: failure === "tree" ? source : tree };
+      if (action === "cat-file") return { status: failure === "missing blob" ? 1 : 0, stdout: "blob" };
+      return { status: 0, stdout: failure === "blob" ? source : blob };
+    };
+    const expected = {
+      remote: /canonical origin required/, missing: /source unavailable/, commit: /commit mismatch/,
+      tree: /tree mismatch/, "missing blob": /blob unavailable/, blob: /blob mismatch/,
+    };
+    expect(() => prepareA2TestSources({ run })).toThrow(expected[failure]);
+    const fetches = calls.filter((args) => args[1] === "fetch");
+    expect(fetches).toHaveLength(failure === "missing" ? 1 : 0);
+    if (failure === "missing") expect(fetches[0]?.slice(-2)).toEqual(["https://github.com/chau-hm/view-camera-simulator.git", source]);
+  });
+});
