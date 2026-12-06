@@ -524,7 +524,7 @@ const createModernistInteriorCornerBlockout = (geometry: InteriorCornerGeometry)
   const root = new THREE.Group();
   root.name = "interior-corner-subject";
 
-  const plaster = createStandardMaterial("#c9ad8f");
+  const plaster = createStandardMaterial("#d2bea5");
   const ceiling = createStandardMaterial("#ddc6a9");
   const trim = createStandardMaterial("#d5bea3");
   const walnut = createStandardMaterial("#62442f");
@@ -600,11 +600,11 @@ const createModernistInteriorCornerBlockout = (geometry: InteriorCornerGeometry)
     [interiorSideSurfaceX - 15, floorY + 71, interiorCenterZ - 15], trim);
   box("side-cornice", [38, 82, interiorDepth],
     [interiorSideSurfaceX - 19, ceilingY - 330, interiorCenterZ], trim);
-  box("daylight-edge-beam", [190, 330, interiorDepth],
-    [-width / 2 + 95, ceilingY - 165, interiorCenterZ], ceiling);
+  box("daylight-edge-beam", [190, 145, interiorDepth],
+    [-width / 2 + 95, ceilingY - 72.5, interiorCenterZ], ceiling);
   for (const z of [4000, 6300, 8600, 10760]) {
-    box(`ceiling-beam-${z}`, [interiorWidth - 190, 300, 225],
-      [interiorCenterX + 95, ceilingY - 150, z], ceiling);
+    box(`ceiling-beam-${z}`, [interiorWidth - 190, 110, 165],
+      [interiorCenterX + 95, ceilingY - 55, z], ceiling);
   }
   for (let x = -2560; x < interiorSideSurfaceX; x += 320) {
     box(`floor-joint-${x}`, [4, 0.8, interiorDepth],
