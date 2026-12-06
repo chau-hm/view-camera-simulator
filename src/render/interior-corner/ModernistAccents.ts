@@ -53,23 +53,25 @@ function addFloorLamp(root: THREE.Group, floorY: number, materials: ModernistPal
     [0, shadeBottom], ...meridian, [0, shadeTop],
   ], 48), materials.paper, [0, 0, 0]);
 
+  // Keep the fine rib profiles just proud of the faceted paper shell.
+  // Lower contrast holds the ring pattern together in the smaller film view.
   const rings = Array.from({ length: 11 }, (_, index) => {
     const [radius, y] = paperProfile((index + 1) * Math.PI / 12);
-    const ring = new THREE.TorusGeometry(toWorld(radius + 0.9), toWorld(1.35), 4, 48);
+    const ring = new THREE.TorusGeometry(toWorld(radius + 2.1), toWorld(1.25), 4, 48);
     return ring.rotateX(Math.PI / 2).translate(0, toWorld(y), 0);
   });
-  const ribs = Array.from({ length: 12 }, (_, index) => {
-    const angle = index * Math.PI / 6;
+  const ribs = Array.from({ length: 8 }, (_, index) => {
+    const angle = index * Math.PI / 4;
     const curve = new THREE.CatmullRomCurve3(meridian.map(([radius, y]) =>
-      pointToWorld([(radius + 0.6) * Math.cos(angle), y, (radius + 0.6) * Math.sin(angle)])),
+      pointToWorld([(radius + 2.1) * Math.cos(angle), y, (radius + 2.1) * Math.sin(angle)])),
     );
-    return new THREE.TubeGeometry(curve, 24, toWorld(1.15), 4, false);
+    return new THREE.TubeGeometry(curve, 24, toWorld(1.05), 4, false);
   });
   const ribParts = [...rings, ...ribs];
   const ribGeometry = mergeGeometries(ribParts);
   ribParts.forEach((part) => part.dispose());
   if (ribGeometry) {
-    const shadeTrim = new THREE.MeshStandardMaterial({ color: "#ac8960", roughness: 0.89 });
+    const shadeTrim = new THREE.MeshStandardMaterial({ color: "#ccaf88", roughness: 0.89 });
     modernistMesh(lamp, "lamp-shade-ribs", ribGeometry, shadeTrim, [0, 0, 0]);
   }
   modernistMesh(lamp, "lamp-top-cap", modernistLathe([
