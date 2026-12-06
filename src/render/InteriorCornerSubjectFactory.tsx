@@ -519,7 +519,7 @@ const addInteriorFurnitureStructure = (
 // This review composition is mounted through the regular registered asset in
 // development. Seeded identities keep their historical support geometry.
 const createModernistInteriorCornerBlockout = (geometry: InteriorCornerGeometry) => {
-  const { room, furnitureSupportSurfacesMm: { rug } } = geometry;
+  const { room } = geometry;
   const { floorY, ceilingY, nearZ, depth, width, interiorSideSurfaceX, interiorBackSurfaceZ } = room;
   const root = new THREE.Group();
   root.name = "interior-corner-subject";
@@ -613,58 +613,59 @@ const createModernistInteriorCornerBlockout = (geometry: InteriorCornerGeometry)
 
   geometry.wallDetails.forEach((detail) => addSideArtwork(geometry, root, detail, diagnosticMaterials));
 
-  const credenzaX = -1050;
+  const credenzaX = -700;
   const credenzaZ = interiorBackSurfaceZ - 300;
-  for (const x of [-1890, -210]) {
-    box(`credenza-support-${x}`, [94, 150, 395], [x, floorY + 75, credenzaZ], darkWalnut);
+  for (const [side, x] of [["left", -1810], ["right", 410]] as const) {
+    box(`credenza-support-${side}`, [94, 150, 395], [x, floorY + 75, credenzaZ], darkWalnut);
   }
-  box("console", [1860, 500, 480], [credenzaX, floorY + 400, credenzaZ], darkWalnut);
-  box("console-top", [1900, 40, 510], [credenzaX, floorY + 670, credenzaZ], walnut);
-  for (const x of [-1660, -440]) {
-    box(`credenza-door-${x}`, [568, 462, 22], [x, floorY + 400, credenzaZ - 251], walnut);
+  box("console", [2480, 500, 480], [credenzaX, floorY + 400, credenzaZ], darkWalnut);
+  box("console-top", [2520, 40, 510], [credenzaX, floorY + 670, credenzaZ], walnut);
+  for (const x of [-1520, 120]) {
+    box(`credenza-door-${x}`, [770, 462, 22], [x, floorY + 400, credenzaZ - 251], walnut);
   }
   for (const height of [238, 400, 562]) {
-    box(`credenza-drawer-${height}`, [620, 138, 22],
+    box(`credenza-drawer-${height}`, [810, 138, 22],
       [credenzaX, floorY + height, credenzaZ - 251], walnut);
   }
 
   const displayZ = interiorBackSurfaceZ - 26;
-  const displayY = 1420;
-  box("rear-art-frame", [1680, 1650, 52], [credenzaX, displayY, displayZ], darkWalnut);
-  box("rear-art-paper", [1590, 1560, 8], [credenzaX, displayY, displayZ - 30], paper);
-  box("rear-art-rust", [640, 720, 3], [credenzaX - 390, displayY + 335, displayZ - 35.5], leather);
-  box("rear-art-umber", [470, 625, 3], [credenzaX + 485, displayY - 390, displayZ - 35.5], umber);
+  const displayY = 920;
+  box("rear-art-frame", [1900, 1700, 52], [credenzaX, displayY, displayZ], darkWalnut);
+  box("rear-art-paper", [1810, 1610, 8], [credenzaX, displayY, displayZ - 30], paper);
+  box("rear-art-rust", [715, 748, 3], [credenzaX - 435, displayY + 335, displayZ - 35.5], leather);
+  box("rear-art-umber", [500, 625, 3], [credenzaX + 535, displayY - 390, displayZ - 35.5], umber);
 
-  cylinder("display-vessel", 64, 125, 270, [-1560, floorY + 825, credenzaZ], clay);
-  box("display-book-lower", [270, 42, 185], [-1070, floorY + 711, credenzaZ - 35], umber);
-  box("display-book-upper", [235, 34, 170], [-1060, floorY + 749, credenzaZ - 49], paper);
-  cylinder("display-bowl", 143, 62, 95, [-480, floorY + 737.5, credenzaZ + 22], umber);
+  cylinder("display-vessel", 64, 125, 270, [-1490, floorY + 825, credenzaZ], clay);
+  box("display-book-lower", [270, 42, 185], [-865, floorY + 711, credenzaZ - 35], umber);
+  box("display-book-upper", [235, 34, 170], [-855, floorY + 749, credenzaZ - 49], paper);
+  cylinder("display-bowl", 143, 62, 95, [-250, floorY + 737.5, credenzaZ + 22], umber);
 
-  const daybedX = -1760;
-  const daybedZ = 6890;
-  for (const z of [6040, 7740]) {
-    box(`daybed-support-${z}`, [560, 285, 72], [daybedX, floorY + 142.5, z], darkWalnut);
+  const daybedX = -1530;
+  const daybedZ = 5790;
+  for (const [end, z] of [["front", 4880], ["back", 6700]] as const) {
+    box(`daybed-support-${end}`, [640, 285, 72], [daybedX, floorY + 142.5, z], darkWalnut);
   }
-  box("daybed-platform", [720, 70, 2040], [daybedX, floorY + 320, daybedZ], walnut);
-  box("daybed-seat", [702, 152, 2010], [daybedX, floorY + 431, daybedZ], leather);
-  const bolster = cylinder("daybed-bolster", 108, 108, 596,
-    [daybedX, floorY + 615, daybedZ + 800], leather);
+  box("daybed-platform", [800, 70, 2280], [daybedX, floorY + 320, daybedZ], walnut);
+  box("daybed-seat", [776, 152, 2248], [daybedX, floorY + 431, daybedZ], leather);
+  const bolster = cylinder("daybed-bolster", 108, 108, 665,
+    [daybedX, floorY + 615, daybedZ + 910], leather);
   bolster.rotation.z = Math.PI / 2;
 
-  const lampX = -2250;
-  const lampZ = 9210;
-  cylinder("lamp-foot", 174, 190, 38, [lampX, floorY + 19, lampZ], darkWalnut);
+  const lampX = -2140;
+  const lampZ = 8630;
+  cylinder("lamp-foot", 186, 222, 38, [lampX, floorY + 19, lampZ], darkWalnut);
   cylinder("lamp-stem", 24, 26, 1420, [lampX, floorY + 748, lampZ], walnut);
-  cylinder("lamp-shade", 198, 280, 350, [lampX, floorY + 1633, lampZ], paper);
+  cylinder("lamp-shade", 232, 305, 350, [lampX, floorY + 1633, lampZ], paper);
 
-  box("rug", [rug.size.x, rug.size.y, rug.size.z], [rug.center.x, rug.center.y, rug.center.z], rugMaterial);
-  for (const z of [5540, 6200]) {
-    box(`coffee-support-${z}`, [520, 316, 116], [320, rug.topY + 158, z], darkWalnut);
+  const rugTopY = floorY + 18;
+  box("rug", [2450, 18, 3810], [145, floorY + 9, 5290], rugMaterial);
+  for (const [end, z] of [["front", 4810], ["back", 5570]] as const) {
+    box(`coffee-support-${end}`, [550, 316, 116], [280, rugTopY + 158, z], darkWalnut);
   }
-  const coffeeTop = cylinder("coffee-top", 500, 500, 42, [320, rug.topY + 337, 5870], walnut);
-  coffeeTop.scale.z = 1.32;
-  cylinder("coffee-vessel", 55, 91, 164, [470, rug.topY + 440, 6020], clay);
-  box("coffee-book", [230, 39, 155], [94, rug.topY + 377.5, 5760], paper);
+  const coffeeTop = cylinder("coffee-top", 565, 565, 42, [280, rugTopY + 337, 5190], walnut);
+  coffeeTop.scale.z = 1.27;
+  cylinder("coffee-vessel", 55, 91, 164, [470, rugTopY + 440, 5340], clay);
+  box("coffee-book", [230, 39, 155], [34, rugTopY + 377.5, 5040], paper);
 
   addFocusProbes(geometry, root);
   return root;

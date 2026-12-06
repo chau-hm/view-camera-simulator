@@ -33,13 +33,13 @@ describe("Interior Corner blockout", () => {
     };
     try {
       const ground = toWorld(geometry.room.floorY);
-      for (const name of ["credenza-support--1890", "daybed-support-6040", "lamp-foot", "rug"]) {
+      for (const name of ["credenza-support-left", "daybed-support-front", "lamp-foot", "rug"]) {
         expect(bounds(name).min.y).toBeCloseTo(ground, 6);
       }
-      expect(bounds("credenza-support--1890").max.y).toBeCloseTo(bounds("console").min.y, 6);
-      expect(bounds("daybed-support-6040").max.y).toBeCloseTo(bounds("daybed-platform").min.y, 6);
-      expect(bounds("coffee-support-5540").min.y).toBeCloseTo(bounds("rug").max.y, 6);
-      expect(bounds("coffee-support-5540").max.y).toBeCloseTo(bounds("coffee-top").min.y, 6);
+      expect(bounds("credenza-support-left").max.y).toBeCloseTo(bounds("console").min.y, 6);
+      expect(bounds("daybed-support-front").max.y).toBeCloseTo(bounds("daybed-platform").min.y, 6);
+      expect(bounds("coffee-support-front").min.y).toBeCloseTo(bounds("rug").max.y, 6);
+      expect(bounds("coffee-support-front").max.y).toBeCloseTo(bounds("coffee-top").min.y, 6);
       expect(bounds("coffee-vessel").min.y).toBeCloseTo(bounds("coffee-top").max.y, 6);
       expect(bounds("coffee-top").intersectsBox(bounds("daybed-seat"))).toBe(false);
     } finally {
