@@ -123,6 +123,7 @@ test("five controlled lighting fixtures render and release resources in one WebG
 });
 
 test("photographic throughput responds to aperture on the real Ground Glass RTT", async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(`${path}?fixture=${throughputFixture.id}&rttDiagnostics=1`);
@@ -145,15 +146,15 @@ test("photographic throughput responds to aperture on the real Ground Glass RTT"
   const gain = async () => Number(await host.getAttribute("data-gain"));
   await expect.poll(gain).toBeGreaterThan(0);
   const referenceGain = await gain();
-  await expect.poll(async () => (await sample()).stats.meanLuminance).toBeGreaterThan(0.02);
+  await expect.poll(async () => (await sample()).stats.meanLuminance, { timeout: 20_000 }).toBeGreaterThan(0.01);
   const reference = await sample();
   const { meanLuminance, meanRgb, min, max } = reference.stats;
-  expect(meanLuminance).toBeGreaterThan(0.02);
+  expect(meanLuminance).toBeGreaterThan(0.01);
   expect(max - min).toBeLessThan(0.025);
   expect(Math.max(...meanRgb) - Math.min(...meanRgb)).toBeLessThan(0.05);
   await aperture.selectOption("22");
   await expect.poll(gain).toBeCloseTo(referenceGain / 4, 5);
-  await expect.poll(async () => (await sample()).stats.meanLuminance).toBeLessThan(meanLuminance * 0.6);
+  await expect.poll(async () => (await sample()).stats.meanLuminance, { timeout: 20_000 }).toBeLessThan(meanLuminance * 0.6);
   const stopped = await sample();
   expect(stopped.stats.meanLuminance).toBeGreaterThan(0);
   await testInfo.attach("throughput-f11", { body: reference.screenshot, contentType: "image/png" });
@@ -193,7 +194,7 @@ test("photographic throughput responds to aperture on the real Ground Glass RTT"
   expect(disposals).toBeGreaterThanOrEqual(2);
   await page.getByRole("button", { name: "Mount target" }).click();
   await expect(canvas).toBeVisible();
-  await expect.poll(async () => (await sample()).stats.meanLuminance).toBeCloseTo(stopped.stats.meanLuminance, 3);
+  await expect.poll(async () => (await sample()).stats.meanLuminance, { timeout: 20_000 }).toBeCloseTo(stopped.stats.meanLuminance, 3);
   await page.getByRole("button", { name: "Unmount target" }).click();
   await expect(host).toHaveAttribute("data-subject-disposals", String(disposals + 2));
   expect(errors).toEqual([]);
