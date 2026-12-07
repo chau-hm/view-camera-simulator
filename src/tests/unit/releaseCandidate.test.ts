@@ -6,6 +6,8 @@ import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 // @ts-expect-error JavaScript helper
 import { INTEGRATED_PAGES_BLOB, INTEGRATED_SOURCE_BLOBS, PRODUCER_STEPS } from '../../../scripts/release-artifact-preflight.mjs';
+// @ts-expect-error Existing JavaScript policy module has no declarations
+import { SEEDED_NAVIGATION_SPEC, SPLIT_SEEDED_NAVIGATION_BLOB } from '../../../scripts/release-candidate-eligibility.mjs';
 // @ts-expect-error JavaScript helper
 import { flattenPages, selectCandidate, formatSummary } from '../../../scripts/release-candidate.mjs';
 
@@ -86,7 +88,7 @@ describe('release candidate discovery', () => {
   it('pins the source build and Preview contract to the reviewed files', () => {
     for (const [path, expected] of Object.entries(INTEGRATED_SOURCE_BLOBS)) {
       const bytes = readFileSync(path);
-      expect(createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')).toBe(expected);
+      expect(createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')).toBe(path === SEEDED_NAVIGATION_SPEC ? SPLIT_SEEDED_NAVIGATION_BLOB : expected);
     }
   });
   it('gates all producer steps on canonical actual main pushes', () => {
@@ -166,6 +168,14 @@ describe('shared eligibility and actual selector orchestration', () => {
       f.artifact.name = 'pages-candidate-123-2'; f.artifact.workflow_run.id = 123;
       metadata.producerId = '123'; metadata.producerAttempt = '2'; metadata.producerRun = f.ciRun; metadata.producerJobs = f.ciJobs;
       expect(assessCandidateMetadata(metadata)).toMatchObject({ state: 'ELIGIBLE_FOR_PREFLIGHT', policy: 'main-ci-integrated-v1' });
+      f.blobs[SEEDED_NAVIGATION_SPEC] = SPLIT_SEEDED_NAVIGATION_BLOB;
+      expect(assessCandidateMetadata(metadata).state).toBe('ELIGIBLE_FOR_PREFLIGHT');
+      f.blobs[SEEDED_NAVIGATION_SPEC] = 'f'.repeat(40);
+      expect(assessCandidateMetadata(metadata).state).toBe('INELIGIBLE');
+      f.blobs[SEEDED_NAVIGATION_SPEC] = SPLIT_SEEDED_NAVIGATION_BLOB;
+      f.ciJobs[2].steps.find((step: { name: string }) => step.name === 'Test prebuilt candidate')!.conclusion = 'failure';
+      expect(assessCandidateMetadata(metadata).state).toBe('INELIGIBLE');
+      f.ciJobs[2].steps.find((step: { name: string }) => step.name === 'Test prebuilt candidate')!.conclusion = 'success';
       f.blobs['scripts/retrieve-ci-artifact.mjs'] = 'f'.repeat(40);
       expect(assessCandidateMetadata(metadata).state).toBe('INELIGIBLE');
       delete f.blobs['scripts/retrieve-ci-artifact.mjs'];
