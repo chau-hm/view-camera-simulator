@@ -11,6 +11,8 @@ export type GroundGlassAcceptedRequestIdentity = Readonly<{
   requestId: string;
   channelId: string;
   sceneId: string;
+  /** Expected at acceptance; completed RTT results report the effective policy under this field. */
+  effectiveRenderExtentPolicyIdentity?: string;
 }>;
 
 /** A renderer generation has a separate lifetime from the accepted frame request. */
@@ -49,10 +51,12 @@ export type GroundGlassFrameResult =
 const sameRequest = (
   left: GroundGlassAcceptedRequestIdentity,
   right: GroundGlassAcceptedRequestIdentity,
+  compareEffectivePolicy = false,
 ): boolean =>
   left.requestId === right.requestId &&
   left.channelId === right.channelId &&
-  left.sceneId === right.sceneId;
+  left.sceneId === right.sceneId &&
+  (!compareEffectivePolicy || left.effectiveRenderExtentPolicyIdentity === right.effectiveRenderExtentPolicyIdentity);
 
 const sameGeneration = (
   left: GroundGlassRendererGenerationIdentity,
@@ -80,7 +84,7 @@ export const matchesGroundGlassFrameIdentity = (
     frame.generation.channelId === frame.request.channelId &&
     current.activeGeneration.channelId === current.latestAcceptedRequest.channelId &&
     sameGeneration(frame.generation, current.activeGeneration) &&
-    sameRequest(frame.request, current.latestAcceptedRequest)
+    sameRequest(frame.request, current.latestAcceptedRequest, frame.status === "completed")
   );
 };
 

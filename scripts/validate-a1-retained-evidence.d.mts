@@ -1,3 +1,6 @@
+export const A1_RETAINED_SOURCE_COMMIT: string;
+export function verifyA1HistoricalSources(pins: Record<string, string>, options?: { revision?: string; cwd?: string }): void;
+export function verifyA1CurrentEvaluators(pins: Record<string, string>, options?: { cwd?: string }): void;
 export function validateA1RetainedEvidence(root: string, suppliedRecord?: unknown): {
   integrity: "PASS";
   qualification: "PARTIAL";
