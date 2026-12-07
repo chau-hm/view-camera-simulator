@@ -183,6 +183,7 @@ declare global {
       after: THREE.WebGLInfo["memory"];
       draw: THREE.WebGLInfo["render"];
       config: ReturnType<typeof resolveFixture>;
+      regions: ReturnType<typeof constructFixture>["regions"];
       geometryDisposals: number;
       materialDisposals: number;
       shadowDisposals: number;
