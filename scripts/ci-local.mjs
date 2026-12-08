@@ -111,6 +111,7 @@ function initialReport() {
     steps: [],
     qualifications: {
       ordinaryChromium: "NOT_RUN",
+      rq1aLighting: "NOT_RUN",
       mirrorShiftReflection: "NOT_RUN",
       productionPreview: "NOT_RUN",
       nativeWebGpu: "NOT_RUN",
@@ -256,7 +257,7 @@ function makeE2eStep(spec, index, settings) {
     ? "nativeWebGpu"
     : settings.productionPreview
       ? "productionPreview"
-      : reflection ? "mirrorShiftReflection" : "ordinaryChromium";
+      : reflection ? "mirrorShiftReflection" : rq1a ? "rq1aLighting" : "ordinaryChromium";
   const environment = {
     PLAYWRIGHT_JSON_OUTPUT_FILE: path.join(packageRoot, ...outputRelative.split("/")),
     ...(settings.nativeWebGpu ? {
@@ -266,9 +267,9 @@ function makeE2eStep(spec, index, settings) {
   };
   return {
     id: `playwright-${String(index + 1).padStart(2, "0")}`,
-    label: `Playwright ${settings.nativeWebGpu ? "native WebGPU" : settings.productionPreview ? "production preview" : reflection ? "Mirror Shift WebGL" : "Chromium"}: ${path.basename(spec)}`,
+    label: `Playwright ${settings.nativeWebGpu ? "native WebGPU" : settings.productionPreview ? "production preview" : reflection ? "Mirror Shift WebGL" : rq1a ? "RQ1-A WebGL" : "Chromium"}: ${path.basename(spec)}`,
     ...npmCommand(args),
-    mode: settings.nativeWebGpu ? "native-webgpu" : settings.productionPreview ? "production-preview" : reflection ? "mirror-shift-reflection" : "ordinary-chromium",
+    mode: settings.nativeWebGpu ? "native-webgpu" : settings.productionPreview ? "production-preview" : reflection ? "mirror-shift-reflection" : rq1a ? "rq1a-lighting" : "ordinary-chromium",
     qualification,
     expectedConfiguration,
     expectedProjectNames,
@@ -874,12 +875,16 @@ async function main() {
       setIssue(report.limitations, "Git commit or source fingerprint changed during validation; the result cannot be attributed to the initial source state.");
     }
 
-    const ordinarySpecs = e2ESpecsToRun.filter((spec) => !isMirrorShiftReflectionSpec(spec));
+    const ordinarySpecs = e2ESpecsToRun.filter((spec) => !isMirrorShiftReflectionSpec(spec) && spec !== rq1aLightingSpec);
     const reflectionSpecs = e2ESpecsToRun.filter(isMirrorShiftReflectionSpec);
     const qualificationRequests = {
       ordinaryChromium: {
         requested: !specializedBrowser && ordinarySpecs.length > 0,
         files: !specializedBrowser ? ordinarySpecs : [],
+      },
+      rq1aLighting: {
+        requested: e2ESpecsToRun.includes(rq1aLightingSpec),
+        files: e2ESpecsToRun.filter((spec) => spec === rq1aLightingSpec),
       },
       mirrorShiftReflection: {
         requested: !specializedBrowser && reflectionSpecs.length > 0,

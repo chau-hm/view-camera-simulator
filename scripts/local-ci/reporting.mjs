@@ -48,6 +48,7 @@ export function applyRunnerEvidenceStatus(commandStatus, runner, counts) {
 
 const qualificationContracts = {
   ordinaryChromium: { mode: "ordinary-chromium", configuration: "playwright.config.ts", projects: ["chromium", "chromium-renderer-serial"] },
+  rq1aLighting: { mode: "rq1a-lighting", configuration: "playwright.rq3a.config.ts", projects: ["chromium"] },
   mirrorShiftReflection: { mode: "mirror-shift-reflection", configuration: mirrorShiftReflectionConfig, projects: ["chromium"] },
   productionPreview: { mode: "production-preview", configuration: "playwright.production.config.ts", projects: ["chromium-production-preview"] },
   nativeWebGpu: { mode: "native-webgpu", configuration: "playwright.config.ts", projects: ["chrome-native-webgpu"] },
@@ -142,6 +143,7 @@ export function aggregateLocalCiEvidence(input) {
   const requests = input.qualificationRequests ?? {};
   const qualifications = {
     ordinaryChromium: aggregateQualification(requests.ordinaryChromium, "ordinaryChromium", steps, sourceStable),
+    rq1aLighting: aggregateQualification(requests.rq1aLighting, "rq1aLighting", steps, sourceStable),
     mirrorShiftReflection: aggregateQualification(requests.mirrorShiftReflection, "mirrorShiftReflection", steps, sourceStable),
     productionPreview: aggregateQualification(requests.productionPreview, "productionPreview", steps, sourceStable),
     nativeWebGpu: aggregateQualification(requests.nativeWebGpu, "nativeWebGpu", steps, sourceStable),

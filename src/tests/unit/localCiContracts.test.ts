@@ -238,7 +238,7 @@ async function executeLocalCi(fixture: { root: string; base: string }, args: str
 
 function makePlaywrightStep(options: {
   file: string;
-  qualification?: "ordinaryChromium" | "productionPreview" | "nativeWebGpu";
+  qualification?: "rq1aLighting" | "ordinaryChromium" | "productionPreview" | "nativeWebGpu";
   status?: "PASS" | "FAIL" | "INCOMPLETE";
   evidenceValid?: boolean;
   config?: string;
@@ -250,6 +250,7 @@ function makePlaywrightStep(options: {
 }) {
   const qualification = options.qualification ?? "ordinaryChromium";
   const contracts = {
+    rq1aLighting: { mode: "rq1a-lighting", config: "playwright.rq3a.config.ts", project: "chromium" },
     ordinaryChromium: { mode: "ordinary-chromium", config: "playwright.config.ts", project: "chromium" },
     productionPreview: { mode: "production-preview", config: "playwright.production.config.ts", project: "chromium-production-preview" },
     nativeWebGpu: { mode: "native-webgpu", config: "playwright.config.ts", project: "chrome-native-webgpu" },
@@ -350,6 +351,22 @@ describe("Local CI argument and ownership contracts", () => {
     const unknown = "docs/render-quality/rq1a/unknown.md";
     const mixed = await resolveCheckedInOwnerSelection([...paths, unknown]);
     expect(mixed).toMatchObject({ unknownPaths: [unknown], fullVitest: true, incomplete: true });
+  });
+
+  it("qualifies the RQ1-A browser report under its research configuration", () => {
+    const file = "src/tests/render-quality/e2e/rq1a-lighting.spec.ts";
+    const input = {
+      sourceStable: true,
+      qualificationRequests: { rq1aLighting: { requested: true, files: [file] } },
+    };
+    const passing = aggregateLocalCiEvidence({ ...input,
+      steps: [makePlaywrightStep({ file, qualification: "rq1aLighting", passed: 2 })],
+    });
+    expect(passing.qualifications).toMatchObject({ rq1aLighting: "PASS", ordinaryChromium: "NOT_RUN" });
+    const wrongConfig = aggregateLocalCiEvidence({ ...input,
+      steps: [makePlaywrightStep({ file, qualification: "rq1aLighting", config: "playwright.config.ts" })],
+    });
+    expect(wrongConfig.qualifications.rq1aLighting).toBe("INCOMPLETE");
   });
 
   it("falls back to full Vitest and stays incomplete for unknown paths", () => {
