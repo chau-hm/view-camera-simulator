@@ -9,6 +9,7 @@ import {
 import { createProceduralSurfaceMaterial } from "./ProceduralSurfaceMaterials";
 import { addModernistDaylightBoundary, addModernistDaylightFill } from "./interior-corner/ModernistDaylight";
 import { addModernistAccents } from "./interior-corner/ModernistAccents";
+import { createModernistArtworkMaterial, mountModernistPrint } from "./interior-corner/ModernistArtwork";
 import { addModernistCredenza } from "./interior-corner/ModernistCredenza";
 import { addModernistGarden } from "./interior-corner/ModernistGarden";
 import { addModernistLounge } from "./interior-corner/ModernistLounge";
@@ -105,6 +106,7 @@ const addSideArtwork = (
   root: THREE.Object3D,
   detail: InteriorCornerGeometry["wallDetails"][number],
   materials: Pick<InteriorCornerMaterials, "wood" | "artwork" | "artworkAccent">,
+  print?: THREE.MeshStandardMaterial,
 ) => {
   const group = new THREE.Group();
   group.name = `interior-corner-wall-detail-${detail.id}`;
@@ -117,7 +119,7 @@ const addSideArtwork = (
   const artworkWidth = detail.width;
   const artworkHeight = detail.height;
 
-  addBox({
+  const artwork = addBox({
     root: group,
     name: `${detail.id}-artwork`,
     size: [depth, artworkHeight, artworkWidth],
@@ -152,6 +154,11 @@ const addSideArtwork = (
     position: [x - 4, detail.y, detail.z + artworkWidth / 2 + frame / 2],
     material: frameMaterial,
   });
+
+  if (print) {
+    mountModernistPrint(artwork, print, "negative-x");
+    return;
+  }
 
   const accentHeight = artworkHeight * 0.68;
   addBox({
@@ -542,15 +549,8 @@ const createModernistInteriorCornerPreview = (geometry: InteriorCornerGeometry) 
     roughness: 0.96,
     normalStrength: 0.035,
   });
-  const artwork = createProceduralSurfaceMaterial({
-    color: "#66808a",
-    pattern: "paper",
-    repeat: [1, 1],
-    roughness: 0.96,
-    normalStrength: 0.035,
-  });
-  const artworkAccent = createStandardMaterial("#c48b62", 0.7);
-  const diagnosticMaterials = { wood: diagnosticFrame, artwork, artworkAccent };
+  const artwork = createStandardMaterial("#d6bf9d", 0.96);
+  const diagnosticMaterials = { wood: diagnosticFrame, artwork, artworkAccent: artwork };
   const furnishings: ModernistPalette = {
     walnut: createProceduralSurfaceMaterial({
       color: "#8a5b3c",
@@ -609,12 +609,20 @@ const createModernistInteriorCornerPreview = (geometry: InteriorCornerGeometry) 
       [x, floorY + 0.4, interiorCenterZ], darkWalnut);
   }
 
-  geometry.wallDetails.forEach((detail) => addSideArtwork(geometry, root, detail, diagnosticMaterials));
+  const printForTarget = {
+    "interior-wall-near": "near",
+    "interior-wall-middle": "middle",
+    "interior-wall-far": "far",
+  } as const;
+  geometry.wallDetails.forEach(detail => {
+    addSideArtwork(geometry, root, detail, diagnosticMaterials,
+      createModernistArtworkMaterial(printForTarget[detail.id]));
+  });
 
   addModernistDaylightBoundary(root, floorY, furnishings.walnut, plaster);
   addModernistGarden(root, floorY);
   addModernistDaylightFill(root);
-  addModernistCredenza(root, floorY, furnishings);
+  addModernistCredenza(root, floorY, furnishings, createModernistArtworkMaterial("rear"));
   addModernistLounge(root, floorY, furnishings);
   addModernistAccents(root, floorY, furnishings);
   addFocusProbes(geometry, root);

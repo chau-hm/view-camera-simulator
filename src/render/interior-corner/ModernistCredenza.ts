@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { mountModernistPrint } from "./ModernistArtwork";
 import { createProceduralSurfaceMaterial } from "../ProceduralSurfaceMaterials";
 import { toWorld } from "../rttUtils";
 import {
@@ -168,7 +169,7 @@ function miteredRail(length: number, width: number, depth: number) {
   return new THREE.ExtrudeGeometry(rail, { depth: toWorld(depth), bevelEnabled: false });
 }
 
-function addRearArtwork(root: THREE.Group, materials: ModernistPalette) {
+function addRearArtwork(root: THREE.Group, materials: ModernistPalette, print: THREE.MeshStandardMaterial) {
   const { x, y, z, width, height, depth } = modernistLayoutMm.rearArtwork;
   const frame = modernistGroup(root, "rear-artwork-assembly", [x, y, z]);
   const railWidth = 34;
@@ -190,9 +191,8 @@ function addRearArtwork(root: THREE.Group, materials: ModernistPalette) {
   right.rotation.z = -Math.PI / 2;
 
   modernistBox(frame, "rear-art-backing", [openingWidth, openingHeight, 22], [0, 0, 15], materials.umber);
-  modernistBox(frame, "rear-art-paper", [openingWidth, openingHeight, 12], [0, 0, -2], materials.paper);
-  modernistBox(frame, "rear-art-rust", [715, 748, 1.8], [-435, 335, -8.9], materials.leather);
-  modernistBox(frame, "rear-art-umber", [500, 625, 1.8], [535, -390, -8.9], materials.umber);
+  const paper = modernistBox(frame, "rear-art-paper", [openingWidth, openingHeight, 12], [0, 0, -2], materials.paper);
+  mountModernistPrint(paper, print, "negative-z");
 
   const slipWidth = 12;
   const horizontalSlip = miteredRail(openingWidth, slipWidth, 6);
@@ -206,7 +206,9 @@ function addRearArtwork(root: THREE.Group, materials: ModernistPalette) {
     [openingWidth / 2, 0, -18]).rotation.z = -Math.PI / 2;
 }
 
-export function addModernistCredenza(root: THREE.Group, floorY: number, materials: ModernistPalette): void {
+export function addModernistCredenza(
+  root: THREE.Group, floorY: number, materials: ModernistPalette, rearPrint: THREE.MeshStandardMaterial,
+): void {
   addCabinet(root, floorY, materials);
-  addRearArtwork(root, materials);
+  addRearArtwork(root, materials, rearPrint);
 }
