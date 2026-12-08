@@ -38,3 +38,7 @@ Matched ordinary Observer at Reset, Standard quality. Counts come from the live 
 | Materials in each subject | 10 | 13 |
 | Textures in each subject | 22 | 9 |
 | Observer renderer geometries / textures | 62 / 33 | 81 / 20 |
+
+## Phase D.1
+
+The [daylight and garden report](phase-d1/README.md) records the selected window, mounted exterior, illumination comparison and validation. The [D.0 preflight](phase-d1/preflight.md) records the historical-source compatibility blocker independently of the scene review.
