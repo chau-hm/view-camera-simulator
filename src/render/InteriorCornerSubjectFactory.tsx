@@ -119,6 +119,9 @@ const addSideArtwork = (
   const frameMaterial = materials.wood;
   const artworkWidth = detail.width;
   const artworkHeight = detail.height;
+  // Preview rails butt against the ends of the vertical sides, closing the
+  // inherited corner notches without changing the picture opening or envelope.
+  const horizontalRailWidth = artworkWidth + (print ? 2 * frame : frame);
 
   const artwork = addBox({
     root: group,
@@ -130,14 +133,14 @@ const addSideArtwork = (
   addBox({
     root: group,
     name: `${detail.id}-frame-top`,
-    size: [depth + 16, frame, artworkWidth + frame],
+    size: [depth + 16, frame, horizontalRailWidth],
     position: [x - 4, detail.y + artworkHeight / 2 + frame / 2, detail.z],
     material: frameMaterial,
   });
   addBox({
     root: group,
     name: `${detail.id}-frame-bottom`,
-    size: [depth + 16, frame, artworkWidth + frame],
+    size: [depth + 16, frame, horizontalRailWidth],
     position: [x - 4, detail.y - artworkHeight / 2 - frame / 2, detail.z],
     material: frameMaterial,
   });

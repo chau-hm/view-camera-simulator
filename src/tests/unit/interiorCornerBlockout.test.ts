@@ -255,6 +255,22 @@ describe("Interior Corner canonical preview", () => {
         expect(map.flipY).toBe(false);
 
         const face = bounds(panel);
+        if (axis === "x") {
+          const target = name.replace(/-artwork$/, "");
+          const top = preview.getObjectByName(target + "-frame-top");
+          const bottom = preview.getObjectByName(target + "-frame-bottom");
+          const near = preview.getObjectByName(target + "-frame-near-edge");
+          const far = preview.getObjectByName(target + "-frame-far-edge");
+          if (!top || !bottom || !near || !far) throw new Error(`Incomplete frame ${target}`);
+          for (const rail of [top, bottom]) {
+            expect(bounds(rail).min.z).toBeCloseTo(bounds(near).min.z, 6);
+            expect(bounds(rail).max.z).toBeCloseTo(bounds(far).max.z, 6);
+          }
+          expect(bounds(top).min.y).toBeCloseTo(face.max.y, 6);
+          expect(bounds(bottom).max.y).toBeCloseTo(face.min.y, 6);
+          expect(bounds(near).max.z).toBeCloseTo(face.min.z, 6);
+          expect(bounds(far).min.z).toBeCloseTo(face.max.z, 6);
+        }
         const center = face.getCenter(new THREE.Vector3());
         const horizontal = axis === "x" ? "z" : "x";
         const halfWidth = (face.max[horizontal] - face.min[horizontal]) / 2;
