@@ -328,6 +328,30 @@ describe("Local CI argument and ownership contracts", () => {
     expect(explicit.tests).toContain("src/tests/unit/extra.test.ts");
   });
 
+  it("routes RQ1-A sources to one research browser spec and documentation to CPU tests", async () => {
+    const spec = "src/tests/render-quality/e2e/rq1a-lighting.spec.ts";
+    const paths = ["lighting-architecture-audit", "lighting-measurement-contract",
+      "controlled-fixture-catalog", "baseline-experiment-matrix"].map((name) => `docs/render-quality/rq1a/${name}.md`);
+    const documentation = await resolveCheckedInOwnerSelection(paths);
+    expect(documentation).toMatchObject({
+      ownerIds: ["rq1a-lighting-contract-docs"], tests: ["src/tests/unit/rq1aLighting.test.ts"],
+      requiresE2E: false, e2eSpecs: [], fullVitest: false, incomplete: false, unknownPaths: [],
+    });
+
+    const research = await resolveCheckedInOwnerSelection([
+      "src/tests/render-quality/lighting/manifest.ts", "src/tests/render-quality/lighting/harness.tsx", spec,
+    ]);
+    expect(research).toMatchObject({
+      ownerIds: ["rq1a-lighting"], tests: ["src/tests/unit/rq1aLighting.test.ts"],
+      requiresE2E: true, e2eSpecs: [spec], fullVitest: false, incomplete: false,
+    });
+    const unrelated = await resolveCheckedInOwnerSelection(["src/tests/unit/roundToStep.test.ts"]);
+    expect(unrelated.e2eSpecs).not.toContain(spec);
+    const unknown = "docs/render-quality/rq1a/unknown.md";
+    const mixed = await resolveCheckedInOwnerSelection([...paths, unknown]);
+    expect(mixed).toMatchObject({ unknownPaths: [unknown], fullVitest: true, incomplete: true });
+  });
+
   it("falls back to full Vitest and stays incomplete for unknown paths", () => {
     const selection = resolveOwnerSelection(["src/unmapped/newModule.ts"], [], () => true);
     expect(selection.fullVitest).toBe(true);

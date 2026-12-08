@@ -93,7 +93,7 @@ export function measureRegion(image: Image, region: Region, threshold = 1) {
   }
   const count = luminance.length;
   const coverage = { bounds, count, excludedCount: (right - left) * (bottom - top) - count };
-  if (!count) return { status: "UNAVAILABLE", reason: "no-valid-samples", ...coverage } as const;
+  if (!count) return { status: "UNAVAILABLE", reason: "no-valid-samples", provenance, ...coverage } as const;
   luminance.sort((a, b) => a - b);
   const percentile = (p: number) => {
     const index = (count - 1) * p;

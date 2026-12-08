@@ -7,7 +7,7 @@ import {
   apertureThroughput, brightnessRatio, diffuseIncidence, inverseSquare,
   measureRegion, resolveRegion, type Image, type Provenance, type Region,
 } from "../render-quality/lighting/measurement";
-import { validateRun, type RunManifest } from "../render-quality/lighting/manifest";
+import { parseRun, referenceCanvas, validateRun, validateRunArtifacts, type RunManifest, type RunResult } from "../render-quality/lighting/manifest";
 
 const provenance = {
   domain: "display-referred", encoding: "srgb", calibration: "none", units: "relative-display",
@@ -84,28 +84,6 @@ describe("lighting measurement integrity", () => {
     expect(() => diffuseIncidence(181)).toThrow();
   });
 
-  it("rejects inconsistent manifests and preserves supported zero", () => {
-    const manifest: RunManifest = {
-      schemaVersion: 1, runId: "synthetic-test", sourceCommit: "0".repeat(40),
-      subject: { kind: "fixture", id: roi.subjectId, version: "1" }, experiment: "smoke", preset: "baseline",
-      renderer: { implementation: "webgpu-renderer", api: "webgl2", fallback: "internal-webgl", revision: "187" },
-      surface: roi.surface, camera: {}, lighting: {}, material: {}, contributions: [],
-      resolution: { requested: [2, 2], image: [2, 2], target: null, dpr: 1 },
-      environment: { browser: "synthetic", platform: "synthetic", hardware: null }, quality: "test",
-      warmup: "none", sampling: "test buffer", regions: [roi], artifacts: [], limitations: [],
-      results: [
-        { metric: "mean", roiId: roi.id, provenance, status: "SUPPORTED", value: 0 },
-        { metric: "gpu-ms", status: "UNSUPPORTED", reason: "no timer query" },
-      ],
-    };
-    expect(() => validateRun(manifest)).not.toThrow();
-    expect(() => validateRun({ ...manifest, renderer: { ...manifest.renderer, api: "webgpu" } } as RunManifest)).toThrow();
-    expect(() => validateRun({ ...manifest, regions: [roi, roi] })).toThrow();
-    expect(() => validateRun({ ...manifest, results: [
-      { status: "SUPPORTED", metric: "mean", roiId: roi.id, value: Infinity, provenance },
-    ] })).toThrow();
-  });
-
   it("constructs replayable internal fixtures outside public routes and resolves all raster ROIs", () => {
     expect(new Set(fixtureIds).size).toBe(6);
     for (const id of fixtureIds) {
@@ -129,5 +107,86 @@ describe("lighting measurement integrity", () => {
     }
     expect(() => resolveFixture("toString", "baseline")).toThrow();
     expect(() => resolveFixture("cornell-box", "invalid")).toThrow();
+  });
+});
+
+const zero = {
+  metric: "roi-statistics", roiId: roi.id, status: "SUPPORTED",
+  bounds: [0, 0, 2, 2], count: 3, excludedCount: 1,
+  meanRgb: [0, 0, 0], meanLuminance: 0, luminanceSpace: "display-linear-srgb",
+  min: 0, max: 0, median: 0, p05: 0, p95: 0,
+  threshold: 1, thresholdFraction: 0, thresholdMeaning: "display-channel-saturation",
+  provenance,
+} as const satisfies RunResult;
+
+const example: RunManifest = {
+  schemaVersion: 2, runId: "synthetic-test", sourceCommit: "0".repeat(40), sourceDirty: false,
+  subject: { kind: "fixture", id: roi.subjectId, version: "1" }, experiment: "smoke", preset: "baseline",
+  renderer: { implementation: "webgpu-renderer", api: "webgl2", fallback: "internal-webgl", revision: "187" },
+  surface: roi.surface, camera: {}, lighting: {}, material: {}, contributions: [],
+  resolution: { requested: [2, 2], image: [2, 2], target: null, dpr: 1 },
+  environment: { browser: "synthetic", platform: "synthetic", hardware: null }, quality: "test",
+  warmup: "none", sampling: "test buffer", regions: [roi], visualEvidence: "not-captured", artifacts: [], limitations: [],
+  results: [zero, { metric: "gpu-ms", status: "UNSUPPORTED", reason: "no timer query" },
+    { metric: "native-backend", status: "NOT_VERIFIED", reason: "no native run" }],
+};
+
+describe("persisted RQ1-A evidence", () => {
+  it("round-trips complete supported zero, unavailable coverage and rejected acquisition", () => {
+    const roundTrip = (run: RunManifest) => expect(parseRun(JSON.stringify(run))).toEqual(run);
+    roundTrip(example);
+    roundTrip({ ...example, results: [{
+      metric: "roi-statistics", roiId: roi.id, status: "UNAVAILABLE", reason: "no-valid-samples",
+      bounds: [0, 0, 2, 2], count: 0, excludedCount: 4, provenance,
+    }] });
+    roundTrip({ ...example, regions: [{ ...roi, bounds: [0, 0, 0, 0] }],
+      results: [{ metric: "roi-statistics", roiId: roi.id, status: "REJECTED", reason: "empty ROI" }] });
+    roundTrip({ ...example, results: [{
+      ...zero, meanRgb: [2, 2, 2], min: 2, max: 2, median: 2, p05: 2, p95: 2, meanLuminance: 2,
+      thresholdFraction: 1, thresholdMeaning: "input-channel-at-or-above-threshold", luminanceSpace: "scene-linear-srgb",
+      provenance: { ...provenance, domain: "scene-linear-relative", encoding: "linear-srgb", units: "relative-scene" },
+    } as const] });
+  });
+
+  it.each([
+    ["wrong run backend", { renderer: { ...example.renderer, api: "webgpu" } }],
+    ["duplicate ROI", { regions: [roi, roi] }],
+    ["blank ROI", { regions: [{ ...roi, id: " " }] }],
+    ["wrong subject", { regions: [{ ...roi, subjectId: "wrong" }] }],
+    ["wrong surface", { regions: [{ ...roi, surface: "observer" }] }],
+    ["duplicate measurement", { results: [zero, zero] }],
+    ["missing ROI measurement", { results: [] }],
+    ["blank metric", { results: [{ ...zero, metric: " " }] }],
+    ["unknown ROI", { results: [{ ...zero, roiId: "other" }] }],
+    ["mismatched orientation", { results: [{ ...zero, provenance: { ...provenance, orientation: "raw" } }] }],
+    ["wrong effective bounds", { results: [{ ...zero, bounds: [0, 0, 1, 2] }] }],
+    ["negative counts", { results: [{ ...zero, count: -1, excludedCount: 5 }] }],
+    ["wrong area", { results: [{ ...zero, excludedCount: 2 }] }],
+    ["empty supported ROI", { results: [{ ...zero, count: 0, excludedCount: 4 }] }],
+    ["missing statistic", { results: [{ ...zero, p05: undefined }] }],
+    ["nonfinite statistic", { results: [{ ...zero, meanLuminance: Infinity }] }],
+    ["invalid percentile order", { results: [{ ...zero, max: 0.5, p05: 0.4, p95: 0.5 }] }],
+    ["invalid threshold fraction", { results: [{ ...zero, thresholdFraction: 1.1 }] }],
+    ["RGB cardinality", { results: [{ ...zero, meanRgb: [0, 0] }] }],
+    ["wrong domain encoding", { results: [{ ...zero, provenance: { ...provenance, domain: "scene-linear-relative" } }] }],
+    ["wrong luminance space", { results: [{ ...zero, luminanceSpace: "scene-linear-srgb" }] }],
+    ["legacy schema", { schemaVersion: 1 }],
+    ["missing captured reference", { visualEvidence: "captured" }],
+  ])("rejects %s after serialization", (_label, patch) => {
+    expect(() => parseRun(JSON.stringify({ ...example, ...patch }))).toThrow();
+  });
+
+  it("resolves each visual by run-specific attachment name and exact bytes", () => {
+    const png = Buffer.from("89504e470d0a1a0a0102", "hex"); // Synthetic attachment; no image decoding here.
+    const reference = referenceCanvas(example.runId, png);
+    const run: RunManifest = { ...example, visualEvidence: "captured", artifacts: [reference] };
+    const attachment = { name: reference.attachment, contentType: reference.contentType, body: png };
+    expect(() => validateRun(run)).not.toThrow();
+    expect(() => validateRunArtifacts(run, [attachment])).not.toThrow();
+    expect(() => validateRunArtifacts(run, [])).toThrow();
+    expect(() => validateRunArtifacts(run, [attachment, attachment])).toThrow();
+    expect(() => validateRunArtifacts(run, [{ ...attachment, body: Buffer.concat([png, Buffer.from([0])]) }])).toThrow();
+    expect(() => validateRun({ ...run, runId: "another-run" })).toThrow();
+    expect(() => validateRun({ ...run, artifacts: [reference, reference] })).toThrow();
   });
 });
