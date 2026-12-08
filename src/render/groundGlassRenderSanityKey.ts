@@ -34,6 +34,8 @@ export type RenderSanityKeyInputs = {
   opticsState: DerivedOpticsState;
   configuredCameraPose?: GroundGlassCameraPose;
   inspectionWindow?: GroundGlassInspectionWindow;
+  effectiveClipNearWorld: number;
+  effectiveClipFarWorld: number;
 };
 
 /**
@@ -72,6 +74,8 @@ export function createGroundGlassRenderSanityStateKey(
     String(aperture),
     String(internalWidthPx),
     String(internalHeightPx),
+    finiteOrNull(inputs.effectiveClipNearWorld),
+    finiteOrNull(inputs.effectiveClipFarWorld),
 
     // Canonical rigid rig pose is an explicit renderer input even when other
     // derived world points happen to be numerically unchanged.

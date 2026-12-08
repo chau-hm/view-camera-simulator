@@ -107,6 +107,9 @@ export type GroundGlassRttRuntimeInfo = GroundGlassRttDimensions & {
   renderSanityStateKey?: string;
   renderSanitySubjectIdentity?: string;
   renderSanityError?: string | null;
+  renderExtentPolicy?: "legacy" | "extended";
+  renderExtentReason?: string;
+  renderExtentIdentity?: string;
   /** Last unexpected exception from the mounted Ground Glass frame callback. */
   frameExecutionError?: string | null;
   /** Semantic pass active when the last unexpected frame exception occurred. */

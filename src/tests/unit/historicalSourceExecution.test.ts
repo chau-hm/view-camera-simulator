@@ -32,6 +32,17 @@ function historicalBytes(blob: string) {
 }
 function historicalManifest(blob: string) { return JSON.parse(historicalBytes(blob).toString("utf8")); }
 
+it("authenticates the exact A2 ownership edge and preserves the canonical predecessor chain", () => {
+  const current = readFileSync("scripts/historical-evidence-manifest.json");
+  expect(reviewedOwnerPredecessors(current).map(({ blob }: { blob: string }) => blob)).toEqual([
+    "21c5bd12c047b9be6f410546fa463d8638a00c02",
+    "614cc14aa0dffe17ad469f120f9b085f9467edeb",
+    "2aec92a04f57065a0275ed6ce72a55d562e16090",
+  ]);
+  expect(reviewedOwnerPredecessors(Buffer.from(current.toString().replace("scripts/ground-glass-a2/capture.mjs", "scripts/ground-glass-a2/unknown.mjs")))).toEqual([]);
+  expect(reviewedOwnerPredecessors(Buffer.concat([current, Buffer.from(" ")]))).toEqual([]);
+});
+
 it("accepts only the reviewed RQ1 ordinary-CI owner transition", () => {
   const previous = historicalBytes("2aec92a04f57065a0275ed6ce72a55d562e16090").toString("utf8");
   const line = '    {"path": "src/tests/unit/renderQualityRq1CaptureProvenance.test.ts", "owner": "ordinary-ci:unit-tests"},\n';
