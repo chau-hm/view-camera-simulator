@@ -42,3 +42,7 @@ Matched ordinary Observer at Reset, Standard quality. Counts come from the live 
 ## Phase D.1
 
 The [daylight and garden report](phase-d1/README.md) records the selected window, mounted exterior, illumination comparison and validation. The [D.0 preflight](phase-d1/preflight.md) records the historical-source compatibility blocker independently of the scene review.
+
+## Phase D.2
+
+The [artwork and material report](phase-d2/README.md) records the four original prints, matched finish and film comparisons, the coffee-table glass decision, and preview qualification.
