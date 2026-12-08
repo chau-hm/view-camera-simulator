@@ -6,7 +6,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { verifyPinned } from './pages-artifact.mjs';
 
-import { REPO, MAX_ARCHIVE, WORKFLOWS, INTEGRATED_PAGES_BLOB, INTEGRATED_SOURCE_BLOBS, RETRIEVAL_PAGES_BLOB, RETRIEVAL_SOURCE_BLOBS, CI_STEPS, PRODUCER_STEPS, verifyRun, requireJob, verifyArtifactMetadata, assessCandidateMetadata, validateJobInventory } from './release-candidate-eligibility.mjs';
+import { REPO, MAX_ARCHIVE, WORKFLOWS, INTEGRATED_PAGES_BLOB, INTEGRATED_SOURCE_BLOBS, RETRIEVAL_PAGES_BLOB, RETRIEVAL_SOURCE_BLOBS, CI_STEPS, PRODUCER_STEPS, verifyRun, requireJob, verifyArtifactMetadata, assessCandidateMetadata, validateJobInventory, integratedBuildProfile } from './release-candidate-eligibility.mjs';
 export { WORKFLOWS, INTEGRATED_PAGES_BLOB, INTEGRATED_SOURCE_BLOBS, RETRIEVAL_PAGES_BLOB, RETRIEVAL_SOURCE_BLOBS, CI_STEPS, PRODUCER_STEPS, verifyRun, requireJob, verifyArtifactMetadata };
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 const fail = (message) => { throw new Error(message); };
@@ -62,6 +62,8 @@ export function runPreflight(args, { runCommand = execFileSync, tempRoot = tmpdi
       if (path in RETRIEVAL_SOURCE_BLOBS && pagesBlob !== RETRIEVAL_PAGES_BLOB) continue;
       blobs[path] = git('rev-parse', `${source}:${path}`);
     }
+    for (const path of Object.keys(integratedBuildProfile(blobs) ?? {}))
+      if (!(path in blobs)) blobs[path] = git('rev-parse', `${source}:${path}`);
   } catch { fail('UNVERIFIED: source workflow or build profile unavailable'); }
   const ciRun = api(`actions/runs/${ciId}/attempts/${ciAttempt}`);
   const ciJobs = jobs(ciId, ciAttempt, source);
