@@ -67,7 +67,7 @@ describe("Interior Corner daylight context", () => {
     const clip = getGroundGlassClipRangeWorld(interiorCornerScene, optics.lensCenterWorld);
     try {
       expect(configureGroundGlassCamera(camera, optics, clip.near, clip.far).ok).toBe(true);
-      const point = new THREE.Vector3(toWorld(-3890), toWorld(170), toWorld(11760));
+      const point = new THREE.Vector3(toWorld(-3720), toWorld(170), toWorld(11760));
       const ray = new THREE.Raycaster(camera.position, point.clone().sub(camera.position).normalize());
       const hit = ray.intersectObject(root, true)[0];
       expect(hit.object.name).toBe(prefix + "garden-rear-wall");
@@ -77,7 +77,8 @@ describe("Interior Corner daylight context", () => {
       // Move a real timber post into the same clear sightline to validate
       // that the visibility test detects a blocked aperture.
       const post = find(root, "window-post-0");
-      post.position.z = point.z * post.position.x / point.x;
+      const windowCrossing = (post.position.x - camera.position.x) / (point.x - camera.position.x);
+      post.position.z = THREE.MathUtils.lerp(camera.position.z, point.z, windowCrossing);
       root.updateMatrixWorld(true);
       expect(ray.intersectObject(root, true)[0].object).toBe(post);
     } finally {
