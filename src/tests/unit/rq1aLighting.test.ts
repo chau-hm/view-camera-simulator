@@ -142,7 +142,7 @@ describe("persisted RQ1-A evidence", () => {
     roundTrip({ ...example, regions: [{ ...roi, bounds: [0, 0, 0, 0] }],
       results: [{ metric: "roi-statistics", roiId: roi.id, status: "REJECTED", reason: "empty ROI" }] });
     roundTrip({ ...example, results: [{
-      ...zero, meanRgb: [2, 2, 2], min: 2, max: 2, median: 2, p05: 2, p95: 2, meanLuminance: 2,
+      ...zero, meanRgb: [2, 2, 2] as number[], min: 2, max: 2, median: 2, p05: 2, p95: 2, meanLuminance: 2,
       thresholdFraction: 1, thresholdMeaning: "input-channel-at-or-above-threshold", luminanceSpace: "scene-linear-srgb",
       provenance: { ...provenance, domain: "scene-linear-relative", encoding: "linear-srgb", units: "relative-scene" },
     } as const] });
