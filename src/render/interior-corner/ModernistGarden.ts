@@ -221,6 +221,10 @@ export function addModernistGarden(root: THREE.Group, floorY: number): void {
       [-325, -8.5, index * 800 + 400], paving[index % paving.length]);
   }
 
+  // A narrow riser closes the exposed joint beneath the 80 mm room slab.
+  modernistBox(garden, "garden-terrace-riser", [42, 40, 3100],
+    [-21, -2, 1550], paving[0]);
+
   const soilY = 34;
   modernistBox(garden, "garden-soil-bed", [1620, 51, 3680], [-1590, 8.5, 1960], soil);
   modernistBox(garden, "garden-terrace-edge", [95, 85, 3750], [-705, 25.5, 1955], coping);

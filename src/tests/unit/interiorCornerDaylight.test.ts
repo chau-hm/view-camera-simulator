@@ -55,6 +55,10 @@ describe("Interior Corner daylight context", () => {
       const step = floor.max.y - terrace.max.y;
       expect(step).toBeGreaterThan(toWorld(40));
       expect(step).toBeLessThan(toWorld(150));
+      const riser = bounds(find(root, "garden-terrace-riser"));
+      expect(riser.max.x).toBeCloseTo(floor.min.x, 6);
+      expect(riser.max.y).toBeGreaterThan(floor.min.y);
+      expect(riser.min.y).toBeLessThan(terrace.max.y);
     } finally {
       disposeInteriorCornerGroup(root);
     }
