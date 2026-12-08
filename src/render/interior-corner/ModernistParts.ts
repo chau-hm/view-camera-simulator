@@ -13,12 +13,14 @@ export const modernistLayoutMm = {
 
 export type ModernistPalette = Readonly<{
   walnut: THREE.Material;
+  cabinet: THREE.Material;
+  tabletop: THREE.Material;
   darkWalnut: THREE.Material;
   leather: THREE.Material;
   paper: THREE.Material;
-  clay: THREE.Material;
   umber: THREE.Material;
   rug: THREE.Material;
+  rugEdge: THREE.Material;
 }>;
 
 type CoordinatesMm = readonly [number, number, number];

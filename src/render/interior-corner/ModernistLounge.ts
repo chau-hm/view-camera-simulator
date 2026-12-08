@@ -9,6 +9,26 @@ import {
   modernistStrut,
   type ModernistPalette,
 } from "./ModernistParts";
+import { mapModernistTimberGrain } from "./ModernistSurfaces";
+
+// Anchor the grain in assembly space so adjacent cushion panels share a
+// continuous leather scale across the reveals.
+function mapCushionLeather(mesh: THREE.Mesh) {
+  const { position, uv } = mesh.geometry.attributes;
+  const tileU = toWorld(255);
+  const tileV = toWorld(285);
+  for (const [face, { start, count }] of mesh.geometry.groups.entries()) {
+    const longSide = face < 2;
+    const horizontal = face === 2 || face === 3;
+    for (let index = start; index < start + count; index += 1) {
+      const x = position.getX(index) + mesh.position.x;
+      const y = position.getY(index) + mesh.position.y;
+      const z = position.getZ(index) + mesh.position.z;
+      uv.setXY(index, (longSide ? z : x) / tileU, (horizontal ? z : y) / tileV);
+    }
+  }
+  uv.needsUpdate = true;
+}
 
 function addDaybed(root: THREE.Group, floorY: number, materials: ModernistPalette) {
   const { x, z, width, depth, seatHeight } = modernistLayoutMm.daybed;
@@ -27,36 +47,41 @@ function addDaybed(root: THREE.Group, floorY: number, materials: ModernistPalett
       modernistStrut(support, `daybed-leg-${end}-${side}`, [footX, 34, 0],
         [footX, railBottom + 5, 0], 14, 25, materials.walnut);
     }
-    modernistBox(support, `daybed-cross-rail-${end}`, [width - 82, railTop - railBottom, 48],
+    const crossRail = modernistBox(support, `daybed-cross-rail-${end}`, [width - 82, railTop - railBottom, 48],
       [0, railCenter, 0], materials.walnut, 5);
+    mapModernistTimberGrain(crossRail.geometry, "x");
   }
 
   for (const [side, railX] of [["left", -legX], ["right", legX]] as const) {
-    modernistBox(bed, `daybed-long-rail-${side}`, [48, railTop - railBottom, frameEndZ * 2 - 44],
+    const longRail = modernistBox(bed, `daybed-long-rail-${side}`, [48, railTop - railBottom, frameEndZ * 2 - 44],
       [railX, railCenter, 0], materials.walnut, 5);
+    mapModernistTimberGrain(longRail.geometry, "z");
   }
 
   const platformTop = 355;
-  modernistBox(bed, "daybed-platform", [width, platformTop - railTop, depth],
+  const platform = modernistBox(bed, "daybed-platform", [width, platformTop - railTop, depth],
     [0, (railTop + platformTop) / 2, 0], materials.walnut, 8);
+  mapModernistTimberGrain(platform.geometry, "z");
 
   const cushionWidth = width - 21;
   const cushionDepth = depth - 28;
-  const quiltHeight = 46;
-  const cushionTop = seatHeight - quiltHeight + 9;
-  modernistBox(bed, "daybed-seat", [cushionWidth, cushionTop - platformTop, cushionDepth],
+  const quiltHeight = 32;
+  const cushionTop = seatHeight - quiltHeight + 12;
+  const mattress = modernistBox(bed, "daybed-seat", [cushionWidth, cushionTop - platformTop, cushionDepth],
     [0, (platformTop + cushionTop) / 2, 0], materials.leather, 23);
+  mapCushionLeather(mattress);
 
   // Crowned panels share a continuous mattress beneath their stitched reveals.
   const rows = 6;
-  const gap = 4;
+  const gap = 2.5;
   const rowPitch = (cushionDepth - 20) / rows;
   const columnPitch = (cushionWidth - 20) / 2;
   for (let row = 0; row < rows; row += 1) {
     const panelZ = (row - (rows - 1) / 2) * rowPitch;
     for (const [side, panelX] of [["left", -columnPitch / 2], ["right", columnPitch / 2]] as const) {
-      modernistBox(bed, `daybed-quilt-${side}-${row}`, [columnPitch - gap, quiltHeight, rowPitch - gap],
-        [panelX, seatHeight - quiltHeight / 2, panelZ], materials.leather, 16);
+      const quilt = modernistBox(bed, `daybed-quilt-${side}-${row}`, [columnPitch - gap, quiltHeight, rowPitch - gap],
+        [panelX, seatHeight - quiltHeight / 2, panelZ], materials.leather, 11);
+      mapCushionLeather(quilt);
     }
   }
 
@@ -71,6 +96,10 @@ function addDaybed(root: THREE.Group, floorY: number, materials: ModernistPalett
     [bolsterRadius, halfLength - 28], [104, halfLength - 12],
     [97, halfLength - 4], [81, halfLength], [0, halfLength],
   ], 48), materials.leather, [0, bolsterY, bolsterZ]);
+  const bolsterUv = bolster.geometry.getAttribute("uv");
+  for (let index = 0; index < bolsterUv.count; index += 1) {
+    bolsterUv.setXY(index, bolsterUv.getX(index) * 3, bolsterUv.getY(index) * 2.32);
+  }
   bolster.rotation.z = Math.PI / 2;
 
   const piping = new THREE.TorusGeometry(toWorld(99), toWorld(2), 6, 48);
@@ -107,7 +136,7 @@ function addRug(root: THREE.Group, floorY: number, materials: ModernistPalette) 
   const lowerHeight = thickness - bindingHeight;
   const widthInside = width - bindingWidth * 2;
   const depthInside = depth - bindingWidth * 2;
-  const edgeMaterial = new THREE.MeshStandardMaterial({ color: "#8b7865", roughness: 0.96 });
+  const edgeMaterial = materials.rugEdge;
   const base = new THREE.ExtrudeGeometry(rugOutline(width, depth, corner), {
     depth: toWorld(lowerHeight), bevelEnabled: false, curveSegments: 6,
   });
@@ -126,8 +155,8 @@ function addRug(root: THREE.Group, floorY: number, materials: ModernistPalette) 
   const position = pile.getAttribute("position");
   const uv = pile.getAttribute("uv");
   for (let index = 0; index < position.count; index += 1) {
-    uv.setXY(index, position.getX(index) / toWorld(widthInside) + 0.5,
-      position.getY(index) / toWorld(depthInside) + 0.5);
+    uv.setXY(index, position.getX(index) / toWorld(290),
+      position.getY(index) / toWorld(420));
   }
   pile.rotateX(-Math.PI / 2);
   modernistMesh(rug, "rug-pile", pile, materials.rug, [0, lowerHeight, 0]);
@@ -176,12 +205,13 @@ function addCoffeeTable(root: THREE.Group, floorY: number, materials: ModernistP
   const position = top.getAttribute("position");
   const uv = top.getAttribute("uv");
   for (let index = 0; index < position.count; index += 1) {
-    uv.setXY(index, position.getX(index) / toWorld(width) + 0.5,
-      position.getZ(index) / toWorld(depth) + 0.5);
+    uv.setXY(index, position.getX(index) / toWorld(640) + 0.5,
+      position.getZ(index) / toWorld(1480) + 0.5);
   }
-  modernistMesh(table, "coffee-top", top, materials.walnut, [0, 0, 0]);
+  modernistMesh(table, "coffee-top", top, materials.tabletop, [0, 0, 0]);
 
   const stand = coffeeTrestle(underside);
+  mapModernistTimberGrain(stand, "x", 520, 1200);
   const trestleZ = 340;
   modernistMesh(table, "coffee-support-front", stand, materials.walnut, [0, 0, -trestleZ]);
   modernistMesh(table, "coffee-support-back", stand, materials.walnut, [0, 0, trestleZ]);

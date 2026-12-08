@@ -13,6 +13,7 @@ import { createModernistArtworkMaterial, mountModernistPrint } from "./interior-
 import { addModernistCredenza } from "./interior-corner/ModernistCredenza";
 import { addModernistGarden } from "./interior-corner/ModernistGarden";
 import { addModernistLounge } from "./interior-corner/ModernistLounge";
+import { createModernistSurfaceMaterials, mapModernistFloorGrain } from "./interior-corner/ModernistSurfaces";
 import type { ModernistPalette } from "./interior-corner/ModernistParts";
 import type { SceneVariationDescriptor } from "../types/sceneVariation";
 import { resolveInteriorCornerMaterialVariationSeeds } from "../scenes/interiorCornerMaterialVariation";
@@ -537,40 +538,22 @@ const createModernistInteriorCornerPreview = (geometry: InteriorCornerGeometry) 
   const root = new THREE.Group();
   root.name = "interior-corner-subject";
 
-  const plaster = createStandardMaterial("#d2bea5");
-  const ceiling = createStandardMaterial("#ddc6a9");
-  const trim = createStandardMaterial("#d5bea3");
+  const surfaces = createModernistSurfaceMaterials();
+  const { plaster, ceiling, trim } = surfaces;
   const diagnosticFrame = createStandardMaterial("#62442f");
-  const darkWalnut = createStandardMaterial("#422e24");
-  const timber = createProceduralSurfaceMaterial({
-    color: "#896246",
-    pattern: "wood",
-    repeat: [0.8, 1.7],
-    roughness: 0.96,
-    normalStrength: 0.035,
-  });
+  const darkWalnut = createStandardMaterial("#50392a");
   const artwork = createStandardMaterial("#d6bf9d", 0.96);
   const diagnosticMaterials = { wood: diagnosticFrame, artwork, artworkAccent: artwork };
   const furnishings: ModernistPalette = {
-    walnut: createProceduralSurfaceMaterial({
-      color: "#8a5b3c",
-      pattern: "wood",
-      repeat: [1.4, 3],
-      roughness: 0.85,
-      normalStrength: 0.085,
-    }),
+    walnut: surfaces.walnut,
+    cabinet: surfaces.cabinet,
+    tabletop: surfaces.tabletop,
     darkWalnut,
-    leather: createStandardMaterial("#a1633c", 0.78),
+    leather: surfaces.leather,
     paper: createStandardMaterial("#e3cba5", 0.95),
-    clay: createStandardMaterial("#c0a183", 0.84),
     umber: createStandardMaterial("#4a3d32", 0.8),
-    rug: createProceduralSurfaceMaterial({
-      color: "#ab967d",
-      pattern: "fabric",
-      repeat: [3, 4],
-      roughness: 0.98,
-      normalStrength: 0.14,
-    }),
+    rug: surfaces.rug,
+    rugEdge: surfaces.rugEdge,
   };
 
   const box = (
@@ -586,7 +569,8 @@ const createModernistInteriorCornerPreview = (geometry: InteriorCornerGeometry) 
   const interiorDepth = interiorBackSurfaceZ - nearZ;
   const interiorCenterZ = nearZ + interiorDepth / 2;
 
-  box("floor", [width, 80, depth], [0, floorY - 40, centerZ], timber);
+  const floor = box("floor", [width, 80, depth], [0, floorY - 40, centerZ], surfaces.floor);
+  mapModernistFloorGrain(floor.geometry, depth);
   box("back-wall", [width, room.height, room.wallThickness], [0, centerY, room.backWallZ], plaster);
   // Stop at the back-wall face so neither wall has coincident end surfaces.
   box("receding-side-wall", [room.wallThickness, room.height, interiorDepth],
@@ -606,7 +590,7 @@ const createModernistInteriorCornerPreview = (geometry: InteriorCornerGeometry) 
   }
   for (let x = -2560; x < interiorSideSurfaceX; x += 320) {
     box(`floor-joint-${x}`, [4, 0.8, interiorDepth],
-      [x, floorY + 0.4, interiorCenterZ], darkWalnut);
+      [x, floorY + 0.4, interiorCenterZ], surfaces.floorJoint);
   }
 
   const printForTarget = {
@@ -619,7 +603,7 @@ const createModernistInteriorCornerPreview = (geometry: InteriorCornerGeometry) 
       createModernistArtworkMaterial(printForTarget[detail.id]));
   });
 
-  addModernistDaylightBoundary(root, floorY, furnishings.walnut, plaster);
+  addModernistDaylightBoundary(root, floorY, surfaces.window, plaster);
   addModernistGarden(root, floorY);
   addModernistDaylightFill(root);
   addModernistCredenza(root, floorY, furnishings, createModernistArtworkMaterial("rear"));

@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { createProceduralSurfaceMaterial } from "../ProceduralSurfaceMaterials";
 import { toWorld } from "../rttUtils";
+import { ceramicGlaze, tintStonewareProfile } from "../table-tilt/TableTiltFinishes";
 import {
   modernistBox,
   modernistGroup,
@@ -49,9 +51,16 @@ function addFloorLamp(root: THREE.Group, floorY: number, materials: ModernistPal
     shadeBottom + (shadeTop - shadeBottom) * (1 - Math.cos(angle)) / 2,
   ];
   const meridian = Array.from({ length: 25 }, (_, index) => paperProfile(index * Math.PI / 24));
+  const shadePaper = createProceduralSurfaceMaterial({
+    color: "#e4d8c1",
+    pattern: "paper",
+    repeat: [2, 1],
+    roughness: 0.95,
+    normalStrength: 0.08,
+  });
   modernistMesh(lamp, "lamp-shade", modernistLathe([
     [0, shadeBottom], ...meridian, [0, shadeTop],
-  ], 48), materials.paper, [0, 0, 0]);
+  ], 48), shadePaper, [0, 0, 0]);
 
   // Keep the fine rib profiles just proud of the faceted paper shell.
   // Lower contrast holds the ring pattern together in the smaller film view.
@@ -71,7 +80,7 @@ function addFloorLamp(root: THREE.Group, floorY: number, materials: ModernistPal
   const ribGeometry = mergeGeometries(ribParts);
   ribParts.forEach((part) => part.dispose());
   if (ribGeometry) {
-    const shadeTrim = new THREE.MeshStandardMaterial({ color: "#ccaf88", roughness: 0.89 });
+    const shadeTrim = new THREE.MeshStandardMaterial({ color: "#d9ccb4", roughness: 0.93 });
     modernistMesh(lamp, "lamp-shade-ribs", ribGeometry, shadeTrim, [0, 0, 0]);
   }
   modernistMesh(lamp, "lamp-top-cap", modernistLathe([
@@ -106,6 +115,27 @@ const bowlProfile = [
   [30, 32], [0, 30],
 ] as const satisfies LatheProfile;
 
+function createBookPageMaterial() {
+  const width = 8;
+  const height = 64;
+  const pixels = new Uint8Array(width * height * 4);
+  for (let row = 0; row < height; row += 1) {
+    // A handful of fine paper strata still read when the edge is minified.
+    const edge = row % 7 === 2 ? 14 : row % 9 === 5 ? 7 : 0;
+    for (let column = 0; column < width; column += 1) {
+      const shade = 232 - edge + (column * 3 + row) % 4;
+      pixels.set([shade, shade - 8, shade - 21, 255], (row * width + column) * 4);
+    }
+  }
+  const map = new THREE.DataTexture(pixels, width, height, THREE.RGBAFormat);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.magFilter = THREE.LinearFilter;
+  map.minFilter = THREE.LinearMipmapLinearFilter;
+  map.generateMipmaps = true;
+  map.needsUpdate = true;
+  return new THREE.MeshStandardMaterial({ map, roughness: 0.93 });
+}
+
 function addBook(
   stack: THREE.Group,
   name: string,
@@ -128,7 +158,9 @@ function addBook(
     [0, thickness / 2, -depth / 2 + 3], cover, 2);
 }
 
-function addDisplayStems(vase: THREE.Group, materials: ModernistPalette) {
+function addDisplayStems(vase: THREE.Group) {
+  const stemsMaterial = new THREE.MeshStandardMaterial({ color: "#6e4c31", roughness: 0.96 });
+  const budsMaterial = new THREE.MeshStandardMaterial({ color: "#9a583f", roughness: 0.84 });
   const stems: ReadonlyArray<Readonly<{
     stem: readonly PointMm[];
     forkAt: number;
@@ -157,11 +189,11 @@ function addDisplayStems(vase: THREE.Group, materials: ModernistPalette) {
       const branchName = `display-vase-stem-${index}-${branchIndex}`;
       modernistMesh(vase, branchName, new THREE.TubeGeometry(
         curve, 14, toWorld(branchIndex === 0 ? 2.25 : 1.35), 5, false,
-      ), materials.darkWalnut, [0, 0, 0]);
+      ), stemsMaterial, [0, 0, 0]);
       for (const [budIndex, bud] of [0.72, 0.89, 0.99].entries()) {
         const pos = curve.getPoint(bud);
         const node = modernistMesh(vase, `${branchName}-bud-${budIndex}`,
-          new THREE.SphereGeometry(toWorld(4.2), 6, 4), materials.leather, [0, 0, 0]);
+          new THREE.SphereGeometry(toWorld(4.2), 6, 4), budsMaterial, [0, 0, 0]);
         node.position.copy(pos);
         node.scale.set(1, 1.45, 0.92);
       }
@@ -198,7 +230,12 @@ function addCollectorSculpture(display: THREE.Group, materials: ModernistPalette
     curveSegments: 10,
   });
   // The sculpted loop is anchored through the plinth at its flat lower edge.
-  modernistMesh(sculpture, "collector-sculpture-loop", form, materials.umber, [0, plinthHeight, -24.5]);
+  const bronze = new THREE.MeshStandardMaterial({
+    color: "#695137",
+    roughness: 0.65,
+    metalness: 0.42,
+  });
+  modernistMesh(sculpture, "collector-sculpture-loop", form, bronze, [0, plinthHeight, -24.5]);
 }
 
 export function addModernistAccents(root: THREE.Group, floorY: number, materials: ModernistPalette) {
@@ -206,20 +243,41 @@ export function addModernistAccents(root: THREE.Group, floorY: number, materials
   const { credenza, rug, table } = modernistLayoutMm;
   const display = modernistGroup(root, "collector-display", [credenza.x, floorY + credenza.height, credenza.z]);
   const tallVase = modernistGroup(display, "display-vase", [-805, 0, 40]);
-  modernistMesh(tallVase, "display-vessel", modernistLathe(displayVaseProfile), materials.clay, [0, 0, 0]);
-  addDisplayStems(tallVase, materials);
-  modernistMesh(display, "display-bowl", modernistLathe(bowlProfile), materials.umber, [339, 0, 12]);
+  const stoneware = ceramicGlaze();
+  const darkGlaze = stoneware.clone();
+  darkGlaze.roughness = 0.51;
+
+  const vase = modernistLathe(displayVaseProfile);
+  tintStonewareProfile(vase, 272, "#b99c7d", "#977553", "#d3b793", "#8f7559", 0.61);
+  modernistMesh(tallVase, "display-vessel", vase, stoneware, [0, 0, 0]);
+  addDisplayStems(tallVase);
+  const bowl = modernistLathe(bowlProfile);
+  tintStonewareProfile(bowl, 96, "#674630", "#4e3426", "#846242", "#4b3528", 0.68);
+  modernistMesh(display, "display-bowl", bowl, darkGlaze, [339, 0, 12]);
+
+  const linen = createProceduralSurfaceMaterial({
+    color: "#b09c81",
+    pattern: "fabric",
+    repeat: [3, 2],
+    roughness: 0.92,
+    normalStrength: 0.11,
+  });
+  const darkCloth = linen.clone();
+  darkCloth.color.set("#736c62");
+  const bookPages = createBookPageMaterial();
   addBook(display, "display-book-lower", { width: 320, depth: 210, thickness: 38 },
-    [-270, 0, -17], 0.025, materials.umber, materials.paper);
+    [-270, 0, -17], 0.025, darkCloth, bookPages);
   addBook(display, "display-book-upper", { width: 283, depth: 180, thickness: 29 },
-    [-278, 38, -19], -0.095, materials.leather, materials.paper);
+    [-278, 38, -19], -0.095, linen, bookPages);
   addCollectorSculpture(display, materials);
 
   const tabletop = modernistGroup(root, "coffee-table-display",
     [table.x, floorY + rug.thickness + table.height, table.z]);
-  modernistMesh(tabletop, "coffee-vessel", modernistLathe(tableVaseProfile), materials.clay, [195, 0, 91]);
+  const tableVase = modernistLathe(tableVaseProfile);
+  tintStonewareProfile(tableVase, 194, "#d3c3a4", "#a98665", "#ead8b6", "#b6a284", 0.61);
+  modernistMesh(tabletop, "coffee-vessel", tableVase, stoneware, [195, 0, 91]);
   addBook(tabletop, "coffee-book-lower", { width: 264, depth: 170, thickness: 33 },
-    [-217, 0, -123], 0.11, materials.umber, materials.paper);
+    [-217, 0, -123], 0.11, darkCloth, bookPages);
   addBook(tabletop, "coffee-book-upper", { width: 226, depth: 144, thickness: 25 },
-    [-218, 33, -124], -0.03, materials.leather, materials.paper);
+    [-218, 33, -124], -0.03, linen, bookPages);
 }

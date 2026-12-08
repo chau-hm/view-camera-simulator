@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { mountModernistPrint } from "./ModernistArtwork";
-import { createProceduralSurfaceMaterial } from "../ProceduralSurfaceMaterials";
+import { mapModernistTimberGrain } from "./ModernistSurfaces";
 import { toWorld } from "../rttUtils";
 import {
   modernistBox,
@@ -34,18 +34,6 @@ function roundedOpening(
   path.lineTo(left, bottom + curve);
   path.quadraticCurveTo(left, bottom, left + curve, bottom);
   path.closePath();
-}
-
-function setVeneerGrain(geometry: THREE.BufferGeometry, direction: "horizontal" | "vertical") {
-  const { position, normal, uv } = geometry.attributes;
-  for (let vertex = 0; vertex < position.count; vertex++) {
-    if (Math.abs(normal.getZ(vertex)) < 0.7) continue;
-    const x = position.getX(vertex);
-    const y = position.getY(vertex);
-    if (direction === "vertical") uv.setXY(vertex, y * 2, x * 5);
-    else uv.setXY(vertex, x * 2, y * 5);
-  }
-  uv.needsUpdate = true;
 }
 
 type FrontMm = Readonly<{
@@ -83,7 +71,11 @@ function addCabinetFront(
     bevelSegments: 1,
     curveSegments: 4,
   });
-  setVeneerGrain(faceGeometry, grain);
+  mapModernistTimberGrain(faceGeometry, grain === "vertical" ? "y" : "x");
+  // Adjacent leaves are cut from separate veneer positions on the same stock.
+  const uv = faceGeometry.getAttribute("uv");
+  const acrossOffset = grain === "vertical" ? x / 4100 : y / 2400;
+  for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) + acrossOffset);
   modernistMesh(cabinet, name, faceGeometry, veneer, [x, y, frontZ + easing]);
 
   // The backing closes the blind pocket 16 mm behind the face, giving
@@ -95,13 +87,7 @@ function addCabinetFront(
 function addCabinet(root: THREE.Group, floorY: number, materials: ModernistPalette) {
   const { x, z, width, depth, height } = modernistLayoutMm.credenza;
   const cabinet = modernistGroup(root, "credenza", [x, floorY, z]);
-  const veneer = createProceduralSurfaceMaterial({
-    color: "#865535",
-    pattern: "wood",
-    repeat: [1, 1],
-    roughness: 0.76,
-    normalStrength: 0.09,
-  });
+  const veneer = materials.cabinet;
   const panelWidth = width - 40;
   const bottomY = 150;
   const bottomThickness = 28;
@@ -111,17 +97,20 @@ function addCabinet(root: THREE.Group, floorY: number, materials: ModernistPalet
   const sidePanelY = bottomY + bottomThickness + sideHeight / 2;
   const sideInnerX = panelWidth / 2 - sideThickness;
 
-  modernistBox(cabinet, "console-top", [width, topThickness, depth],
+  const top = modernistBox(cabinet, "console-top", [width, topThickness, depth],
     [0, height - topThickness / 2, 0], veneer, 5);
-  modernistBox(cabinet, "console-bottom", [panelWidth, bottomThickness, 482],
+  mapModernistTimberGrain(top.geometry, "x");
+  const bottom = modernistBox(cabinet, "console-bottom", [panelWidth, bottomThickness, 482],
     [0, bottomY + bottomThickness / 2, 4], veneer, 3);
+  mapModernistTimberGrain(bottom.geometry, "x");
   modernistBox(cabinet, "console-backing", [2 * sideInnerX, sideHeight, 19],
     [0, sidePanelY, 225.5], materials.darkWalnut);
 
   for (const [side, sign] of [["left", -1], ["right", 1]] as const) {
     const sideX = sign * (sideInnerX + sideThickness / 2);
-    modernistBox(cabinet, `console-side-${side}`, [sideThickness, sideHeight, 486],
+    const panel = modernistBox(cabinet, `console-side-${side}`, [sideThickness, sideHeight, 486],
       [sideX, sidePanelY, -8], veneer, 3);
+    mapModernistTimberGrain(panel.geometry, "y");
     modernistBox(cabinet, `console-divider-${side}`, [24, sideHeight, 439],
       [sign * 407, sidePanelY, -3.5], materials.darkWalnut);
     modernistBox(cabinet, `credenza-apron-${side}`, [32, 34, 352],

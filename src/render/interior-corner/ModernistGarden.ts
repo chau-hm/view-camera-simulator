@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { createProceduralSurfaceMaterial } from "../ProceduralSurfaceMaterials";
 import { toWorld } from "../rttUtils";
 import { modernistBox, modernistGroup, modernistMesh } from "./ModernistParts";
 
@@ -19,10 +20,10 @@ const plantGeometry = (): PlantGeometry => ({
   leafIndices: [],
 });
 
-const oliveTones = ["#66754a", "#788451", "#8f9b68", "#a0a574", "#b0ad7b"].map(
+const oliveTones = ["#626e46", "#788154", "#8b9362", "#a4a473", "#b5ac78"].map(
   (tone) => new THREE.Color(tone),
 );
-const understoryTones = ["#4e643d", "#67774b", "#7c8959", "#949b69"].map(
+const understoryTones = ["#475e42", "#61734c", "#778654", "#919b67"].map(
   (tone) => new THREE.Color(tone),
 );
 
@@ -48,9 +49,20 @@ function addBranch(
     new THREE.Vector3(0, 1, 0), axis.clone().normalize(),
   );
   const midpoint = start.clone().lerp(end, 0.5).multiplyScalar(toWorld(1));
-  batch.branches.push(new THREE.CylinderGeometry(
+  const branch = new THREE.CylinderGeometry(
     toWorld(endRadius), toWorld(baseRadius), toWorld(axis.length()), segments, 1, true,
-  ).applyQuaternion(orientation).translate(midpoint.x, midpoint.y, midpoint.z));
+  ).applyQuaternion(orientation).translate(midpoint.x, midpoint.y, midpoint.z);
+  // Mild longitudinal tone changes follow the taper without extra maps.
+  const uv = branch.attributes.uv;
+  const colors = new Float32Array(uv.count * 3);
+  for (let i = 0; i < uv.count; i += 1) {
+    const angle = uv.getX(i) * Math.PI * 2;
+    const grain = Math.sin(angle * 3 + uv.getY(i) * 0.2) * 0.07;
+    const tone = 0.95 + grain + Math.cos(angle * 5) * 0.04;
+    colors.set([tone, tone, tone * 0.985], i * 3);
+  }
+  branch.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  batch.branches.push(branch);
 }
 
 function addLeafPairs(
@@ -89,7 +101,7 @@ function addLeafPairs(
       const first = batch.leafPositions.length / 3;
       for (const [index, point] of vertices.entries()) {
         batch.leafPositions.push(toWorld(point.x), toWorld(point.y), toWorld(point.z));
-        const tone = index === 4 ? 1.09 : 0.93;
+        const tone = index === 4 ? 1.06 : 0.94;
         batch.leafColors.push(color.r * tone, color.g * tone, color.b * tone);
       }
       batch.leafIndices.push(...leafFaces.map((index) => index + first));
@@ -209,21 +221,40 @@ export function addModernistGarden(root: THREE.Group, floorY: number): void {
   // exterior to x = -2800 and inside the existing photographic far clip.
   const garden = modernistGroup(root, "garden", [-2800, floorY - 90, 7900]);
   const substrate = new THREE.MeshStandardMaterial({ color: "#8a7e67", roughness: 0.98 });
-  const paving = ["#b4a58f", "#beae96", "#b6a58d"].map((color) =>
-    new THREE.MeshStandardMaterial({ color, roughness: 0.88 }));
-  const plaster = new THREE.MeshStandardMaterial({ color: "#c1b49f", roughness: 0.96 });
-  const coping = new THREE.MeshStandardMaterial({ color: "#a49883", roughness: 0.83 });
-  const soil = new THREE.MeshStandardMaterial({ color: "#655941", roughness: 1 });
+  const paving = createProceduralSurfaceMaterial({
+    color: "#bcae97",
+    pattern: "cut-stone",
+    repeat: [1.65, 1.9],
+    roughness: 0.88,
+    normalStrength: 0.15,
+  });
+  const coping = paving.clone();
+  coping.color.set("#e5e0d8");
+  coping.roughness = 0.91;
+  const plaster = createProceduralSurfaceMaterial({
+    color: "#bcb09d",
+    pattern: "plaster",
+    repeat: [3.5, 2.4],
+    roughness: 0.96,
+    normalStrength: 0.13,
+  });
+  const soil = createProceduralSurfaceMaterial({
+    color: "#655640",
+    pattern: "concrete",
+    repeat: [4.6, 8.3],
+    roughness: 1,
+    normalStrength: 0.11,
+  });
 
   modernistBox(garden, "garden-floor-base", [2540, 110, 4000], [-1270, -72, 2000], substrate);
   for (let index = 0; index < 5; index += 1) {
     modernistBox(garden, `garden-terrace-slab-${index}`, [650, 17, 792],
-      [-325, -8.5, index * 800 + 400], paving[index % paving.length]);
+      [-325, -8.5, index * 800 + 400], paving);
   }
 
   // A narrow riser closes the exposed joint beneath the 80 mm room slab.
   modernistBox(garden, "garden-terrace-riser", [42, 40, 3100],
-    [-21, -2, 1550], paving[0]);
+    [-21, -2, 1550], paving);
 
   const soilY = 34;
   modernistBox(garden, "garden-soil-bed", [1620, 51, 3680], [-1590, 8.5, 1960], soil);
@@ -236,9 +267,9 @@ export function addModernistGarden(root: THREE.Group, floorY: number): void {
   modernistBox(garden, "garden-rear-wall", [2540, 1827, 150], [-1270, 896.5, 3925], plaster);
   modernistBox(garden, "garden-rear-coping", [2540, 36, 158], [-1270, 1828, 3921], coping);
 
-  const bark = new THREE.MeshStandardMaterial({ color: "#74634c", roughness: 0.94 });
+  const bark = new THREE.MeshStandardMaterial({ color: "#796651", roughness: 0.96, vertexColors: true });
   const leaves = new THREE.MeshStandardMaterial({
-    vertexColors: true, side: THREE.DoubleSide, roughness: 0.87,
+    vertexColors: true, side: THREE.DoubleSide, roughness: 0.85,
   });
   const olive = plantGeometry();
   const understory = plantGeometry();

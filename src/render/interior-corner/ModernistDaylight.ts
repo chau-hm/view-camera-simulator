@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { modernistBox, modernistGroup } from "./ModernistParts";
+import { mapModernistTimberGrain } from "./ModernistSurfaces";
 
 /** Preview-only daylight edge. The near portion stays open for the Observer. */
 export const windowBoundaryMm = {
@@ -29,10 +30,13 @@ export function addModernistDaylightBoundary(
 
   modernistBox(opening, "window-plinth", [190, sillHeight - 62, width],
     [x, floorY + (sillHeight - 62) / 2, middleZ], lining);
-  modernistBox(opening, "window-sill", [222, 62, width],
+  const sill = modernistBox(opening, "window-sill", [222, 62, width],
     [x - 12, sillTop - 31, middleZ], timber, 3);
-  modernistBox(opening, "window-head", [170, headDepth, width],
+  const head = modernistBox(opening, "window-head", [170, headDepth, width],
     [x, headY - headDepth / 2, middleZ], timber, 2);
+
+  mapModernistTimberGrain(sill.geometry, "z");
+  mapModernistTimberGrain(head.geometry, "z");
 
   const jambThickness = 103;
   const posts = [
@@ -42,8 +46,9 @@ export function addModernistDaylightBoundary(
     { z: rearZ - jambThickness / 2, width: jambThickness },
   ];
   posts.forEach((post, index) => {
-    modernistBox(opening, `window-post-${index}`, [150, jambHeight, post.width],
+    const jamb = modernistBox(opening, `window-post-${index}`, [150, jambHeight, post.width],
       [x, jambY, post.z], timber, 2);
+    mapModernistTimberGrain(jamb.geometry, "y", 280);
     for (const [side, sign] of [["near", -1], ["rear", 1]] as const) {
       if ((index === 0 && sign === -1) || (index === posts.length - 1 && sign === 1)) continue;
       modernistBox(opening, `window-post-rebate-${index}-${side}`, [42, jambHeight, 16],
@@ -57,8 +62,9 @@ export function addModernistDaylightBoundary(
       const right = posts[bay + 1];
       const from = left.z + left.width / 2;
       const to = right.z - right.width / 2;
-      modernistBox(opening, `window-transom-${height}-${bay}`, [125, 64, to - from],
+      const transom = modernistBox(opening, `window-transom-${height}-${bay}`, [125, 64, to - from],
         [x, height, (from + to) / 2], timber, 2);
+      mapModernistTimberGrain(transom.geometry, "z", 280);
     }
   }
 }
