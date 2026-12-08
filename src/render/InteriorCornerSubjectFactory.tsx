@@ -10,6 +10,7 @@ import { createProceduralSurfaceMaterial } from "./ProceduralSurfaceMaterials";
 import { addModernistDaylightBoundary } from "./interior-corner/ModernistDaylight";
 import { addModernistAccents } from "./interior-corner/ModernistAccents";
 import { addModernistCredenza } from "./interior-corner/ModernistCredenza";
+import { addModernistGarden } from "./interior-corner/ModernistGarden";
 import { addModernistLounge } from "./interior-corner/ModernistLounge";
 import type { ModernistPalette } from "./interior-corner/ModernistParts";
 import type { SceneVariationDescriptor } from "../types/sceneVariation";
@@ -611,6 +612,7 @@ const createModernistInteriorCornerPreview = (geometry: InteriorCornerGeometry) 
   geometry.wallDetails.forEach((detail) => addSideArtwork(geometry, root, detail, diagnosticMaterials));
 
   addModernistDaylightBoundary(root, floorY, furnishings.walnut, plaster);
+  addModernistGarden(root, floorY);
   addModernistCredenza(root, floorY, furnishings);
   addModernistLounge(root, floorY, furnishings);
   addModernistAccents(root, floorY, furnishings);
