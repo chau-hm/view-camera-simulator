@@ -7,7 +7,7 @@ import {
   disposeTeachingSubjectResources,
 } from "./TeachingMaterials";
 import { createProceduralSurfaceMaterial } from "./ProceduralSurfaceMaterials";
-import { addModernistDaylightBoundary } from "./interior-corner/ModernistDaylight";
+import { addModernistDaylightBoundary, addModernistDaylightFill } from "./interior-corner/ModernistDaylight";
 import { addModernistAccents } from "./interior-corner/ModernistAccents";
 import { addModernistCredenza } from "./interior-corner/ModernistCredenza";
 import { addModernistGarden } from "./interior-corner/ModernistGarden";
@@ -613,6 +613,7 @@ const createModernistInteriorCornerPreview = (geometry: InteriorCornerGeometry) 
 
   addModernistDaylightBoundary(root, floorY, furnishings.walnut, plaster);
   addModernistGarden(root, floorY);
+  addModernistDaylightFill(root);
   addModernistCredenza(root, floorY, furnishings);
   addModernistLounge(root, floorY, furnishings);
   addModernistAccents(root, floorY, furnishings);
