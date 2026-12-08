@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -195,17 +196,52 @@ const integratedD6SourcePins = {
     "19b2fa257b8f306174284f74bdccdcdbe8707b951bad185a3cbe6bb5e2571ffb",
 };
 
+// The merged A1 snapshot is byte-equivalent to the capture-relevant files, but
+// is not the capture commit. Capture-time identities remain in the records.
+export const A1_RETAINED_SOURCE_COMMIT = "e41d675aff3da1317d1ccbf173df299e5c1d9fe2";
+
+/** Verify immutable historical source bytes, including in a shallow checkout. */
+export function verifyA1HistoricalSources(pins, { revision = A1_RETAINED_SOURCE_COMMIT, cwd = process.cwd() } = {}) {
+  const paths = Object.keys(pins);
+  if (!/^[a-f0-9]{40}$/.test(revision) || paths.some((path) => !/^[a-zA-Z0-9._/-]+$/.test(path) || path.split("/").some((part) => !part || part === "." || part === "..")))
+    fail("invalid A1 historical source request");
+  let output;
+  try {
+    output = execFileSync("git", ["cat-file", "--batch"], {
+      cwd, input: paths.map((path) => `${revision}:${path}\n`).join(""), maxBuffer: 32 * 1024 * 1024,
+    });
+  } catch {
+    fail("A1 historical source object unavailable");
+  }
+  let offset = 0;
+  for (const path of paths) {
+    const end = output.indexOf(10, offset);
+    if (end < 0) fail(`A1 historical source unavailable: ${path}`);
+    const header = output.subarray(offset, end).toString("utf8");
+    const match = header.match(/^[a-f0-9]{40} blob (\d+)$/);
+    if (!match) fail(`A1 historical source unavailable: ${path}`);
+    const start = end + 1, finish = start + Number(match[1]);
+    if (finish >= output.length || output[finish] !== 10 || digest(output.subarray(start, finish)) !== pins[path])
+      fail(`A1 historical source mismatch: ${path}`);
+    offset = finish + 1;
+  }
+  if (offset !== output.length) fail("invalid A1 historical source response");
+}
+
+/** The offline validator executes these current modules, so their bytes must
+ * retain the semantics under which the historical evidence was qualified. */
+export function verifyA1CurrentEvaluators(pins, { cwd = process.cwd() } = {}) {
+  for (const [path, sha] of Object.entries(pins)) {
+    let bytes;
+    try { bytes = readFileSync(join(cwd, path)); } catch { fail(`A1 evaluator source unavailable: ${path}`); }
+    if (digest(bytes) !== sha) fail(`A1 evaluator source mismatch: ${path}`);
+  }
+}
+
 // Schema v2 is a separate, current qualification record. Its decisions are derived
 // from actual retained bytes; the v1 historical validator above remains intact.
 export async function validateA1IntegratedEvidence(root, suppliedRecord) {
   const { gunzipSync } = await import("node:zlib");
-  const { evaluatePixelProvenance } = await import("./ground-glass-a1/pixel-provenance.mjs");
-  const { evaluateGroundGlassA1Frame, evaluateA1ReferenceOccupancy } =
-    await import("../src/tests/e2e/helpers/groundGlassA1Frame.ts");
-  const { compareGroundGlassOrientations } =
-    await import("../src/tests/e2e/helpers/groundGlassA1Orientation.ts");
-  const { evaluateGroundGlassA1OpticalResponse } =
-    await import("../src/tests/render-quality/groundGlassA1OpticalAcceptance.ts");
   const read = (name) => readFileSync(join(root, name));
   const record = suppliedRecord ?? JSON.parse(read("record.json").toString("utf8"));
   const names = [
@@ -250,6 +286,17 @@ export async function validateA1IntegratedEvidence(root, suppliedRecord) {
   for (const [path, sha] of Object.entries(integratedSourcePins))
     if (digest(readIntegratedSource(path)) !== sha)
       fail(`integrated source mismatch: ${path}`);
+  // These modules are actually executed below; do not reinterpret retained
+  // observations if their current evaluator semantics change.
+  const evaluatorPaths = ["scripts/ground-glass-a1/pixel-provenance.mjs", "src/tests/e2e/helpers/groundGlassA1Frame.ts", "src/tests/e2e/helpers/groundGlassA1Orientation.ts", "src/tests/render-quality/groundGlassA1OpticalAcceptance.ts", "package.json", "package-lock.json"];
+  verifyA1CurrentEvaluators(Object.fromEntries(evaluatorPaths.map((path) => [path, integratedSourcePins[path]])), { cwd: sourceRoot });
+  const { evaluatePixelProvenance } = await import("./ground-glass-a1/pixel-provenance.mjs");
+  const { evaluateGroundGlassA1Frame, evaluateA1ReferenceOccupancy } =
+    await import("../src/tests/e2e/helpers/groundGlassA1Frame.ts");
+  const { compareGroundGlassOrientations } =
+    await import("../src/tests/e2e/helpers/groundGlassA1Orientation.ts");
+  const { evaluateGroundGlassA1OpticalResponse } =
+    await import("../src/tests/render-quality/groundGlassA1OpticalAcceptance.ts");
   const files = record.files;
   if (!files || typeof files !== "object" || !files["frames.json"] || !files["optical.json"])
     fail("missing integrated inventory");
@@ -601,6 +648,7 @@ export async function validateA1IntegratedEvidence(root, suppliedRecord) {
     undefined,
   );
   if (full) {
+    verifyA1CurrentEvaluators({ "scripts/ground-glass-a1/assess-d6.mjs": integratedD6SourcePins["scripts/ground-glass-a1/assess-d6.mjs"] }, { cwd: sourceRoot });
     const { evaluateD6Pair } = await import("./ground-glass-a1/assess-d6.mjs");
     if (
       record.d6CaptureCommit !== "65298474952505c5e0d5f1e4950cb004a425f2f0" ||
@@ -608,8 +656,7 @@ export async function validateA1IntegratedEvidence(root, suppliedRecord) {
       !same(record.d6SourcePins, integratedD6SourcePins)
     )
       fail("invalid D6 source identity");
-    for (const [path, sha] of Object.entries(integratedD6SourcePins))
-      if (digest(readFileSync(join(sourceRoot, path))) !== sha) fail(`D6 source mismatch: ${path}`);
+    verifyA1HistoricalSources(integratedD6SourcePins);
     if (!files["record-f1.json"] || !files["optical-varied.json"] || !files["d6/captures.json.gz"])
       fail("missing D6 evidence");
     used.add("record-f1.json");

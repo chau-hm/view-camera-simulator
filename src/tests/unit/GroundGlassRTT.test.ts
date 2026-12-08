@@ -49,6 +49,11 @@ import type {
 } from "../../render/groundGlassRttDimensions";
 import { resolveGroundGlassInspectionWindow } from "../../render/groundGlassInspectionWindow";
 import type { GroundGlassFrameResult } from "../../render/backend/groundGlassBackendContracts";
+import {
+  createGroundGlassRenderExtentPolicyIdentity,
+  createGroundGlassRenderExtentSnapshotFromWitness,
+} from "../../render/groundGlassFrameRequest";
+import { createSceneVariantIdentity, resolveSceneVariationDescriptor } from "../../scenes/sceneVariation";
 
 const fiberTestState = vi.hoisted(() => ({
   frameCallback: null as ((state?: unknown, delta?: number) => void) | null,
@@ -1268,6 +1273,107 @@ describe("GroundGlassRTT ownership and lifecycle", () => {
 
     view.unmount();
     previousTarget.dispose();
+  });
+
+  it("reports the actual clipping identity and revokes a mismatched extended snapshot", () => {
+    const variationDescriptor = resolveSceneVariationDescriptor(
+      architectureForegroundScene,
+      createSceneVariantIdentity(architectureForegroundScene.id, 284719, 1),
+    )!;
+    const camera = {
+      ...DEFAULT_CAMERA_STATE,
+      ...architectureForegroundScene.cameraPreset,
+      activeSceneId: architectureForegroundScene.id,
+    };
+    const witnesses: Parameters<NonNullable<GroundGlassRTTProps["onRenderExtentWitness"]>>[0][] = [];
+    const revocations: Array<{ extentIdentity: string; requestId: string }> = [];
+    const results: GroundGlassFrameResult[] = [];
+    const onRenderExtentWitness: GroundGlassRTTProps["onRenderExtentWitness"] = (witness) => {
+      witnesses.push(witness);
+    };
+    const onRenderExtentWitnessRevoked: GroundGlassRTTProps["onRenderExtentWitnessRevoked"] = (
+      extentIdentity,
+      requestIdentity,
+    ) => revocations.push({ extentIdentity, requestId: requestIdentity.requestId });
+    const legacyIdentity = {
+      requestId: "a2-rtt-policy-legacy",
+      channelId: "default",
+      sceneId: architectureForegroundScene.id,
+      effectiveRenderExtentPolicyIdentity: createGroundGlassRenderExtentPolicyIdentity(
+        architectureForegroundScene.id,
+        "legacy",
+      ),
+    };
+    const baseProps: GroundGlassRTTProps = {
+      opticsState: deriveOpticsState(camera, architectureForegroundScene),
+      focalLengthMm: camera.focalLengthMm,
+      scene: architectureForegroundScene,
+      variationDescriptor,
+      widthPx: 500,
+      heightPx: 400,
+      renderQuality: "standard",
+      rendererGeneration: { generationId: "a2-rtt-policy-generation", channelId: "default" },
+      acceptedRequestIdentity: legacyIdentity,
+      courtyardExtentIntent: { enabled: true, version: 1 },
+      onRendererMounted: vi.fn(),
+      onRenderExtentWitness,
+      onRenderExtentWitnessRevoked,
+      onFrameResult: (result) => results.push(result),
+    };
+    const view = render(React.createElement(UnconnectedGroundGlassRTT, baseProps));
+    const witness = witnesses.at(-1);
+    if (!witness) throw new Error("Expected the mounted courtyard witness");
+    const snapshot = createGroundGlassRenderExtentSnapshotFromWitness(witness);
+    const extendedIdentity = {
+      requestId: "a2-rtt-policy-extended",
+      channelId: "default",
+      sceneId: architectureForegroundScene.id,
+      effectiveRenderExtentPolicyIdentity: createGroundGlassRenderExtentPolicyIdentity(
+        architectureForegroundScene.id,
+        "extended",
+        snapshot.identity,
+      ),
+    };
+
+    view.rerender(React.createElement(UnconnectedGroundGlassRTT, {
+      ...baseProps,
+      acceptedRequestIdentity: extendedIdentity,
+      renderExtent: snapshot,
+    }));
+    act(() => fiberTestState.frameCallback?.({}, 1 / 60));
+    expect(results.at(-1)).toMatchObject({
+      status: "completed",
+      request: extendedIdentity,
+    });
+
+    // Preserve the extent identity but contradict its mounted owner metadata. RTT renders the safe
+    // legacy bounds, reports revocation, and tags completion with the actual effective policy.
+    const contradictorySnapshot = {
+      ...snapshot,
+      resolvedMaterialIdentity: "materials-v1:contradictory-current-owner",
+    };
+    const invalidatedIdentity = { ...extendedIdentity, requestId: "a2-rtt-policy-invalidated" };
+    view.rerender(React.createElement(UnconnectedGroundGlassRTT, {
+      ...baseProps,
+      acceptedRequestIdentity: invalidatedIdentity,
+      renderExtent: contradictorySnapshot,
+    }));
+    act(() => fiberTestState.frameCallback?.({}, 1 / 60));
+
+    expect(revocations).toContainEqual({ extentIdentity: snapshot.identity, requestId: invalidatedIdentity.requestId });
+    expect(results.at(-1)).toMatchObject({
+      status: "completed",
+      request: {
+        requestId: invalidatedIdentity.requestId,
+        effectiveRenderExtentPolicyIdentity: createGroundGlassRenderExtentPolicyIdentity(
+          architectureForegroundScene.id,
+          "legacy",
+        ),
+      },
+    });
+    expect(results.at(-1)?.request.effectiveRenderExtentPolicyIdentity)
+      .not.toBe(invalidatedIdentity.effectiveRenderExtentPolicyIdentity);
+    view.unmount();
   });
 
   it("does not report a completed frame while WebGL context is lost", () => {

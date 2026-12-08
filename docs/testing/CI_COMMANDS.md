@@ -134,3 +134,18 @@ Release candidate inspection and qualification use `node scripts/release-candida
 list`, `qualify --latest`, or `qualify --source <full-sha>` (with the same
 script path). They do not build or deploy. The direct six-identifier
 `scripts/release-artifact-qualify.mjs` interface remains available.
+
+### A2 historical test sources
+
+Hosted `npm test` verifies and prepares the reviewed A2 Git objects before
+starting Vitest. In a fresh local checkout, run
+`node scripts/fetch-a2-test-sources.mjs` from the canonical repository before
+running the full suite or the A2 source-difference and Mirror Shift profile
+tests. Local test runs remain offline.
+
+Preparation fetches missing objects by exact commit SHA, verifies their trees
+and required blobs, and leaves the checkout and named refs untouched. It can
+be repeated after Git prunes unreachable objects. If the remote stops serving
+a pinned object, the preflight fails and identifies the affected revision.
+A2 retained-capture assessment still applies its original source-ancestry and
+exact-diff rules in the appropriate capture history.
