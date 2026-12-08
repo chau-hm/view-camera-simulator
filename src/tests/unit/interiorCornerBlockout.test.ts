@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { computePhysicalBlurFootprint } from "../../core/optics/computePhysicalBlurFootprint";
 import { deriveOpticsState } from "../../core/optics/deriveOpticsState";
 import {
   createInteriorCornerGroup,
@@ -13,14 +14,20 @@ import { toWorld } from "../../render/rttUtils";
 import { interiorCornerScene } from "../../scenes/definitions/interior-corner";
 import geometry from "../../scenes/interiorCornerGeometry";
 import { INTERIOR_CORNER_PRESENTATION } from "../../scenes/presentation/interiorCorner";
-import { DEFAULT_CAMERA_STATE } from "../../utils/constants";
+import { CAMERA_CONSTANTS, DEFAULT_CAMERA_STATE } from "../../utils/constants";
 import type { Vec3 } from "../../types/optics";
 
 const previewFlag = "VITE_INTERIOR_CORNER_BLOCKOUT";
 const worldVector = ({ x, y, z }: Vec3) => new THREE.Vector3(toWorld(x), toWorld(y), toWorld(z));
-const firstHit = (group: THREE.Group, origin: THREE.Vector3, point: Vec3) =>
+const firstIntersection = (group: THREE.Group, origin: THREE.Vector3, point: Vec3) =>
   new THREE.Raycaster(origin, worldVector(point).sub(origin).normalize())
-    .intersectObject(group, true)[0]?.object.name;
+    .intersectObject(group, true)[0];
+const firstHit = (group: THREE.Group, origin: THREE.Vector3, point: Vec3) =>
+  firstIntersection(group, origin, point)?.object.name;
+
+const toMm = ({ x, y, z }: THREE.Vector3): Vec3 => ({
+  x: x / toWorld(1), y: y / toWorld(1), z: z / toWorld(1),
+});
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -216,6 +223,62 @@ describe("Interior Corner canonical preview", () => {
     }
   });
 
+  it("puts each complete upright print on the outward face with the correct horizontal orientation", () => {
+    const preview = previewSubject();
+    const rtt = createRegisteredRttSubject("interior-corner");
+    if (!rtt) throw new Error("Missing registered Ground Glass subject");
+    try {
+      rtt.updateMatrixWorld(true);
+      for (const [name, identity, dimensions, axis] of [
+        ["interior-wall-near-artwork", "near", [558, 738], "x"],
+        ["interior-wall-middle-artwork", "middle", [532, 722], "x"],
+        ["interior-wall-far-artwork", "far", [500, 700], "x"],
+        ["interior-corner-rear-art-paper", "rear", [916, 816], "z"],
+      ] as const) {
+        const panel = preview.getObjectByName(name);
+        const filmPanel = rtt.getObjectByName(name);
+        if (!(panel instanceof THREE.Mesh) || !(filmPanel instanceof THREE.Mesh)) {
+          throw new Error(`Missing mounted print ${name}`);
+        }
+        const map = (panel.material[1] as THREE.MeshStandardMaterial).map;
+        const filmMap = (filmPanel.material[1] as THREE.MeshStandardMaterial).map;
+        if (!(map instanceof THREE.DataTexture) || !(filmMap instanceof THREE.DataTexture)) {
+          throw new Error(`Missing complete pixel texture for ${name}`);
+        }
+        expect(filmMap === map).toBe(false);
+        expect(filmMap.image.data === map.image.data).toBe(true);
+        expect(map.name).toBe(`interior-corner-print-${identity}`);
+        expect([map.image.width, map.image.height]).toEqual(dimensions);
+        expect(map.image.data?.byteLength).toBe(dimensions[0] * dimensions[1] * 4);
+        expect(map.colorSpace).toBe(THREE.SRGBColorSpace);
+        expect(map.generateMipmaps).toBe(true);
+        expect(map.flipY).toBe(false);
+
+        const face = bounds(panel);
+        const center = face.getCenter(new THREE.Vector3());
+        const horizontal = axis === "x" ? "z" : "x";
+        const halfWidth = (face.max[horizontal] - face.min[horizontal]) / 2;
+        const halfHeight = (face.max.y - face.min.y) / 2;
+        for (const [u, v] of [[0.25, 0.25], [0.75, 0.75]]) {
+          const rayOrigin = center.clone();
+          rayOrigin[axis] = face.min[axis] - 1;
+          rayOrigin[horizontal] += (2 * u - 1) * halfWidth * (axis === "x" ? 1 : -1);
+          rayOrigin.y += (2 * v - 1) * halfHeight;
+          const direction = new THREE.Vector3();
+          direction[axis] = 1;
+          const hit = new THREE.Raycaster(rayOrigin, direction).intersectObject(panel)[0];
+          expect(hit.face?.materialIndex).toBe(1);
+          expect(hit.point[axis]).toBeCloseTo(face.min[axis], 6);
+          expect(hit.uv?.x).toBeCloseTo(u, 6);
+          expect(hit.uv?.y).toBeCloseTo(v, 6);
+        }
+      }
+    } finally {
+      disposeInteriorCornerGroup(preview);
+      disposeInteriorCornerGroup(rtt);
+    }
+  });
+
   it("preserves the first artwork surface reached by every teaching ray", () => {
     const request = { presentation: INTERIOR_CORNER_PRESENTATION };
     vi.stubEnv(previewFlag, "false");
@@ -258,33 +321,78 @@ describe("Interior Corner canonical preview", () => {
       expect(width(projections[0])).toBeGreaterThan(width(projections[1]));
       expect(width(projections[1])).toBeGreaterThan(width(projections[2]));
 
-      const origins = [
-        worldVector(geometry.observerCamera.position),
-        ...[
-          reset,
-          { ...reset, frontRiseMm: 33 },
-          { ...reset, frontRiseMm: 33, frontSwingDeg: 3.6, focusDistanceMm: 38140 },
-          { ...reset, frontRiseMm: 33, frontSwingDeg: -3.6, focusDistanceMm: 38140 },
-        ].map(camera => worldVector(deriveOpticsState(camera, interiorCornerScene).lensCenterWorld)),
+      const lensStates = [
+        reset,
+        { ...reset, frontRiseMm: 33 },
+        { ...reset, frontRiseMm: 33, frontSwingDeg: 3.6, focusDistanceMm: 38140 },
+        { ...reset, frontRiseMm: 33, frontSwingDeg: -3.6, focusDistanceMm: 38140 },
+        { ...reset, frontRiseMm: 33, frontSwingDeg: 3.6, focusDistanceMm: 38140, aperture: 11 as const },
+      ].map(camera => ({
+        optics: deriveOpticsState(camera, interiorCornerScene), aperture: camera.aperture,
+      }));
+      const views = [
+        { origin: worldVector(geometry.observerCamera.position), lensState: null },
+        ...lensStates.map(lensState => ({
+          origin: worldVector(lensState.optics.lensCenterWorld), lensState,
+        })),
       ];
-      for (const origin of origins) {
+      let replacedReliefHits = 0;
+      let maximumDiameterDeltaPx = 0;
+      for (const { origin, lensState } of views) {
         for (const target of geometry.focusTargets) {
-          expect(firstHit(legacy, origin, target.worldPosition)).toMatch(
-            new RegExp(`^${target.id}-artwork(?:-|$)`),
-          );
+          const panelName = `${target.id}-artwork`;
+          expect(firstHit(preview, origin, target.worldPosition)).toBe(panelName);
           for (const sample of target.sampleWorldPositions ?? []) {
-            // At grazing angles a legacy frame rail can be the first hit at
-            // the panel's edge. Keep that baseline geometry as well as the
-            // exposed center rather than changing the diagnostic surface.
-            const baselineHit = firstHit(legacy, origin, sample);
-            expect(baselineHit).toMatch(new RegExp(`^${target.id}-(?:artwork|frame)(?:-|$)`));
-            expect(firstHit(preview, origin, sample)).toBe(baselineHit);
-            expect(firstHit(rtt, origin, sample)).toBe(baselineHit);
+            const baseline = firstIntersection(legacy, origin, sample);
+            const selected = firstIntersection(preview, origin, sample);
+            const filmHit = firstIntersection(rtt, origin, sample);
+            expect(baseline.object.name).toMatch(new RegExp(`^${target.id}-(?:artwork|frame)(?:-|$)`));
+
+            // Preserve grazing-angle frame interceptions and the main face.
+            // Only the two former raised colored strips resolve to flat paper.
+            const formerRelief = [panelName + "-accent", panelName + "-line"].includes(baseline.object.name);
+            const expectedName = formerRelief ? panelName : baseline.object.name;
+            expect(selected.object.name).toBe(expectedName);
+            expect(filmHit.object.name).toBe(expectedName);
+            expect(selected.point.distanceTo(filmHit.point)).toBeLessThan(toWorld(0.001));
+            if (!formerRelief) {
+              expect(selected.point.distanceTo(baseline.point)).toBeLessThan(toWorld(0.001));
+              continue;
+            }
+            replacedReliefHits++;
+            expect(selected.point.x).toBeCloseTo(toWorld(2373), 6);
+            expect(selected.point.x - baseline.point.x).toBeLessThanOrEqual(toWorld(29.001));
+            if (!lensState) continue;
+            const { optics, aperture } = lensState;
+            const footprint = (point: THREE.Vector3) => computePhysicalBlurFootprint({
+              objectPoint: toMm(point),
+              lensCenter: optics.lensCenterWorld,
+              lensPlaneNormal: optics.lensPlane.normal,
+              lensPlaneBasisX: optics.rearStandardFrame.rightWorld,
+              lensPlaneBasisY: optics.rearStandardFrame.upWorld,
+              filmPlane: optics.filmPlane,
+              filmPlaneBasisX: optics.rearStandardFrame.rightWorld,
+              filmPlaneBasisY: optics.rearStandardFrame.upWorld,
+              focalLengthMm: reset.focalLengthMm,
+              apertureFNumber: aperture,
+            });
+            const oldFootprint = footprint(baseline.point);
+            const newFootprint = footprint(selected.point);
+            expect(oldFootprint.valid && newFootprint.valid).toBe(true);
+            const semiAxisDelta = Math.max(
+              Math.abs(oldFootprint.majorRadiusMm - newFootprint.majorRadiusMm),
+              Math.abs(oldFootprint.minorRadiusMm - newFootprint.minorRadiusMm),
+            );
+            const diameterDeltaPx = 2 * semiAxisDelta * 655 / CAMERA_CONSTANTS.filmWidthMm;
+            maximumDiameterDeltaPx = Math.max(maximumDiameterDeltaPx, diameterDeltaPx);
           }
         }
       }
+      expect(replacedReliefHits).toBeGreaterThan(0);
+      expect(maximumDiameterDeltaPx).toBeLessThan(0.125);
+
       const target = geometry.focusTargets[1];
-      const lens = origins[1];
+      const lens = views[1].origin;
       const blocker = new THREE.Mesh(
         new THREE.BoxGeometry(toWorld(400), toWorld(400), toWorld(400)),
         new THREE.MeshBasicMaterial(),
