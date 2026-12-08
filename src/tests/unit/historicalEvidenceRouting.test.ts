@@ -671,3 +671,14 @@ describe("historical evidence event discovery", () => {
     await expect(discoverPushPaths({ before: sha("b"), after: sha("a") }, { runGit })).rejects.toThrow("before-commit-unavailable");
   });
 });
+
+
+describe("RQ1-A qualification policy ownership", () => {
+  it("routes the exact policy to ordinary unit tests and keeps unrelated paths separate", () => {
+    const profile = classifyChangedPaths(["scripts/rq1a-source-profile.mjs"]);
+    expect(profile.pathOwnership[0]).toMatchObject({ classification: "ordinary-ci", ordinaryCiOwners: ["ordinary-ci:unit-tests"], unresolved: false });
+    expect(classifyChangedPaths(["scripts/mirror-shift-run-evidence.mjs"])).toMatchObject({ broad: true });
+    expect(classifyChangedPaths(["README.md"]).pathOwnership[0]).toMatchObject({ classification: "non-evidence", unresolved: false });
+    expect(classifyChangedPaths(["scripts/unreviewed-m7z-evidence.mjs"]).decision).toBe("UNVERIFIED");
+  });
+});

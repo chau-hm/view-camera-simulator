@@ -232,6 +232,8 @@ export function compatibleQualifiedArtifactPaths(source, trusted) {
 
 // Each edge authenticates exact bytes in both directions of reconstruction.
 const ownerTransitions = [
+  ["e7101159ba3655b7104be819038f0d5b45f02c61", "6b311c87efb0d8044a1db3cbde83dc27bdf2c483",
+    '    {"path": "scripts/rq1a-source-profile.mjs", "owner": "ordinary-ci:unit-tests"},\n'],
   ["6b311c87efb0d8044a1db3cbde83dc27bdf2c483", "21c5bd12c047b9be6f410546fa463d8638a00c02",
     `      "owner": "ordinary-ci:unit-tests"
     },
