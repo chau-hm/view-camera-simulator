@@ -119,6 +119,7 @@ describe("Dream Loop pilot guard", () => {
           "src/render/interior-corner/ModernistCredenza.ts",
           "src/render/interior-corner/ModernistLounge.ts",
           "src/render/interior-corner/ModernistAccents.ts",
+          "src/render/interior-corner/ModernistCollection.ts",
           "src/render/interior-corner/ModernistDaylight.ts",
           "src/render/interior-corner/ModernistGarden.ts",
           "src/render/interior-corner/ModernistArtwork.ts",

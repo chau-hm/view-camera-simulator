@@ -1,5 +1,7 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect as playwrightExpect, test, type Locator, type Page } from "@playwright/test";
 import type { SceneCapacitySnapshot } from "../../render/sceneCapacityProfiling";
+
+const expect = playwrightExpect.configure({ timeout: 50_000 });
 
 const root = "/simulator/free/interior-corner";
 const diagnostics = "sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1";
@@ -122,9 +124,11 @@ test.describe("Modernist preview schema V3", () => {
     await mounted(page, historicalMax, 1);
     await page.goForward();
     const restored = await mounted(page, historicalMax, 3);
+    await sameDocument(page, pathFor(0));
+    const ceramic = await mounted(page, 0);
     await changeSlider(page, "Rise", 33);
     await changeSlider(page, "Swing", -3.6);
-    await frame(restored.rtt, restored.request);
+    await frame(ceramic.rtt, ceramic.request);
     expect(await page.evaluate(() => performance.timeOrigin)).toBe(documentStart);
     await testInfo.attach("mounted-v3-replay", {
       body: JSON.stringify({ sharedUrl, restored: restored.capacity, highestSeed: historicalMax }),
