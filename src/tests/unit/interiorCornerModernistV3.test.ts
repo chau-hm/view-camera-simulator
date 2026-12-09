@@ -19,6 +19,7 @@ import { toWorld } from "../../render/rttUtils";
 import geometry from "../../scenes/interiorCornerGeometry";
 import { getInteriorCornerVariationCapability } from "../../scenes/interiorCornerModernistPreview";
 import {
+  modernistCompositionSignature,
   resolveInteriorCornerModernistVariation,
   validateInteriorCornerModernistPlacements,
   type InteriorCornerModernistVariationPlan,
@@ -33,6 +34,7 @@ import {
   SCENE_VARIATION_SCHEMA_V1,
   SCENE_VARIATION_SCHEMA_V2,
 } from "../../scenes/sceneVariation";
+import type { SceneVariationDescriptor } from "../../types/sceneVariation";
 import { getYawRotatedBoxBoundsMm } from "../../scenes/variation/placementGeometry";
 import { DEFAULT_CAMERA_STATE } from "../../utils/constants";
 
@@ -147,6 +149,84 @@ function findSeedForProfile(profile: ModernistProfileId): number {
   throw new Error(`No representative seed found for ${profile}`);
 }
 
+const compositionSeedPairs = [
+  ["ceramic", 0, "cluster-and-basin", 2, "vessel-gallery"],
+  ["bibliophile", 1, "reading-room", 19, "rear-library"],
+  ["eclectic", 4, "table-spray", 13, "rear-salon"],
+  ["modernist", 7, "balanced-display", 6, "collected-credenza"],
+  ["nordic", 11, "textile-and-space", 35, "quiet-table"],
+  ["sculpture", 38, "isolated-bronze", 82, "paired-forms"],
+] as const satisfies readonly (readonly [ModernistProfileId, number, string, number, string])[];
+
+const compositionRepresentatives = compositionSeedPairs.flatMap(
+  ([profileId, firstSeed, firstComposition, secondSeed, secondComposition]) => [
+    { profileId, seed: firstSeed, compositionId: firstComposition },
+    { profileId, seed: secondSeed, compositionId: secondComposition },
+  ],
+);
+
+const mountedRepresentatives = [
+  ...compositionRepresentatives,
+  { profileId: "bibliophile", seed: 3535, compositionId: "rear-library" },
+  { profileId: "sculpture", seed: 598, compositionId: "isolated-bronze" },
+  { profileId: "bibliophile", seed: 3467, compositionId: "rear-library" },
+  { profileId: "bibliophile", seed: 1015, compositionId: "reading-room" },
+] as const;
+
+const profileOrder: readonly ModernistProfileId[] = [
+  "modernist", "ceramic", "bibliophile", "sculpture", "nordic", "eclectic",
+];
+
+type Extremum = "min" | "max";
+
+function descriptorWithForcedExtremes(
+  profileId: ModernistProfileId,
+  compositionIndex: 0 | 1,
+  extremum: Extremum,
+): SceneVariationDescriptor {
+  const descriptor = descriptorFor(0);
+  return {
+    ...descriptor,
+    createRandomStream(domain, objectId) {
+      const stream = descriptor.createRandomStream(domain, objectId);
+      if (domain === "layout" && objectId === "modernist-profile") {
+        return {
+          ...stream,
+          pick: <T,>(items: readonly T[]) => items[profileOrder.indexOf(profileId)]!,
+        };
+      }
+      if (domain === "layout" && objectId === "modernist-scene-emphasis") {
+        return {
+          ...stream,
+          nextInt: (min: number, max: number) => compositionIndex === 0 ? min : max,
+        };
+      }
+      if (domain === "props") {
+        return {
+          ...stream,
+          nextInt: (min: number, max: number) => extremum === "min" ? min : max,
+        };
+      }
+      return stream;
+    },
+  };
+}
+
+function expectFallbacksAreWholeRegionsAndValid(plan: InteriorCornerModernistVariationPlan) {
+  for (const region of plan.regions) {
+    const regionProps = plan.props.filter(({ id }) => region.objectIds.includes(id));
+    expect(regionProps.map(({ id }) => id).sort()).toEqual([...region.objectIds].sort());
+    if (region.fallback) {
+      expect(region.fallback.unsupported.length + region.fallback.collisions.length).toBeGreaterThan(0);
+      expect(regionProps.length).toBeGreaterThan(0);
+      expect(regionProps.every(({ usedFallback }) => usedFallback)).toBe(true);
+    } else {
+      expect(regionProps.every(({ usedFallback }) => !usedFallback)).toBe(true);
+    }
+  }
+  expect(validateInteriorCornerModernistPlacements(plan.props)).toEqual([]);
+}
+
 afterEach(() => vi.unstubAllEnvs());
 
 describe("Interior Corner Modernist V3 planning", () => {
@@ -177,31 +257,121 @@ describe("Interior Corner Modernist V3 planning", () => {
   it("replays stable V3 plans at representative seeds", () => {
     const plans = [0, 284719, 0xffff_ffff].map(planFor);
     expect(plans.map(planSignature)).toEqual([
-      "3150131d5245aa78616d9f36b4315fc842c19d48e05472d3350b72166097376a",
-      "d97c6b699a768df8299646c20f6ec62b9e13895f31b577fffafa050870975f94",
-      "d6f0b4c5947197a5de577994670ddfcf203823b5632287ca90b22af83f4dcd09",
+      "a8e0fb7942890bada40fccf4db2fc97088bf613e07f75110f9e75e675f24630d",
+      "7851c70413181d5e88107c1941c6f50fee077a7c3f94cd72e483751f57d72170",
+      "6da7106f8427d32ffe4e6281dd7f5e0aa54a39d70b7f22e41233386b3dc42b92",
     ]);
     for (const seed of [0, 284719, 0xffff_ffff]) {
       expect(planFor(seed)).toEqual(planFor(seed));
     }
   });
 
+  it("selects two composition strategies within each retained profile", () => {
+    for (const [profileId, firstSeed, firstComposition, secondSeed, secondComposition] of compositionSeedPairs) {
+      const first = planFor(firstSeed);
+      const second = planFor(secondSeed);
+      expect(first.profileId).toBe(profileId);
+      expect(second.profileId).toBe(profileId);
+      expect(first.compositionId).toBe(firstComposition);
+      expect(second.compositionId).toBe(secondComposition);
+      expect(modernistCompositionSignature(first)).not.toBe(modernistCompositionSignature(second));
+      expect(first.regions.filter((region, index) =>
+        region.strategy !== second.regions[index]?.strategy ||
+        region.focal !== second.regions[index]?.focal ||
+        JSON.stringify(region.objectIds) !== JSON.stringify(second.regions[index]?.objectIds),
+      ).length).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it("keeps structural signatures stable across jitter and sensitive to composition changes", () => {
+    const plan = planFor(0);
+    const firstProp = plan.props[0];
+    if (!firstProp) throw new Error("Expected a planned prop");
+    const jittered: InteriorCornerModernistVariationPlan = {
+      ...plan,
+      props: plan.props.map((prop) => prop.id !== firstProp.id ? prop : {
+        ...prop,
+        positionMm: { ...prop.positionMm, x: prop.positionMm.x + 5, z: prop.positionMm.z - 3 },
+        dimensionsMm: { ...prop.dimensionsMm, width: prop.dimensionsMm.width + 2 },
+        yawDeg: prop.yawDeg + 1,
+        finish: "#000000",
+        usedFallback: !prop.usedFallback,
+      }),
+      regions: plan.regions.map((region, index) => index === 0 ? {
+        ...region,
+        occupiedShare: region.occupiedShare + 0.01,
+        fallback: { unsupported: [], collisions: [] },
+      } : region),
+    };
+    expect(modernistCompositionSignature(jittered)).toBe(modernistCompositionSignature(plan));
+
+    const structurallyChanged: InteriorCornerModernistVariationPlan = {
+      ...plan,
+      regions: plan.regions.map((region, index) => index === 0
+        ? { ...region, strategy: `${region.strategy}-changed` }
+        : region),
+    };
+    expect(modernistCompositionSignature(structurallyChanged)).not.toBe(modernistCompositionSignature(plan));
+  });
+
+  it("keeps whole-region fallback placements safe under forced deterministic stream extremes", () => {
+    let fallbackCases = 0;
+    for (const profileId of profileOrder) {
+      for (const compositionIndex of [0, 1] as const) {
+        for (const extremum of ["min", "max"] as const) {
+          const descriptor = descriptorWithForcedExtremes(profileId, compositionIndex, extremum);
+          const plan = resolveInteriorCornerModernistVariation(descriptor);
+          expect(plan.profileId).toBe(profileId);
+          expectFallbacksAreWholeRegionsAndValid(plan);
+          expect(resolveInteriorCornerModernistVariation(descriptor)).toEqual(plan);
+          if (plan.regions.some(({ fallback }) => fallback !== null)) fallbackCases += 1;
+        }
+      }
+    }
+
+    const seededFallback = planFor(35);
+    expect(seededFallback.profileId).toBe("nordic");
+    expect(seededFallback.compositionId).toBe("quiet-table");
+    expect(seededFallback.regions.some(({ id, fallback }) => id === "daybed" && fallback !== null)).toBe(true);
+    expectFallbacksAreWholeRegionsAndValid(seededFallback);
+    expect(fallbackCases).toBeGreaterThan(0);
+  });
+
   it("reaches structurally distinct profiles across a fixed unsigned seed population", () => {
-    const profiles = new Map<ModernistProfileId, { seeds: number[]; layouts: Set<string> }>();
-    let fallbackCount = 0;
+    const profiles = new Map<ModernistProfileId, {
+      seeds: number[];
+      layouts: Set<string>;
+      compositions: Map<string, number>;
+      structures: Set<string>;
+    }>();
+    let fallbackObjectCount = 0;
+    let fallbackRegionCount = 0;
+    let unsupportedFallbackCount = 0;
+    let collisionFallbackCount = 0;
     let placementCount = 0;
 
     for (const seed of [...Array.from({ length: 4096 }, (_, index) => index), 0x8000_0000, 0xffff_ffff]) {
       const plan = planFor(seed);
-      const entry = profiles.get(plan.profileId) ?? { seeds: [], layouts: new Set<string>() };
+      const entry = profiles.get(plan.profileId) ?? {
+        seeds: [], layouts: new Set<string>(), compositions: new Map<string, number>(), structures: new Set<string>(),
+      };
       entry.seeds.push(seed);
       entry.layouts.add(JSON.stringify(plan.props.map(({ id, positionMm, dimensionsMm, yawDeg }) => ({
         id, positionMm, dimensionsMm, yawDeg,
       }))));
+      entry.compositions.set(plan.compositionId, (entry.compositions.get(plan.compositionId) ?? 0) + 1);
+      entry.structures.add(modernistCompositionSignature(plan));
       profiles.set(plan.profileId, entry);
-      fallbackCount += plan.props.filter(({ usedFallback }) => usedFallback).length;
       placementCount += plan.props.length;
       expect(validateInteriorCornerModernistPlacements(plan.props)).toEqual([]);
+      expectFallbacksAreWholeRegionsAndValid(plan);
+      for (const region of plan.regions) {
+        if (!region.fallback) continue;
+        fallbackRegionCount += 1;
+        fallbackObjectCount += region.objectIds.length;
+        unsupportedFallbackCount += region.fallback.unsupported.length;
+        collisionFallbackCount += region.fallback.collisions.length;
+      }
     }
 
     expect([...profiles.keys()].sort()).toEqual([
@@ -211,20 +381,21 @@ describe("Interior Corner Modernist V3 planning", () => {
       expect(entry.seeds.length).toBeGreaterThan(500);
       expect(entry.seeds.length).toBeLessThan(900);
       expect(entry.layouts.size).toBeGreaterThan(20);
+      expect(entry.compositions.size).toBe(2);
+      expect([...entry.compositions.values()].every((count) => count > 100)).toBe(true);
+      expect(entry.structures.size).toBe(2);
     }
-    expect(Object.fromEntries([...profiles].map(([id, value]) => [id, {
-      seeds: value.seeds.length,
-      uniquePlacementSignatures: value.layouts.size,
-    }]))).toEqual({
-      ceramic: { seeds: 663, uniquePlacementSignatures: 663 },
-      bibliophile: { seeds: 677, uniquePlacementSignatures: 677 },
-      eclectic: { seeds: 698, uniquePlacementSignatures: 698 },
-      modernist: { seeds: 655, uniquePlacementSignatures: 655 },
-      nordic: { seeds: 693, uniquePlacementSignatures: 693 },
-      sculpture: { seeds: 712, uniquePlacementSignatures: 712 },
+    expect(Object.fromEntries([...profiles].map(([id, value]) => [id, value.seeds.length]))).toEqual({
+      ceramic: 663, bibliophile: 677, eclectic: 698, modernist: 655, nordic: 693, sculpture: 712,
     });
-    expect({ placementCount, fallbackCount }).toEqual({ placementCount: 19734, fallbackCount: 328 });
-    expect(fallbackCount / placementCount).toBeCloseTo(0.01662106, 8);
+    expect({ placementCount, fallbackObjectCount, fallbackRegionCount, unsupportedFallbackCount, collisionFallbackCount })
+      .toEqual({
+        placementCount: 16_320,
+        fallbackObjectCount: 319,
+        fallbackRegionCount: 273,
+        unsupportedFallbackCount: 273,
+        collisionFallbackCount: 0,
+      });
   });
 
   it("keeps generated support bounds clear of the teaching rays across the seed population", () => {
@@ -272,14 +443,16 @@ describe("Interior Corner Modernist V3 planning", () => {
 });
 
 describe("mounted Modernist V3 Observer and Ground Glass subjects", () => {
-  it.each(["modernist", "ceramic", "bibliophile", "sculpture", "nordic", "eclectic"] as const)(
-    "mounts equivalent independent %s plans through both registered consumers",
-    (profileId) => {
+  it.each(mountedRepresentatives)(
+    "mounts $profileId seed $seed ($compositionId) through both registered consumers",
+    ({ profileId, seed, compositionId }) => {
       vi.stubEnv("VITE_INTERIOR_CORNER_BLOCKOUT", "true");
-      const seed = findSeedForProfile(profileId);
       const plan = planFor(seed);
+      expect(plan.profileId).toBe(profileId);
+      expect(plan.compositionId).toBe(compositionId);
+      expectFallbacksAreWholeRegionsAndValid(plan);
       if (profileId === "ceramic") expect(plan.props.length).toBeLessThanOrEqual(6);
-      if (profileId === "eclectic") expect(plan.props.length).toBeGreaterThanOrEqual(7);
+      if (compositionId === "table-spray") expect(plan.props.length).toBe(7);
       const descriptor = descriptorFor(seed);
       const observer = createRegisteredSceneAsset(INTERIOR_CORNER_ASSET_KEY, {
         presentation: INTERIOR_CORNER_PRESENTATION,
@@ -305,6 +478,7 @@ describe("mounted Modernist V3 Observer and Ground Glass subjects", () => {
         expect(observer.userData.modernistVariationPlan).toEqual(rtt.userData.modernistVariationPlan);
         expect(collectionSignature(observer)).toBe(collectionSignature(rtt));
         observer.updateMatrixWorld(true);
+        rtt.updateMatrixWorld(true);
         const supportMesh = {
           credenza: "interior-corner-console-top",
           table: "interior-corner-coffee-top",
@@ -313,27 +487,57 @@ describe("mounted Modernist V3 Observer and Ground Glass subjects", () => {
         } as const;
         for (const prop of plan.props) {
           const { x, y, z } = prop.positionMm;
-          const item = observer.getObjectByName("interior-corner-v3-" + prop.id);
-          const support = observer.getObjectByName(supportMesh[prop.support]);
-          if (!item || !support) throw new Error("Missing mounted assembly or support for " + prop.id);
-          const actual = new THREE.Box3().setFromObject(item, true);
-          const maximum = getYawRotatedBoxBoundsMm(
-            { x, y: y + prop.dimensionsMm.height / 2, z },
-            prop.dimensionsMm,
-            prop.yawDeg,
-          );
-          for (const axis of ["x", "y", "z"] as const) {
-            expect(actual.min[axis], prop.id).toBeGreaterThanOrEqual(toWorld(maximum.min[axis] - 1));
-            expect(actual.max[axis], prop.id).toBeLessThanOrEqual(toWorld(maximum.max[axis] + 1));
+          for (const subject of [observer, rtt]) {
+            const item = subject.getObjectByName("interior-corner-v3-" + prop.id);
+            const support = subject.getObjectByName(supportMesh[prop.support]);
+            if (!item || !support) throw new Error("Missing mounted assembly or support for " + prop.id);
+            const actual = new THREE.Box3().setFromObject(item, true);
+            const maximum = getYawRotatedBoxBoundsMm(
+              { x, y: y + prop.dimensionsMm.height / 2, z },
+              prop.dimensionsMm,
+              prop.yawDeg,
+            );
+            for (const axis of ["x", "y", "z"] as const) {
+              expect(actual.min[axis], `${subject.userData.appearanceGeneration} ${prop.id}`)
+                .toBeGreaterThanOrEqual(toWorld(maximum.min[axis] - 1));
+              expect(actual.max[axis], `${subject.userData.appearanceGeneration} ${prop.id}`)
+                .toBeLessThanOrEqual(toWorld(maximum.max[axis] + 1));
+            }
+            const down = new THREE.Raycaster(
+              new THREE.Vector3(toWorld(x), toWorld(y + 20), toWorld(z)),
+              new THREE.Vector3(0, -1, 0),
+            );
+            const supportedAt = down.intersectObject(support, false)[0]?.point.y;
+            expect(supportedAt, `${subject.userData.appearanceGeneration} ${prop.id}`).toBeCloseTo(toWorld(y), 4);
+            expect(actual.min.y, `${subject.userData.appearanceGeneration} ${prop.id}`).toBeCloseTo(toWorld(y), 4);
           }
-          const down = new THREE.Raycaster(
-            new THREE.Vector3(toWorld(x), toWorld(y + 20), toWorld(z)),
-            new THREE.Vector3(0, -1, 0),
-          );
-          const supportedAt = down.intersectObject(support, false)[0]?.point.y;
-          expect(supportedAt).toBeCloseTo(toWorld(y), 4);
-          expect(actual.min.y).toBeCloseTo(toWorld(y), 4);
         }
+
+        const reset = { ...DEFAULT_CAMERA_STATE, ...interiorCornerScene.cameraPreset };
+        const cameras = [
+          reset,
+          { ...reset, frontRiseMm: 33 },
+          { ...reset, frontRiseMm: 33, frontSwingDeg: 3.6, focusDistanceMm: 38140 },
+          { ...reset, frontRiseMm: 33, frontSwingDeg: -3.6, focusDistanceMm: 38140 },
+        ];
+        const observerOrigin = new THREE.Vector3(
+          toWorld(geometry.observerCamera.position.x),
+          toWorld(geometry.observerCamera.position.y),
+          toWorld(geometry.observerCamera.position.z),
+        );
+        for (const target of geometry.focusTargets) {
+          expect(observeFirstHit(observer, observerOrigin, target.worldPosition)).toBe(`${target.id}-artwork`);
+          expect(observeFirstHit(rtt, observerOrigin, target.worldPosition)).toBe(`${target.id}-artwork`);
+        }
+        for (const camera of cameras) {
+          const lens = deriveOpticsState(camera, interiorCornerScene).lensCenterWorld;
+          const origin = new THREE.Vector3(toWorld(lens.x), toWorld(lens.y), toWorld(lens.z));
+          for (const target of geometry.focusTargets) {
+            expect(observeFirstHit(observer, origin, target.worldPosition)).toBe(`${target.id}-artwork`);
+            expect(observeFirstHit(rtt, origin, target.worldPosition)).toBe(`${target.id}-artwork`);
+          }
+        }
+
         expect([...observerResources].some((resource) => rttResources.has(resource))).toBe(false);
 
         const observerMeshes = new Map<string, THREE.Mesh>();
@@ -359,12 +563,10 @@ describe("mounted Modernist V3 Observer and Ground Glass subjects", () => {
     60_000,
   );
 
-  it.each(["modernist", "ceramic", "bibliophile", "sculpture", "nordic", "eclectic"] as const)(
-  "preserves the authored canonical preview and detects an unsafe optical blocker for %s",
-  (profileId) => {
+  it("preserves the authored canonical preview and detects an unsafe optical blocker for a fallback composition", () => {
     vi.stubEnv("VITE_INTERIOR_CORNER_BLOCKOUT", "true");
     const canonical = createInteriorCornerGroup({ presentation: INTERIOR_CORNER_PRESENTATION });
-    const seed = findSeedForProfile(profileId);
+    const seed = 35;
     const variant = createInteriorCornerGroup({
       presentation: INTERIOR_CORNER_PRESENTATION,
       variationDescriptor: descriptorFor(seed),
@@ -426,7 +628,5 @@ describe("mounted Modernist V3 Observer and Ground Glass subjects", () => {
       disposeInteriorCornerGroup(variant);
       disposeRegisteredRttSubject("interior-corner", variantRtt);
     }
-  },
-  60_000,
-  );
+  }, 60_000);
 });

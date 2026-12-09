@@ -158,8 +158,38 @@ test.describe("Modernist preview schema V3", () => {
     expect(restoredSparse.capacity.rttSubject).toEqual(sparse.capacity.rttSubject);
 
     const { observer, rtt } = restoredSparse;
+    const documentStart = await page.evaluate(() => performance.timeOrigin);
+    const renderer = await rtt.getAttribute("data-renderer-generation");
+    const resources = await rtt.getAttribute("data-rtt-resource-generation");
+    const owner = await rtt.getAttribute("data-rtt-owner-id");
+    const initialFrame = await frameId(rtt);
+    await sameDocument(page, pathFor(0));
+    const cluster = await mounted(page, 0);
+    const clusterFrame = await frame(cluster.rtt, initialFrame);
+    await sameDocument(page, pathFor(2));
+    const gallery = await mounted(page, 2);
+    const galleryFrame = await frame(gallery.rtt, clusterFrame);
+    expect(cluster.capacity.viewportSubject?.mountedAppearance?.profileId).toBe("ceramic");
+    expect(gallery.capacity.viewportSubject?.mountedAppearance?.profileId).toBe("ceramic");
+    expect(cluster.capacity.viewportSubject?.renderableEffectiveTriangleCount)
+      .not.toBe(gallery.capacity.viewportSubject?.renderableEffectiveTriangleCount);
+    expect(cluster.capacity.rttSubject?.renderableEffectiveTriangleCount)
+      .not.toBe(gallery.capacity.rttSubject?.renderableEffectiveTriangleCount);
+    await sameDocument(page, pathFor(0));
+    const restoredCluster = await mounted(page, 0);
+    const restoredClusterFrame = await frame(restoredCluster.rtt, galleryFrame);
+    expect(restoredCluster.capacity.viewportSubject).toEqual(cluster.capacity.viewportSubject);
+    expect(restoredCluster.capacity.rttSubject).toEqual(cluster.capacity.rttSubject);
+    expect(await rtt.getAttribute("data-renderer-generation")).toBe(renderer);
+    expect(await rtt.getAttribute("data-rtt-resource-generation")).toBe(resources);
+    expect(await rtt.getAttribute("data-rtt-owner-id")).toBe(owner);
+    expect(await page.evaluate(() => performance.timeOrigin)).toBe(documentStart);
+    await sameDocument(page, pathFor(38));
+    const activeSparse = await mounted(page, 38);
+    const activeSparseFrame = await frame(activeSparse.rtt, restoredClusterFrame);
+
     const matrix = [];
-    let request = restoredSparse.request;
+    let request = activeSparseFrame;
     for (const focus of [5800, 8000, 10400]) {
       await changeSlider(page, "Focus distance", focus);
       for (const aperture of [5.6, 11, 22]) {
@@ -184,10 +214,6 @@ test.describe("Modernist preview schema V3", () => {
     const orbit = await observer.getAttribute("data-observer-camera-position");
     const overlays = await Promise.all(["optical-geometry", "focus-overlay", "dof-overlay"].map(
       (key) => observer.getAttribute(`data-${key}-visible`)));
-    const renderer = await rtt.getAttribute("data-renderer-generation");
-    const resources = await rtt.getAttribute("data-rtt-resource-generation");
-    const owner = await rtt.getAttribute("data-rtt-owner-id");
-    const documentStart = await page.evaluate(() => performance.timeOrigin);
     const replace = page.getByRole("button", { name: "Regenerate scene" });
     const replacements = [];
     let currentSeed = 38;
@@ -239,6 +265,11 @@ test.describe("Modernist preview schema V3", () => {
     await writeFile(lifecycle, JSON.stringify({
       canonical: canonical.capacity, sparse: sparse.capacity, dense: dense.capacity,
       afterRegeneration: afterRegeneration.capacity, remount: remount.capacity, renderer, owner, matrix, replacements,
+      sameProfile: [
+        { seed: 0, accepted: clusterFrame, capacity: cluster.capacity },
+        { seed: 2, accepted: galleryFrame, capacity: gallery.capacity },
+        { seed: 0, accepted: restoredClusterFrame, capacity: restoredCluster.capacity },
+      ],
     }, null, 2));
     await testInfo.attach("mounted-v3-lifecycle", { path: lifecycle, contentType: "application/json" });
   });
