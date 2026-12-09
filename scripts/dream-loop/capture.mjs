@@ -1,30 +1,47 @@
 import { execFileSync, spawn } from "node:child_process";
 import { access, mkdir, readFile } from "node:fs/promises";
-import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
-const usage = "Usage: npm run dream-loop:capture -- --pilot <pilot-id>";
+const usage = "Usage: npm run dream-loop:capture -- --pilot <pilot-id> [--seed <uint32> --schema <version>]";
 
-const parsePilot = (args) => {
+const parseCaptureArgs = (args) => {
   if (args.length === 1 && (args[0] === "--help" || args[0] === "-h")) return null;
-  if (args.length !== 2 || args[0] !== "--pilot" || !args[1]) throw new Error(usage);
-  return args[1];
+  if (args[0] !== "--pilot" || !args[1]) throw new Error(usage);
+  const pilotId = args[1];
+  if (args.length === 2) return { pilotId, seed: null, schemaVersion: null };
+  if (args.length !== 6 || args[2] !== "--seed" || args[4] !== "--schema") {
+    throw new Error(usage);
+  }
+
+  const seed = Number(args[3]);
+  const schemaVersion = Number(args[5]);
+  if (
+    !/^(0|[1-9][0-9]*)$/.test(args[3]) ||
+    seed > 0xffff_ffff ||
+    !/^[1-9][0-9]*$/.test(args[5]) ||
+    schemaVersion > 0xffff_ffff
+  ) {
+    throw new Error("Capture requires an unsigned 32-bit seed and a positive 32-bit schema version.");
+  }
+  return { pilotId, seed, schemaVersion };
 };
 
-let pilotId;
+let capture;
 try {
-  pilotId = parsePilot(process.argv.slice(2));
+  capture = parseCaptureArgs(process.argv.slice(2));
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   process.exit(2);
 }
 
-if (pilotId === null) {
+if (capture === null) {
   console.log(usage);
   process.exit(0);
 }
 
+const { pilotId, seed, schemaVersion } = capture;
 const manifestPath = resolve(scriptDirectory, "pilots", pilotId + ".json");
 if (!/^[a-z0-9-]+$/.test(pilotId)) {
   console.error("Invalid Dream Loop pilot id: " + pilotId);
@@ -52,14 +69,22 @@ if (
   !manifest.capture.teachingOutputPath.startsWith(".dream-loop/") ||
   manifest.capture.outputPath === manifest.capture.teachingOutputPath
 ) {
-console.error("Pilot manifest does not declare distinct clean and teaching observer capture targets: " + pilotId);
-process.exit(2);
+  console.error("Pilot manifest does not declare distinct clean and teaching observer capture targets: " + pilotId);
+  process.exit(2);
+}
+
+if (seed !== null && !manifest.capture.canonicalSearch) {
+  console.error("This pilot does not declare an explicit seeded capture contract: " + pilotId);
+  process.exit(2);
 }
 
 const repositoryRoot = gitText(["rev-parse", "--show-toplevel"], process.cwd());
 const sourceCommit = gitText(["rev-parse", "HEAD"], repositoryRoot);
-const cleanOutputPath = resolveDreamLoopOutput(manifest.capture.outputPath);
-const teachingOutputPath = resolveDreamLoopOutput(manifest.capture.teachingOutputPath);
+const outputPathForIdentity = (path) => seed === null
+  ? path
+  : join(dirname(path), "seeded", `v${schemaVersion}-${seed}`, basename(path));
+const cleanOutputPath = resolveDreamLoopOutput(outputPathForIdentity(manifest.capture.outputPath));
+const teachingOutputPath = resolveDreamLoopOutput(outputPathForIdentity(manifest.capture.teachingOutputPath));
 if (!cleanOutputPath || !teachingOutputPath || cleanOutputPath === teachingOutputPath) {
   console.error("Pilot capture outputs must be distinct paths inside the repository's .dream-loop directory.");
   process.exit(2);
@@ -97,6 +122,11 @@ const child = spawn(
       DREAM_LOOP_CAPTURE_OUTPUT: cleanOutputPath,
       DREAM_LOOP_CAPTURE_TEACHING_OUTPUT: teachingOutputPath,
       DREAM_LOOP_SOURCE_COMMIT: sourceCommit,
+      DREAM_LOOP_SOURCE_DIRTY: manifest.capture.canonicalSearch
+        ? String(Boolean(gitText(["status", "--porcelain"], repositoryRoot)))
+        : "",
+      DREAM_LOOP_CAPTURE_SEED: seed === null ? "" : String(seed),
+      DREAM_LOOP_CAPTURE_SCHEMA: schemaVersion === null ? "" : String(schemaVersion),
       VITE_BASE_PATH: "/",
     },
   },

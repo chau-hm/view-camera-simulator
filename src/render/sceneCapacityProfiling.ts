@@ -1,9 +1,20 @@
 import * as THREE from "three";
+import type { SceneVariantRouteResolution } from "../app/sceneVariationRoute";
+import type { SceneVariantIdentity } from "../types/sceneVariation";
 import type {
   GroundGlassProfilingSnapshot,
   GroundGlassProfilingTimingStats,
 } from "./groundGlassProfiling";
 import type { GroundGlassVisualPipelineCapabilities } from "./backend/visualPipelineCapabilities";
+
+export type SceneCapacityAppearance = Readonly<{
+  generation: "historical" | "modernist-canonical" | "modernist-v3";
+  rootName: string;
+  identity: SceneVariantIdentity | null;
+  profileId: string | null;
+  renderableMeshCount: number;
+  lightNames: readonly string[];
+}>;
 
 export type SceneGraphCapacityMetrics = Readonly<{
   objectCount: number;
@@ -20,6 +31,7 @@ export type SceneGraphCapacityMetrics = Readonly<{
   instancedTriangleCount: number;
   effectiveTriangleCount: number;
   renderableEffectiveTriangleCount: number;
+  mountedAppearance?: SceneCapacityAppearance;
 }>;
 
 export type SceneCapacityRendererResources = Readonly<{
@@ -47,6 +59,11 @@ export type SceneCapacitySnapshot = Readonly<{
   visualPipeline: GroundGlassVisualPipelineCapabilities | null;
   frameCadence: SceneCapacityFrameCadence;
   groundGlass: GroundGlassProfilingSnapshot | null;
+  variationRoute?: Readonly<{
+    status: SceneVariantRouteResolution["status"];
+    identity: SceneVariantIdentity | null;
+    previewEnabled: boolean;
+  }>;
 }>;
 
 const EMPTY_FRAME_CADENCE: SceneCapacityFrameCadence = {
@@ -174,6 +191,20 @@ export const collectSceneGraphCapacity = (
   let triangleCount = 0;
   let instancedTriangleCount = 0;
   let renderableEffectiveTriangleCount = 0;
+  const visibleAppearanceRoots = new Map<THREE.Object3D, Omit<SceneCapacityAppearance, "lightNames" | "renderableMeshCount"> & {
+    lightNames: string[];
+    renderableMeshCount: number;
+  }>();
+
+  const scopedAppearance = (object: THREE.Object3D) => {
+    let ancestor = object.parent;
+    while (ancestor) {
+      const appearance = visibleAppearanceRoots.get(ancestor);
+      if (appearance) return appearance;
+      if (ancestor === root) break;
+      ancestor = ancestor.parent;
+    }
+  };
 
   root.traverse((object) => {
     objectCount += 1;
@@ -209,6 +240,13 @@ export const collectSceneGraphCapacity = (
   // traverseVisible respects visibility on the subject root and every parent
   // below it, so hidden descendants cannot qualify as capture-ready content.
   root.traverseVisible((object) => {
+    if (object instanceof THREE.Group) {
+      const appearance = readSceneCapacityAppearance(object);
+      if (appearance) visibleAppearanceRoots.set(object, appearance);
+    }
+    if (visibleAppearanceRoots.size > 0 && object instanceof THREE.Light) {
+      scopedAppearance(object)?.lightNames.push(object.name);
+    }
     if (!(object instanceof THREE.Mesh)) return;
     const renderableTriangles = renderableTriangleCountForMesh(object);
     const instanceCount = object instanceof THREE.InstancedMesh
@@ -217,7 +255,15 @@ export const collectSceneGraphCapacity = (
     if (renderableTriangles === 0 || instanceCount === 0) return;
     renderableMeshCount += 1;
     renderableEffectiveTriangleCount += renderableTriangles * instanceCount;
+    if (visibleAppearanceRoots.size > 0) {
+      const appearance = scopedAppearance(object);
+      if (appearance) appearance.renderableMeshCount += 1;
+    }
   });
+
+  const mountedAppearance = visibleAppearanceRoots.size === 1
+    ? visibleAppearanceRoots.values().next().value
+    : undefined;
 
   return {
     objectCount,
@@ -234,6 +280,26 @@ export const collectSceneGraphCapacity = (
     instancedTriangleCount,
     effectiveTriangleCount: triangleCount + instancedTriangleCount,
     renderableEffectiveTriangleCount,
+    ...(mountedAppearance ? { mountedAppearance } : {}),
+  };
+};
+
+const readSceneCapacityAppearance = (group: THREE.Group) => {
+  const { appearanceGeneration, modernistProfileId, sceneVariantIdentity } = group.userData;
+  if (
+    appearanceGeneration !== "historical" &&
+    appearanceGeneration !== "modernist-canonical" &&
+    appearanceGeneration !== "modernist-v3"
+  ) return null;
+  // Record values from the constructed subject only. Route and capability have
+  // their own independent evidence in the debug snapshot.
+  return {
+    generation: appearanceGeneration as SceneCapacityAppearance["generation"],
+    rootName: group.name,
+    identity: (sceneVariantIdentity ?? null) as SceneVariantIdentity | null,
+    profileId: typeof modernistProfileId === "string" ? modernistProfileId : null,
+    renderableMeshCount: 0,
+    lightNames: [],
   };
 };
 

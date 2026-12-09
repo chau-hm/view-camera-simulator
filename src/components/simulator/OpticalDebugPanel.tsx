@@ -1,4 +1,6 @@
 import React from "react";
+import { isInteriorCornerModernistPreviewEnabled } from "../../scenes/interiorCornerModernistPreview";
+import { useAppStore } from "../../state/appStore";
 import type { DerivedOpticsState } from "../../types/optics";
 import {
   getArchitectureReferenceObjectProbePoint,
@@ -372,15 +374,31 @@ export const OpticalDebugPanel: React.FC<OpticalDebugPanelProps> = ({
     [sceneId],
   );
   const sceneCapacityProfilingEnabled = isSceneCapacityProfilingEnabled();
+  const includeVariationRoute = sceneCapacityProfilingEnabled && sceneId === "interior-corner";
+  const variationRouteStatus = useAppStore((state) =>
+    includeVariationRoute ? state.sceneVariantRouteStatus : null,
+  );
+  const variationIdentity = useAppStore((state) =>
+    includeVariationRoute ? state.sceneVariantIdentity : null,
+  );
   const sceneCapacitySnapshot = sceneCapacityProfilingEnabled
-    ? createSceneCapacitySnapshot({
-        sceneId,
-        viewportSubject: viewportSubjectCapacity,
-        rttSubject: rttRuntimeInfo?.sceneCapacity?.rttSubject ?? null,
-        rendererResources: rttRuntimeInfo?.sceneCapacity?.rendererResources ?? null,
-        visualPipeline: rttRuntimeInfo?.visualPipelineCapabilities ?? null,
-        groundGlass: rttRuntimeInfo?.profilingSnapshot ?? null,
-      })
+    ? {
+        ...createSceneCapacitySnapshot({
+          sceneId,
+          viewportSubject: viewportSubjectCapacity,
+          rttSubject: rttRuntimeInfo?.sceneCapacity?.rttSubject ?? null,
+          rendererResources: rttRuntimeInfo?.sceneCapacity?.rendererResources ?? null,
+          visualPipeline: rttRuntimeInfo?.visualPipelineCapabilities ?? null,
+          groundGlass: rttRuntimeInfo?.profilingSnapshot ?? null,
+        }),
+        ...(variationRouteStatus ? {
+          variationRoute: {
+            status: variationRouteStatus,
+            identity: variationIdentity,
+            previewEnabled: isInteriorCornerModernistPreviewEnabled(),
+          },
+        } : {}),
+      }
     : null;
 
   return (
