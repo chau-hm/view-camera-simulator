@@ -1,10 +1,12 @@
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
 import { expect as playwrightExpect, test, type Locator, type Page } from "@playwright/test";
 import type { SceneCapacitySnapshot } from "../../render/sceneCapacityProfiling";
 
 const expect = playwrightExpect.configure({ timeout: 50_000 });
 
 const root = "/simulator/free/interior-corner";
-const diagnostics = "sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1";
+const diagnostics = "sceneCapacityProfiling=1&rttDiagnostics=1";
 const pathFor = (seed: number, version = 3) => `${root}?keep=one&${diagnostics}&seed=${seed}&sv=${version}#observer`;
 const canonicalPath = `${root}?lesson=1&${diagnostics}`;
 const historicalMax = 0xffff_ffff;
@@ -88,7 +90,11 @@ async function changeSlider(page: Page, label: string, next: number) {
 
 test.describe("Modernist preview schema V3", () => {
   test.skip(process.env.VITE_INTERIOR_CORNER_BLOCKOUT !== "true", "Requires the development review flag");
-  test.use({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
+  test.use({
+    viewport: { width: 1440, height: 1000 },
+    deviceScaleFactor: 1,
+    launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
+  });
   test.beforeEach(async ({ page }) => {
     page.setDefaultTimeout(50_000);
     page.setDefaultNavigationTimeout(80_000);
@@ -219,15 +225,20 @@ test.describe("Modernist preview schema V3", () => {
     expect(await heldGroundGlass?.evaluate((node) => node.isConnected)).toBe(false);
     await page.getByRole("link", { name: "All Scenes" }).click();
     await page.locator('a[href$="/simulator/free/interior-corner?lesson=1"]').first().click();
+    await expect(page).toHaveURL(/\/simulator\/free\/interior-corner\?lesson=1$/);
+    // The catalog link intentionally has no diagnostic query.
+    await sameDocument(page, canonicalPath);
     await mounted(page, null);
     await sameDocument(page, pathFor(38));
     const remount = await mounted(page, 38);
     expect(await remount.rtt.getAttribute("data-rtt-owner-id")).not.toBe(owner);
     expect(await page.evaluate(() => performance.timeOrigin)).toBe(documentStart);
-    await testInfo.attach("mounted-v3-lifecycle", {
-      body: JSON.stringify({ canonical: canonical.capacity, sparse: sparse.capacity, dense: dense.capacity,
-        afterRegeneration: afterRegeneration.capacity, remount: remount.capacity, renderer, owner, matrix, replacements }),
-      contentType: "application/json",
-    });
+    const lifecycle = testInfo.outputPath("mounted-v3-lifecycle.json");
+    await mkdir(dirname(lifecycle), { recursive: true });
+    await writeFile(lifecycle, JSON.stringify({
+      canonical: canonical.capacity, sparse: sparse.capacity, dense: dense.capacity,
+      afterRegeneration: afterRegeneration.capacity, remount: remount.capacity, renderer, owner, matrix, replacements,
+    }, null, 2));
+    await testInfo.attach("mounted-v3-lifecycle", { path: lifecycle, contentType: "application/json" });
   });
 });
