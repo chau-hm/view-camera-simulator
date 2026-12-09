@@ -4,11 +4,10 @@ import { appendFileSync, mkdtempSync, readFileSync, readdirSync, realpathSync, r
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { prepareQualifiedArchive, inspectRetainedArchive } from './retained-qualified-archive.mjs';
-import { verifyPreviousPagesOutcome, verifyPriorDeployment, verifyRetainedRelease, verifyReleaseContents, validateRecoveryRequest } from './retained-release.mjs';
+import { verifyPreviousPagesOutcome, verifyPriorDeployment, verifyRetainedRelease, verifyReleaseContents, validateRecoveryRequest, observeReleaseRead, readReleaseEvidence } from './retained-release.mjs';
 import { verifyPinned, verify } from './pages-artifact.mjs';
 import { checkArchive } from './release-artifact-preflight.mjs';
 import { verifyPublishedPages } from './verify-published-pages.mjs';
-import { observeReleaseRead, readReleaseEvidence } from './release-evidence-observation.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = 'chau-hm/view-camera-simulator';

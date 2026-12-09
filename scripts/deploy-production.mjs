@@ -5,9 +5,8 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { listQualifiedArtifacts, verifyQualifiedArtifact, verifyIssuerEvidence } from './qualified-artifact-verify.mjs';
 import { prepareQualifiedArchive } from './retained-qualified-archive.mjs';
-import { verifyRetainedRelease } from './retained-release.mjs';
+import { verifyRetainedRelease, githubReadStatus, observeReleaseRead, readReleaseEvidence } from './retained-release.mjs';
 import { main as candidateRequest } from './release-candidate.mjs';
-import { githubReadStatus, observeReleaseRead, readReleaseEvidence } from './release-evidence-observation.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = 'chau-hm/view-camera-simulator';

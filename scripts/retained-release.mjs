@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inspectRetainedArchive } from './retained-qualified-archive.mjs';
-import { observeReleaseRead, readReleaseEvidence } from './release-evidence-observation.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = 'chau-hm/view-camera-simulator';
@@ -17,6 +16,44 @@ const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const id = (v) => typeof v === 'number' ? Number.isSafeInteger(v) && v > 0 : typeof v === 'string' && /^[1-9][0-9]{0,15}$/.test(v);
 const sha = (v) => /^[a-f0-9]{40}$/.test(v ?? '');
 const fail = (reason) => { throw new Error(reason); };
+
+export function readReleaseEvidence(path, timeout = 30000) {
+  return execFileSync('gh', ['api', '--method', 'GET', `repos/${repo}/${path}`], {
+    maxBuffer: 128 * 1024 * 1024, timeout, killSignal: 'SIGKILL', stdio: ['ignore', 'pipe', 'pipe'],
+  });
+}
+
+// GitHub CLI emits its HTTP status on stderr. Do not classify response bodies,
+// JSON parse failures, validation exceptions or process failures as HTTP errors.
+export function githubReadStatus(error) {
+  if (error?.status !== 1 || error.signal || !error.stderr) return undefined;
+  const line = String(error.stderr).trim().split('\n').at(-1);
+  const match = /^gh: [^\r\n]+ \(HTTP ([1-5][0-9]{2})\)$/.exec(line);
+  return match ? Number(match[1]) : undefined;
+}
+
+const delay = (ms) => new Promise((done) => setTimeout(done, ms));
+
+// The caller must validate each observation before returning it. Only the
+// explicit undefined sentinel means otherwise valid evidence is still incomplete.
+export async function observeReleaseRead(read, { label, retryHttp = () => false, pause = delay, now = Date.now, deadline = Infinity, log = console.log }) {
+  const waits = [2000, 5000, 10000];
+  for (let i = 0; now() < deadline; i++) {
+    let reason = 'incomplete evidence';
+    try {
+      const evidence = await read();
+      if (evidence !== undefined && now() < deadline) return evidence;
+    } catch (error) {
+      const status = githubReadStatus(error);
+      if (!retryHttp(status)) throw error;
+      reason = `HTTP ${status}`;
+    }
+    if (i === waits.length || now() + waits[i] >= deadline) break;
+    log(`Release evidence retry ${i + 1}/${waits.length}: ${label} (${reason})`);
+    await pause(waits[i]);
+  }
+  throw Error(`release-evidence-unavailable:${label}`);
+}
 
 // Shared by in-progress draft readback and completed retention verification.
 // This authenticates content and tag binding, not workflow completion.
