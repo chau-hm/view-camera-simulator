@@ -22,15 +22,18 @@ const git = async (args, cwd = root, allowFailure = false) => {
 // Release B's reviewed implementation and its transitive artifact helpers must
 // be tracked at HEAD and unmodified before this CLI imports them. A future
 // reviewed Release B policy update must explicitly update these identities.
-const RELEASE_B_BLOBS = Object.freeze({
-  "scripts/release-artifact-preflight.mjs": "90a4dfd006153f030a4580805aafd1511780c991",
+export const RELEASE_B_BLOBS = Object.freeze({
+  "scripts/release-artifact-preflight.mjs": "0d747ce2eb95e68e032b33a38bf15c7d860d4490",
   "scripts/extract-pages-artifact.py": "716bdcc4e0f5ee7d74dbe68faf702672b9919914",
   "scripts/pages-artifact.mjs": "2e5268c81b9ee0cc6ed9fe2b677b82aa1770667d",
 });
 
 // Compare orchestration to canonical main without embedding this file's own
 // hash. Static Release B pins remain separate and require explicit review.
-const ORCHESTRATION_PATHS = [".github/workflows/release-preparation.yml", "scripts/release-preparation.mjs", "scripts/release-preparation-request.mjs", "scripts/release-pages-inspect.py", "scripts/release-candidate.mjs", "scripts/release-artifact-qualify.mjs", "scripts/historical-source-execution.mjs", "scripts/historical-source-pins.mjs", "scripts/historical-production-release.mjs", "scripts/historical-evidence-routing.mjs", "scripts/historical-evidence-manifest.json", "scripts/historical-qualification-baseline.mjs", "scripts/historical-qualification-baseline.json", "scripts/release-candidate-eligibility.mjs"];
+export const ORCHESTRATION_PATHS = Object.freeze([".github/workflows/release-preparation.yml", "scripts/release-preparation.mjs", "scripts/release-preparation-request.mjs", "scripts/release-pages-inspect.py", "scripts/release-candidate.mjs", "scripts/release-artifact-qualify.mjs", "scripts/historical-source-execution.mjs", "scripts/historical-source-pins.mjs", "scripts/historical-production-release.mjs", "scripts/historical-evidence-routing.mjs", "scripts/historical-evidence-manifest.json", "scripts/historical-qualification-baseline.mjs", "scripts/historical-qualification-baseline.json", "scripts/release-candidate-eligibility.mjs",
+  "scripts/qualified-artifact-issuer.mjs", "scripts/mirror-shift-run-evidence.mjs",
+  "scripts/mirror-shift-supplement.mjs", "scripts/rq1a-source-profile.mjs",
+]);
 
 export async function verifyReleaseBContract({ runGit = git, repositoryRoot = root } = {}) {
   const origin = await runGit(["remote", "get-url", "origin"], repositoryRoot, true);
@@ -46,14 +49,14 @@ export async function verifyReleaseBContract({ runGit = git, repositoryRoot = ro
     if (tracked.status !== 0 || tracked.stdout.trim() !== expected) throw new Error(`release-b-reviewed-contract-not-integrated:${path}`);
     const unchanged = await runGit(["diff", "--quiet", "HEAD", "--", path], repositoryRoot, true);
     if (unchanged.status !== 0) throw new Error(`release-b-reviewed-contract-modified:${path}`);
-    const actual = await runGit(["hash-object", "--", path], repositoryRoot, true);
+    const actual = await runGit(["hash-object", "--no-filters", "--", path], repositoryRoot, true);
     if (actual.status !== 0 || actual.stdout.trim() !== expected) throw new Error(`release-b-reviewed-contract-modified:${path}`);
   }
   for (const path of ORCHESTRATION_PATHS) {
     const onMain = await runGit(["rev-parse", "--verify", `refs/remotes/origin/main:${path}`], repositoryRoot, true);
     const tracked = await runGit(["rev-parse", "--verify", `HEAD:${path}`], repositoryRoot, true);
     const unchanged = await runGit(["diff", "--quiet", "HEAD", "--", path], repositoryRoot, true);
-    const actual = await runGit(["hash-object", "--", path], repositoryRoot, true);
+    const actual = await runGit(["hash-object", "--no-filters", "--", path], repositoryRoot, true);
     if (onMain.status !== 0 || tracked.status !== 0 || unchanged.status !== 0 || actual.status !== 0 || !sha.test(onMain.stdout.trim()) || onMain.stdout.trim() !== tracked.stdout.trim() || tracked.stdout.trim() !== actual.stdout.trim()) throw new Error(`release-orchestration-not-canonical:${path}`);
   }
 }

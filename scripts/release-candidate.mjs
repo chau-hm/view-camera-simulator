@@ -95,7 +95,7 @@ export async function main(args, overrides = {}) {
   // canonical identities have been verified by the Release C gate.
   await gate();
   const { runPreflight } = overrides.preflightModule ?? await import('./release-artifact-preflight.mjs');
-  const { assessCandidateMetadata, validateJobInventory, WORKFLOWS, INTEGRATED_SOURCE_BLOBS, INTEGRATED_PAGES_BLOB, RETRIEVAL_PAGES_BLOB, RETRIEVAL_SOURCE_BLOBS } = await import('./release-candidate-eligibility.mjs');
+  const { assessCandidateMetadata, validateJobInventory, WORKFLOWS, INTEGRATED_SOURCE_BLOBS, INTEGRATED_PAGES_BLOB, RETRIEVAL_PAGES_BLOB, RETRIEVAL_SOURCE_BLOBS, integratedBuildProfile } = await import('./release-candidate-eligibility.mjs');
   if (option === '--source' && !history.includes(value)) throw new Error('candidate-source-not-on-main-history');
   // Validate identities even for injected inventories; the real API path also
   // checks every page and total before producing these arrays.
@@ -140,6 +140,8 @@ export async function main(args, overrides = {}) {
     for (const path of Object.keys(WORKFLOWS)) blobs[path] = scopedGit('rev-parse', `${sourceSha}:${path}`);
     if ([INTEGRATED_PAGES_BLOB, RETRIEVAL_PAGES_BLOB].includes(blobs['.github/workflows/pages.yml'])) for (const path of Object.keys(INTEGRATED_SOURCE_BLOBS)) blobs[path] = scopedGit('rev-parse', `${sourceSha}:${path}`);
     if (blobs['.github/workflows/pages.yml'] === RETRIEVAL_PAGES_BLOB) for (const path of Object.keys(RETRIEVAL_SOURCE_BLOBS)) blobs[path] = scopedGit('rev-parse', `${sourceSha}:${path}`);
+    for (const path of Object.keys(integratedBuildProfile(blobs) ?? {}))
+      if (!(path in blobs)) blobs[path] = scopedGit('rev-parse', `${sourceSha}:${path}`);
     const hasPilot = relevantPairs.some(({ producer }) => producer.path === '.github/workflows/pages-artifact-pilot.yml');
     const producerIds = new Set(relevantPairs.map(({ producer }) => recordId(producer.id)));
     const relevantRuns = listedRuns.filter((run) => run.head_sha === sourceSha && ((run.path === '.github/workflows/pages.yml' && run.event === 'push' && (hasPilot || producerIds.has(recordId(run.id)))) || producerIds.has(recordId(run.id))));

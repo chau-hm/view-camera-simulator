@@ -7,7 +7,7 @@ import { resolve } from 'node:path';
 // @ts-expect-error JavaScript helper
 import { INTEGRATED_PAGES_BLOB, INTEGRATED_SOURCE_BLOBS, PRODUCER_STEPS } from '../../../scripts/release-artifact-preflight.mjs';
 // @ts-expect-error Existing JavaScript policy module has no declarations
-import { SEEDED_NAVIGATION_SPEC, SPLIT_SEEDED_NAVIGATION_BLOB } from '../../../scripts/release-candidate-eligibility.mjs';
+import { SEEDED_NAVIGATION_SPEC, SPLIT_SEEDED_NAVIGATION_BLOB, RQ1A_BUILD_SOURCE_BLOBS, verifyIntegratedBuildProfile } from '../../../scripts/release-candidate-eligibility.mjs';
 // @ts-expect-error JavaScript helper
 import { flattenPages, selectCandidate, formatSummary } from '../../../scripts/release-candidate.mjs';
 
@@ -86,10 +86,11 @@ describe('release candidate discovery', () => {
     expect(() => select({ ...fixture(), history: [old] })).toThrow();
   });
   it('pins the source build and Preview contract to the reviewed files', () => {
-    for (const [path, expected] of Object.entries(INTEGRATED_SOURCE_BLOBS)) {
+    const blobs = Object.fromEntries([...Object.keys(RQ1A_BUILD_SOURCE_BLOBS), '.github/workflows/pages.yml'].map((path) => {
       const bytes = readFileSync(path);
-      expect(createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')).toBe(path === SEEDED_NAVIGATION_SPEC ? SPLIT_SEEDED_NAVIGATION_BLOB : expected);
-    }
+      return [path, createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')];
+    }));
+    expect(() => verifyIntegratedBuildProfile(blobs)).not.toThrow();
   });
   it('gates all producer steps on canonical actual main pushes', () => {
     const yaml = readFileSync('.github/workflows/pages.yml', 'utf8');
@@ -170,6 +171,18 @@ describe('shared eligibility and actual selector orchestration', () => {
       expect(assessCandidateMetadata(metadata)).toMatchObject({ state: 'ELIGIBLE_FOR_PREFLIGHT', policy: 'main-ci-integrated-v1' });
       f.blobs[SEEDED_NAVIGATION_SPEC] = SPLIT_SEEDED_NAVIGATION_BLOB;
       expect(assessCandidateMetadata(metadata).state).toBe('ELIGIBLE_FOR_PREFLIGHT');
+      Object.assign(f.blobs, RQ1A_BUILD_SOURCE_BLOBS);
+      expect(assessCandidateMetadata(metadata).state).toBe('ELIGIBLE_FOR_PREFLIGHT');
+      const exactOwners = f.blobs['scripts/local-ci/owners.json'];
+      f.blobs['scripts/local-ci/owners.json'] = 'f67d3f8ed08756771e4226d7acd7be3d11a6852f';
+      expect(assessCandidateMetadata(metadata)).toMatchObject({ state: 'INELIGIBLE', reason: expect.stringContaining('owners.json') });
+      f.blobs['scripts/local-ci/owners.json'] = exactOwners;
+      const exactLock = f.blobs['package-lock.json'];
+      delete f.blobs['package-lock.json'];
+      expect(assessCandidateMetadata(metadata).state).toBe('UNVERIFIED');
+      f.blobs['package-lock.json'] = exactLock;
+      f.blobs[SEEDED_NAVIGATION_SPEC] = INTEGRATED_SOURCE_BLOBS[SEEDED_NAVIGATION_SPEC];
+      expect(assessCandidateMetadata(metadata)).toMatchObject({ state: 'INELIGIBLE', reason: expect.stringContaining(SEEDED_NAVIGATION_SPEC) });
       f.blobs[SEEDED_NAVIGATION_SPEC] = 'f'.repeat(40);
       expect(assessCandidateMetadata(metadata).state).toBe('INELIGIBLE');
       f.blobs[SEEDED_NAVIGATION_SPEC] = SPLIT_SEEDED_NAVIGATION_BLOB;
