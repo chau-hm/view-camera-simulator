@@ -111,6 +111,7 @@ function initialReport() {
     steps: [],
     qualifications: {
       ordinaryChromium: "NOT_RUN",
+      rq1aLighting: "NOT_RUN",
       mirrorShiftReflection: "NOT_RUN",
       productionPreview: "NOT_RUN",
       nativeWebGpu: "NOT_RUN",
@@ -184,6 +185,8 @@ function loadCandidateSelection(manifest) {
   return { selectedOwners, tests, invalid, missingOwners };
 }
 
+const rq1aLightingSpec = "src/tests/render-quality/e2e/rq1a-lighting.spec.ts";
+
 function validateE2eSpecs(specs, productionPreview, nativeWebGpu) {
   const invalid = [];
   for (const input of specs) {
@@ -194,7 +197,7 @@ function validateE2eSpecs(specs, productionPreview, nativeWebGpu) {
       invalid.push(input);
       continue;
     }
-    if (isMirrorShiftReflectionSpec(spec)) {
+    if (isMirrorShiftReflectionSpec(spec) || spec === rq1aLightingSpec) {
       if (productionPreview || nativeWebGpu || !fileExists(spec)) invalid.push(input);
       continue;
     }
@@ -231,26 +234,30 @@ function makeVitestStep(testFiles, outputRelative, mode, workerCount) {
 function makeE2eStep(spec, index, settings) {
   const outputRelative = path.posix.join(reportRelativeDirectory, `playwright-${String(index + 1).padStart(2, "0")}.json`);
   const artifactRelativeDirectory = path.posix.join(reportRelativeDirectory, `playwright-artifacts-${String(index + 1).padStart(2, "0")}`);
-  const args = ["run", "test:e2e", "--", "--workers=1", "--reporter=list,json", `--output=${artifactRelativeDirectory}`];
+  const rq1a = spec === rq1aLightingSpec;
+  const args = ["run", rq1a ? "render-quality:rq1a:verify" : "test:e2e", "--", ...(!rq1a ? ["--workers=1"] : []), "--reporter=list,json", `--output=${artifactRelativeDirectory}`];
   const reflection = isMirrorShiftReflectionSpec(spec);
   const expectedConfiguration = reflection ? mirrorShiftReflectionConfig
+    : rq1a ? "playwright.rq3a.config.ts"
     : settings.productionPreview ? "playwright.production.config.ts" : "playwright.config.ts";
   const expectedProjectNames = settings.productionPreview
     ? ["chromium-production-preview"]
     : settings.nativeWebGpu
       ? ["chrome-native-webgpu"]
-      : reflection ? ["chromium"] : ["chromium", "chromium-renderer-serial"];
-  args.push(`--config=${expectedConfiguration}`);
-  if (settings.productionPreview) args.push("--project=chromium-production-preview");
-  if (reflection) args.push("--project=chromium", "--retries=0");
-  if (settings.nativeWebGpu) args.push("--project=chrome-native-webgpu");
-  args.push(spec);
+      : reflection || rq1a ? ["chromium"] : ["chromium", "chromium-renderer-serial"];
+  if (!rq1a) {
+    args.push(`--config=${expectedConfiguration}`);
+    if (settings.productionPreview) args.push("--project=chromium-production-preview");
+    if (reflection) args.push("--project=chromium", "--retries=0");
+    if (settings.nativeWebGpu) args.push("--project=chrome-native-webgpu");
+    args.push(spec);
+  }
   const nativeBackendAssertion = settings.nativeWebGpu ? nativeWebGpuAssertionForSpec(spec) : null;
   const qualification = settings.nativeWebGpu
     ? "nativeWebGpu"
     : settings.productionPreview
       ? "productionPreview"
-      : reflection ? "mirrorShiftReflection" : "ordinaryChromium";
+      : reflection ? "mirrorShiftReflection" : rq1a ? "rq1aLighting" : "ordinaryChromium";
   const environment = {
     PLAYWRIGHT_JSON_OUTPUT_FILE: path.join(packageRoot, ...outputRelative.split("/")),
     ...(settings.nativeWebGpu ? {
@@ -260,9 +267,9 @@ function makeE2eStep(spec, index, settings) {
   };
   return {
     id: `playwright-${String(index + 1).padStart(2, "0")}`,
-    label: `Playwright ${settings.nativeWebGpu ? "native WebGPU" : settings.productionPreview ? "production preview" : reflection ? "Mirror Shift WebGL" : "Chromium"}: ${path.basename(spec)}`,
+    label: `Playwright ${settings.nativeWebGpu ? "native WebGPU" : settings.productionPreview ? "production preview" : reflection ? "Mirror Shift WebGL" : rq1a ? "RQ1-A WebGL" : "Chromium"}: ${path.basename(spec)}`,
     ...npmCommand(args),
-    mode: settings.nativeWebGpu ? "native-webgpu" : settings.productionPreview ? "production-preview" : reflection ? "mirror-shift-reflection" : "ordinary-chromium",
+    mode: settings.nativeWebGpu ? "native-webgpu" : settings.productionPreview ? "production-preview" : reflection ? "mirror-shift-reflection" : rq1a ? "rq1a-lighting" : "ordinary-chromium",
     qualification,
     expectedConfiguration,
     expectedProjectNames,
@@ -868,12 +875,16 @@ async function main() {
       setIssue(report.limitations, "Git commit or source fingerprint changed during validation; the result cannot be attributed to the initial source state.");
     }
 
-    const ordinarySpecs = e2ESpecsToRun.filter((spec) => !isMirrorShiftReflectionSpec(spec));
+    const ordinarySpecs = e2ESpecsToRun.filter((spec) => !isMirrorShiftReflectionSpec(spec) && spec !== rq1aLightingSpec);
     const reflectionSpecs = e2ESpecsToRun.filter(isMirrorShiftReflectionSpec);
     const qualificationRequests = {
       ordinaryChromium: {
         requested: !specializedBrowser && ordinarySpecs.length > 0,
         files: !specializedBrowser ? ordinarySpecs : [],
+      },
+      rq1aLighting: {
+        requested: e2ESpecsToRun.includes(rq1aLightingSpec),
+        files: e2ESpecsToRun.filter((spec) => spec === rq1aLightingSpec),
       },
       mirrorShiftReflection: {
         requested: !specializedBrowser && reflectionSpecs.length > 0,

@@ -526,9 +526,32 @@
       "reason": "Component and layout changes can affect responsive and keyboard-accessible public workflows."
     },
     {
+      "id": "rq1a-lighting",
+      "label": "RQ1-A lighting evidence and fixture validation",
+      "paths": ["src/tests/render-quality/lighting/**", "src/tests/render-quality/e2e/rq1a-lighting.spec.ts"],
+      "tests": ["src/tests/unit/rq1aLighting.test.ts"],
+      "e2eSpecs": ["src/tests/render-quality/e2e/rq1a-lighting.spec.ts"],
+      "requiresE2E": true,
+      "reason": "Fixture and evidence changes require the dedicated Chromium validation lane."
+    },
+    {
+      "id": "rq1a-lighting-contract-docs",
+      "label": "RQ1-A lighting documentation and synthetic contracts",
+      "paths": [
+        "docs/render-quality/rq1a/lighting-architecture-audit.md",
+        "docs/render-quality/rq1a/lighting-measurement-contract.md",
+        "docs/render-quality/rq1a/controlled-fixture-catalog.md",
+        "docs/render-quality/rq1a/baseline-experiment-matrix.md",
+        "src/tests/unit/rq1aLighting.test.ts"
+      ],
+      "tests": ["src/tests/unit/rq1aLighting.test.ts"],
+      "reason": "Documentation and synthetic contract tests use focused CPU validation."
+    },
+    {
       "id": "test-source-changes",
       "label": "Test, fixture, and shared setup changes",
       "paths": ["src/tests/**"],
+      "excludePaths": ["src/tests/render-quality/lighting/**", "src/tests/render-quality/e2e/rq1a-lighting.spec.ts", "src/tests/unit/rq1aLighting.test.ts"],
       "tests": [],
       "fullVitest": true,
       "reason": "A test or fixture edit can affect discovery and shared assumptions; run the configured Vitest suite."

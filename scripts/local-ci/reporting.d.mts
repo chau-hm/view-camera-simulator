@@ -46,6 +46,7 @@ export function aggregateLocalCiEvidence(input: {
   qualificationRequests?: Record<string, { requested: boolean; files?: string[] }>;
 }): {
   qualifications: {
+    rq1aLighting: "NOT_RUN" | "PASS" | "FAIL" | "INCOMPLETE";
     ordinaryChromium: "NOT_RUN" | "PASS" | "FAIL" | "INCOMPLETE";
     mirrorShiftReflection: "NOT_RUN" | "PASS" | "FAIL" | "INCOMPLETE";
     productionPreview: "NOT_RUN" | "PASS" | "FAIL" | "INCOMPLETE";
