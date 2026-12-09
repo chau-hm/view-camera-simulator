@@ -46,3 +46,7 @@ The [daylight and garden report](phase-d1/README.md) records the selected window
 ## Phase D.2
 
 The [artwork and material report](phase-d2/README.md) records the four original prints, matched finish and film comparisons, the coffee-table glass decision, and preview qualification.
+
+## Phase D.3
+
+The [integrated lighting and appearance report](phase-d3/README.md) records the selected room and Ground Glass comparisons, lighting audit, candidate decisions, and preview qualification.
