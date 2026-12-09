@@ -175,7 +175,8 @@ test("RQ1-B.0 F06 retains PNGs from matched completed WebGL2 frames", async ({ p
     expect(frame.gain).toBeGreaterThan(0);
     if (baseline) {
       expect(frame.generationId).toBe(baseline.generationId);
-      expect(frame.frameId).not.toBe(baseline.frameId);
+      const ordinal = (frameId: string) => Number(frameId.split(":").at(-1));
+      expect(ordinal(frame.frameId)).toBeGreaterThan(ordinal(baseline.frameId));
       expect(frame.gain / baseline.gain).toBeCloseTo(1 / 4, 8);
     } else {
       baseline = frame;

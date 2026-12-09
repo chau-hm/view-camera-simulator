@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import * as THREE from "three";
 import { deriveOpticsState } from "../../../core/optics/deriveOpticsState";
@@ -157,6 +157,7 @@ const profile: GroundGlassSceneProfile = {
 
 export function ThroughputHarness() {
   const generationId = useId();
+  const rendererGeneration = useMemo(() => ({ channelId: "default", generationId }), [generationId]);
   const pilot = new URLSearchParams(location.search).get("rq1b0") === "1";
   const [aperture, setAperture] = useState<ApertureValue>(11);
   const [mounted, setMounted] = useState(true);
@@ -184,7 +185,7 @@ export function ThroughputHarness() {
         renderQuality="standard"
         channel="default"
         developmentSceneProfileOverride={profile}
-        rendererGeneration={pilot ? { channelId: "default", generationId } : undefined}
+        rendererGeneration={pilot ? rendererGeneration : undefined}
         acceptedRequestIdentity={pilot ? { channelId: "default", requestId, sceneId: architectureRiseScene.id } : undefined}
         onFrameResult={pilot ? (result) => {
           if (result.status !== "completed" || result.request.requestId !== requestId ||
