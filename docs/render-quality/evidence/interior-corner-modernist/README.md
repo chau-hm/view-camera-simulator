@@ -50,3 +50,7 @@ The [artwork and material report](phase-d2/README.md) records the four original 
 ## Phase D.3
 
 The [integrated lighting and appearance report](phase-d3/README.md) records the selected room and Ground Glass comparisons, lighting audit, candidate decisions, and preview qualification.
+
+## Phase E
+
+The [hierarchical curatorial composition report](phase-e/README.md) records the six V3 profiles and their structural, optical, historical replay and production-isolation checks.

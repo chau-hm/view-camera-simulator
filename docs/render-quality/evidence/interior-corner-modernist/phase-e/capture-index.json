@@ -1,0 +1,4675 @@
+{
+  "target": {
+    "filename": "Warm Modernist Gallery Living Room.png",
+    "dimensions": [
+      1448,
+      1086
+    ],
+    "sha256": "00dc6d77b99ac1e47411e8e365890f7a675d77b71c1f7487fb6857f1445e4069"
+  },
+  "registeredCaptures": {
+    "structural": [
+      {
+        "name": "authored-observer",
+        "source": "0bdcff92210f6ab8d93d5fe2e355cf03a0ba27e9+working-tree",
+        "sha256": "d922dde66540887ba77c87365bf8ce23b6963a20be4e11aa49a59f79315b6de9",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?lesson=1&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 31,
+          "y": 216.390625,
+          "width": 514,
+          "height": 410.390625
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgam2tc-e4kb2r4gxlg-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "disabled",
+          "identity": null,
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 234,
+          "meshCount": 206,
+          "renderableMeshCount": 206,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 200,
+          "uniqueMaterialCount": 42,
+          "uniqueTextureCount": 36,
+          "triangleCount": 43516,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 43516,
+          "renderableEffectiveTriangleCount": 43516,
+          "mountedAppearance": {
+            "generation": "modernist-canonical",
+            "rootName": "interior-corner-subject",
+            "identity": null,
+            "profileId": null,
+            "renderableMeshCount": 206,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 233,
+          "meshCount": 206,
+          "renderableMeshCount": 206,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 200,
+          "uniqueMaterialCount": 42,
+          "uniqueTextureCount": 36,
+          "triangleCount": 43516,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 43516,
+          "renderableEffectiveTriangleCount": 43516,
+          "mountedAppearance": {
+            "generation": "modernist-canonical",
+            "rootName": "interior-corner-subject",
+            "identity": null,
+            "profileId": null,
+            "renderableMeshCount": 206,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "authored-ground-glass",
+        "source": "0bdcff92210f6ab8d93d5fe2e355cf03a0ba27e9+working-tree",
+        "sha256": "53cbd97dc8dbf19e6c3152099d2104c4cd506ae55dee770c584789006f5dfa9d",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?lesson=1&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 591,
+          "y": 200.390625,
+          "width": 514,
+          "height": 411
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgam2tc-e4kb2r4gxlg-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "disabled",
+          "identity": null,
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 234,
+          "meshCount": 206,
+          "renderableMeshCount": 206,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 200,
+          "uniqueMaterialCount": 42,
+          "uniqueTextureCount": 36,
+          "triangleCount": 43516,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 43516,
+          "renderableEffectiveTriangleCount": 43516,
+          "mountedAppearance": {
+            "generation": "modernist-canonical",
+            "rootName": "interior-corner-subject",
+            "identity": null,
+            "profileId": null,
+            "renderableMeshCount": 206,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 233,
+          "meshCount": 206,
+          "renderableMeshCount": 206,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 200,
+          "uniqueMaterialCount": 42,
+          "uniqueTextureCount": 36,
+          "triangleCount": 43516,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 43516,
+          "renderableEffectiveTriangleCount": 43516,
+          "mountedAppearance": {
+            "generation": "modernist-canonical",
+            "rootName": "interior-corner-subject",
+            "identity": null,
+            "profileId": null,
+            "renderableMeshCount": 206,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "ceramic-0-observer",
+        "source": "0bdcff92210f6ab8d93d5fe2e355cf03a0ba27e9+working-tree",
+        "sha256": "98af30899192416dcb009a121cd3f5a9c40cab8c28467b79e6a3fa2fb0294a51",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=0&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 31,
+          "y": 217.390625,
+          "width": 514,
+          "height": 410.390625
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgamotn-dk9rt4oh3xi-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 0,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 192,
+          "meshCount": 166,
+          "renderableMeshCount": 166,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 160,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 31,
+          "triangleCount": 34812,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 34812,
+          "renderableEffectiveTriangleCount": 34812,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 0,
+              "schemaVersion": 3
+            },
+            "profileId": "ceramic",
+            "renderableMeshCount": 166,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 191,
+          "meshCount": 166,
+          "renderableMeshCount": 166,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 160,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 31,
+          "triangleCount": 34812,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 34812,
+          "renderableEffectiveTriangleCount": 34812,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 0,
+              "schemaVersion": 3
+            },
+            "profileId": "ceramic",
+            "renderableMeshCount": 166,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "ceramic-0-ground-glass",
+        "source": "0bdcff92210f6ab8d93d5fe2e355cf03a0ba27e9+working-tree",
+        "sha256": "4c86a3ba2ddeb874988c6ae0ba0c582f9a29d6d68f3bf01d755e005ede104885",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=0&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 591,
+          "y": 200.390625,
+          "width": 514,
+          "height": 411
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgamotn-dk9rt4oh3xi-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 0,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 192,
+          "meshCount": 166,
+          "renderableMeshCount": 166,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 160,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 31,
+          "triangleCount": 34812,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 34812,
+          "renderableEffectiveTriangleCount": 34812,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 0,
+              "schemaVersion": 3
+            },
+            "profileId": "ceramic",
+            "renderableMeshCount": 166,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 191,
+          "meshCount": 166,
+          "renderableMeshCount": 166,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 160,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 31,
+          "triangleCount": 34812,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 34812,
+          "renderableEffectiveTriangleCount": 34812,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 0,
+              "schemaVersion": 3
+            },
+            "profileId": "ceramic",
+            "renderableMeshCount": 166,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "bibliophile-1-observer",
+        "source": "0bdcff92210f6ab8d93d5fe2e355cf03a0ba27e9+working-tree",
+        "sha256": "8066d4c047f4292ab2b6b5f9872b2992d4d7eb0843cb1d0d4dc7dea4279036ed",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=1&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 31,
+          "y": 217.390625,
+          "width": 514,
+          "height": 410.390625
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgan5lm-nuj32mkspke-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 1,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 208,
+          "meshCount": 181,
+          "renderableMeshCount": 181,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 175,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 31,
+          "triangleCount": 36132,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 36132,
+          "renderableEffectiveTriangleCount": 36132,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 1,
+              "schemaVersion": 3
+            },
+            "profileId": "bibliophile",
+            "renderableMeshCount": 181,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 207,
+          "meshCount": 181,
+          "renderableMeshCount": 181,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 175,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 31,
+          "triangleCount": 36132,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 36132,
+          "renderableEffectiveTriangleCount": 36132,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 1,
+              "schemaVersion": 3
+            },
+            "profileId": "bibliophile",
+            "renderableMeshCount": 181,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "bibliophile-1-ground-glass",
+        "source": "0bdcff92210f6ab8d93d5fe2e355cf03a0ba27e9+working-tree",
+        "sha256": "2b909a95c563ff0657eecc0186791ecfdd71c56ce209d34fc0548cd50ae9acb4",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=1&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 591,
+          "y": 200.390625,
+          "width": 514,
+          "height": 411
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgan5lm-nuj32mkspke-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 1,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 208,
+          "meshCount": 181,
+          "renderableMeshCount": 181,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 175,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 31,
+          "triangleCount": 36132,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 36132,
+          "renderableEffectiveTriangleCount": 36132,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 1,
+              "schemaVersion": 3
+            },
+            "profileId": "bibliophile",
+            "renderableMeshCount": 181,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 207,
+          "meshCount": 181,
+          "renderableMeshCount": 181,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 175,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 31,
+          "triangleCount": 36132,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 36132,
+          "renderableEffectiveTriangleCount": 36132,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 1,
+              "schemaVersion": 3
+            },
+            "profileId": "bibliophile",
+            "renderableMeshCount": 181,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "eclectic-4-observer",
+        "source": "0bdcff92210f6ab8d93d5fe2e355cf03a0ba27e9+working-tree",
+        "sha256": "ba86fc72e6005f6e94f74b282c45d911b762d0639662bfd9bc986e5c0cdc9c21",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=4&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 31,
+          "y": 217.390625,
+          "width": 514,
+          "height": 410.390625
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxganh9w-4mqoc8hxb7s-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 4,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 202,
+          "meshCount": 173,
+          "renderableMeshCount": 173,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 167,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 31,
+          "triangleCount": 35496,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 35496,
+          "renderableEffectiveTriangleCount": 35496,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 4,
+              "schemaVersion": 3
+            },
+            "profileId": "eclectic",
+            "renderableMeshCount": 173,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 201,
+          "meshCount": 173,
+          "renderableMeshCount": 173,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 167,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 31,
+          "triangleCount": 35496,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 35496,
+          "renderableEffectiveTriangleCount": 35496,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 4,
+              "schemaVersion": 3
+            },
+            "profileId": "eclectic",
+            "renderableMeshCount": 173,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "eclectic-4-ground-glass",
+        "source": "0bdcff92210f6ab8d93d5fe2e355cf03a0ba27e9+working-tree",
+        "sha256": "ca72218e77e3339d7e85c60e555c4135881ab235e2f2f12ba60ec5cbe0e95d43",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=4&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 591,
+          "y": 200.390625,
+          "width": 514,
+          "height": 411
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxganh9w-4mqoc8hxb7s-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 4,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 202,
+          "meshCount": 173,
+          "renderableMeshCount": 173,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 167,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 31,
+          "triangleCount": 35496,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 35496,
+          "renderableEffectiveTriangleCount": 35496,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 4,
+              "schemaVersion": 3
+            },
+            "profileId": "eclectic",
+            "renderableMeshCount": 173,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 201,
+          "meshCount": 173,
+          "renderableMeshCount": 173,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 167,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 31,
+          "triangleCount": 35496,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 35496,
+          "renderableEffectiveTriangleCount": 35496,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 4,
+              "schemaVersion": 3
+            },
+            "profileId": "eclectic",
+            "renderableMeshCount": 173,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "modernist-6-observer",
+        "source": "0bdcff92210f6ab8d93d5fe2e355cf03a0ba27e9+working-tree",
+        "sha256": "d6deba3f195804f4f46d6ab882a5de9a32ed938f1b88a4249288c8e4325f74f0",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=6&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 31,
+          "y": 217.390625,
+          "width": 514,
+          "height": 410.390625
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxganxn7-g1biqxuidw6-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 6,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 194,
+          "meshCount": 168,
+          "renderableMeshCount": 168,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 162,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 31,
+          "triangleCount": 34908,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 34908,
+          "renderableEffectiveTriangleCount": 34908,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 6,
+              "schemaVersion": 3
+            },
+            "profileId": "modernist",
+            "renderableMeshCount": 168,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 193,
+          "meshCount": 168,
+          "renderableMeshCount": 168,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 162,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 31,
+          "triangleCount": 34908,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 34908,
+          "renderableEffectiveTriangleCount": 34908,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 6,
+              "schemaVersion": 3
+            },
+            "profileId": "modernist",
+            "renderableMeshCount": 168,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "modernist-6-ground-glass",
+        "source": "0bdcff92210f6ab8d93d5fe2e355cf03a0ba27e9+working-tree",
+        "sha256": "07b473ff94dc7cc24c154f650130ebf2409e583caca8eac3b7fe4673c52e2f52",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=6&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 591,
+          "y": 200.390625,
+          "width": 514,
+          "height": 411
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxganxn7-g1biqxuidw6-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 6,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 194,
+          "meshCount": 168,
+          "renderableMeshCount": 168,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 162,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 31,
+          "triangleCount": 34908,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 34908,
+          "renderableEffectiveTriangleCount": 34908,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 6,
+              "schemaVersion": 3
+            },
+            "profileId": "modernist",
+            "renderableMeshCount": 168,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 193,
+          "meshCount": 168,
+          "renderableMeshCount": 168,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 162,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 31,
+          "triangleCount": 34908,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 34908,
+          "renderableEffectiveTriangleCount": 34908,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 6,
+              "schemaVersion": 3
+            },
+            "profileId": "modernist",
+            "renderableMeshCount": 168,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "nordic-11-observer",
+        "source": "0bdcff92210f6ab8d93d5fe2e355cf03a0ba27e9+working-tree",
+        "sha256": "1a81bfb745b72adc2e9e4d1499f1af306ef49ea5f271cc44ce23cb415bb5cda9",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=11&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 31,
+          "y": 217.390625,
+          "width": 514,
+          "height": 410.390625
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgao8tz-4orgd4jvhcq-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 11,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 190,
+          "meshCount": 165,
+          "renderableMeshCount": 165,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 159,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 31,
+          "triangleCount": 34524,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 34524,
+          "renderableEffectiveTriangleCount": 34524,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 11,
+              "schemaVersion": 3
+            },
+            "profileId": "nordic",
+            "renderableMeshCount": 165,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 189,
+          "meshCount": 165,
+          "renderableMeshCount": 165,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 159,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 31,
+          "triangleCount": 34524,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 34524,
+          "renderableEffectiveTriangleCount": 34524,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 11,
+              "schemaVersion": 3
+            },
+            "profileId": "nordic",
+            "renderableMeshCount": 165,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "nordic-11-ground-glass",
+        "source": "0bdcff92210f6ab8d93d5fe2e355cf03a0ba27e9+working-tree",
+        "sha256": "b26335cee137d87e4a9aff73bbfc6344b66853bf4a15f664c3a266a32cc97e84",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=11&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 591,
+          "y": 200.390625,
+          "width": 514,
+          "height": 411
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgao8tz-4orgd4jvhcq-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 11,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 190,
+          "meshCount": 165,
+          "renderableMeshCount": 165,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 159,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 31,
+          "triangleCount": 34524,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 34524,
+          "renderableEffectiveTriangleCount": 34524,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 11,
+              "schemaVersion": 3
+            },
+            "profileId": "nordic",
+            "renderableMeshCount": 165,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 189,
+          "meshCount": 165,
+          "renderableMeshCount": 165,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 159,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 31,
+          "triangleCount": 34524,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 34524,
+          "renderableEffectiveTriangleCount": 34524,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 11,
+              "schemaVersion": 3
+            },
+            "profileId": "nordic",
+            "renderableMeshCount": 165,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "sculpture-38-observer",
+        "source": "0bdcff92210f6ab8d93d5fe2e355cf03a0ba27e9+working-tree",
+        "sha256": "4b77ceb73f67f3aba4d3033a2bf44f4f1b29074d7166f14b6c0c9e996d6aa435",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=38&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 31,
+          "y": 217.390625,
+          "width": 514,
+          "height": 410.390625
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgaov9t-w9thruj134-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 38,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 187,
+          "meshCount": 164,
+          "renderableMeshCount": 164,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 158,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 31,
+          "triangleCount": 34344,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 34344,
+          "renderableEffectiveTriangleCount": 34344,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 38,
+              "schemaVersion": 3
+            },
+            "profileId": "sculpture",
+            "renderableMeshCount": 164,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 186,
+          "meshCount": 164,
+          "renderableMeshCount": 164,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 158,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 31,
+          "triangleCount": 34344,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 34344,
+          "renderableEffectiveTriangleCount": 34344,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 38,
+              "schemaVersion": 3
+            },
+            "profileId": "sculpture",
+            "renderableMeshCount": 164,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "sculpture-38-ground-glass",
+        "source": "0bdcff92210f6ab8d93d5fe2e355cf03a0ba27e9+working-tree",
+        "sha256": "cca18b9ff37924375f5ddce6c2442dd6aceff86273aee6eeb5353495638e0107",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=38&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 591,
+          "y": 200.390625,
+          "width": 514,
+          "height": 411
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgaov9t-w9thruj134-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 38,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 187,
+          "meshCount": 164,
+          "renderableMeshCount": 164,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 158,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 31,
+          "triangleCount": 34344,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 34344,
+          "renderableEffectiveTriangleCount": 34344,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 38,
+              "schemaVersion": 3
+            },
+            "profileId": "sculpture",
+            "renderableMeshCount": 164,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 186,
+          "meshCount": 164,
+          "renderableMeshCount": 164,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 158,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 31,
+          "triangleCount": 34344,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 34344,
+          "renderableEffectiveTriangleCount": 34344,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 38,
+              "schemaVersion": 3
+            },
+            "profileId": "sculpture",
+            "renderableMeshCount": 164,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      }
+    ],
+    "structuralRevision": [
+      {
+        "name": "eclectic-4-observer",
+        "source": "b90bda9ac7b3ff7c3e5e1bfb352e4e367462b32e",
+        "sha256": "29ebbaa8b06d9892f011da9528dbe94465a91055580858b214b70079edac73b9",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=4&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 31,
+          "y": 217.390625,
+          "width": 514,
+          "height": 410.390625
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgaulba-12xn55kogeck-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 4,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 204,
+          "meshCount": 176,
+          "renderableMeshCount": 176,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 170,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 31,
+          "triangleCount": 35336,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 35336,
+          "renderableEffectiveTriangleCount": 35336,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 4,
+              "schemaVersion": 3
+            },
+            "profileId": "eclectic",
+            "renderableMeshCount": 176,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 203,
+          "meshCount": 176,
+          "renderableMeshCount": 176,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 170,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 31,
+          "triangleCount": 35336,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 35336,
+          "renderableEffectiveTriangleCount": 35336,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 4,
+              "schemaVersion": 3
+            },
+            "profileId": "eclectic",
+            "renderableMeshCount": 176,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "eclectic-4-ground-glass",
+        "source": "b90bda9ac7b3ff7c3e5e1bfb352e4e367462b32e",
+        "sha256": "f8f028d33f75970c8fe4888d612dd9520f22dec2dded88ec4a41493eac158e68",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=4&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 591,
+          "y": 200.390625,
+          "width": 514,
+          "height": 411
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgaulba-12xn55kogeck-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 4,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 204,
+          "meshCount": 176,
+          "renderableMeshCount": 176,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 170,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 31,
+          "triangleCount": 35336,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 35336,
+          "renderableEffectiveTriangleCount": 35336,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 4,
+              "schemaVersion": 3
+            },
+            "profileId": "eclectic",
+            "renderableMeshCount": 176,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 203,
+          "meshCount": 176,
+          "renderableMeshCount": 176,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 170,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 31,
+          "triangleCount": 35336,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 35336,
+          "renderableEffectiveTriangleCount": 35336,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 4,
+              "schemaVersion": 3
+            },
+            "profileId": "eclectic",
+            "renderableMeshCount": 176,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "eclectic-5-observer",
+        "source": "b90bda9ac7b3ff7c3e5e1bfb352e4e367462b32e",
+        "sha256": "9d33bbe477d2136eb3e9e6b34ca1f55d921b6a42260d9423837e8b2508cda40a",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=5&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 31,
+          "y": 217.390625,
+          "width": 514,
+          "height": 410.390625
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgavjhq-ghikvwdn7r7-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 5,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 205,
+          "meshCount": 177,
+          "renderableMeshCount": 177,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 171,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 31,
+          "triangleCount": 35444,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 35444,
+          "renderableEffectiveTriangleCount": 35444,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 5,
+              "schemaVersion": 3
+            },
+            "profileId": "eclectic",
+            "renderableMeshCount": 177,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 204,
+          "meshCount": 177,
+          "renderableMeshCount": 177,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 171,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 31,
+          "triangleCount": 35444,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 35444,
+          "renderableEffectiveTriangleCount": 35444,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 5,
+              "schemaVersion": 3
+            },
+            "profileId": "eclectic",
+            "renderableMeshCount": 177,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "eclectic-5-ground-glass",
+        "source": "b90bda9ac7b3ff7c3e5e1bfb352e4e367462b32e",
+        "sha256": "9272e81201dac6eb3d5fc9aeaa6ffbade2535929bed03f12883a8a83f5fd2790",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=5&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 591,
+          "y": 200.390625,
+          "width": 514,
+          "height": 411
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgavjhq-ghikvwdn7r7-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 5,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 205,
+          "meshCount": 177,
+          "renderableMeshCount": 177,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 171,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 31,
+          "triangleCount": 35444,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 35444,
+          "renderableEffectiveTriangleCount": 35444,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 5,
+              "schemaVersion": 3
+            },
+            "profileId": "eclectic",
+            "renderableMeshCount": 177,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 204,
+          "meshCount": 177,
+          "renderableMeshCount": 177,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 171,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 31,
+          "triangleCount": 35444,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 35444,
+          "renderableEffectiveTriangleCount": 35444,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 5,
+              "schemaVersion": 3
+            },
+            "profileId": "eclectic",
+            "renderableMeshCount": 177,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      }
+    ],
+    "selected": [
+      {
+        "name": "authored-observer",
+        "source": "185643e58aacabc38d79943050a4defc46df409b",
+        "sha256": "7a0067d9b779c0205d9c5c3df6b7693ffd605c005f967a9dab774ce990ed8a24",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?lesson=1&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 31,
+          "y": 216.390625,
+          "width": 514,
+          "height": 410.390625
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgb28yg-4migjvphf4-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "disabled",
+          "identity": null,
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 234,
+          "meshCount": 206,
+          "renderableMeshCount": 206,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 200,
+          "uniqueMaterialCount": 42,
+          "uniqueTextureCount": 36,
+          "triangleCount": 43516,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 43516,
+          "renderableEffectiveTriangleCount": 43516,
+          "mountedAppearance": {
+            "generation": "modernist-canonical",
+            "rootName": "interior-corner-subject",
+            "identity": null,
+            "profileId": null,
+            "renderableMeshCount": 206,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 233,
+          "meshCount": 206,
+          "renderableMeshCount": 206,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 200,
+          "uniqueMaterialCount": 42,
+          "uniqueTextureCount": 36,
+          "triangleCount": 43516,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 43516,
+          "renderableEffectiveTriangleCount": 43516,
+          "mountedAppearance": {
+            "generation": "modernist-canonical",
+            "rootName": "interior-corner-subject",
+            "identity": null,
+            "profileId": null,
+            "renderableMeshCount": 206,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "authored-ground-glass",
+        "source": "185643e58aacabc38d79943050a4defc46df409b",
+        "sha256": "53cbd97dc8dbf19e6c3152099d2104c4cd506ae55dee770c584789006f5dfa9d",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?lesson=1&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 591,
+          "y": 200.390625,
+          "width": 514,
+          "height": 411
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgb28yg-4migjvphf4-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "disabled",
+          "identity": null,
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 234,
+          "meshCount": 206,
+          "renderableMeshCount": 206,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 200,
+          "uniqueMaterialCount": 42,
+          "uniqueTextureCount": 36,
+          "triangleCount": 43516,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 43516,
+          "renderableEffectiveTriangleCount": 43516,
+          "mountedAppearance": {
+            "generation": "modernist-canonical",
+            "rootName": "interior-corner-subject",
+            "identity": null,
+            "profileId": null,
+            "renderableMeshCount": 206,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 233,
+          "meshCount": 206,
+          "renderableMeshCount": 206,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 200,
+          "uniqueMaterialCount": 42,
+          "uniqueTextureCount": 36,
+          "triangleCount": 43516,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 43516,
+          "renderableEffectiveTriangleCount": 43516,
+          "mountedAppearance": {
+            "generation": "modernist-canonical",
+            "rootName": "interior-corner-subject",
+            "identity": null,
+            "profileId": null,
+            "renderableMeshCount": 206,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "ceramic-0-observer",
+        "source": "185643e58aacabc38d79943050a4defc46df409b",
+        "sha256": "4535776ce86b764fa318c873a5e948e357074a6c2c0234f491df748dcdf79d1b",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=0&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 31,
+          "y": 217.390625,
+          "width": 514,
+          "height": 410.390625
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgb2kx1-yof6yi6ypan-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 0,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 192,
+          "meshCount": 166,
+          "renderableMeshCount": 166,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 160,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 32,
+          "triangleCount": 42356,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 42356,
+          "renderableEffectiveTriangleCount": 42356,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 0,
+              "schemaVersion": 3
+            },
+            "profileId": "ceramic",
+            "renderableMeshCount": 166,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 191,
+          "meshCount": 166,
+          "renderableMeshCount": 166,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 160,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 32,
+          "triangleCount": 42356,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 42356,
+          "renderableEffectiveTriangleCount": 42356,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 0,
+              "schemaVersion": 3
+            },
+            "profileId": "ceramic",
+            "renderableMeshCount": 166,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "ceramic-0-ground-glass",
+        "source": "185643e58aacabc38d79943050a4defc46df409b",
+        "sha256": "fcbf1e085e3da1bad0256c3c75485ca64834d62f0d31d5d3f087b2fcaa0aee89",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=0&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 591,
+          "y": 200.390625,
+          "width": 514,
+          "height": 411
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgb2kx1-yof6yi6ypan-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 0,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 192,
+          "meshCount": 166,
+          "renderableMeshCount": 166,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 160,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 32,
+          "triangleCount": 42356,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 42356,
+          "renderableEffectiveTriangleCount": 42356,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 0,
+              "schemaVersion": 3
+            },
+            "profileId": "ceramic",
+            "renderableMeshCount": 166,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 191,
+          "meshCount": 166,
+          "renderableMeshCount": 166,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 160,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 32,
+          "triangleCount": 42356,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 42356,
+          "renderableEffectiveTriangleCount": 42356,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 0,
+              "schemaVersion": 3
+            },
+            "profileId": "ceramic",
+            "renderableMeshCount": 166,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "ceramic-2-observer",
+        "source": "185643e58aacabc38d79943050a4defc46df409b",
+        "sha256": "78769eb5831a04b3add260f7bac3fdf191eb5b2665eeb4f97948d8e476723d00",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=2&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 31,
+          "y": 217.390625,
+          "width": 514,
+          "height": 410.390625
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgb2u7w-2rs5z6usdxo-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 2,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 192,
+          "meshCount": 166,
+          "renderableMeshCount": 166,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 160,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 32,
+          "triangleCount": 42356,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 42356,
+          "renderableEffectiveTriangleCount": 42356,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 2,
+              "schemaVersion": 3
+            },
+            "profileId": "ceramic",
+            "renderableMeshCount": 166,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 191,
+          "meshCount": 166,
+          "renderableMeshCount": 166,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 160,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 32,
+          "triangleCount": 42356,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 42356,
+          "renderableEffectiveTriangleCount": 42356,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 2,
+              "schemaVersion": 3
+            },
+            "profileId": "ceramic",
+            "renderableMeshCount": 166,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "ceramic-2-ground-glass",
+        "source": "185643e58aacabc38d79943050a4defc46df409b",
+        "sha256": "202b546dff06845e28ee4b2bef9eb8df82fab96286a822ebc3ccac3e6146b49d",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=2&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 591,
+          "y": 200.390625,
+          "width": 514,
+          "height": 411
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgb2u7w-2rs5z6usdxo-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 2,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 192,
+          "meshCount": 166,
+          "renderableMeshCount": 166,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 160,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 32,
+          "triangleCount": 42356,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 42356,
+          "renderableEffectiveTriangleCount": 42356,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 2,
+              "schemaVersion": 3
+            },
+            "profileId": "ceramic",
+            "renderableMeshCount": 166,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 191,
+          "meshCount": 166,
+          "renderableMeshCount": 166,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 160,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 32,
+          "triangleCount": 42356,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 42356,
+          "renderableEffectiveTriangleCount": 42356,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 2,
+              "schemaVersion": 3
+            },
+            "profileId": "ceramic",
+            "renderableMeshCount": 166,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "bibliophile-1-observer",
+        "source": "185643e58aacabc38d79943050a4defc46df409b",
+        "sha256": "91df73af8775571065c17602af4e9469272764517db49c308d1bc96a3dd074b6",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=1&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 31,
+          "y": 217.390625,
+          "width": 514,
+          "height": 410.390625
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgb34ad-dyqrhqmo0ha-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 1,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 285,
+          "meshCount": 239,
+          "renderableMeshCount": 239,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 233,
+          "uniqueMaterialCount": 39,
+          "uniqueTextureCount": 32,
+          "triangleCount": 42648,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 42648,
+          "renderableEffectiveTriangleCount": 42648,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 1,
+              "schemaVersion": 3
+            },
+            "profileId": "bibliophile",
+            "renderableMeshCount": 239,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 284,
+          "meshCount": 239,
+          "renderableMeshCount": 239,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 233,
+          "uniqueMaterialCount": 39,
+          "uniqueTextureCount": 32,
+          "triangleCount": 42648,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 42648,
+          "renderableEffectiveTriangleCount": 42648,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 1,
+              "schemaVersion": 3
+            },
+            "profileId": "bibliophile",
+            "renderableMeshCount": 239,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "bibliophile-1-ground-glass",
+        "source": "185643e58aacabc38d79943050a4defc46df409b",
+        "sha256": "87236542107329422b43ca3b43121cc2a7e8333a3310ed9acefb7b74a71d1aee",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=1&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 591,
+          "y": 200.390625,
+          "width": 514,
+          "height": 411
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgb34ad-dyqrhqmo0ha-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 1,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 285,
+          "meshCount": 239,
+          "renderableMeshCount": 239,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 233,
+          "uniqueMaterialCount": 39,
+          "uniqueTextureCount": 32,
+          "triangleCount": 42648,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 42648,
+          "renderableEffectiveTriangleCount": 42648,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 1,
+              "schemaVersion": 3
+            },
+            "profileId": "bibliophile",
+            "renderableMeshCount": 239,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 284,
+          "meshCount": 239,
+          "renderableMeshCount": 239,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 233,
+          "uniqueMaterialCount": 39,
+          "uniqueTextureCount": 32,
+          "triangleCount": 42648,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 42648,
+          "renderableEffectiveTriangleCount": 42648,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 1,
+              "schemaVersion": 3
+            },
+            "profileId": "bibliophile",
+            "renderableMeshCount": 239,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "bibliophile-3-observer",
+        "source": "185643e58aacabc38d79943050a4defc46df409b",
+        "sha256": "db4966f777cf1c9c6f9c4823c00be96ccfda166dfcf014693ea4fd551209f5d4",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=3&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 31,
+          "y": 217.390625,
+          "width": 514,
+          "height": 410.390625
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgb3e2c-fw5vi08t68-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 3,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 255,
+          "meshCount": 215,
+          "renderableMeshCount": 215,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 209,
+          "uniqueMaterialCount": 39,
+          "uniqueTextureCount": 32,
+          "triangleCount": 40056,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 40056,
+          "renderableEffectiveTriangleCount": 40056,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 3,
+              "schemaVersion": 3
+            },
+            "profileId": "bibliophile",
+            "renderableMeshCount": 215,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 254,
+          "meshCount": 215,
+          "renderableMeshCount": 215,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 209,
+          "uniqueMaterialCount": 39,
+          "uniqueTextureCount": 32,
+          "triangleCount": 40056,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 40056,
+          "renderableEffectiveTriangleCount": 40056,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 3,
+              "schemaVersion": 3
+            },
+            "profileId": "bibliophile",
+            "renderableMeshCount": 215,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "bibliophile-3-ground-glass",
+        "source": "185643e58aacabc38d79943050a4defc46df409b",
+        "sha256": "ac4de3f2fd34511344fe8b3190f60636a38b90cf011c28e9cefb490280e6673e",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=3&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 591,
+          "y": 200.390625,
+          "width": 514,
+          "height": 411
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgb3e2c-fw5vi08t68-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 3,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 255,
+          "meshCount": 215,
+          "renderableMeshCount": 215,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 209,
+          "uniqueMaterialCount": 39,
+          "uniqueTextureCount": 32,
+          "triangleCount": 40056,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 40056,
+          "renderableEffectiveTriangleCount": 40056,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 3,
+              "schemaVersion": 3
+            },
+            "profileId": "bibliophile",
+            "renderableMeshCount": 215,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 254,
+          "meshCount": 215,
+          "renderableMeshCount": 215,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 209,
+          "uniqueMaterialCount": 39,
+          "uniqueTextureCount": 32,
+          "triangleCount": 40056,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 40056,
+          "renderableEffectiveTriangleCount": 40056,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 3,
+              "schemaVersion": 3
+            },
+            "profileId": "bibliophile",
+            "renderableMeshCount": 215,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "eclectic-4-observer",
+        "source": "185643e58aacabc38d79943050a4defc46df409b",
+        "sha256": "261c819322194785803f2e2681ecbad2b220dded3460d4754fd445f8c41e969e",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=4&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 31,
+          "y": 217.390625,
+          "width": 514,
+          "height": 410.390625
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgb3okn-kya4unez8g-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 4,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 222,
+          "meshCount": 189,
+          "renderableMeshCount": 189,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 183,
+          "uniqueMaterialCount": 42,
+          "uniqueTextureCount": 33,
+          "triangleCount": 45052,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 45052,
+          "renderableEffectiveTriangleCount": 45052,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 4,
+              "schemaVersion": 3
+            },
+            "profileId": "eclectic",
+            "renderableMeshCount": 189,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 221,
+          "meshCount": 189,
+          "renderableMeshCount": 189,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 183,
+          "uniqueMaterialCount": 42,
+          "uniqueTextureCount": 33,
+          "triangleCount": 45052,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 45052,
+          "renderableEffectiveTriangleCount": 45052,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 4,
+              "schemaVersion": 3
+            },
+            "profileId": "eclectic",
+            "renderableMeshCount": 189,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "eclectic-4-ground-glass",
+        "source": "185643e58aacabc38d79943050a4defc46df409b",
+        "sha256": "602997cf2b621e8b0c87d7a7372b7086fbab4b7af401d2a8943ced97423b184d",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=4&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 591,
+          "y": 200.390625,
+          "width": 514,
+          "height": 411
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgb3okn-kya4unez8g-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 4,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 222,
+          "meshCount": 189,
+          "renderableMeshCount": 189,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 183,
+          "uniqueMaterialCount": 42,
+          "uniqueTextureCount": 33,
+          "triangleCount": 45052,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 45052,
+          "renderableEffectiveTriangleCount": 45052,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 4,
+              "schemaVersion": 3
+            },
+            "profileId": "eclectic",
+            "renderableMeshCount": 189,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 221,
+          "meshCount": 189,
+          "renderableMeshCount": 189,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 183,
+          "uniqueMaterialCount": 42,
+          "uniqueTextureCount": 33,
+          "triangleCount": 45052,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 45052,
+          "renderableEffectiveTriangleCount": 45052,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 4,
+              "schemaVersion": 3
+            },
+            "profileId": "eclectic",
+            "renderableMeshCount": 189,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "eclectic-5-observer",
+        "source": "185643e58aacabc38d79943050a4defc46df409b",
+        "sha256": "0cdc278899108f7bebd78d47df12f6ba04c3b30a5f4e3528bfa08b095ee7f387",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=5&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 31,
+          "y": 217.390625,
+          "width": 514,
+          "height": 410.390625
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgb3zno-yvu1iqfdvzl-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 5,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 227,
+          "meshCount": 193,
+          "renderableMeshCount": 193,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 187,
+          "uniqueMaterialCount": 42,
+          "uniqueTextureCount": 33,
+          "triangleCount": 45484,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 45484,
+          "renderableEffectiveTriangleCount": 45484,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 5,
+              "schemaVersion": 3
+            },
+            "profileId": "eclectic",
+            "renderableMeshCount": 193,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 226,
+          "meshCount": 193,
+          "renderableMeshCount": 193,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 187,
+          "uniqueMaterialCount": 42,
+          "uniqueTextureCount": 33,
+          "triangleCount": 45484,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 45484,
+          "renderableEffectiveTriangleCount": 45484,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 5,
+              "schemaVersion": 3
+            },
+            "profileId": "eclectic",
+            "renderableMeshCount": 193,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "eclectic-5-ground-glass",
+        "source": "185643e58aacabc38d79943050a4defc46df409b",
+        "sha256": "ddab89b85f2ec7dddc0bb78e5ddade9ae8841eed579c90e93cd220a3c0aba665",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=5&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 591,
+          "y": 200.390625,
+          "width": 514,
+          "height": 411
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgb3zno-yvu1iqfdvzl-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 5,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 227,
+          "meshCount": 193,
+          "renderableMeshCount": 193,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 187,
+          "uniqueMaterialCount": 42,
+          "uniqueTextureCount": 33,
+          "triangleCount": 45484,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 45484,
+          "renderableEffectiveTriangleCount": 45484,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 5,
+              "schemaVersion": 3
+            },
+            "profileId": "eclectic",
+            "renderableMeshCount": 193,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 226,
+          "meshCount": 193,
+          "renderableMeshCount": 193,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 187,
+          "uniqueMaterialCount": 42,
+          "uniqueTextureCount": 33,
+          "triangleCount": 45484,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 45484,
+          "renderableEffectiveTriangleCount": 45484,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 5,
+              "schemaVersion": 3
+            },
+            "profileId": "eclectic",
+            "renderableMeshCount": 193,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "modernist-6-observer",
+        "source": "185643e58aacabc38d79943050a4defc46df409b",
+        "sha256": "a7253c32f7b768c670dc3f25de73c24dda0c1cc861b2ba47cfcf515bf582ce02",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=6&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 31,
+          "y": 217.390625,
+          "width": 514,
+          "height": 410.390625
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgb4ath-h9m1hmlfnzw-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 6,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 210,
+          "meshCount": 180,
+          "renderableMeshCount": 180,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 174,
+          "uniqueMaterialCount": 37,
+          "uniqueTextureCount": 33,
+          "triangleCount": 40948,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 40948,
+          "renderableEffectiveTriangleCount": 40948,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 6,
+              "schemaVersion": 3
+            },
+            "profileId": "modernist",
+            "renderableMeshCount": 180,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 209,
+          "meshCount": 180,
+          "renderableMeshCount": 180,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 174,
+          "uniqueMaterialCount": 37,
+          "uniqueTextureCount": 33,
+          "triangleCount": 40948,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 40948,
+          "renderableEffectiveTriangleCount": 40948,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 6,
+              "schemaVersion": 3
+            },
+            "profileId": "modernist",
+            "renderableMeshCount": 180,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "modernist-6-ground-glass",
+        "source": "185643e58aacabc38d79943050a4defc46df409b",
+        "sha256": "9fee363c45222089a63e50b4446c6410524afd6b92c7f0fbed64c278d9a8dac6",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=6&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 591,
+          "y": 200.390625,
+          "width": 514,
+          "height": 411
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgb4ath-h9m1hmlfnzw-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 6,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 210,
+          "meshCount": 180,
+          "renderableMeshCount": 180,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 174,
+          "uniqueMaterialCount": 37,
+          "uniqueTextureCount": 33,
+          "triangleCount": 40948,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 40948,
+          "renderableEffectiveTriangleCount": 40948,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 6,
+              "schemaVersion": 3
+            },
+            "profileId": "modernist",
+            "renderableMeshCount": 180,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 209,
+          "meshCount": 180,
+          "renderableMeshCount": 180,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 174,
+          "uniqueMaterialCount": 37,
+          "uniqueTextureCount": 33,
+          "triangleCount": 40948,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 40948,
+          "renderableEffectiveTriangleCount": 40948,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 6,
+              "schemaVersion": 3
+            },
+            "profileId": "modernist",
+            "renderableMeshCount": 180,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "nordic-11-observer",
+        "source": "185643e58aacabc38d79943050a4defc46df409b",
+        "sha256": "4d58023cafa9c61b476cfe1c0542ce774f485653db95039275bc7facbf69f50f",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=11&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 31,
+          "y": 217.390625,
+          "width": 514,
+          "height": 410.390625
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgb4kcw-iwhk3tcghmp-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 11,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 192,
+          "meshCount": 167,
+          "renderableMeshCount": 167,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 161,
+          "uniqueMaterialCount": 37,
+          "uniqueTextureCount": 32,
+          "triangleCount": 38044,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 38044,
+          "renderableEffectiveTriangleCount": 38044,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 11,
+              "schemaVersion": 3
+            },
+            "profileId": "nordic",
+            "renderableMeshCount": 167,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 191,
+          "meshCount": 167,
+          "renderableMeshCount": 167,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 161,
+          "uniqueMaterialCount": 37,
+          "uniqueTextureCount": 32,
+          "triangleCount": 38044,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 38044,
+          "renderableEffectiveTriangleCount": 38044,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 11,
+              "schemaVersion": 3
+            },
+            "profileId": "nordic",
+            "renderableMeshCount": 167,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "nordic-11-ground-glass",
+        "source": "185643e58aacabc38d79943050a4defc46df409b",
+        "sha256": "71bd7ff4fb307de56364688ca76685a0e62b4e9749d5534a12296aaedc9d2564",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=11&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 591,
+          "y": 200.390625,
+          "width": 514,
+          "height": 411
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgb4kcw-iwhk3tcghmp-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 11,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 192,
+          "meshCount": 167,
+          "renderableMeshCount": 167,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 161,
+          "uniqueMaterialCount": 37,
+          "uniqueTextureCount": 32,
+          "triangleCount": 38044,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 38044,
+          "renderableEffectiveTriangleCount": 38044,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 11,
+              "schemaVersion": 3
+            },
+            "profileId": "nordic",
+            "renderableMeshCount": 167,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 191,
+          "meshCount": 167,
+          "renderableMeshCount": 167,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 161,
+          "uniqueMaterialCount": 37,
+          "uniqueTextureCount": 32,
+          "triangleCount": 38044,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 38044,
+          "renderableEffectiveTriangleCount": 38044,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 11,
+              "schemaVersion": 3
+            },
+            "profileId": "nordic",
+            "renderableMeshCount": 167,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "sculpture-38-observer",
+        "source": "185643e58aacabc38d79943050a4defc46df409b",
+        "sha256": "5a66e43d5e638ebdab3a3efd84bf3846296079fc5893181f212b8c0189c594d3",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=38&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 31,
+          "y": 217.390625,
+          "width": 514,
+          "height": 410.390625
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgb4uen-pwgtm77urqh-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 38,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 187,
+          "meshCount": 164,
+          "renderableMeshCount": 164,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 158,
+          "uniqueMaterialCount": 35,
+          "uniqueTextureCount": 32,
+          "triangleCount": 36332,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 36332,
+          "renderableEffectiveTriangleCount": 36332,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 38,
+              "schemaVersion": 3
+            },
+            "profileId": "sculpture",
+            "renderableMeshCount": 164,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 186,
+          "meshCount": 164,
+          "renderableMeshCount": 164,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 158,
+          "uniqueMaterialCount": 35,
+          "uniqueTextureCount": 32,
+          "triangleCount": 36332,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 36332,
+          "renderableEffectiveTriangleCount": 36332,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 38,
+              "schemaVersion": 3
+            },
+            "profileId": "sculpture",
+            "renderableMeshCount": 164,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      },
+      {
+        "name": "sculpture-38-ground-glass",
+        "source": "185643e58aacabc38d79943050a4defc46df409b",
+        "sha256": "5fd696912daf7e9c2a70b3e755e6e9b5117807a998fd331aecd6bca1a7f655fa",
+        "url": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=38&sv=3",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "crop": {
+          "x": 591,
+          "y": 200.390625,
+          "width": 514,
+          "height": 411
+        },
+        "quality": "standard",
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerApi": "webgl2",
+        "previewMode": "raw",
+        "acceptedFrame": "gg-mxgb4uen-pwgtm77urqh-default-request-3",
+        "rttInternal": [
+          "655",
+          "524"
+        ],
+        "scope": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 38,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        },
+        "observer": {
+          "objectCount": 187,
+          "meshCount": 164,
+          "renderableMeshCount": 164,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 158,
+          "uniqueMaterialCount": 35,
+          "uniqueTextureCount": 32,
+          "triangleCount": 36332,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 36332,
+          "renderableEffectiveTriangleCount": 36332,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 38,
+              "schemaVersion": 3
+            },
+            "profileId": "sculpture",
+            "renderableMeshCount": 164,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "groundGlass": {
+          "objectCount": 186,
+          "meshCount": 164,
+          "renderableMeshCount": 164,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 158,
+          "uniqueMaterialCount": 35,
+          "uniqueTextureCount": 32,
+          "triangleCount": 36332,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 36332,
+          "renderableEffectiveTriangleCount": 36332,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 38,
+              "schemaVersion": 3
+            },
+            "profileId": "sculpture",
+            "renderableMeshCount": 164,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "official": {
+    "sourceCommit": "99effa8c98065cc5ea73f512097d2ac16bea09d7",
+    "runs": [
+      {
+        "command": "VITE_INTERIOR_CORNER_BLOCKOUT=true npm run dream-loop:capture -- --pilot interior-corner",
+        "testsPassed": 2,
+        "actualHistoricalWrongVariantRejected": true,
+        "d3ByteIdenticalObserverPair": true,
+        "views": [
+          {
+            "view": "observer-clean",
+            "path": "canonical/observer-clean.png",
+            "sha256": "2841da9845a9b99833ca28a4ed18c7f1d249058673f012f1b67df4ad9e21a260",
+            "sidecar": "canonical/observer-clean.png.json",
+            "captureIdentity": {
+              "requested": {
+                "sceneId": "interior-corner",
+                "mode": "canonical",
+                "previewEnabled": true
+              },
+              "requestedRoute": "/simulator/free/interior-corner?lesson=1&sceneCapacityProfiling=1",
+              "resolvedRoute": "/simulator/free/interior-corner?lesson=1&sceneCapacityProfiling=1",
+              "routeResolution": {
+                "status": "disabled",
+                "identity": null,
+                "previewEnabled": true
+              },
+              "mountedAppearance": {
+                "generation": "modernist-canonical",
+                "rootName": "interior-corner-subject",
+                "identity": null,
+                "profileId": null,
+                "renderableMeshCount": 206,
+                "lightNames": [
+                  "interior-corner-window-daylight"
+                ]
+              },
+              "rttMountedAppearance": {
+                "generation": "modernist-canonical",
+                "rootName": "interior-corner-subject",
+                "identity": null,
+                "profileId": null,
+                "renderableMeshCount": 206,
+                "lightNames": [
+                  "interior-corner-window-daylight"
+                ]
+              },
+              "sourceDirty": false
+            },
+            "viewport": {
+              "width": 1440,
+              "height": 1000,
+              "devicePixelRatio": 1
+            },
+            "runtime": {
+              "status": "active",
+              "rendererFamily": "webgl-renderer",
+              "executionApi": "webgl2",
+              "rendererRevision": "187",
+              "applicationFallback": "none",
+              "browserName": "chromium",
+              "browserVersion": "149.0.7827.55",
+              "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.7827.55 Safari/537.36",
+              "operatingSystem": {
+                "platform": "darwin",
+                "architecture": "arm64",
+                "nodeVersion": "v24.3.0"
+              }
+            },
+            "opticalState": {
+              "sceneId": "interior-corner",
+              "opticsFallbackApplied": "false",
+              "viewFocus": "scene",
+              "cameraPosition": "-6.600000,2.900000,-5.600000",
+              "orbitTarget": "0.450000,0.850000,6.700000",
+              "movements": {
+                "frontRiseMm": "0",
+                "frontSwingDeg": "0"
+              },
+              "focus": "8000",
+              "aperture": "5.6",
+              "renderQuality": "standard"
+            },
+            "subject": {
+              "sceneId": "interior-corner",
+              "mounted": true,
+              "evidenceSource": "sceneCapacitySnapshot.viewportSubject from TeachingShadowParticipation subject root",
+              "objectCount": 234,
+              "meshCount": 206,
+              "renderableMeshCount": 206,
+              "effectiveTriangleCount": 43516,
+              "renderableEffectiveTriangleCount": 43516
+            }
+          },
+          {
+            "view": "observer-teaching",
+            "path": "canonical/observer-teaching.png",
+            "sha256": "46b3289aa3054274b8d5b2edb08e22ee53d9858e7e869a4709e2d2aa251eb891",
+            "sidecar": "canonical/observer-teaching.png.json",
+            "captureIdentity": {
+              "requested": {
+                "sceneId": "interior-corner",
+                "mode": "canonical",
+                "previewEnabled": true
+              },
+              "requestedRoute": "/simulator/free/interior-corner?lesson=1&sceneCapacityProfiling=1",
+              "resolvedRoute": "/simulator/free/interior-corner?lesson=1&sceneCapacityProfiling=1",
+              "routeResolution": {
+                "status": "disabled",
+                "identity": null,
+                "previewEnabled": true
+              },
+              "mountedAppearance": {
+                "generation": "modernist-canonical",
+                "rootName": "interior-corner-subject",
+                "identity": null,
+                "profileId": null,
+                "renderableMeshCount": 206,
+                "lightNames": [
+                  "interior-corner-window-daylight"
+                ]
+              },
+              "rttMountedAppearance": {
+                "generation": "modernist-canonical",
+                "rootName": "interior-corner-subject",
+                "identity": null,
+                "profileId": null,
+                "renderableMeshCount": 206,
+                "lightNames": [
+                  "interior-corner-window-daylight"
+                ]
+              },
+              "sourceDirty": false
+            },
+            "viewport": {
+              "width": 1440,
+              "height": 1000,
+              "devicePixelRatio": 1
+            },
+            "runtime": {
+              "status": "active",
+              "rendererFamily": "webgl-renderer",
+              "executionApi": "webgl2",
+              "rendererRevision": "187",
+              "applicationFallback": "none",
+              "browserName": "chromium",
+              "browserVersion": "149.0.7827.55",
+              "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.7827.55 Safari/537.36",
+              "operatingSystem": {
+                "platform": "darwin",
+                "architecture": "arm64",
+                "nodeVersion": "v24.3.0"
+              }
+            },
+            "opticalState": {
+              "sceneId": "interior-corner",
+              "opticsFallbackApplied": "false",
+              "viewFocus": "scene",
+              "cameraPosition": "-6.600000,2.900000,-5.600000",
+              "orbitTarget": "0.450000,0.850000,6.700000",
+              "movements": {
+                "frontRiseMm": "0",
+                "frontSwingDeg": "0"
+              },
+              "focus": "8000",
+              "aperture": "5.6",
+              "renderQuality": "standard"
+            },
+            "subject": {
+              "sceneId": "interior-corner",
+              "mounted": true,
+              "evidenceSource": "sceneCapacitySnapshot.viewportSubject from TeachingShadowParticipation subject root",
+              "objectCount": 234,
+              "meshCount": 206,
+              "renderableMeshCount": 206,
+              "effectiveTriangleCount": 43516,
+              "renderableEffectiveTriangleCount": 43516
+            }
+          }
+        ]
+      },
+      {
+        "command": "VITE_INTERIOR_CORNER_BLOCKOUT=true npm run dream-loop:capture -- --pilot interior-corner --seed 0 --schema 3",
+        "testsPassed": 2,
+        "actualHistoricalWrongVariantRejected": true,
+        "d3ByteIdenticalObserverPair": null,
+        "views": [
+          {
+            "view": "observer-clean",
+            "path": "v3-0/observer-clean.png",
+            "sha256": "8064d87e98a833117098021517f10d301c59f5865eca7f01138eb2905c55ee4d",
+            "sidecar": "v3-0/observer-clean.png.json",
+            "captureIdentity": {
+              "requested": {
+                "sceneId": "interior-corner",
+                "mode": "seeded",
+                "seed": 0,
+                "schemaVersion": 3,
+                "previewEnabled": true
+              },
+              "requestedRoute": "/simulator/free/interior-corner?seed=0&sv=3&sceneCapacityProfiling=1",
+              "resolvedRoute": "/simulator/free/interior-corner?sceneCapacityProfiling=1&seed=0&sv=3",
+              "routeResolution": {
+                "status": "resolved",
+                "identity": {
+                  "sceneId": "interior-corner",
+                  "seed": 0,
+                  "schemaVersion": 3
+                },
+                "previewEnabled": true
+              },
+              "mountedAppearance": {
+                "generation": "modernist-v3",
+                "rootName": "interior-corner-subject",
+                "identity": {
+                  "sceneId": "interior-corner",
+                  "seed": 0,
+                  "schemaVersion": 3
+                },
+                "profileId": "ceramic",
+                "renderableMeshCount": 166,
+                "lightNames": [
+                  "interior-corner-window-daylight"
+                ]
+              },
+              "rttMountedAppearance": {
+                "generation": "modernist-v3",
+                "rootName": "interior-corner-subject",
+                "identity": {
+                  "sceneId": "interior-corner",
+                  "seed": 0,
+                  "schemaVersion": 3
+                },
+                "profileId": "ceramic",
+                "renderableMeshCount": 166,
+                "lightNames": [
+                  "interior-corner-window-daylight"
+                ]
+              },
+              "sourceDirty": false
+            },
+            "viewport": {
+              "width": 1440,
+              "height": 1000,
+              "devicePixelRatio": 1
+            },
+            "runtime": {
+              "status": "active",
+              "rendererFamily": "webgl-renderer",
+              "executionApi": "webgl2",
+              "rendererRevision": "187",
+              "applicationFallback": "none",
+              "browserName": "chromium",
+              "browserVersion": "149.0.7827.55",
+              "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.7827.55 Safari/537.36",
+              "operatingSystem": {
+                "platform": "darwin",
+                "architecture": "arm64",
+                "nodeVersion": "v24.3.0"
+              }
+            },
+            "opticalState": {
+              "sceneId": "interior-corner",
+              "opticsFallbackApplied": "false",
+              "viewFocus": "scene",
+              "cameraPosition": "-6.600000,2.900000,-5.600000",
+              "orbitTarget": "0.450000,0.850000,6.700000",
+              "movements": {
+                "frontRiseMm": "0",
+                "frontSwingDeg": "0"
+              },
+              "focus": "8000",
+              "aperture": "5.6",
+              "renderQuality": "standard"
+            },
+            "subject": {
+              "sceneId": "interior-corner",
+              "mounted": true,
+              "evidenceSource": "sceneCapacitySnapshot.viewportSubject from TeachingShadowParticipation subject root",
+              "objectCount": 192,
+              "meshCount": 166,
+              "renderableMeshCount": 166,
+              "effectiveTriangleCount": 34812,
+              "renderableEffectiveTriangleCount": 34812
+            }
+          },
+          {
+            "view": "observer-teaching",
+            "path": "v3-0/observer-teaching.png",
+            "sha256": "118fc5b008b605b0f5077a65047d5a96256d711d9c23b7e6a2289b074cf221f0",
+            "sidecar": "v3-0/observer-teaching.png.json",
+            "captureIdentity": {
+              "requested": {
+                "sceneId": "interior-corner",
+                "mode": "seeded",
+                "seed": 0,
+                "schemaVersion": 3,
+                "previewEnabled": true
+              },
+              "requestedRoute": "/simulator/free/interior-corner?seed=0&sv=3&sceneCapacityProfiling=1",
+              "resolvedRoute": "/simulator/free/interior-corner?sceneCapacityProfiling=1&seed=0&sv=3",
+              "routeResolution": {
+                "status": "resolved",
+                "identity": {
+                  "sceneId": "interior-corner",
+                  "seed": 0,
+                  "schemaVersion": 3
+                },
+                "previewEnabled": true
+              },
+              "mountedAppearance": {
+                "generation": "modernist-v3",
+                "rootName": "interior-corner-subject",
+                "identity": {
+                  "sceneId": "interior-corner",
+                  "seed": 0,
+                  "schemaVersion": 3
+                },
+                "profileId": "ceramic",
+                "renderableMeshCount": 166,
+                "lightNames": [
+                  "interior-corner-window-daylight"
+                ]
+              },
+              "rttMountedAppearance": {
+                "generation": "modernist-v3",
+                "rootName": "interior-corner-subject",
+                "identity": {
+                  "sceneId": "interior-corner",
+                  "seed": 0,
+                  "schemaVersion": 3
+                },
+                "profileId": "ceramic",
+                "renderableMeshCount": 166,
+                "lightNames": [
+                  "interior-corner-window-daylight"
+                ]
+              },
+              "sourceDirty": false
+            },
+            "viewport": {
+              "width": 1440,
+              "height": 1000,
+              "devicePixelRatio": 1
+            },
+            "runtime": {
+              "status": "active",
+              "rendererFamily": "webgl-renderer",
+              "executionApi": "webgl2",
+              "rendererRevision": "187",
+              "applicationFallback": "none",
+              "browserName": "chromium",
+              "browserVersion": "149.0.7827.55",
+              "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.7827.55 Safari/537.36",
+              "operatingSystem": {
+                "platform": "darwin",
+                "architecture": "arm64",
+                "nodeVersion": "v24.3.0"
+              }
+            },
+            "opticalState": {
+              "sceneId": "interior-corner",
+              "opticsFallbackApplied": "false",
+              "viewFocus": "scene",
+              "cameraPosition": "-6.600000,2.900000,-5.600000",
+              "orbitTarget": "0.450000,0.850000,6.700000",
+              "movements": {
+                "frontRiseMm": "0",
+                "frontSwingDeg": "0"
+              },
+              "focus": "8000",
+              "aperture": "5.6",
+              "renderQuality": "standard"
+            },
+            "subject": {
+              "sceneId": "interior-corner",
+              "mounted": true,
+              "evidenceSource": "sceneCapacitySnapshot.viewportSubject from TeachingShadowParticipation subject root",
+              "objectCount": 192,
+              "meshCount": 166,
+              "renderableMeshCount": 166,
+              "effectiveTriangleCount": 34812,
+              "renderableEffectiveTriangleCount": 34812
+            }
+          }
+        ]
+      },
+      {
+        "command": "VITE_INTERIOR_CORNER_BLOCKOUT=true npm run dream-loop:capture -- --pilot interior-corner --seed 1 --schema 1",
+        "testsPassed": 2,
+        "actualHistoricalWrongVariantRejected": true,
+        "d3ByteIdenticalObserverPair": null,
+        "views": [
+          {
+            "view": "observer-clean",
+            "path": "v1-1/observer-clean.png",
+            "sha256": "be5a17b6373789fa75b10020dbdfe67b0b1302a25488e3e6eec29359b78e3c2e",
+            "sidecar": "v1-1/observer-clean.png.json",
+            "captureIdentity": {
+              "requested": {
+                "sceneId": "interior-corner",
+                "mode": "seeded",
+                "seed": 1,
+                "schemaVersion": 1,
+                "previewEnabled": true
+              },
+              "requestedRoute": "/simulator/free/interior-corner?seed=1&sv=1&sceneCapacityProfiling=1",
+              "resolvedRoute": "/simulator/free/interior-corner?sceneCapacityProfiling=1&seed=1&sv=1",
+              "routeResolution": {
+                "status": "resolved",
+                "identity": {
+                  "sceneId": "interior-corner",
+                  "seed": 1,
+                  "schemaVersion": 1
+                },
+                "previewEnabled": true
+              },
+              "mountedAppearance": {
+                "generation": "historical",
+                "rootName": "interior-corner-subject",
+                "identity": {
+                  "sceneId": "interior-corner",
+                  "seed": 1,
+                  "schemaVersion": 1
+                },
+                "profileId": null,
+                "renderableMeshCount": 72,
+                "lightNames": []
+              },
+              "rttMountedAppearance": {
+                "generation": "historical",
+                "rootName": "interior-corner-subject",
+                "identity": {
+                  "sceneId": "interior-corner",
+                  "seed": 1,
+                  "schemaVersion": 1
+                },
+                "profileId": null,
+                "renderableMeshCount": 72,
+                "lightNames": []
+              },
+              "sourceDirty": false
+            },
+            "viewport": {
+              "width": 1440,
+              "height": 1000,
+              "devicePixelRatio": 1
+            },
+            "runtime": {
+              "status": "active",
+              "rendererFamily": "webgl-renderer",
+              "executionApi": "webgl2",
+              "rendererRevision": "187",
+              "applicationFallback": "none",
+              "browserName": "chromium",
+              "browserVersion": "149.0.7827.55",
+              "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.7827.55 Safari/537.36",
+              "operatingSystem": {
+                "platform": "darwin",
+                "architecture": "arm64",
+                "nodeVersion": "v24.3.0"
+              }
+            },
+            "opticalState": {
+              "sceneId": "interior-corner",
+              "opticsFallbackApplied": "false",
+              "viewFocus": "scene",
+              "cameraPosition": "-6.600000,2.900000,-5.600000",
+              "orbitTarget": "0.450000,0.850000,6.700000",
+              "movements": {
+                "frontRiseMm": "0",
+                "frontSwingDeg": "0"
+              },
+              "focus": "8000",
+              "aperture": "5.6",
+              "renderQuality": "standard"
+            },
+            "subject": {
+              "sceneId": "interior-corner",
+              "mounted": true,
+              "evidenceSource": "sceneCapacitySnapshot.viewportSubject from TeachingShadowParticipation subject root",
+              "objectCount": 82,
+              "meshCount": 72,
+              "renderableMeshCount": 72,
+              "effectiveTriangleCount": 952,
+              "renderableEffectiveTriangleCount": 952
+            }
+          },
+          {
+            "view": "observer-teaching",
+            "path": "v1-1/observer-teaching.png",
+            "sha256": "1b61fa564bebb4b8daf0c330b8c60d8e42cfb0fd7ed2f944f9336699a8350e9a",
+            "sidecar": "v1-1/observer-teaching.png.json",
+            "captureIdentity": {
+              "requested": {
+                "sceneId": "interior-corner",
+                "mode": "seeded",
+                "seed": 1,
+                "schemaVersion": 1,
+                "previewEnabled": true
+              },
+              "requestedRoute": "/simulator/free/interior-corner?seed=1&sv=1&sceneCapacityProfiling=1",
+              "resolvedRoute": "/simulator/free/interior-corner?sceneCapacityProfiling=1&seed=1&sv=1",
+              "routeResolution": {
+                "status": "resolved",
+                "identity": {
+                  "sceneId": "interior-corner",
+                  "seed": 1,
+                  "schemaVersion": 1
+                },
+                "previewEnabled": true
+              },
+              "mountedAppearance": {
+                "generation": "historical",
+                "rootName": "interior-corner-subject",
+                "identity": {
+                  "sceneId": "interior-corner",
+                  "seed": 1,
+                  "schemaVersion": 1
+                },
+                "profileId": null,
+                "renderableMeshCount": 72,
+                "lightNames": []
+              },
+              "rttMountedAppearance": {
+                "generation": "historical",
+                "rootName": "interior-corner-subject",
+                "identity": {
+                  "sceneId": "interior-corner",
+                  "seed": 1,
+                  "schemaVersion": 1
+                },
+                "profileId": null,
+                "renderableMeshCount": 72,
+                "lightNames": []
+              },
+              "sourceDirty": false
+            },
+            "viewport": {
+              "width": 1440,
+              "height": 1000,
+              "devicePixelRatio": 1
+            },
+            "runtime": {
+              "status": "active",
+              "rendererFamily": "webgl-renderer",
+              "executionApi": "webgl2",
+              "rendererRevision": "187",
+              "applicationFallback": "none",
+              "browserName": "chromium",
+              "browserVersion": "149.0.7827.55",
+              "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.7827.55 Safari/537.36",
+              "operatingSystem": {
+                "platform": "darwin",
+                "architecture": "arm64",
+                "nodeVersion": "v24.3.0"
+              }
+            },
+            "opticalState": {
+              "sceneId": "interior-corner",
+              "opticsFallbackApplied": "false",
+              "viewFocus": "scene",
+              "cameraPosition": "-6.600000,2.900000,-5.600000",
+              "orbitTarget": "0.450000,0.850000,6.700000",
+              "movements": {
+                "frontRiseMm": "0",
+                "frontSwingDeg": "0"
+              },
+              "focus": "8000",
+              "aperture": "5.6",
+              "renderQuality": "standard"
+            },
+            "subject": {
+              "sceneId": "interior-corner",
+              "mounted": true,
+              "evidenceSource": "sceneCapacitySnapshot.viewportSubject from TeachingShadowParticipation subject root",
+              "objectCount": 82,
+              "meshCount": 72,
+              "renderableMeshCount": 72,
+              "effectiveTriangleCount": 952,
+              "renderableEffectiveTriangleCount": 952
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "legacyReplay": [
+    {
+      "frame": "seed-glass-v1-284719.png",
+      "reviewedD3": "729f5f8ed6a43ed3ab3be3e80f8330f93e4c7b4ccc7cf116aa220a3d6ed37a2e",
+      "previewFlagOn": "729f5f8ed6a43ed3ab3be3e80f8330f93e4c7b4ccc7cf116aa220a3d6ed37a2e",
+      "previewFlagOff": "729f5f8ed6a43ed3ab3be3e80f8330f93e4c7b4ccc7cf116aa220a3d6ed37a2e",
+      "exact": true
+    },
+    {
+      "frame": "seed-glass-v2-284719.png",
+      "reviewedD3": "94eef4bec88da90927f59b4497482e306acb18946ec298dc704a92f61e33d71a",
+      "previewFlagOn": "94eef4bec88da90927f59b4497482e306acb18946ec298dc704a92f61e33d71a",
+      "previewFlagOff": "94eef4bec88da90927f59b4497482e306acb18946ec298dc704a92f61e33d71a",
+      "exact": true
+    },
+    {
+      "frame": "seed-v1-0.png",
+      "reviewedD3": "6dc6a99aaf617759342ee556a1a97b9b9913b6f1326d91a39a69520f77c1ac4a",
+      "previewFlagOn": "6dc6a99aaf617759342ee556a1a97b9b9913b6f1326d91a39a69520f77c1ac4a",
+      "previewFlagOff": "6dc6a99aaf617759342ee556a1a97b9b9913b6f1326d91a39a69520f77c1ac4a",
+      "exact": true
+    },
+    {
+      "frame": "seed-v1-1.png",
+      "reviewedD3": "ce1fea3ce84bf85692b3a5b767a59c4cc6da408e43a23d4bae57a7507162b860",
+      "previewFlagOn": "ce1fea3ce84bf85692b3a5b767a59c4cc6da408e43a23d4bae57a7507162b860",
+      "previewFlagOff": "ce1fea3ce84bf85692b3a5b767a59c4cc6da408e43a23d4bae57a7507162b860",
+      "exact": true
+    },
+    {
+      "frame": "seed-v1-284719.png",
+      "reviewedD3": "469119af9ef81e7893af53d013d752a578bfe5537dbcb6b9ad00fe00b959009c",
+      "previewFlagOn": "469119af9ef81e7893af53d013d752a578bfe5537dbcb6b9ad00fe00b959009c",
+      "previewFlagOff": "469119af9ef81e7893af53d013d752a578bfe5537dbcb6b9ad00fe00b959009c",
+      "exact": true
+    },
+    {
+      "frame": "seed-v1-4294967295.png",
+      "reviewedD3": "33964484440aadacd92275866826511db06edc30e0482fa2c64b1d96b3bc040e",
+      "previewFlagOn": "33964484440aadacd92275866826511db06edc30e0482fa2c64b1d96b3bc040e",
+      "previewFlagOff": "33964484440aadacd92275866826511db06edc30e0482fa2c64b1d96b3bc040e",
+      "exact": true
+    },
+    {
+      "frame": "seed-v2-0.png",
+      "reviewedD3": "65c3731c11a5b0bcb5fa58dccecb633493ce3acdfab72fb08c6dd7eac21c7976",
+      "previewFlagOn": "65c3731c11a5b0bcb5fa58dccecb633493ce3acdfab72fb08c6dd7eac21c7976",
+      "previewFlagOff": "65c3731c11a5b0bcb5fa58dccecb633493ce3acdfab72fb08c6dd7eac21c7976",
+      "exact": true
+    },
+    {
+      "frame": "seed-v2-1.png",
+      "reviewedD3": "83df49bf5552e6c096eaf57926e7a112dc1bfedcb06717a06c516e36a33b61c5",
+      "previewFlagOn": "83df49bf5552e6c096eaf57926e7a112dc1bfedcb06717a06c516e36a33b61c5",
+      "previewFlagOff": "83df49bf5552e6c096eaf57926e7a112dc1bfedcb06717a06c516e36a33b61c5",
+      "exact": true
+    },
+    {
+      "frame": "seed-v2-284719.png",
+      "reviewedD3": "47f19a45e74bf7a6771a44689fa3a25bc52cad63ce03f3a4b7bb693002acb606",
+      "previewFlagOn": "47f19a45e74bf7a6771a44689fa3a25bc52cad63ce03f3a4b7bb693002acb606",
+      "previewFlagOff": "47f19a45e74bf7a6771a44689fa3a25bc52cad63ce03f3a4b7bb693002acb606",
+      "exact": true
+    },
+    {
+      "frame": "seed-v2-4294967295.png",
+      "reviewedD3": "7d1c9fc5eb3ffe8df44961ad781437e4f74d89004e4490b3e0c84fcc227ce698",
+      "previewFlagOn": "7d1c9fc5eb3ffe8df44961ad781437e4f74d89004e4490b3e0c84fcc227ce698",
+      "previewFlagOff": "7d1c9fc5eb3ffe8df44961ad781437e4f74d89004e4490b3e0c84fcc227ce698",
+      "exact": true
+    }
+  ],
+  "canonicalReplay": [
+    {
+      "frame": "guided-aligned.png",
+      "d3": "a48a38345e7578085ec648a0ce4dcd11917c59abd538a9fd0d297d3adc4746dd",
+      "selected": "a48a38345e7578085ec648a0ce4dcd11917c59abd538a9fd0d297d3adc4746dd",
+      "exact": true,
+      "equalPixels": true
+    },
+    {
+      "frame": "guided-complete.png",
+      "d3": "732b5cf2867ea47ebb95378ae7de5117fce12f40b91100190b8cd451b94fb14c",
+      "selected": "732b5cf2867ea47ebb95378ae7de5117fce12f40b91100190b8cd451b94fb14c",
+      "exact": true,
+      "equalPixels": true
+    },
+    {
+      "frame": "guided-focus-distribution.png",
+      "d3": "a1edfb1ba47248fb5dfc5a9f48a0c854b8a47354e858e41d98fde641e231f2fe",
+      "selected": "a1edfb1ba47248fb5dfc5a9f48a0c854b8a47354e858e41d98fde641e231f2fe",
+      "exact": true,
+      "equalPixels": true
+    },
+    {
+      "frame": "guided-observe.png",
+      "d3": "1aede9dc4bb31c5dfa0f4089e6c795770fc5e7b562ae47c1c5806edb37ac8b9c",
+      "selected": "1aede9dc4bb31c5dfa0f4089e6c795770fc5e7b562ae47c1c5806edb37ac8b9c",
+      "exact": true,
+      "equalPixels": true
+    },
+    {
+      "frame": "guided-opposite-swing.png",
+      "d3": "4d9e787218887c5c3d690b4f5703b626412790b6e2187287e05ad37a3e9220f7",
+      "selected": "4d9e787218887c5c3d690b4f5703b626412790b6e2187287e05ad37a3e9220f7",
+      "exact": true,
+      "equalPixels": true
+    },
+    {
+      "frame": "guided-restarted.png",
+      "d3": "1e7574a1726648a5f3b550118fade0ac08e038e31970e1962249fa1a26247018",
+      "selected": "1e7574a1726648a5f3b550118fade0ac08e038e31970e1962249fa1a26247018",
+      "exact": true,
+      "equalPixels": true
+    },
+    {
+      "frame": "guided-rise.png",
+      "d3": "5f9a4e76b5f97a1e7c76c56105b0b5db677ea56af6c485a73fb24490803e150f",
+      "selected": "5f9a4e76b5f97a1e7c76c56105b0b5db677ea56af6c485a73fb24490803e150f",
+      "exact": true,
+      "equalPixels": true
+    }
+  ],
+  "regionalInspection": [
+    {
+      "name": "ceramic-credenza",
+      "seed": 0,
+      "schemaVersion": 3,
+      "revision": "141be83213de365ae2373e3d4412a30732c0df01",
+      "position": [
+        0.72,
+        0.64,
+        6.4
+      ],
+      "target": [
+        -0.7,
+        -0.28,
+        10.57
+      ],
+      "route": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&seed=0&sv=3",
+      "bounds": {
+        "x": 31,
+        "y": 196,
+        "width": 1074,
+        "height": 761
+      },
+      "kind": "mounted Observer inspection pose",
+      "sha256": "aeb47a730c9f739e1ba9622f21776ead97bf83eaa6b65732020f21bc701dac37"
+    },
+    {
+      "name": "sculpture-credenza",
+      "seed": 38,
+      "schemaVersion": 3,
+      "revision": "141be83213de365ae2373e3d4412a30732c0df01",
+      "position": [
+        0.72,
+        0.64,
+        6.4
+      ],
+      "target": [
+        -0.52,
+        -0.18,
+        10.57
+      ],
+      "route": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&seed=38&sv=3",
+      "bounds": {
+        "x": 31,
+        "y": 196,
+        "width": 1074,
+        "height": 761
+      },
+      "kind": "mounted Observer inspection pose",
+      "sha256": "47fc27a5af7dc8f5394e5db64c6e28a8b8c2491a1b13af655842f411df6f22e7"
+    },
+    {
+      "name": "nordic-lounge",
+      "seed": 11,
+      "schemaVersion": 3,
+      "revision": "141be83213de365ae2373e3d4412a30732c0df01",
+      "position": [
+        -4.14,
+        0.18,
+        4.09
+      ],
+      "target": [
+        -1.32,
+        -1.01,
+        5.71
+      ],
+      "route": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&seed=11&sv=3",
+      "bounds": {
+        "x": 31,
+        "y": 196,
+        "width": 1074,
+        "height": 761
+      },
+      "kind": "mounted Observer inspection pose",
+      "sha256": "3f43c29f323bccad8dfc838e8f5b7c604f8582897c5e5d7c9270ce06f8490ede"
+    },
+    {
+      "name": "eclectic-table-rug",
+      "seed": 4,
+      "schemaVersion": 3,
+      "revision": "141be83213de365ae2373e3d4412a30732c0df01",
+      "position": [
+        -2.52,
+        0.62,
+        3.36
+      ],
+      "target": [
+        0.25,
+        -1.02,
+        5.21
+      ],
+      "route": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&seed=4&sv=3",
+      "bounds": {
+        "x": 31,
+        "y": 196,
+        "width": 1074,
+        "height": 761
+      },
+      "kind": "mounted Observer inspection pose",
+      "sha256": "652736183b20b73bb660cffac77e256c671fabe87c2819009671640a1ff0a7b7"
+    },
+    {
+      "name": "bibliophile-reading",
+      "seed": 1,
+      "schemaVersion": 3,
+      "revision": "141be83213de365ae2373e3d4412a30732c0df01",
+      "position": [
+        -2.52,
+        0.62,
+        3.36
+      ],
+      "target": [
+        0.25,
+        -1.09,
+        5.21
+      ],
+      "route": "http://127.0.0.1:4461/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&seed=1&sv=3",
+      "bounds": {
+        "x": 31,
+        "y": 196,
+        "width": 1074,
+        "height": 761
+      },
+      "kind": "mounted Observer inspection pose",
+      "sha256": "a8711619a83adbdb90835ac2d65c18c7e5b61babe35177abc1e14b98aa6f32a0"
+    }
+  ],
+  "officialFinal": {
+    "casesPassed": 1,
+    "realWrongVariantRejectedWithinCase": true,
+    "captures": [
+      {
+        "image": "observer-clean.png",
+        "sha256": "72afb6e3a77373200ee56120b226f7edf1e091852530eae82bbb342af608f3d2",
+        "sidecar": {
+          "pilotId": "interior-corner",
+          "sceneId": "interior-corner",
+          "assetKey": "interior-corner-subject",
+          "optimizationSurface": "observer-scene-viewport",
+          "captureRole": "optimization-target",
+          "view": "observer-clean",
+          "route": "/simulator/free/interior-corner",
+          "captureIdentity": {
+            "requested": {
+              "sceneId": "interior-corner",
+              "mode": "seeded",
+              "seed": 0,
+              "schemaVersion": 3,
+              "previewEnabled": true
+            },
+            "requestedRoute": "/simulator/free/interior-corner?seed=0&sv=3&sceneCapacityProfiling=1",
+            "resolvedRoute": "/simulator/free/interior-corner?sceneCapacityProfiling=1&seed=0&sv=3",
+            "routeResolution": {
+              "status": "resolved",
+              "identity": {
+                "sceneId": "interior-corner",
+                "seed": 0,
+                "schemaVersion": 3
+              },
+              "previewEnabled": true
+            },
+            "mountedAppearance": {
+              "generation": "modernist-v3",
+              "rootName": "interior-corner-subject",
+              "identity": {
+                "sceneId": "interior-corner",
+                "seed": 0,
+                "schemaVersion": 3
+              },
+              "profileId": "ceramic",
+              "renderableMeshCount": 166,
+              "lightNames": [
+                "interior-corner-window-daylight"
+              ]
+            },
+            "rttMountedAppearance": {
+              "generation": "modernist-v3",
+              "rootName": "interior-corner-subject",
+              "identity": {
+                "sceneId": "interior-corner",
+                "seed": 0,
+                "schemaVersion": 3
+              },
+              "profileId": "ceramic",
+              "renderableMeshCount": 166,
+              "lightNames": [
+                "interior-corner-window-daylight"
+              ]
+            },
+            "sourceDirty": false
+          },
+          "viewport": {
+            "width": 1440,
+            "height": 1000,
+            "devicePixelRatio": 1
+          },
+          "renderQuality": "standard",
+          "sourceCommit": "808ab6e8caaefa2e90f1dc4c683e10774652f4f5",
+          "deterministicState": {
+            "sceneId": "interior-corner",
+            "opticsFallbackApplied": "false",
+            "viewFocus": "scene",
+            "cameraPosition": "-6.600000,2.900000,-5.600000",
+            "orbitTarget": "0.450000,0.850000,6.700000",
+            "movements": {
+              "frontRiseMm": "0",
+              "frontSwingDeg": "0"
+            },
+            "focus": "8000",
+            "aperture": "5.6",
+            "renderQuality": "standard"
+          },
+          "runtime": {
+            "status": "active",
+            "rendererFamily": "webgl-renderer",
+            "executionApi": "webgl2",
+            "rendererRevision": "187",
+            "applicationFallback": "none",
+            "browserName": "chromium",
+            "browserVersion": "149.0.7827.55",
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.7827.55 Safari/537.36",
+            "operatingSystem": {
+              "platform": "darwin",
+              "architecture": "arm64",
+              "nodeVersion": "v24.3.0"
+            }
+          },
+          "subject": {
+            "sceneId": "interior-corner",
+            "mounted": true,
+            "evidenceSource": "sceneCapacitySnapshot.viewportSubject from TeachingShadowParticipation subject root",
+            "objectCount": 192,
+            "meshCount": 166,
+            "renderableMeshCount": 166,
+            "effectiveTriangleCount": 42356,
+            "renderableEffectiveTriangleCount": 42356
+          },
+          "overlays": [
+            {
+              "label": "Show Focus plane",
+              "visible": false
+            },
+            {
+              "label": "Show DOF region",
+              "visible": false
+            },
+            {
+              "label": "Show Legends",
+              "visible": false
+            },
+            {
+              "label": "Show Optical geometry",
+              "visible": false
+            }
+          ],
+          "canvas": {
+            "ready": true,
+            "width": 514,
+            "height": 411,
+            "distinctSampleColors": 115,
+            "nonDominantSampleFraction": 0.55859375
+          },
+          "hiddenDomControls": [
+            "Expand 3D Scene",
+            "layersView overlays\u25b4Focus planeDOF regionLegendsOptical geometry",
+            "layersView overlays\u25b4",
+            "Show Focus plane",
+            "Show DOF region",
+            "Show Legends",
+            "Show Optical geometry",
+            "Task and Feedback",
+            "Open Task and Feedback"
+          ],
+          "captureBoundary": "observer canvas locator screenshot with overlapping DOM controls temporarily hidden; scene geometry remains rendered"
+        }
+      },
+      {
+        "image": "observer-teaching.png",
+        "sha256": "59f8ba00610db593aeb3a389e6eef81fcdb03fc040d9cdb02b4ca66d07392ea9",
+        "sidecar": {
+          "pilotId": "interior-corner",
+          "sceneId": "interior-corner",
+          "assetKey": "interior-corner-subject",
+          "optimizationSurface": "observer-scene-viewport",
+          "captureRole": "regression-only",
+          "view": "observer-teaching",
+          "route": "/simulator/free/interior-corner",
+          "captureIdentity": {
+            "requested": {
+              "sceneId": "interior-corner",
+              "mode": "seeded",
+              "seed": 0,
+              "schemaVersion": 3,
+              "previewEnabled": true
+            },
+            "requestedRoute": "/simulator/free/interior-corner?seed=0&sv=3&sceneCapacityProfiling=1",
+            "resolvedRoute": "/simulator/free/interior-corner?sceneCapacityProfiling=1&seed=0&sv=3",
+            "routeResolution": {
+              "status": "resolved",
+              "identity": {
+                "sceneId": "interior-corner",
+                "seed": 0,
+                "schemaVersion": 3
+              },
+              "previewEnabled": true
+            },
+            "mountedAppearance": {
+              "generation": "modernist-v3",
+              "rootName": "interior-corner-subject",
+              "identity": {
+                "sceneId": "interior-corner",
+                "seed": 0,
+                "schemaVersion": 3
+              },
+              "profileId": "ceramic",
+              "renderableMeshCount": 166,
+              "lightNames": [
+                "interior-corner-window-daylight"
+              ]
+            },
+            "rttMountedAppearance": {
+              "generation": "modernist-v3",
+              "rootName": "interior-corner-subject",
+              "identity": {
+                "sceneId": "interior-corner",
+                "seed": 0,
+                "schemaVersion": 3
+              },
+              "profileId": "ceramic",
+              "renderableMeshCount": 166,
+              "lightNames": [
+                "interior-corner-window-daylight"
+              ]
+            },
+            "sourceDirty": false
+          },
+          "viewport": {
+            "width": 1440,
+            "height": 1000,
+            "devicePixelRatio": 1
+          },
+          "renderQuality": "standard",
+          "sourceCommit": "808ab6e8caaefa2e90f1dc4c683e10774652f4f5",
+          "deterministicState": {
+            "sceneId": "interior-corner",
+            "opticsFallbackApplied": "false",
+            "viewFocus": "scene",
+            "cameraPosition": "-6.600000,2.900000,-5.600000",
+            "orbitTarget": "0.450000,0.850000,6.700000",
+            "movements": {
+              "frontRiseMm": "0",
+              "frontSwingDeg": "0"
+            },
+            "focus": "8000",
+            "aperture": "5.6",
+            "renderQuality": "standard"
+          },
+          "runtime": {
+            "status": "active",
+            "rendererFamily": "webgl-renderer",
+            "executionApi": "webgl2",
+            "rendererRevision": "187",
+            "applicationFallback": "none",
+            "browserName": "chromium",
+            "browserVersion": "149.0.7827.55",
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.7827.55 Safari/537.36",
+            "operatingSystem": {
+              "platform": "darwin",
+              "architecture": "arm64",
+              "nodeVersion": "v24.3.0"
+            }
+          },
+          "subject": {
+            "sceneId": "interior-corner",
+            "mounted": true,
+            "evidenceSource": "sceneCapacitySnapshot.viewportSubject from TeachingShadowParticipation subject root",
+            "objectCount": 192,
+            "meshCount": 166,
+            "renderableMeshCount": 166,
+            "effectiveTriangleCount": 42356,
+            "renderableEffectiveTriangleCount": 42356
+          },
+          "overlays": [
+            {
+              "label": "Hide Focus plane",
+              "visible": true
+            },
+            {
+              "label": "Hide DOF region",
+              "visible": true
+            },
+            {
+              "label": "Show Legends",
+              "visible": false
+            },
+            {
+              "label": "Hide Optical geometry",
+              "visible": true
+            }
+          ],
+          "canvas": {
+            "ready": true,
+            "width": 514,
+            "height": 411,
+            "distinctSampleColors": 118,
+            "nonDominantSampleFraction": 0.55859375
+          },
+          "hiddenDomControls": [
+            "Expand 3D Scene",
+            "layersView overlays\u25b4\u2713Focus plane\u2713DOF regionLegends\u2713Optical geometry",
+            "layersView overlays\u25b4",
+            "Hide Focus plane",
+            "Hide DOF region",
+            "Show Legends",
+            "Hide Optical geometry",
+            "Task and Feedback",
+            "Open Task and Feedback"
+          ],
+          "captureBoundary": "observer canvas locator screenshot with overlapping DOM controls temporarily hidden; scene geometry remains rendered"
+        }
+      }
+    ]
+  }
+}
