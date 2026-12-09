@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inspectRetainedArchive } from './retained-qualified-archive.mjs';
+import { observeReleaseRead, readReleaseEvidence } from './release-evidence-observation.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = 'chau-hm/view-camera-simulator';
@@ -52,7 +53,7 @@ export function verifyReleaseContents(tag, release, { readApi, download, invalid
 // release metadata. Authorized repository release writers remain trusted; this
 // does not turn mutable GitHub Releases into immutable or signed attestations.
 export function verifyRetainedRelease(tag, { readApi = api, download = (asset) => gh('api', '-H', 'Accept: application/octet-stream', `repos/${repo}/releases/assets/${asset}`), invalidations,
-  canonical = (source) => git('rev-list', '--first-parent', 'refs/remotes/origin/main').split('\n').includes(source), sourceTree = (source) => git('rev-parse', `${source}^{tree}`) } = {}) {
+  freshRetention, pause, log, canonical = (source) => git('rev-list', '--first-parent', 'refs/remotes/origin/main').split('\n').includes(source), sourceTree = (source) => git('rev-parse', `${source}^{tree}`) } = {}) {
   if (!/^vcs-[a-f0-9]{40}$/.test(tag ?? '')) fail('retained-release-invalid-tag');
   const release = readApi(`releases/tags/${tag}`);
   const { descriptorAsset, descriptor, retention, tagRef, archive, content } = verifyReleaseContents(tag, release, { readApi, download, invalidations, draft: false });
@@ -60,16 +61,33 @@ export function verifyRetainedRelease(tag, { readApi = api, download = (asset) =
   if (String(run.id) !== String(retention.runId) || String(run.run_attempt) !== String(retention.attempt) || run.path !== retentionWorkflow || run.event !== 'workflow_dispatch' || run.head_branch !== 'main' || run.head_sha !== retention.source || run.status !== 'completed' || run.conclusion !== 'success' || run.repository?.full_name !== repo || run.head_repository?.full_name !== repo || !id(run.workflow_id) || !canonical(run.head_sha)) fail('retained-release-run-untrusted');
   const workflow = readApi(`actions/workflows/${run.workflow_id}`);
   if (String(workflow.id) !== String(run.workflow_id) || workflow.path !== retentionWorkflow) fail('retained-release-workflow-untrusted');
-  const inventory = readApi(`actions/runs/${retention.runId}/attempts/${retention.attempt}/jobs?per_page=100`);
-  if (!Array.isArray(inventory.jobs) || inventory.total_count !== inventory.jobs.length || inventory.jobs.some((job) => !id(job.id) || String(job.run_id) !== String(retention.runId) || String(job.run_attempt) !== String(retention.attempt) || job.head_sha !== run.head_sha) || new Set(inventory.jobs.map((job) => String(job.id))).size !== inventory.jobs.length) fail('retained-release-job-inventory-invalid');
-  const jobs = inventory.jobs.filter((job) => job.name === 'retain');
-  if (jobs.length !== 1 || jobs[0].status !== 'completed' || jobs[0].conclusion !== 'success' || !Array.isArray(jobs[0].steps)) fail('retained-release-job-untrusted');
-  for (const name of ['Recheck verified archive', 'Publish verified release']) {
-    const steps = jobs[0].steps.filter((step) => step.name === name);
-    if (steps.length !== 1 || steps[0].status !== 'completed' || steps[0].conclusion !== 'success') fail('retained-release-step-untrusted');
-  }
+  if (freshRetention && (String(retention.runId) !== freshRetention.runId || String(retention.attempt) !== '1' || run.head_sha !== freshRetention.source)) fail('retained-identity-mismatch');
+  const readJobs = freshRetention && readApi === api ? (path) => JSON.parse(readReleaseEvidence(path)) : readApi;
+  let retainJobId;
+  const readSteps = () => {
+    const inventory = readJobs(`actions/runs/${retention.runId}/attempts/${retention.attempt}/jobs?per_page=100`);
+    if (!Array.isArray(inventory?.jobs) || inventory.total_count !== inventory.jobs.length || inventory.jobs.some((job) => !id(job?.id) || String(job.run_id) !== String(retention.runId) || String(job.run_attempt) !== String(retention.attempt) || job.head_sha !== run.head_sha) || new Set(inventory.jobs.map((job) => String(job.id))).size !== inventory.jobs.length) fail('retained-release-job-inventory-invalid');
+    const jobs = inventory.jobs.filter((job) => job.name === 'retain');
+    if (jobs.length !== 1 || jobs[0].status !== 'completed' || jobs[0].conclusion !== 'success' || !Array.isArray(jobs[0].steps) || (retainJobId && retainJobId !== String(jobs[0].id))) fail('retained-release-job-untrusted');
+    retainJobId = String(jobs[0].id);
+    let pending = false;
+    for (const name of ['Recheck verified archive', 'Publish verified release']) {
+      const steps = jobs[0].steps.filter((step) => step?.name === name);
+      if (steps.length !== 1) fail('retained-release-step-untrusted');
+      const [{ status, conclusion }] = steps;
+      if (status === 'completed' && conclusion === 'success') continue;
+      if (freshRetention && status === 'pending' && conclusion === null) pending = true;
+      else fail('retained-release-step-untrusted');
+    }
+    return pending ? undefined : true;
+  };
   if (sourceTree(descriptor.source) !== descriptor.tree) fail('retained-release-source-tree-mismatch');
-  return { status: 'RETAINED_RELEASE_VERIFIED', tag, releaseId: String(release.id), descriptorAssetId: String(descriptorAsset.asset.id), descriptorSha256: hash(descriptorAsset.bytes), archiveAssetId: String(archive.asset.id), tagObjectId: tagRef.object.sha, archiveSha256: hash(archive.bytes), descriptor, content, archive: archive.bytes, deploymentAuthorization: 'NOT_GRANTED', deployment: 'NOT_DEPLOYED' };
+  const result = () => ({ status: 'RETAINED_RELEASE_VERIFIED', tag, releaseId: String(release.id), descriptorAssetId: String(descriptorAsset.asset.id), descriptorSha256: hash(descriptorAsset.bytes), archiveAssetId: String(archive.asset.id), tagObjectId: tagRef.object.sha, archiveSha256: hash(archive.bytes), descriptor, content, archive: archive.bytes, deploymentAuthorization: 'NOT_GRANTED', deployment: 'NOT_DEPLOYED' });
+  if (freshRetention) {
+    return observeReleaseRead(readSteps, { label: `retention/${retention.runId}/attempt/1/job-steps`, pause, log }).then(result);
+  }
+  readSteps();
+  return result();
 }
 
 // A rollback is the same preparation/deployment path, with a successful prior

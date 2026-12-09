@@ -8,6 +8,7 @@ import { verifyPreviousPagesOutcome, verifyPriorDeployment, verifyRetainedReleas
 import { verifyPinned, verify } from './pages-artifact.mjs';
 import { checkArchive } from './release-artifact-preflight.mjs';
 import { verifyPublishedPages } from './verify-published-pages.mjs';
+import { observeReleaseRead, readReleaseEvidence } from './release-evidence-observation.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = 'chau-hm/view-camera-simulator';
@@ -215,23 +216,52 @@ function stageRelease(tag) {
     return { stage, tag, descriptor: result.descriptor, descriptorHash, archiveHash, releaseId: result.releaseId, assetId: result.archiveAssetId, tagObjectId: result.tagObjectId };
   } catch (error) { rmSync(stage, { recursive: true, force: true }); throw error; }
 }
-export function verifyPackage(stage, descriptorHash, archiveHash, artifactId, { readApi = api, download = (artifact) => gh('api', `repos/${repo}/actions/artifacts/${artifact}/zip`) } = {}) {
+export async function verifyPackage(stage, descriptorHash, archiveHash, artifactId, { readApi = api, download = (artifact) => readReleaseEvidence(`actions/artifacts/${artifact}/zip`), pause, log } = {}) {
   if (!id(artifactId)) fail('invalid-pages-artifact-id');
   const { descriptor } = checkedStage(stage, descriptorHash, archiveHash);
   const record = JSON.parse(readFileSync(join(stage, 'contents/qualified.json')));
   verifyPinned(join(stage, 'contents/candidate'), record.identity, { sourceCommit: descriptor.source, sourceTree: descriptor.tree }, true);
-  const artifact = readApi(`actions/artifacts/${artifactId}`);
-  const name = `pages-retained-${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`;
-  if (String(artifact.id) !== artifactId || artifact.name !== name || artifact.expired !== false || String(artifact.workflow_run?.id) !== process.env.GITHUB_RUN_ID || artifact.workflow_run?.head_sha !== process.env.GITHUB_SHA || artifact.workflow_run?.head_branch !== 'main' || !Number.isFinite(Date.parse(artifact.expires_at)) || Date.parse(artifact.expires_at) <= Date.now() || artifact.workflow_run?.repository_id !== 1283640696 || artifact.workflow_run?.head_repository_id !== 1283640696) fail('pages-package-association-mismatch');
+  const runId = process.env.GITHUB_RUN_ID, attempt = process.env.GITHUB_RUN_ATTEMPT;
+  const expectedDigest = process.env.EXPECTED_PACKAGE_DIGEST;
+  const freshUpload = !expectedDigest;
+  const name = `pages-retained-${runId}-${attempt}`;
+  const readFreshArtifact = async (read, label) => freshUpload
+    ? observeReleaseRead(read, { label, retryHttp: (status) => status === 404, pause, log })
+    : read();
+  const readMetadata = readApi === api ? (path) => JSON.parse(readReleaseEvidence(path)) : readApi;
+  const artifact = await readFreshArtifact(() => readMetadata(`actions/artifacts/${artifactId}`), `pages-artifact/${artifactId}/metadata`);
+  if (String(artifact?.id) !== artifactId || artifact.name !== name || artifact.expired !== false || String(artifact.workflow_run?.id) !== runId || artifact.workflow_run?.head_sha !== process.env.GITHUB_SHA || artifact.workflow_run?.head_branch !== 'main' || !Number.isFinite(Date.parse(artifact.expires_at)) || Date.parse(artifact.expires_at) <= Date.now() || artifact.workflow_run?.repository_id !== 1283640696 || artifact.workflow_run?.head_repository_id !== 1283640696) fail('pages-package-association-mismatch');
+  if (!/^sha256:[a-f0-9]{64}$/.test(artifact.digest ?? '') || !Number.isSafeInteger(artifact.size_in_bytes) || artifact.size_in_bytes < 1 || artifact.size_in_bytes > 128 * 1024 * 1024) fail('pages-package-transport-metadata-invalid');
+  if (expectedDigest && expectedDigest !== artifact.digest) fail('pages-package-identity-changed');
   if (process.env.GITHUB_WORKFLOW_REF?.includes('/deploy-production.yml@')) {
-    const inventory = readApi(`actions/runs/${process.env.GITHUB_RUN_ID}/artifacts?per_page=100`);
-    const expected = new Set([name, `retained-stage-${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`]);
-    if (!Array.isArray(inventory.artifacts) || inventory.total_count !== 2 || inventory.artifacts.length !== 2 ||
-        inventory.artifacts.some((entry) => !expected.delete(entry.name) || !id(String(entry.id)) || entry.expired !== false) ||
-        !inventory.artifacts.some((entry) => entry.name === name && String(entry.id) === artifactId) ||
-        new Set(inventory.artifacts.map((entry) => String(entry.id))).size !== 2) fail('native-publication-artifact-inventory-invalid');
+    const stageName = `retained-stage-${runId}-${attempt}`;
+    let stageId;
+    const readInventory = () => {
+      const inventory = readMetadata(`actions/runs/${runId}/artifacts?per_page=100`);
+      const { artifacts, total_count: total } = inventory ?? {};
+      const invalid = () => fail('native-publication-artifact-inventory-invalid');
+      if (!Array.isArray(artifacts) || total !== artifacts.length || total > 2) invalid();
+      const names = new Set();
+      for (const entry of artifacts) {
+        const entryId = String(entry?.id);
+        if (!id(entryId) || entry.expired !== false || names.has(entry.name)) invalid();
+        names.add(entry.name);
+        if (entry.name === name && entryId === artifactId) {
+          if ((entry.digest !== undefined && entry.digest !== artifact.digest) ||
+              (entry.size_in_bytes !== undefined && entry.size_in_bytes !== artifact.size_in_bytes)) invalid();
+          continue;
+        }
+        if (entry.name !== stageName || entryId === artifactId || (stageId && stageId !== entryId)) invalid();
+        stageId = entryId;
+      }
+      if (total === 2) return true;
+      if (!freshUpload) invalid();
+      return undefined;
+    };
+    await observeReleaseRead(readInventory, { label: `pages-artifact/${artifactId}/run/${runId}/attempt/${attempt}/inventory`, pause, log });
   }
-  const bytes = download(artifactId); checkArchive(artifact, bytes);
+  const bytes = await readFreshArtifact(() => download(artifactId), `pages-artifact/${artifactId}/download`);
+  checkArchive(artifact, bytes);
   const zip = join(stage, 'pages.zip'); writeFileSync(zip, bytes, { flag: 'wx', mode: 0o600 });
   execFileSync('python3', [join(root, 'scripts/extract-pages-artifact.py'), zip, join(stage, 'pages-outer')]);
   if (JSON.stringify(readdirSync(join(stage, 'pages-outer')).sort()) !== JSON.stringify(['artifact.tar'])) fail('unexpected-pages-archive');
@@ -241,7 +271,6 @@ export function verifyPackage(stage, descriptorHash, archiveHash, artifactId, { 
   if (payload.contentDigest !== descriptor.contentDigest) fail('pages-package-payload-mismatch');
   checkedStage(stage, descriptorHash, archiveHash);
   verifyPinned(join(stage, 'contents/candidate'), record.identity, { sourceCommit: descriptor.source, sourceTree: descriptor.tree }, true);
-  if (process.env.EXPECTED_PACKAGE_DIGEST && process.env.EXPECTED_PACKAGE_DIGEST !== artifact.digest) fail('pages-package-identity-changed');
   return { artifactId, name, transportDigest: artifact.digest, payload, descriptor };
 }
 
@@ -291,7 +320,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       console.log(JSON.stringify(result));
     }
     else if (mode === 'recheck') checkedStage(stagePath(process.env.RETENTION_STAGE), process.env.DESCRIPTOR_HASH, process.env.ARCHIVE_HASH);
-    else if (mode === 'verify-package') { const result = verifyPackage(stagePath(process.env.RETENTION_STAGE), process.env.DESCRIPTOR_HASH, process.env.ARCHIVE_HASH, process.env.PAGES_ARTIFACT_ID); output('package_digest', result.transportDigest); output('file_count', result.payload.fileCount); output('payload_size', result.payload.size); console.log(JSON.stringify(result)); }
+    else if (mode === 'verify-package') { const result = await verifyPackage(stagePath(process.env.RETENTION_STAGE), process.env.DESCRIPTOR_HASH, process.env.ARCHIVE_HASH, process.env.PAGES_ARTIFACT_ID); output('package_digest', result.transportDigest); output('file_count', result.payload.fileCount); output('payload_size', result.payload.size); console.log(JSON.stringify(result)); }
     else fail('unknown-retained-workflow-mode');
   } catch (error) { console.error(`RETAINED_RELEASE_FAILED: ${error.message}`); process.exitCode = 1; }
 }

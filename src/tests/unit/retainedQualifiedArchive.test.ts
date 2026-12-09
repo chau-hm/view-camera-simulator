@@ -65,7 +65,7 @@ describe("retained qualified archive content", () => {
     expect(calls).toBe(1); expect(result.archive.equals(f.bytes)).toBe(true); expect(result.descriptor).toEqual(f.descriptor);
     expect(() => prepareQualifiedArchive({ runId: "21", attempt: "1", artifactId: "22" }, { invalidations, download: () => f.bytes, verify: () => ({ status: "UNTRUSTED" }) })).toThrow("not-verified");
   });
-  it("authenticates retained release provenance without accessing the original Actions artifact", () => {
+  it("authenticates retained release provenance without accessing the original Actions artifact", async () => {
     const f = fixture(), issuerSource = "c".repeat(40), run = "81", tag = `vcs-${f.descriptor.source}`;
     const descriptor = { ...f.descriptor, retention: { workflow: ".github/workflows/retained-release.yml", source: issuerSource, runId: run, attempt: "1" } };
     const descriptorBytes = Buffer.from(JSON.stringify(descriptor));
@@ -92,6 +92,26 @@ describe("retained qualified archive content", () => {
     release.draft = true; expect(() => verifyRetainedRelease(tag, options)).toThrow("release-untrusted"); release.draft = false;
     workflowRun.conclusion = "failure"; expect(() => verifyRetainedRelease(tag, options)).toThrow("run-untrusted"); workflowRun.conclusion = "success";
     jobs.jobs[0].steps[1].conclusion = "failure"; expect(() => verifyRetainedRelease(tag, options)).toThrow("step-untrusted"); jobs.jobs[0].steps[1].conclusion = "success";
+    const step = jobs.jobs[0].steps[1];
+    const pending = { ...step, status: "pending", conclusion: null };
+    const pauses: number[] = [];
+    const downloadIds: string[] = [];
+    const fresh = { ...options, freshRetention: { runId: run, source: issuerSource }, pause: async (ms: number) => { pauses.push(ms); }, log: () => {} };
+    const pendingJobs = () => ({ ...jobs, jobs: [{ ...jobs.jobs[0], steps: [jobs.jobs[0].steps[0], pending] }] });
+    const readPending = (path: string) => path.includes("/jobs?") ? pendingJobs() : readApi(path);
+    expect(() => verifyRetainedRelease(tag, { ...options, readApi: readPending })).toThrow("step-untrusted");
+    let jobReads = 0;
+    await expect(verifyRetainedRelease(tag, { ...fresh, download: (id: string) => { downloadIds.push(id); return options.download(id); }, readApi: (path: string) => path.includes("/jobs?") && jobReads++ === 0 ? pendingJobs() : readApi(path) })).resolves.toMatchObject({ status: "RETAINED_RELEASE_VERIFIED" });
+    expect(jobReads).toBe(2);
+    expect(downloadIds).toEqual(["11", "12"]);
+    expect(pauses.splice(0)).toEqual([2000]);
+    await expect(verifyRetainedRelease(tag, { ...fresh, readApi: readPending })).rejects.toThrow("release-evidence-unavailable:retention");
+    expect(pauses.splice(0)).toEqual([2000, 5000, 10000]);
+    for (const steps of [[pending, pending], [jobs.jobs[0].steps[0], { ...step, conclusion: "failure" }], [pending, { ...jobs.jobs[0].steps[0], conclusion: "failure" }], []]) {
+      await expect(verifyRetainedRelease(tag, { ...fresh, readApi: (path: string) => path.includes("/jobs?") ? { ...jobs, jobs: [{ ...jobs.jobs[0], steps }] } : readApi(path) })).rejects.toThrow("step-untrusted");
+    }
+    expect(pauses).toEqual([]);
+    expect(() => verifyRetainedRelease(tag, { ...fresh, freshRetention: { runId: "82", source: issuerSource } })).toThrow("retained-identity-mismatch");
     tagObject.object.sha = "e".repeat(40); expect(() => verifyRetainedRelease(tag, options)).toThrow("tag-mismatch"); tagObject.object.sha = f.descriptor.source;
     release.assets[1].digest = `sha256:${"f".repeat(64)}`;
     expect(() => verifyRetainedRelease(tag, options)).toThrow("asset-corrupt");
@@ -329,7 +349,7 @@ describe("retained qualified archive content", () => {
     publicCheck.conclusion = "skipped"; expect(() => verifyPreviousPagesOutcome("81", { ...options, recovery: { ...recovery, pagesStatus: "succeed" } })).toThrow("public-failure-unverified");
   });
 
-  it("checks the exact Pages artifact and rejects a changed package identity", () => {
+  it("checks the exact Pages artifact and rejects a changed package identity", async () => {
     const f = fixture(), stage = mkdtempSync(join(tmpdir(), "retained-pages-test-")); dirs.push(stage);
     cpSync(f.root, join(stage, "contents"), { recursive: true });
     const descriptorBytes = Buffer.from(JSON.stringify(f.descriptor));
@@ -345,26 +365,51 @@ describe("retained qualified archive content", () => {
       process.env.GITHUB_RUN_ID = "81"; process.env.GITHUB_RUN_ATTEMPT = "1"; process.env.GITHUB_SHA = source;
       process.env.GITHUB_WORKFLOW_REF = "chau-hm/view-camera-simulator/.github/workflows/deploy-production.yml@refs/heads/main";
       const staging = { id: 30, name: "retained-stage-81-1", expired: false };
+      delete process.env.EXPECTED_PACKAGE_DIGEST;
+      const pauses: number[] = [];
+      const observed = { pause: async (ms: number) => { pauses.push(ms); }, log: () => {} };
       const artifacts = [metadata, staging];
       const readApi = (endpoint: string) => endpoint.includes("/runs/") ? { total_count: artifacts.length, artifacts } : metadata;
-      const verify = () => verifyPackage(stage, hash(descriptorBytes), hash(f.bytes), "31", { readApi, download: () => bytes });
+      const verify = (read = readApi, download = () => bytes) => verifyPackage(stage, hash(descriptorBytes), hash(f.bytes), "31", { readApi: read, download, ...observed });
+      const notFound = Object.assign(Error("gh failed"), { status: 1, stderr: Buffer.from("gh: Not Found (HTTP 404)\n") });
       artifacts.push({ ...staging, id: 32, name: "unexpected" });
-      expect(verify).toThrow("native-publication-artifact-inventory-invalid");
+      await expect(verify()).rejects.toThrow("native-publication-artifact-inventory-invalid");
       artifacts.pop();
-      staging.name = "retained-stage-81-2";
-      expect(verify).toThrow("native-publication-artifact-inventory-invalid");
-      staging.name = "retained-stage-81-1";
-      staging.expired = true;
-      expect(verify).toThrow("native-publication-artifact-inventory-invalid");
-      staging.expired = false;
-      const result = verify();
-      // The earlier standalone verifier shares the same package validation.
-      delete process.env.GITHUB_WORKFLOW_REF;
-      const verifyStandalone = () => verifyPackage(stage, hash(descriptorBytes), hash(f.bytes), "31", { readApi: () => metadata, download: () => bytes });
+      for (const entries of [[{ ...staging, name: "retained-stage-81-2" }], [{ ...staging, expired: true }], [{ ...metadata, id: 32 }], [staging, { ...staging, id: 32 }], [metadata, { ...staging, id: metadata.id }]]) {
+        await expect(verify((endpoint: string) => endpoint.includes("/runs/") ? { total_count: entries.length, artifacts: entries } : metadata)).rejects.toThrow("native-publication-artifact-inventory-invalid");
+      }
+      await expect(verify(() => { throw Object.assign(Error("denied"), { status: 1, stderr: "gh: Forbidden (HTTP 403)" }); })).rejects.toThrow("denied");
+      await expect(verify(readApi, () => Buffer.alloc(bytes.length))).rejects.toThrow("Artifact transport size or digest mismatch");
+      expect(pauses).toEqual([]);
+      await expect(verify(() => { throw notFound; })).rejects.toThrow("release-evidence-unavailable:pages-artifact/31/metadata");
+      expect(pauses.splice(0)).toEqual([2000, 5000, 10000]);
+      await expect(verify((endpoint: string) => endpoint.includes("/runs/") ? { total_count: 1, artifacts: [staging] } : metadata)).rejects.toThrow("/inventory");
+      expect(pauses.splice(0)).toEqual([2000, 5000, 10000]);
+      process.env.EXPECTED_PACKAGE_DIGEST = "sha256:" + "0".repeat(64);
+      await expect(verify()).rejects.toThrow("pages-package-identity-changed");
+      process.env.EXPECTED_PACKAGE_DIGEST = metadata.digest;
+      await expect(verify(() => { throw notFound; })).rejects.toBe(notFound);
+      expect(pauses).toEqual([]);
+      delete process.env.EXPECTED_PACKAGE_DIGEST;
+      const calls: string[] = [];
+      let metadataReads = 0, inventories = 0, downloads = 0;
+      const result = await verifyPackage(stage, hash(descriptorBytes), hash(f.bytes), "31", {
+        ...observed,
+        readApi: (endpoint: string) => {
+          calls.push(endpoint);
+          if (endpoint === "actions/artifacts/31" && metadataReads++ === 0) throw notFound;
+          if (endpoint === "actions/runs/81/artifacts?per_page=100" && inventories++ === 0) return { total_count: 1, artifacts: [staging] };
+          return readApi(endpoint);
+        },
+        download: (artifactId: string) => { calls.push(artifactId); if (downloads++ === 0) throw notFound; return bytes; },
+      });
+      expect(calls).toEqual(["actions/artifacts/31", "actions/artifacts/31", "actions/runs/81/artifacts?per_page=100", "actions/runs/81/artifacts?per_page=100", "31", "31"]);
+      expect(pauses.splice(0)).toEqual([2000, 2000, 2000]);
       expect(result.payload).toEqual({ fileCount: f.identity.fileCount, size: f.identity.size, contentDigest: f.identity.contentDigest });
-      // A replacement artifact fails before any package extraction or publication.
+      delete process.env.GITHUB_WORKFLOW_REF;
       metadata.id = 32;
-      expect(verifyStandalone).toThrow("association-mismatch");
+      await expect(verify()).rejects.toThrow("association-mismatch");
+      expect(pauses).toEqual([]);
     } finally {
       for (const [key, value] of Object.entries({ GITHUB_RUN_ID: before.run, GITHUB_RUN_ATTEMPT: before.attempt, GITHUB_SHA: before.sha, EXPECTED_PACKAGE_DIGEST: before.digest, GITHUB_WORKFLOW_REF: before.workflow })) {
         if (value === undefined) delete process.env[key]; else process.env[key] = value;
