@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 // @ts-expect-error JavaScript module has no declaration
-import { orchestrate, parseDispatchResult, validateChild, assertExpiredQualificationsUnrelated } from '../../../scripts/deploy-production.mjs';
+import { orchestrate, parseDispatchResult, validateChild, assertExpiredQualificationsUnrelated, waitFor } from '../../../scripts/deploy-production.mjs';
 // @ts-expect-error JavaScript module has no declaration
 import { verifyQualificationPin, verifyReleasePin } from '../../../scripts/retained-release-workflow.mjs';
 
@@ -99,6 +99,24 @@ describe('production release orchestration', () => {
     await expect(orchestrate(request, f.ops)).rejects.toThrow('qualified-candidate-identity-mismatch');
     expect(f.calls).not.toContain('dispatch:retained-release.yml');
   });
+  it('limits retention step re-observation to the newly dispatched child', async () => {
+    const f = fixture();
+    f.clearRelease();
+    const readRetained = f.ops.retained;
+    const scopes: unknown[] = [];
+    const retained = (tag: string, freshRetention?: { runId: string; source: string }) => {
+      scopes.push({ tag, freshRetention });
+      if (freshRetention) throw Error('release-evidence-unavailable:retention');
+      return readRetained();
+    };
+    await expect(orchestrate(request, { ...f.ops, retained })).rejects.toThrow('release-evidence-unavailable:retention');
+    expect(scopes).toEqual([
+      { tag: f.retained.tag, freshRetention: undefined },
+      { tag: f.retained.tag, freshRetention: { runId: '32', source: main } },
+    ]);
+    expect(f.calls.filter((call) => call.startsWith('dispatch:'))).toEqual(['dispatch:retained-release.yml']);
+  });
+
   it('does not dispatch when planning a qualification or retention', async () => {
     const f = fixture(); f.clearRelease(); expect((await orchestrate({ ...request, plan: true }, f.ops)).status).toBe('PLAN_RETENTION_REQUIRED');
     const g = fixture(); g.clearRelease(); g.clearQualification(); expect((await orchestrate({ ...request, plan: true }, g.ops)).status).toBe('PLAN_QUALIFICATION_REQUIRED');
@@ -173,5 +191,96 @@ describe('production release orchestration', () => {
       expect(workflow).toContain('Verify public index bytes');
     }
     expect(publication).toContain('if test "$RESULT" != success');
+  });
+});
+
+describe('exact child workflow observation', () => {
+  const repo = { full_name: 'chau-hm/view-camera-simulator' };
+  const workflow = 'qualified-artifact.yml';
+  const runPath = 'actions/runs/42/attempts/1';
+  const jobsPath = `${runPath}/jobs?per_page=100`;
+  const run = { id: 42, run_attempt: 1, path: `.github/workflows/${workflow}`, event: 'workflow_dispatch', head_branch: 'main', head_sha: main, repository: repo, head_repository: repo, workflow_id: 55, status: 'completed', conclusion: 'success' };
+  const http = (status: number) => Object.assign(Error('gh failed'), { status: 1, stderr: `gh: Request failed (HTTP ${status})\n` });
+  function fixture() {
+    let time = 0;
+    const pauses: number[] = [], calls: string[] = [];
+    const read = (path: string) => {
+      calls.push(path);
+      if (path === runPath) return run;
+      if (path === 'actions/workflows/55') return { id: 55, path: run.path };
+      if (path === jobsPath) return { total_count: 1, jobs: [{ id: 66, run_id: 42, run_attempt: 1, head_sha: main }] };
+      throw Error('unexpected endpoint');
+    };
+    const options = { pause: async (ms: number) => { pauses.push(ms); time += ms; }, now: () => time, log: () => {} };
+    return { calls, pauses, read, options };
+  }
+
+  it('recovers an early 404 and a later jobs 502 on the exact child and attempt', async () => {
+    const f = fixture();
+    let jobsReads = 0, firstRead = true;
+    const result = await waitFor('42', workflow, main, { ...f.options, readApi: (path: string) => {
+      const evidence = f.read(path);
+      if (path === runPath && firstRead) { firstRead = false; throw http(404); }
+      if (path === runPath && f.options.now() < 18 * 60000) return { ...evidence, status: 'in_progress' };
+      if (path === jobsPath && f.options.now() >= 18 * 60000 && jobsReads++ === 0) throw http(502);
+      return evidence;
+    } });
+    expect(result).toMatchObject({ run: { id: 42, run_attempt: 1 }, jobs: [{ id: 66 }] });
+    expect(f.pauses[0]).toBe(3000);
+    expect(f.pauses.at(-1)).toBe(2000);
+    expect(jobsReads).toBe(2);
+  });
+
+  it('bounds repeated 502, 503 and 504 responses', async () => {
+    const f = fixture(), statuses = [502, 503, 504, 502];
+    await expect(waitFor('42', workflow, main, { ...f.options, readApi: (path: string) => {
+      const evidence = f.read(path);
+      if (path === jobsPath) throw http(statuses.shift()!);
+      return evidence;
+    } })).rejects.toThrow('release-evidence-unavailable:child');
+    expect(f.pauses).toEqual([2000, 5000, 10000]);
+    expect(statuses).toEqual([]);
+  });
+
+  it.each([401, 403, 429, 500])('rejects HTTP %i without retry', async (status) => {
+    const f = fixture(), error = http(status);
+    await expect(waitFor('42', workflow, main, { ...f.options, readApi: () => { throw error; } })).rejects.toBe(error);
+    expect(f.pauses).toEqual([]);
+  });
+
+  it('rejects contradictory terminal and attempt evidence immediately', async () => {
+    const f = fixture();
+    for (const [bad, verdict] of [[{ run_attempt: 2 }, 'child-run-identity-mismatch'], [{ conclusion: 'failure' }, 'CHILD_WORKFLOW_FAILED']] as const) {
+      await expect(waitFor('42', workflow, main, { ...f.options, readApi: (path: string) => path === runPath ? { ...run, ...bad } : f.read(path) })).rejects.toThrow(verdict);
+    }
+    expect(f.pauses).toEqual([]);
+    expect(f.calls).toEqual(['actions/workflows/55']);
+  });
+
+  it('clamps each child read to the shared parent budget and rejects a late result', async () => {
+    const f = fixture();
+    const caps: number[] = [];
+    await expect(waitFor('42', workflow, main, {
+      ...f.options, parentDeadline: 5000,
+      readApi: (path: string, timeout: number) => {
+        caps.push(timeout);
+        if (path === jobsPath) void f.options.pause(timeout);
+        return f.read(path);
+      },
+    })).rejects.toThrow('observations=1:elapsed_ms=5000:final_reason=observation-after-deadline:exhausted=deadline');
+    expect(caps).toEqual([5000, 5000, 5000]);
+  });
+
+  it('preserves the overall 90 minute deadline and rejects late 404s', async () => {
+    const f = fixture();
+    await expect(waitFor('42', workflow, main, { ...f.options, readApi: (path: string) => path === runPath ? { ...run, status: 'in_progress' } : f.read(path) })).rejects.toThrow('CHILD_OBSERVATION_TIMEOUT');
+    expect(f.options.now()).toBe(90 * 60000);
+    const error = http(404);
+    const g = fixture();
+    await expect(waitFor('42', workflow, main, { ...g.options, readApi: (path: string) => {
+      if (g.options.now() >= 30000) throw error;
+      return path === runPath ? { ...run, status: 'in_progress' } : g.read(path);
+    } })).rejects.toBe(error);
+    expect(g.pauses).toEqual([15000, 15000]);
   });
 });
