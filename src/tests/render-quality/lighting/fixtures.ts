@@ -45,7 +45,7 @@ export const fixtures = {
     shapes: [{ ...box([0, 0, 0], [1.4, 1.4, 0.02]), diffuse: true }],
     patches: [{ id: "coupon", point: [0, 0, 0.012], purpose: "Nearly constant distance and incidence near coupon centre" }],
     light: { type: "point", position: [0, 0, 1], intensity: 1.5, shadows: false },
-    presets: ["baseline", "half-intensity", "distance-2m", "distance-3m", "incidence-60deg"],
+    presets: ["baseline", "half-intensity", "double-intensity", "distance-2m", "distance-3m", "incidence-60deg"],
     limitations: "Finite coupon and display quantization. Point source uses decay 2 with no cutoff.",
   },
   "occlusion-contact-shadows": {
@@ -152,6 +152,7 @@ export function resolveFixture(id: string, preset: string) {
   const light = { ...fixture.light };
   const shapes = fixture.shapes.map((shape) => ({ ...shape }));
   if (preset === "half-intensity") light.intensity /= 2;
+  if (preset === "double-intensity") light.intensity *= 2;
   if (preset === "distance-2m") light.position = [0, 0, 2];
   if (preset === "distance-3m") light.position = [0, 0, 3];
   if (preset === "incidence-60deg") shapes[0].rotationY = Math.PI / 3;

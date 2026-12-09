@@ -1,42 +1,10 @@
-import { execFileSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
-import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { REVISION } from "three";
 import { directContribution, fixtures, fixtureVersion, throughputCamera, throughputFixture, throughputRegion } from "../lighting/fixtures";
-import { parseRun, referenceCanvas, validateRun, validateRunArtifacts, type RunManifest } from "../lighting/manifest";
+import { attachRun } from "./lightingEvidence";
 import { rasterSize } from "../lighting/scene";
 
 const path = "/src/tests/render-quality/lighting/index.html";
-
-async function attachRun(
-  page: Page,
-  testInfo: TestInfo,
-  input: Omit<RunManifest, "schemaVersion" | "sourceCommit" | "sourceDirty" | "runId" | "environment" | "artifacts" | "visualEvidence">,
-  png: Buffer,
-) {
-  const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" }).trim();
-  const runId = randomUUID();
-  const canvas = referenceCanvas(runId, png);
-  const manifest: RunManifest = {
-    ...input, schemaVersion: 2, runId,
-    visualEvidence: "captured", artifacts: [canvas],
-    sourceCommit: git("rev-parse", "HEAD"), sourceDirty: Boolean(git("status", "--porcelain")),
-    environment: {
-      ...await page.evaluate(() => ({ browser: navigator.userAgent, platform: navigator.platform })),
-      hardware: null,
-    },
-  };
-  validateRun(manifest);
-  const json = JSON.stringify(manifest, null, 2);
-  const name = `rq1a-${runId}-manifest`;
-  await testInfo.attach(canvas.attachment, { body: png, contentType: canvas.contentType });
-  await testInfo.attach(name, { body: json, contentType: "application/json" });
-  const retained = testInfo.attachments.find((entry) => entry.name === name)?.body;
-  if (!retained) throw new Error("Manifest attachment is missing");
-  const reloaded = parseRun(retained.toString("utf8"));
-  expect(reloaded).toEqual(manifest);
-  validateRunArtifacts(reloaded, testInfo.attachments);
-}
 
 const unsupported = [
   { status: "UNSUPPORTED", metric: "gpu-execution-ms", reason: "Fixture smoke has no qualified timer acquisition" },
