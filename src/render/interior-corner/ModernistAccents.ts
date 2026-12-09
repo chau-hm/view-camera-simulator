@@ -52,11 +52,11 @@ function addFloorLamp(root: THREE.Group, floorY: number, materials: ModernistPal
   ];
   const meridian = Array.from({ length: 25 }, (_, index) => paperProfile(index * Math.PI / 24));
   const shadePaper = createProceduralSurfaceMaterial({
-    color: "#e4d8c1",
+    color: "#ded1b8",
     pattern: "paper",
     repeat: [2, 1],
     roughness: 0.95,
-    normalStrength: 0.08,
+    normalStrength: 0.055,
   });
   modernistMesh(lamp, "lamp-shade", modernistLathe([
     [0, shadeBottom], ...meridian, [0, shadeTop],
@@ -80,7 +80,7 @@ function addFloorLamp(root: THREE.Group, floorY: number, materials: ModernistPal
   const ribGeometry = mergeGeometries(ribParts);
   ribParts.forEach((part) => part.dispose());
   if (ribGeometry) {
-    const shadeTrim = new THREE.MeshStandardMaterial({ color: "#d9ccb4", roughness: 0.93 });
+    const shadeTrim = new THREE.MeshStandardMaterial({ color: "#dcd0bb", roughness: 0.93 });
     modernistMesh(lamp, "lamp-shade-ribs", ribGeometry, shadeTrim, [0, 0, 0]);
   }
   modernistMesh(lamp, "lamp-top-cap", modernistLathe([
@@ -273,9 +273,12 @@ export function addModernistAccents(root: THREE.Group, floorY: number, materials
 
   const tabletop = modernistGroup(root, "coffee-table-display",
     [table.x, floorY + rug.thickness + table.height, table.z]);
+  const tableGlaze = stoneware.clone();
+  tableGlaze.color.set("#d6d5cd");
+  tableGlaze.roughness = 0.82;
   const tableVase = modernistLathe(tableVaseProfile);
   tintStonewareProfile(tableVase, 194, "#d3c3a4", "#a98665", "#ead8b6", "#b6a284", 0.61);
-  modernistMesh(tabletop, "coffee-vessel", tableVase, stoneware, [195, 0, 91]);
+  modernistMesh(tabletop, "coffee-vessel", tableVase, tableGlaze, [195, 0, 91]);
   addBook(tabletop, "coffee-book-lower", { width: 264, depth: 170, thickness: 33 },
     [-217, 0, -123], 0.11, darkCloth, bookPages);
   addBook(tabletop, "coffee-book-upper", { width: 226, depth: 144, thickness: 25 },

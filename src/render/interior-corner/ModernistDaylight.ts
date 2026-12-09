@@ -71,7 +71,7 @@ export function addModernistDaylightBoundary(
 
 /** A qualitative window fill owned by the preview subject in both renderers. */
 export function addModernistDaylightFill(root: THREE.Group) {
-  const fill = new THREE.DirectionalLight("#e7efff", 1.16);
+  const fill = new THREE.DirectionalLight("#e7efff", 0.95);
   fill.name = "interior-corner-window-daylight";
   fill.position.set(-5.6, 2.8, 7.6);
   fill.target.position.set(1.2, 1.15, 9.65);

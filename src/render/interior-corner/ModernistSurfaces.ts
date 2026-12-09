@@ -204,7 +204,7 @@ export function createModernistSurfaceMaterials() {
     ["normal", plaster.normalMap]] as const) {
     if (texture) texture.name = `interior-corner-preview-plaster-${slot}`;
   }
-  plaster.color.set("#d9c6ae");
+  plaster.color.set("#c1b9af");
   const ceiling = plaster.clone();
   ceiling.name = "interior-corner-preview-ceiling";
   ceiling.color.set("#e5d3bb");
@@ -219,7 +219,7 @@ export function createModernistSurfaceMaterials() {
     plaster,
     ceiling,
     trim,
-    floor: finish("floor", "#a47c59", 0.96, 0.085, floorMaps),
+    floor: finish("floor", "#94745c", 0.96, 0.085, floorMaps),
     floorJoint: finish("floor-joint", "#73543d", 0.98, 0),
     cabinet: finish("cabinet", "#996e50", 0.83, 0.10, timberMaps),
     walnut: finish("solid-walnut", "#815a42", 0.92, 0.085, timberMaps),
