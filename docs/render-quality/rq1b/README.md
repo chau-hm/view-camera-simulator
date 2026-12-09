@@ -11,7 +11,7 @@ PLAYWRIGHT_WEB_SERVER_PORT=4298 PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report/rq1
   npm exec playwright test -- --config=playwright.rq3a.config.ts --project=chromium \
   --workers=1 --retries=0 --reporter=list,html --output=test-results/rq1b \
   src/tests/render-quality/e2e/rq1b-lighting.spec.ts
-npm run render-quality:rq1a:verify
+PLAYWRIGHT_WEB_SERVER_PORT=4299 npm run render-quality:rq1a:verify -- --output=test-results/rq1a
 ```
 
 The report contains attempted-run manifests, canvas PNGs and five linked data sets in the per-test output directories. The canvas PNGs use the existing v2 manifest SHA-256 checks. Numeric records carry full ROI statistics for the RGBA32F fixture attachment and explicit pixel bounds, target storage, resource generation and accepted frame IDs for RGBA16F Ground Glass samples. In the v2 format, a numeric-only run marks visual evidence as `not-captured`. Its companion display observation has its own run ID and PNG digest. Raster PNGs are independently decoded in the browser and checked against direct RGBA8 readback of the same draw.
@@ -26,3 +26,5 @@ The report contains attempted-run manifests, canvas PNGs and five linked data se
 - Retain 30 CPU submission samples per timed fixture batch after a warm draw, before synchronous readback. Time readback separately. Intervals from requestAnimationFrame describe whole-page callback cadence. The F06 aperture-change timer starts in the control handler and ends at the first accepted completed WebGL2 blit, before PNG export. Renderer counters measure tracked objects and draw work.
 
 The browser suite is deliberately separate from normal E2E selection. It can run without changing validation commands, route classification, release qualification, or production behaviour.
+
+[Qualification results](results.md) · [Machine-readable observations](chromium-webgl2-records.json.gz) · [SHA-256](SHA256SUMS)
