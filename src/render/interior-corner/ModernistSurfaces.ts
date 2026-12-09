@@ -205,6 +205,11 @@ export function createModernistSurfaceMaterials() {
     if (texture) texture.name = `interior-corner-preview-plaster-${slot}`;
   }
   plaster.color.set("#c1b9af");
+  // The teaching wall receives the strongest contribution from the fixed
+  // interior point. A warmer, lower-reflectance plaster keeps its wash in tone.
+  const teachingPlaster = plaster.clone();
+  teachingPlaster.name = "interior-corner-preview-teaching-plaster";
+  teachingPlaster.color.set("#b3a491");
   const ceiling = plaster.clone();
   ceiling.name = "interior-corner-preview-ceiling";
   ceiling.color.set("#e5d3bb");
@@ -217,6 +222,7 @@ export function createModernistSurfaceMaterials() {
 
   return {
     plaster,
+    teachingPlaster,
     ceiling,
     trim,
     floor: finish("floor", "#94745c", 0.96, 0.085, floorMaps),

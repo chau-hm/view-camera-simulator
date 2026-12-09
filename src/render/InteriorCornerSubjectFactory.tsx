@@ -542,7 +542,7 @@ const createModernistInteriorCornerPreview = (geometry: InteriorCornerGeometry) 
   root.name = "interior-corner-subject";
 
   const surfaces = createModernistSurfaceMaterials();
-  const { plaster, ceiling, trim } = surfaces;
+  const { plaster, teachingPlaster, ceiling, trim } = surfaces;
   const diagnosticFrame = createStandardMaterial("#62442f");
   const darkWalnut = createStandardMaterial("#50392a");
   const artwork = createStandardMaterial("#d6bf9d", 0.96);
@@ -577,7 +577,7 @@ const createModernistInteriorCornerPreview = (geometry: InteriorCornerGeometry) 
   box("back-wall", [width, room.height, room.wallThickness], [0, centerY, room.backWallZ], plaster);
   // Stop at the back-wall face so neither wall has coincident end surfaces.
   box("receding-side-wall", [room.wallThickness, room.height, interiorDepth],
-    [room.sideWallX, centerY, interiorCenterZ], plaster);
+    [room.sideWallX, centerY, interiorCenterZ], teachingPlaster);
   box("ceiling", [width, 120, depth], [0, ceilingY + 60, centerZ], ceiling);
   box("back-baseboard", [interiorWidth, 142, 30],
     [interiorCenterX, floorY + 71, interiorBackSurfaceZ - 15], trim);
