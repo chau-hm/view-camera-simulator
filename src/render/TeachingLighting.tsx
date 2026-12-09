@@ -48,6 +48,9 @@ const NON_CASTING_SCENE_MESH_NAMES = new Set([
   "interior-corner-window-post-rebate-2-near",
   "interior-corner-window-post-rebate-2-rear",
   "interior-corner-window-post-rebate-3-near",
+  // These two preview members project across the rear collector print.
+  "interior-corner-window-head",
+  "interior-corner-window-transom-2440-1",
   "front-sapphire",
   "rear-sapphire",
 ]);

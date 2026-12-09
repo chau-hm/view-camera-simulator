@@ -161,7 +161,7 @@ describe("Interior Corner canonical preview", () => {
     }
   });
 
-  it("limits the shared shadow exclusions to the preview ceiling and vertical window framing", () => {
+  it("preserves contact shadows while excluding exact preview ceiling and window members", () => {
     const root = previewSubject();
     vi.stubEnv(previewFlag, "false");
     const legacy = createInteriorCornerGroup({ presentation: INTERIOR_CORNER_PRESENTATION });
@@ -177,7 +177,11 @@ describe("Interior Corner canonical preview", () => {
       expect(verticalFraming).toHaveLength(10);
       for (const object of verticalFraming) expect(object.castShadow, object.name).toBe(false);
       expect(part(root, "window-sill").castShadow).toBe(true);
-      expect(part(root, "window-transom-720-0").castShadow).toBe(true);
+      expect(part(root, "window-head").castShadow).toBe(false);
+      for (const bay of [0, 1, 2]) {
+        expect(part(root, `window-transom-720-${bay}`).castShadow).toBe(true);
+        expect(part(root, `window-transom-2440-${bay}`).castShadow).toBe(bay !== 1);
+      }
       expect(part(root, "garden-rear-wall").castShadow).toBe(true);
       expect(part(legacy, "side-cornice").castShadow).toBe(true);
       expect(root.getObjectByName("interior-wall-near-frame-top")?.castShadow).toBe(true);
