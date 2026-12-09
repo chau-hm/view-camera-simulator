@@ -257,6 +257,20 @@ describe('exact child workflow observation', () => {
     expect(f.calls).toEqual(['actions/workflows/55']);
   });
 
+  it('clamps each child read to the shared parent budget and rejects a late result', async () => {
+    const f = fixture();
+    const caps: number[] = [];
+    await expect(waitFor('42', workflow, main, {
+      ...f.options, parentDeadline: 5000,
+      readApi: (path: string, timeout: number) => {
+        caps.push(timeout);
+        if (path === jobsPath) void f.options.pause(timeout);
+        return f.read(path);
+      },
+    })).rejects.toThrow('observations=1:elapsed_ms=5000:final_reason=observation-after-deadline:exhausted=deadline');
+    expect(caps).toEqual([5000, 5000, 5000]);
+  });
+
   it('preserves the overall 90 minute deadline and rejects late 404s', async () => {
     const f = fixture();
     await expect(waitFor('42', workflow, main, { ...f.options, readApi: (path: string) => path === runPath ? { ...run, status: 'in_progress' } : f.read(path) })).rejects.toThrow('CHILD_OBSERVATION_TIMEOUT');

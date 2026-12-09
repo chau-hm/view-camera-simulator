@@ -5,7 +5,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { listQualifiedArtifacts, verifyQualifiedArtifact, verifyIssuerEvidence } from './qualified-artifact-verify.mjs';
 import { prepareQualifiedArchive } from './retained-qualified-archive.mjs';
-import { verifyRetainedRelease, githubReadStatus, observeReleaseRead, readReleaseEvidence } from './retained-release.mjs';
+import { verifyRetainedRelease, githubReadStatus, observeReleaseRead, readReleaseEvidence, CHILD_TRANSPORT_WAITS, transientReleaseTransport, evidenceTimeout } from './retained-release.mjs';
 import { main as candidateRequest } from './release-candidate.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -30,6 +30,7 @@ export function qualificationIdentity(p) {
   return { issuerRun: d.issuerRun, issuerAttempt: d.issuerAttempt, artifactId: d.qualifiedArtifactId, source: d.source, tree: d.tree, recordSha256: d.recordSha256, contentDigest: d.contentDigest, archiveSha256: d.archiveSha256 };
 }
 function findRetained(tag, freshRetention) {
+  if (freshRetention) return verifyRetainedRelease(tag, { invalidations: policy, freshRetention });
   const endpoint = `repos/${repo}/releases/tags/${tag}`;
   const result = spawnSync('gh', ['api', endpoint], { cwd: root, encoding: 'utf8' });
   if (result.status !== 0) {
@@ -40,7 +41,7 @@ function findRetained(tag, freshRetention) {
     }
     fail('retained-release-metadata-unavailable');
   }
-  return verifyRetainedRelease(tag, { invalidations: policy(), freshRetention });
+  return verifyRetainedRelease(tag, { invalidations: policy() });
 }
 function findQualified(source) {
   const pages = JSON.parse(gh('api', '--paginate', '--slurp', `repos/${repo}/actions/artifacts?per_page=100`));
@@ -112,25 +113,24 @@ function child(runId, workflow, main, readApi) {
   if (run.status === 'completed' && run.conclusion !== 'success') fail(`CHILD_WORKFLOW_FAILED:${workflow}:${runId}`);
   return { run, jobs: childJobs(runId, main, readApi(`actions/runs/${runId}/attempts/1/jobs?per_page=100`)) };
 }
-export async function waitFor(runId, workflow, main, { readApi, pause = wait, now = Date.now, log = console.log } = {}) {
+export async function waitFor(runId, workflow, main, { readApi, pause = wait, now = Date.now, log = console.log, parentDeadline = Infinity } = {}) {
   const started = now();
-  const deadline = started + 90 * 60 * 1000;
-  const read = readApi ?? ((path) => {
-    const timeout = deadline - now();
-    if (timeout <= 0) fail(`CHILD_OBSERVATION_TIMEOUT:${workflow}:${runId}`);
-    return JSON.parse(readReleaseEvidence(path, Math.min(timeout, 30000)));
-  });
+  const deadline = Math.min(started + 90 * 60 * 1000, parentDeadline);
+  const read = (path) => {
+    const timeout = evidenceTimeout(deadline, now);
+    return readApi ? readApi(path, timeout) : JSON.parse(readReleaseEvidence(path, timeout));
+  };
   while (now() < deadline) {
     let evidence;
     try {
       evidence = await observeReleaseRead(() => child(runId, workflow, main, read), {
         label: `child/${workflow}/${runId}/attempt/1`,
-        retryHttp: (status) => [502, 503, 504].includes(status), pause, now, deadline, log,
+        retryHttp: transientReleaseTransport, waits: CHILD_TRANSPORT_WAITS, pause, now, deadline, log,
       });
     } catch (error) {
       // Preserve the existing short visibility window for a new dispatch.
-      if (now() - started < 30000 && githubReadStatus(error) === 404) { await pause(3000); continue; }
-      if (now() >= deadline) break;
+      if (now() - started < 30000 && now() + 3000 < deadline && githubReadStatus(error) === 404) { await pause(3000); continue; }
+      if (now() >= deadline || error.message?.includes('exhausted=deadline')) fail(`CHILD_OBSERVATION_TIMEOUT:${workflow}:${runId}:${error.message?.startsWith('release-evidence-unavailable:') ? error.message : 'request-budget-exhausted'}`);
       throw error;
     }
     if (evidence.run.status === 'completed') return evidence;
@@ -217,7 +217,25 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const plan = process.env.OPERATION === 'plan';
     if (!['plan', 'deploy'].includes(process.env.OPERATION)) fail('operation-invalid');
     if (!plan && process.env.DEPLOYMENT_ENABLED !== 'true') fail('PRODUCTION_DEPLOYMENT_DISABLED');
-    const result = await orchestrate({ mode, version, main, plan }, { retained: findRetained, qualified: findQualified, candidate: (source) => candidateRequest(['request', '--source', source]), verifyQualified, dispatch, waitFor, issuerArtifact, checkMain, note });
+    let parentDeadline = Infinity;
+    if (!plan) {
+      const run = process.env.GITHUB_RUN_ID;
+      if (!id(run) || process.env.GITHUB_JOB !== 'orchestrate') fail('parent-budget-job-unverified');
+      const inventory = JSON.parse(readReleaseEvidence(`actions/runs/${run}/attempts/1/jobs?per_page=100`));
+      const matches = inventory?.jobs?.filter((job) => job.name === 'orchestrate') ?? [];
+      const job = matches[0], startedAt = Date.parse(job?.started_at);
+      if (inventory.total_count !== inventory.jobs?.length || matches.length !== 1 || !id(job.id) || String(job.run_id) !== run || job.run_attempt !== 1 || job.head_sha !== main || job.status !== 'in_progress' || !Number.isFinite(startedAt) || startedAt > Date.now()) fail('parent-budget-job-unverified');
+      // Leave two minutes of the 100-minute job for runner overhead and final reporting.
+      parentDeadline = startedAt + 98 * 60000;
+    }
+    const checkBudget = () => evidenceTimeout(parentDeadline, Date.now);
+    const result = await orchestrate({ mode, version, main, plan }, {
+      retained: (tag, fresh) => findRetained(tag, fresh && { ...fresh, deadline: parentDeadline }),
+      qualified: findQualified, candidate: (source) => candidateRequest(['request', '--source', source]), verifyQualified,
+      dispatch: (...args) => { checkBudget(); return dispatch(...args); },
+      waitFor: (run, workflow, source) => waitFor(run, workflow, source, { parentDeadline }),
+      issuerArtifact, checkMain: (source) => { checkBudget(); checkMain(source); checkBudget(); }, note,
+    });
     if (!plan) {
       const pin = JSON.stringify(result.release);
       if (!process.env.GITHUB_OUTPUT || pin.length > 4096 || /[\r\n]/.test(pin)) fail('invalid-release-handoff');
