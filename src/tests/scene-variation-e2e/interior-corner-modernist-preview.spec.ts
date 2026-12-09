@@ -88,13 +88,14 @@ async function changeSlider(page: Page, label: string, next: number) {
   await expect(slider).toHaveValue(String(next));
 }
 
+test.use({
+  viewport: { width: 1440, height: 1000 },
+  deviceScaleFactor: 1,
+  launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
+});
+
 test.describe("Modernist preview schema V3", () => {
   test.skip(process.env.VITE_INTERIOR_CORNER_BLOCKOUT !== "true", "Requires the development review flag");
-  test.use({
-    viewport: { width: 1440, height: 1000 },
-    deviceScaleFactor: 1,
-    launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
-  });
   test.beforeEach(async ({ page }) => {
     page.setDefaultTimeout(50_000);
     page.setDefaultNavigationTimeout(80_000);
