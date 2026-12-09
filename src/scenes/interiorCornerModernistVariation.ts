@@ -364,7 +364,10 @@ export function validateInteriorCornerModernistPlacements(props: readonly Modern
   return [...unsupported, ...collisions.map(([left, right]) => left + "/" + right)];
 }
 
-const profileIds = Object.keys(profiles) as ModernistProfileId[];
+// Keep the original order as part of the profile substream contract.
+const profileIds = [
+  "modernist", "ceramic", "bibliophile", "sculpture", "nordic", "eclectic",
+] as const satisfies readonly ModernistProfileId[];
 const regionKeys = [
   { key: "rear", id: "rear-display", support: "credenza" },
   { key: "table", id: "coffee-table", support: "table" },
