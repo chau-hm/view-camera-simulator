@@ -479,6 +479,32 @@ describe("retained qualified archive content", () => {
         },
       })).rejects.toThrow("identity-changed");
       expect(pauses).toEqual([]);
+      const wrongPackage = join(stage, "wrong-payload.zip");
+      execFileSync("python3", ["-c", `
+import io, tarfile, sys, zipfile
+data = io.BytesIO()
+with tarfile.open(fileobj=data, mode="w") as archive:
+    content = b"wrong index"
+    info = tarfile.TarInfo("./index.html")
+    info.size = len(content)
+    archive.addfile(info, io.BytesIO(content))
+with zipfile.ZipFile(sys.argv[1], "w") as archive:
+    archive.writestr("artifact.tar", data.getvalue())
+`, wrongPackage]);
+      for (const wrongBytes of [Buffer.from("not a ZIP"), readFileSync(wrongPackage)]) {
+        const corruptStage = mkdtempSync(join(tmpdir(), "retained-corrupt-pages-")); dirs.push(corruptStage);
+        for (const file of ["contents", "release.json", "qualified-pages.zip"]) cpSync(join(stage, file), join(corruptStage, file), { recursive: true });
+        const wrong = { ...metadata, digest: `sha256:${hash(wrongBytes)}`, size_in_bytes: wrongBytes.length };
+        process.env.EXPECTED_PACKAGE_DIGEST = wrong.digest;
+        let downloads = 0;
+        await expect(verifyPackage(corruptStage, hash(descriptorBytes), hash(f.bytes), "31", {
+          job, ...observed,
+          readApi: (endpoint: string) => endpoint.includes("/runs/") ? { total_count: 2, artifacts: [wrong, staging] } : wrong,
+          download: () => { downloads++; return wrongBytes; },
+        })).rejects.toThrow(/extract-pages-artifact|release-pages-inspect/);
+        expect(downloads).toBe(1);
+        expect(pauses).toEqual([]);
+      }
       job = "prepare";
       delete process.env.EXPECTED_PACKAGE_DIGEST;
       const calls: string[] = [];
@@ -487,14 +513,32 @@ describe("retained qualified archive content", () => {
         ...observed, job,
         readApi: (endpoint: string) => {
           calls.push(endpoint);
-          if (endpoint === "actions/artifacts/31" && metadataReads++ === 0) throw notFound;
-          if (endpoint === "actions/runs/81/artifacts?per_page=100" && inventories++ === 0) return { total_count: 1, artifacts: [staging] };
+          if (endpoint === "actions/artifacts/31") {
+            const attempt = metadataReads++;
+            if (attempt === 0) throw http(502);
+            if (attempt === 1) throw notFound;
+          }
+          if (endpoint === "actions/runs/81/artifacts?per_page=100") {
+            const attempt = inventories++;
+            if (attempt === 0) throw http(503);
+            if (attempt === 1) return { total_count: 1, artifacts: [staging] };
+          }
           return readApi(endpoint);
         },
-        download: (artifactId: string) => { calls.push(artifactId); if (downloads++ === 0) throw notFound; return bytes; },
+        download: (artifactId: string) => {
+          calls.push(artifactId);
+          const attempt = downloads++;
+          if (attempt === 0) throw http(504);
+          if (attempt === 1) throw notFound;
+          return bytes;
+        },
       });
-      expect(calls).toEqual(["actions/artifacts/31", "actions/artifacts/31", "actions/runs/81/artifacts?per_page=100", "actions/runs/81/artifacts?per_page=100", "31", "31"]);
-      expect(pauses.splice(0)).toEqual([2000, 2000, 2000]);
+      expect(calls).toEqual([
+        ...Array(3).fill("actions/artifacts/31"),
+        ...Array(3).fill("actions/runs/81/artifacts?per_page=100"),
+        "31", "31", "31",
+      ]);
+      expect(pauses.splice(0)).toEqual([2000, 5000, 2000, 5000, 2000, 5000]);
       expect(result.payload).toEqual({ fileCount: f.identity.fileCount, size: f.identity.size, contentDigest: f.identity.contentDigest });
       delete process.env.GITHUB_WORKFLOW_REF;
       metadata.id = 32;
