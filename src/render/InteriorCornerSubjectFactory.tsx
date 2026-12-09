@@ -557,6 +557,14 @@ const createModernistInteriorCornerPreview = (
   }
 
   const surfaces = createModernistSurfaceMaterials();
+  if (plan) {
+    const palette = plan.materialRoles;
+    surfaces.cabinet.color.set(palette.timber);
+    surfaces.tabletop.color.lerp(new THREE.Color(palette.timber), 0.64);
+    surfaces.leather.color.set(palette.upholstery);
+    surfaces.rug.color.set(palette.textile);
+    surfaces.rugEdge.color.set(palette.binding);
+  }
   const { plaster, teachingPlaster, ceiling, trim } = surfaces;
   const diagnosticFrame = createStandardMaterial("#62442f");
   const darkWalnut = createStandardMaterial("#50392a");
@@ -627,7 +635,7 @@ const createModernistInteriorCornerPreview = (
   addModernistCredenza(root, floorY, furnishings, createModernistArtworkMaterial("rear"));
   addModernistLounge(root, floorY, furnishings);
   addModernistAccents(root, floorY, furnishings, { includeAuthoredDisplay: !plan });
-  if (plan) addModernistCollection(root, plan);
+  if (plan) addModernistCollection(root, plan, furnishings.darkWalnut, surfaces.rug);
   addFocusProbes(geometry, root);
   return root;
 };

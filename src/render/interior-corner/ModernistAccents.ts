@@ -115,7 +115,11 @@ const bowlProfile = [
   [30, 32], [0, 30],
 ] as const satisfies LatheProfile;
 
-function createBookPageMaterial() {
+export const modernistVesselProfiles = {
+  urn: displayVaseProfile, bottle: tableVaseProfile, bowl: bowlProfile,
+} as const;
+
+export function createBookPageMaterial() {
   const width = 8;
   const height = 64;
   const pixels = new Uint8Array(width * height * 4);
@@ -136,7 +140,7 @@ function createBookPageMaterial() {
   return new THREE.MeshStandardMaterial({ map, roughness: 0.93 });
 }
 
-function addBook(
+export function addBook(
   stack: THREE.Group,
   name: string,
   dimensions: Readonly<{ width: number; depth: number; thickness: number }>,
@@ -201,11 +205,7 @@ function addDisplayStems(vase: THREE.Group) {
   }
 }
 
-function addCollectorSculpture(display: THREE.Group, materials: ModernistPalette) {
-  const plinthHeight = 33;
-  const sculpture = modernistGroup(display, "collector-sculpture", [875, 0, 24]);
-  modernistBox(sculpture, "collector-sculpture-plinth", [209, plinthHeight, 146],
-    [0, plinthHeight / 2, 0], materials.darkWalnut, 3);
+export function createCollectorSculptureForm() {
   const silhouette = new THREE.Shape()
     .moveTo(toWorld(-57), toWorld(5))
     .bezierCurveTo(toWorld(-107), toWorld(59), toWorld(-101), toWorld(150), toWorld(-69), toWorld(224))
@@ -221,7 +221,7 @@ function addCollectorSculpture(display: THREE.Group, materials: ModernistPalette
     .bezierCurveTo(toWorld(1), toWorld(48), toWorld(-24), toWorld(48), toWorld(-33), toWorld(66))
     .closePath();
   silhouette.holes.push(opening);
-  const form = new THREE.ExtrudeGeometry(silhouette, {
+  return new THREE.ExtrudeGeometry(silhouette, {
     depth: toWorld(49),
     bevelEnabled: true,
     bevelSize: toWorld(5),
@@ -229,6 +229,14 @@ function addCollectorSculpture(display: THREE.Group, materials: ModernistPalette
     bevelSegments: 2,
     curveSegments: 10,
   });
+}
+
+function addCollectorSculpture(display: THREE.Group, materials: ModernistPalette) {
+  const plinthHeight = 33;
+  const sculpture = modernistGroup(display, "collector-sculpture", [875, 0, 24]);
+  modernistBox(sculpture, "collector-sculpture-plinth", [209, plinthHeight, 146],
+    [0, plinthHeight / 2, 0], materials.darkWalnut, 3);
+  const form = createCollectorSculptureForm();
   // The sculpted loop is anchored through the plinth at its flat lower edge.
   const bronze = new THREE.MeshStandardMaterial({
     color: "#695137",
