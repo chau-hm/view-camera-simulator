@@ -72,6 +72,9 @@ const resourcesIn = (root: THREE.Group) => {
   return resources;
 };
 
+const arraySignature = (values: ArrayBufferView) =>
+  createHash("sha256").update(new Uint8Array(values.buffer, values.byteOffset, values.byteLength)).digest("hex");
+
 const collectionSignature = (root: THREE.Group) => {
   root.updateMatrixWorld(true);
   const collection = root.getObjectByName("interior-corner-collection");
@@ -84,11 +87,20 @@ const collectionSignature = (root: THREE.Group) => {
       name: object.name,
       matrix: object.matrix.elements.map((value) => Number(value.toPrecision(12))),
       ...(object instanceof THREE.Mesh ? {
-        geometry: object.geometry.type,
+        geometry: {
+          type: object.geometry.type,
+          positions: arraySignature(object.geometry.attributes.position.array),
+          uv: arraySignature(object.geometry.attributes.uv.array),
+          indices: object.geometry.index && arraySignature(object.geometry.index.array),
+        },
         materials: (Array.isArray(object.material) ? object.material : [object.material]).map((material) => ({
           type: material.type,
           color: material instanceof THREE.MeshStandardMaterial ? material.color.getHexString() : null,
           roughness: material instanceof THREE.MeshStandardMaterial ? material.roughness : null,
+          maps: Object.entries(material).flatMap(([role, value]) => {
+            if (!(value instanceof THREE.DataTexture)) return [];
+            return [{ role, width: value.image.width, height: value.image.height, texels: arraySignature(value.image.data) }];
+          }),
         })),
       } : {}),
     });
@@ -292,6 +304,36 @@ describe("mounted Modernist V3 Observer and Ground Glass subjects", () => {
         expect(rtt.userData).toMatchObject(observer.userData);
         expect(observer.userData.modernistVariationPlan).toEqual(rtt.userData.modernistVariationPlan);
         expect(collectionSignature(observer)).toBe(collectionSignature(rtt));
+        observer.updateMatrixWorld(true);
+        const supportMesh = {
+          credenza: "interior-corner-console-top",
+          table: "interior-corner-coffee-top",
+          "lounge-front": "interior-corner-daybed-quilt-right-1",
+          "lounge-middle": "interior-corner-daybed-quilt-left-3",
+        } as const;
+        for (const prop of plan.props) {
+          const { x, y, z } = prop.positionMm;
+          const item = observer.getObjectByName("interior-corner-v3-" + prop.id);
+          const support = observer.getObjectByName(supportMesh[prop.support]);
+          if (!item || !support) throw new Error("Missing mounted assembly or support for " + prop.id);
+          const actual = new THREE.Box3().setFromObject(item, true);
+          const maximum = getYawRotatedBoxBoundsMm(
+            { x, y: y + prop.dimensionsMm.height / 2, z },
+            prop.dimensionsMm,
+            prop.yawDeg,
+          );
+          for (const axis of ["x", "y", "z"] as const) {
+            expect(actual.min[axis], prop.id).toBeGreaterThanOrEqual(toWorld(maximum.min[axis] - 1));
+            expect(actual.max[axis], prop.id).toBeLessThanOrEqual(toWorld(maximum.max[axis] + 1));
+          }
+          const down = new THREE.Raycaster(
+            new THREE.Vector3(toWorld(x), toWorld(y + 20), toWorld(z)),
+            new THREE.Vector3(0, -1, 0),
+          );
+          const supportedAt = down.intersectObject(support, false)[0]?.point.y;
+          expect(supportedAt).toBeCloseTo(toWorld(y), 4);
+          expect(actual.min.y).toBeCloseTo(toWorld(y), 4);
+        }
         expect([...observerResources].some((resource) => rttResources.has(resource))).toBe(false);
 
         const observerMeshes = new Map<string, THREE.Mesh>();
