@@ -54,3 +54,7 @@ The [integrated lighting and appearance report](phase-d3/README.md) records the 
 ## Phase E
 
 The [hierarchical curatorial composition report](phase-e/README.md) records the six V3 profiles and their structural, optical, historical replay and production-isolation checks.
+
+## Phase E.1
+
+The [within-profile composition report](phase-e1/README.md) compares the two mounted arrangements for each collector profile and records deterministic replay, placement, optical safety and production isolation.

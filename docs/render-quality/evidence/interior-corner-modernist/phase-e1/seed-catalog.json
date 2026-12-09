@@ -1,0 +1,1004 @@
+{
+  "firstSeedPerComposition": {
+    "ceramic": [
+      0,
+      2
+    ],
+    "bibliophile": [
+      1,
+      19
+    ],
+    "eclectic": [
+      4,
+      13
+    ],
+    "modernist": [
+      7,
+      6
+    ],
+    "nordic": [
+      11,
+      35
+    ],
+    "sculpture": [
+      38,
+      82
+    ]
+  },
+  "retainedPhaseESeeds": [
+    {
+      "seed": 0,
+      "profileId": "ceramic",
+      "choice": 0
+    },
+    {
+      "seed": 1,
+      "profileId": "bibliophile",
+      "choice": 0
+    },
+    {
+      "seed": 2,
+      "profileId": "ceramic",
+      "choice": 1
+    },
+    {
+      "seed": 3,
+      "profileId": "bibliophile",
+      "choice": 0
+    },
+    {
+      "seed": 4,
+      "profileId": "eclectic",
+      "choice": 0
+    },
+    {
+      "seed": 5,
+      "profileId": "eclectic",
+      "choice": 0
+    },
+    {
+      "seed": 6,
+      "profileId": "modernist",
+      "choice": 1
+    },
+    {
+      "seed": 11,
+      "profileId": "nordic",
+      "choice": 0
+    },
+    {
+      "seed": 38,
+      "profileId": "sculpture",
+      "choice": 0
+    }
+  ],
+  "examples": [
+    {
+      "seed": 0,
+      "profileId": "ceramic",
+      "compositionId": "cluster-and-basin",
+      "emphasis": "balanced",
+      "old": [
+        {
+          "region": "rear-display",
+          "strategy": "clustered vessel silhouettes",
+          "focal": "rear-display-urn",
+          "objectIds": [
+            "rear-display-urn",
+            "rear-display-bottle",
+            "rear-display-bowl",
+            "rear-display-small-bottle"
+          ]
+        },
+        {
+          "region": "coffee-table",
+          "strategy": "single broad centerpiece",
+          "focal": "coffee-table-bowl",
+          "objectIds": [
+            "coffee-table-bowl"
+          ]
+        },
+        {
+          "region": "daybed",
+          "strategy": "open seat",
+          "focal": null,
+          "objectIds": []
+        }
+      ],
+      "revised": [
+        {
+          "region": "rear-display",
+          "strategy": "clustered-vessels",
+          "focal": "rear-display-urn",
+          "objectIds": [
+            "rear-display-urn",
+            "rear-display-bottle",
+            "rear-display-bowl",
+            "rear-display-small-bottle"
+          ],
+          "fallback": null
+        },
+        {
+          "region": "coffee-table",
+          "strategy": "broad-basin",
+          "focal": "coffee-table-bowl",
+          "objectIds": [
+            "coffee-table-bowl"
+          ],
+          "fallback": null
+        },
+        {
+          "region": "daybed",
+          "strategy": "open-seat",
+          "focal": null,
+          "objectIds": [],
+          "fallback": null
+        }
+      ],
+      "planSha256": "a8e0fb7942890bada40fccf4db2fc97088bf613e07f75110f9e75e675f24630d",
+      "structure": "[\"ceramic\",\"cluster-and-basin\",\"balanced\",[[\"rear-display\",\"clustered-vessels\",\"rear-display-urn\",[\"rear-display-urn\",\"rear-display-bottle\",\"rear-display-bowl\",\"rear-display-small-bottle\"]],[\"coffee-table\",\"broad-basin\",\"coffee-table-bowl\",[\"coffee-table-bowl\"]],[\"daybed\",\"open-seat\",null,[]]],[[\"rear-display-urn\",\"urn\",\"credenza\"],[\"rear-display-bottle\",\"bottle\",\"credenza\"],[\"rear-display-bowl\",\"bowl\",\"credenza\"],[\"rear-display-small-bottle\",\"bottle\",\"credenza\"],[\"coffee-table-bowl\",\"bowl\",\"table\"]]]"
+    },
+    {
+      "seed": 1,
+      "profileId": "bibliophile",
+      "compositionId": "reading-room",
+      "emphasis": "table",
+      "old": [
+        {
+          "region": "rear-display",
+          "strategy": "rhythm of horizontal stacks",
+          "focal": "rear-display-folios",
+          "objectIds": [
+            "rear-display-collections",
+            "rear-display-folios",
+            "rear-display-art-guides"
+          ]
+        },
+        {
+          "region": "coffee-table",
+          "strategy": "occupied reading surface",
+          "focal": "coffee-table-reading",
+          "objectIds": [
+            "coffee-table-reading",
+            "coffee-table-catalogs"
+          ]
+        },
+        {
+          "region": "daybed",
+          "strategy": "reading cushion",
+          "focal": "daybed-reading-cushion",
+          "objectIds": [
+            "daybed-reading-cushion"
+          ]
+        }
+      ],
+      "revised": [
+        {
+          "region": "rear-display",
+          "strategy": "one-rear-reference-stack",
+          "focal": "rear-display-art-guides",
+          "objectIds": [
+            "rear-display-art-guides"
+          ],
+          "fallback": null
+        },
+        {
+          "region": "coffee-table",
+          "strategy": "paired-reading-stacks",
+          "focal": "coffee-table-reading",
+          "objectIds": [
+            "coffee-table-reading",
+            "coffee-table-catalogs"
+          ],
+          "fallback": null
+        },
+        {
+          "region": "daybed",
+          "strategy": "reading-cushion",
+          "focal": "daybed-reading-cushion",
+          "objectIds": [
+            "daybed-reading-cushion"
+          ],
+          "fallback": null
+        }
+      ],
+      "planSha256": "94711348806af2a325db9111277a8d7ad056c84a0e7161150fa4a31eef02d2f9",
+      "structure": "[\"bibliophile\",\"reading-room\",\"table\",[[\"rear-display\",\"one-rear-reference-stack\",\"rear-display-art-guides\",[\"rear-display-art-guides\"]],[\"coffee-table\",\"paired-reading-stacks\",\"coffee-table-reading\",[\"coffee-table-reading\",\"coffee-table-catalogs\"]],[\"daybed\",\"reading-cushion\",\"daybed-reading-cushion\",[\"daybed-reading-cushion\"]]],[[\"rear-display-art-guides\",\"books\",\"credenza\"],[\"coffee-table-reading\",\"books\",\"table\"],[\"coffee-table-catalogs\",\"books\",\"table\"],[\"daybed-reading-cushion\",\"cushion\",\"lounge-front\"]]]"
+    },
+    {
+      "seed": 2,
+      "profileId": "ceramic",
+      "compositionId": "vessel-gallery",
+      "emphasis": "rear",
+      "old": [
+        {
+          "region": "rear-display",
+          "strategy": "clustered vessel silhouettes",
+          "focal": "rear-display-urn",
+          "objectIds": [
+            "rear-display-urn",
+            "rear-display-bottle",
+            "rear-display-bowl",
+            "rear-display-small-bottle"
+          ]
+        },
+        {
+          "region": "coffee-table",
+          "strategy": "single broad centerpiece",
+          "focal": "coffee-table-bowl",
+          "objectIds": [
+            "coffee-table-bowl"
+          ]
+        },
+        {
+          "region": "daybed",
+          "strategy": "open seat",
+          "focal": null,
+          "objectIds": []
+        }
+      ],
+      "revised": [
+        {
+          "region": "rear-display",
+          "strategy": "isolated-feature-and-paired-counterweight",
+          "focal": "rear-display-urn",
+          "objectIds": [
+            "rear-display-small-bottle",
+            "rear-display-bowl",
+            "rear-display-urn"
+          ],
+          "fallback": null
+        },
+        {
+          "region": "coffee-table",
+          "strategy": "clear-table",
+          "focal": null,
+          "objectIds": [],
+          "fallback": null
+        },
+        {
+          "region": "daybed",
+          "strategy": "open-seat",
+          "focal": null,
+          "objectIds": [],
+          "fallback": null
+        }
+      ],
+      "planSha256": "d045f49d2a60df07fea6d395812cbaaab26789be7965a254e9920ee53e0a7a82",
+      "structure": "[\"ceramic\",\"vessel-gallery\",\"rear\",[[\"rear-display\",\"isolated-feature-and-paired-counterweight\",\"rear-display-urn\",[\"rear-display-small-bottle\",\"rear-display-bowl\",\"rear-display-urn\"]],[\"coffee-table\",\"clear-table\",null,[]],[\"daybed\",\"open-seat\",null,[]]],[[\"rear-display-small-bottle\",\"bottle\",\"credenza\"],[\"rear-display-bowl\",\"bowl\",\"credenza\"],[\"rear-display-urn\",\"urn\",\"credenza\"]]]"
+    },
+    {
+      "seed": 3,
+      "profileId": "bibliophile",
+      "compositionId": "reading-room",
+      "emphasis": "table",
+      "old": [
+        {
+          "region": "rear-display",
+          "strategy": "rhythm of horizontal stacks",
+          "focal": "rear-display-folios",
+          "objectIds": [
+            "rear-display-collections",
+            "rear-display-folios",
+            "rear-display-art-guides"
+          ]
+        },
+        {
+          "region": "coffee-table",
+          "strategy": "occupied reading surface",
+          "focal": "coffee-table-reading",
+          "objectIds": [
+            "coffee-table-reading",
+            "coffee-table-catalogs"
+          ]
+        },
+        {
+          "region": "daybed",
+          "strategy": "reading cushion",
+          "focal": "daybed-reading-cushion",
+          "objectIds": [
+            "daybed-reading-cushion"
+          ]
+        }
+      ],
+      "revised": [
+        {
+          "region": "rear-display",
+          "strategy": "one-rear-reference-stack",
+          "focal": "rear-display-art-guides",
+          "objectIds": [
+            "rear-display-art-guides"
+          ],
+          "fallback": null
+        },
+        {
+          "region": "coffee-table",
+          "strategy": "paired-reading-stacks",
+          "focal": "coffee-table-reading",
+          "objectIds": [
+            "coffee-table-reading",
+            "coffee-table-catalogs"
+          ],
+          "fallback": null
+        },
+        {
+          "region": "daybed",
+          "strategy": "reading-cushion",
+          "focal": "daybed-reading-cushion",
+          "objectIds": [
+            "daybed-reading-cushion"
+          ],
+          "fallback": null
+        }
+      ],
+      "planSha256": "6f976c2d52b5890de087ed8a00c32e701cec40b75b1e0a927b1181064e33455b",
+      "structure": "[\"bibliophile\",\"reading-room\",\"table\",[[\"rear-display\",\"one-rear-reference-stack\",\"rear-display-art-guides\",[\"rear-display-art-guides\"]],[\"coffee-table\",\"paired-reading-stacks\",\"coffee-table-reading\",[\"coffee-table-reading\",\"coffee-table-catalogs\"]],[\"daybed\",\"reading-cushion\",\"daybed-reading-cushion\",[\"daybed-reading-cushion\"]]],[[\"rear-display-art-guides\",\"books\",\"credenza\"],[\"coffee-table-reading\",\"books\",\"table\"],[\"coffee-table-catalogs\",\"books\",\"table\"],[\"daybed-reading-cushion\",\"cushion\",\"lounge-front\"]]]"
+    },
+    {
+      "seed": 4,
+      "profileId": "eclectic",
+      "compositionId": "table-spray",
+      "emphasis": "table",
+      "old": [
+        {
+          "region": "rear-display",
+          "strategy": "low counterweights at opposite ends",
+          "focal": "rear-display-library",
+          "objectIds": [
+            "rear-display-feature",
+            "rear-display-library",
+            "rear-display-bottle"
+          ]
+        },
+        {
+          "region": "coffee-table",
+          "strategy": "airy arrangement and two low counterweights",
+          "focal": "coffee-table-branches",
+          "objectIds": [
+            "coffee-table-branches",
+            "coffee-table-books",
+            "coffee-table-dish"
+          ]
+        },
+        {
+          "region": "daybed",
+          "strategy": "single textile accent",
+          "focal": "daybed-middle-cushion",
+          "objectIds": [
+            "daybed-middle-cushion"
+          ]
+        }
+      ],
+      "revised": [
+        {
+          "region": "rear-display",
+          "strategy": "low-rear-counterweights",
+          "focal": "rear-display-library",
+          "objectIds": [
+            "rear-display-feature",
+            "rear-display-library",
+            "rear-display-bottle"
+          ],
+          "fallback": null
+        },
+        {
+          "region": "coffee-table",
+          "strategy": "branches-with-two-low-companions",
+          "focal": "coffee-table-branches",
+          "objectIds": [
+            "coffee-table-branches",
+            "coffee-table-books",
+            "coffee-table-dish"
+          ],
+          "fallback": null
+        },
+        {
+          "region": "daybed",
+          "strategy": "single-textile-accent",
+          "focal": "daybed-middle-cushion",
+          "objectIds": [
+            "daybed-middle-cushion"
+          ],
+          "fallback": null
+        }
+      ],
+      "planSha256": "a54d1640ba13eaed8dbe0825ab4cc7858c731925ce38895755cb02da7e24a3a5",
+      "structure": "[\"eclectic\",\"table-spray\",\"table\",[[\"rear-display\",\"low-rear-counterweights\",\"rear-display-library\",[\"rear-display-feature\",\"rear-display-library\",\"rear-display-bottle\"]],[\"coffee-table\",\"branches-with-two-low-companions\",\"coffee-table-branches\",[\"coffee-table-branches\",\"coffee-table-books\",\"coffee-table-dish\"]],[\"daybed\",\"single-textile-accent\",\"daybed-middle-cushion\",[\"daybed-middle-cushion\"]]],[[\"rear-display-feature\",\"bowl\",\"credenza\"],[\"rear-display-library\",\"books\",\"credenza\"],[\"rear-display-bottle\",\"bottle\",\"credenza\"],[\"coffee-table-branches\",\"branch-vessel\",\"table\"],[\"coffee-table-books\",\"books\",\"table\"],[\"coffee-table-dish\",\"bowl\",\"table\"],[\"daybed-middle-cushion\",\"cushion\",\"lounge-middle\"]]]"
+    },
+    {
+      "seed": 5,
+      "profileId": "eclectic",
+      "compositionId": "table-spray",
+      "emphasis": "table",
+      "old": [
+        {
+          "region": "rear-display",
+          "strategy": "low counterweights at opposite ends",
+          "focal": "rear-display-library",
+          "objectIds": [
+            "rear-display-feature",
+            "rear-display-library",
+            "rear-display-bottle"
+          ]
+        },
+        {
+          "region": "coffee-table",
+          "strategy": "airy arrangement and two low counterweights",
+          "focal": "coffee-table-branches",
+          "objectIds": [
+            "coffee-table-branches",
+            "coffee-table-books",
+            "coffee-table-dish"
+          ]
+        },
+        {
+          "region": "daybed",
+          "strategy": "single textile accent",
+          "focal": "daybed-middle-cushion",
+          "objectIds": [
+            "daybed-middle-cushion"
+          ]
+        }
+      ],
+      "revised": [
+        {
+          "region": "rear-display",
+          "strategy": "low-rear-counterweights",
+          "focal": "rear-display-library",
+          "objectIds": [
+            "rear-display-feature",
+            "rear-display-library",
+            "rear-display-bottle"
+          ],
+          "fallback": null
+        },
+        {
+          "region": "coffee-table",
+          "strategy": "branches-with-two-low-companions",
+          "focal": "coffee-table-branches",
+          "objectIds": [
+            "coffee-table-branches",
+            "coffee-table-books",
+            "coffee-table-dish"
+          ],
+          "fallback": null
+        },
+        {
+          "region": "daybed",
+          "strategy": "single-textile-accent",
+          "focal": "daybed-middle-cushion",
+          "objectIds": [
+            "daybed-middle-cushion"
+          ],
+          "fallback": null
+        }
+      ],
+      "planSha256": "11c97cbc04da6d7ef89da0810fa85a432ced5bf28b06a04dad844c52b80c3ba9",
+      "structure": "[\"eclectic\",\"table-spray\",\"table\",[[\"rear-display\",\"low-rear-counterweights\",\"rear-display-library\",[\"rear-display-feature\",\"rear-display-library\",\"rear-display-bottle\"]],[\"coffee-table\",\"branches-with-two-low-companions\",\"coffee-table-branches\",[\"coffee-table-branches\",\"coffee-table-books\",\"coffee-table-dish\"]],[\"daybed\",\"single-textile-accent\",\"daybed-middle-cushion\",[\"daybed-middle-cushion\"]]],[[\"rear-display-feature\",\"bowl\",\"credenza\"],[\"rear-display-library\",\"books\",\"credenza\"],[\"rear-display-bottle\",\"bottle\",\"credenza\"],[\"coffee-table-branches\",\"branch-vessel\",\"table\"],[\"coffee-table-books\",\"books\",\"table\"],[\"coffee-table-dish\",\"bowl\",\"table\"],[\"daybed-middle-cushion\",\"cushion\",\"lounge-middle\"]]]"
+    },
+    {
+      "seed": 6,
+      "profileId": "modernist",
+      "compositionId": "collected-credenza",
+      "emphasis": "rear",
+      "old": [
+        {
+          "region": "rear-display",
+          "strategy": "balanced display",
+          "focal": "rear-display-urn",
+          "objectIds": [
+            "rear-display-urn",
+            "rear-display-monographs",
+            "rear-display-dish"
+          ]
+        },
+        {
+          "region": "coffee-table",
+          "strategy": "asymmetric pair",
+          "focal": "coffee-table-bottle",
+          "objectIds": [
+            "coffee-table-bottle",
+            "coffee-table-reading"
+          ]
+        },
+        {
+          "region": "daybed",
+          "strategy": "open seat",
+          "focal": null,
+          "objectIds": []
+        }
+      ],
+      "revised": [
+        {
+          "region": "rear-display",
+          "strategy": "one-tall-vessel-and-an-offset-reading-group",
+          "focal": "rear-display-urn",
+          "objectIds": [
+            "rear-display-monographs",
+            "rear-display-dish",
+            "rear-display-urn"
+          ],
+          "fallback": null
+        },
+        {
+          "region": "coffee-table",
+          "strategy": "clear-table",
+          "focal": null,
+          "objectIds": [],
+          "fallback": null
+        },
+        {
+          "region": "daybed",
+          "strategy": "near-wool-accent",
+          "focal": "daybed-near-cushion",
+          "objectIds": [
+            "daybed-near-cushion"
+          ],
+          "fallback": null
+        }
+      ],
+      "planSha256": "64af91d52431af5a6008eda13adb6024b05c1a6ea1a7312d02f050946427764c",
+      "structure": "[\"modernist\",\"collected-credenza\",\"rear\",[[\"rear-display\",\"one-tall-vessel-and-an-offset-reading-group\",\"rear-display-urn\",[\"rear-display-monographs\",\"rear-display-dish\",\"rear-display-urn\"]],[\"coffee-table\",\"clear-table\",null,[]],[\"daybed\",\"near-wool-accent\",\"daybed-near-cushion\",[\"daybed-near-cushion\"]]],[[\"rear-display-monographs\",\"books\",\"credenza\"],[\"rear-display-dish\",\"bowl\",\"credenza\"],[\"rear-display-urn\",\"urn\",\"credenza\"],[\"daybed-near-cushion\",\"cushion\",\"lounge-front\"]]]"
+    },
+    {
+      "seed": 11,
+      "profileId": "nordic",
+      "compositionId": "textile-and-space",
+      "emphasis": "balanced",
+      "old": [
+        {
+          "region": "rear-display",
+          "strategy": "two small widely spaced forms",
+          "focal": "rear-display-bottle",
+          "objectIds": [
+            "rear-display-bottle",
+            "rear-display-dish"
+          ]
+        },
+        {
+          "region": "coffee-table",
+          "strategy": "clear surface",
+          "focal": null,
+          "objectIds": []
+        },
+        {
+          "region": "daybed",
+          "strategy": "two soft accents",
+          "focal": "daybed-near-cushion",
+          "objectIds": [
+            "daybed-near-cushion",
+            "daybed-middle-cushion"
+          ]
+        }
+      ],
+      "revised": [
+        {
+          "region": "rear-display",
+          "strategy": "two-widely-spaced-ceramics",
+          "focal": "rear-display-bottle",
+          "objectIds": [
+            "rear-display-bottle",
+            "rear-display-dish"
+          ],
+          "fallback": null
+        },
+        {
+          "region": "coffee-table",
+          "strategy": "clear-table",
+          "focal": null,
+          "objectIds": [],
+          "fallback": null
+        },
+        {
+          "region": "daybed",
+          "strategy": "two-soft-accents",
+          "focal": "daybed-near-cushion",
+          "objectIds": [
+            "daybed-near-cushion",
+            "daybed-middle-cushion"
+          ],
+          "fallback": null
+        }
+      ],
+      "planSha256": "7f319138ab9ef350e81cf04403f0d5d8f26b8566200c2902fc8271addbb3f515",
+      "structure": "[\"nordic\",\"textile-and-space\",\"balanced\",[[\"rear-display\",\"two-widely-spaced-ceramics\",\"rear-display-bottle\",[\"rear-display-bottle\",\"rear-display-dish\"]],[\"coffee-table\",\"clear-table\",null,[]],[\"daybed\",\"two-soft-accents\",\"daybed-near-cushion\",[\"daybed-near-cushion\",\"daybed-middle-cushion\"]]],[[\"rear-display-bottle\",\"bottle\",\"credenza\"],[\"rear-display-dish\",\"bowl\",\"credenza\"],[\"daybed-near-cushion\",\"cushion\",\"lounge-front\"],[\"daybed-middle-cushion\",\"cushion\",\"lounge-middle\"]]]"
+    },
+    {
+      "seed": 38,
+      "profileId": "sculpture",
+      "compositionId": "isolated-bronze",
+      "emphasis": "rear",
+      "old": [
+        {
+          "region": "rear-display",
+          "strategy": "isolated freestanding form",
+          "focal": "rear-display-figure",
+          "objectIds": [
+            "rear-display-figure"
+          ]
+        },
+        {
+          "region": "coffee-table",
+          "strategy": "one quiet vessel",
+          "focal": "coffee-table-dish",
+          "objectIds": [
+            "coffee-table-dish"
+          ]
+        },
+        {
+          "region": "daybed",
+          "strategy": "open seat",
+          "focal": null,
+          "objectIds": []
+        }
+      ],
+      "revised": [
+        {
+          "region": "rear-display",
+          "strategy": "one-freestanding-form",
+          "focal": "rear-display-figure",
+          "objectIds": [
+            "rear-display-figure"
+          ],
+          "fallback": null
+        },
+        {
+          "region": "coffee-table",
+          "strategy": "small-counterweight",
+          "focal": "coffee-table-dish",
+          "objectIds": [
+            "coffee-table-dish"
+          ],
+          "fallback": null
+        },
+        {
+          "region": "daybed",
+          "strategy": "open-seat",
+          "focal": null,
+          "objectIds": [],
+          "fallback": null
+        }
+      ],
+      "planSha256": "ba579c669c026c79576024041d615056ef5ff0297c7047c576e0060ddd674c28",
+      "structure": "[\"sculpture\",\"isolated-bronze\",\"rear\",[[\"rear-display\",\"one-freestanding-form\",\"rear-display-figure\",[\"rear-display-figure\"]],[\"coffee-table\",\"small-counterweight\",\"coffee-table-dish\",[\"coffee-table-dish\"]],[\"daybed\",\"open-seat\",null,[]]],[[\"rear-display-figure\",\"sculpture\",\"credenza\"],[\"coffee-table-dish\",\"bowl\",\"table\"]]]"
+    },
+    {
+      "seed": 19,
+      "profileId": "bibliophile",
+      "compositionId": "rear-library",
+      "emphasis": "rear",
+      "old": [
+        {
+          "region": "rear-display",
+          "strategy": "rhythm of horizontal stacks",
+          "focal": "rear-display-folios",
+          "objectIds": [
+            "rear-display-collections",
+            "rear-display-folios",
+            "rear-display-art-guides"
+          ]
+        },
+        {
+          "region": "coffee-table",
+          "strategy": "occupied reading surface",
+          "focal": "coffee-table-reading",
+          "objectIds": [
+            "coffee-table-reading",
+            "coffee-table-catalogs"
+          ]
+        },
+        {
+          "region": "daybed",
+          "strategy": "reading cushion",
+          "focal": "daybed-reading-cushion",
+          "objectIds": [
+            "daybed-reading-cushion"
+          ]
+        }
+      ],
+      "revised": [
+        {
+          "region": "rear-display",
+          "strategy": "four-stacks-in-a-height-rhythm",
+          "focal": "rear-display-folios",
+          "objectIds": [
+            "rear-display-collections",
+            "rear-display-folios",
+            "rear-display-art-guides",
+            "rear-display-catalogs"
+          ],
+          "fallback": null
+        },
+        {
+          "region": "coffee-table",
+          "strategy": "clear-table",
+          "focal": null,
+          "objectIds": [],
+          "fallback": null
+        },
+        {
+          "region": "daybed",
+          "strategy": "open-seat",
+          "focal": null,
+          "objectIds": [],
+          "fallback": null
+        }
+      ],
+      "planSha256": "05b35780d110db1bce8f963642d7848d24ab9401bd0aea3d768bf46df216c4fc",
+      "structure": "[\"bibliophile\",\"rear-library\",\"rear\",[[\"rear-display\",\"four-stacks-in-a-height-rhythm\",\"rear-display-folios\",[\"rear-display-collections\",\"rear-display-folios\",\"rear-display-art-guides\",\"rear-display-catalogs\"]],[\"coffee-table\",\"clear-table\",null,[]],[\"daybed\",\"open-seat\",null,[]]],[[\"rear-display-collections\",\"books\",\"credenza\"],[\"rear-display-folios\",\"books\",\"credenza\"],[\"rear-display-art-guides\",\"books\",\"credenza\"],[\"rear-display-catalogs\",\"books\",\"credenza\"]]]"
+    },
+    {
+      "seed": 13,
+      "profileId": "eclectic",
+      "compositionId": "rear-salon",
+      "emphasis": "rear",
+      "old": [
+        {
+          "region": "rear-display",
+          "strategy": "low counterweights at opposite ends",
+          "focal": "rear-display-library",
+          "objectIds": [
+            "rear-display-feature",
+            "rear-display-library",
+            "rear-display-bottle"
+          ]
+        },
+        {
+          "region": "coffee-table",
+          "strategy": "airy arrangement and two low counterweights",
+          "focal": "coffee-table-branches",
+          "objectIds": [
+            "coffee-table-branches",
+            "coffee-table-books",
+            "coffee-table-dish"
+          ]
+        },
+        {
+          "region": "daybed",
+          "strategy": "single textile accent",
+          "focal": "daybed-middle-cushion",
+          "objectIds": [
+            "daybed-middle-cushion"
+          ]
+        }
+      ],
+      "revised": [
+        {
+          "region": "rear-display",
+          "strategy": "two-groups-mixing-bronze-books-and-ceramics",
+          "focal": "rear-display-gallery-bronze",
+          "objectIds": [
+            "rear-display-gallery-bronze",
+            "rear-display-library",
+            "rear-display-feature",
+            "rear-display-bottle"
+          ],
+          "fallback": null
+        },
+        {
+          "region": "coffee-table",
+          "strategy": "single-small-counterweight",
+          "focal": "coffee-table-dish",
+          "objectIds": [
+            "coffee-table-dish"
+          ],
+          "fallback": null
+        },
+        {
+          "region": "daybed",
+          "strategy": "open-seat",
+          "focal": null,
+          "objectIds": [],
+          "fallback": null
+        }
+      ],
+      "planSha256": "d69b432bff15579a725fcc941d255e47243a5512a43cb35057dab286199004f8",
+      "structure": "[\"eclectic\",\"rear-salon\",\"rear\",[[\"rear-display\",\"two-groups-mixing-bronze-books-and-ceramics\",\"rear-display-gallery-bronze\",[\"rear-display-gallery-bronze\",\"rear-display-library\",\"rear-display-feature\",\"rear-display-bottle\"]],[\"coffee-table\",\"single-small-counterweight\",\"coffee-table-dish\",[\"coffee-table-dish\"]],[\"daybed\",\"open-seat\",null,[]]],[[\"rear-display-gallery-bronze\",\"sculpture\",\"credenza\"],[\"rear-display-library\",\"books\",\"credenza\"],[\"rear-display-feature\",\"bowl\",\"credenza\"],[\"rear-display-bottle\",\"bottle\",\"credenza\"],[\"coffee-table-dish\",\"bowl\",\"table\"]]]"
+    },
+    {
+      "seed": 7,
+      "profileId": "modernist",
+      "compositionId": "balanced-display",
+      "emphasis": "balanced",
+      "old": [
+        {
+          "region": "rear-display",
+          "strategy": "balanced display",
+          "focal": "rear-display-urn",
+          "objectIds": [
+            "rear-display-urn",
+            "rear-display-monographs",
+            "rear-display-dish"
+          ]
+        },
+        {
+          "region": "coffee-table",
+          "strategy": "asymmetric pair",
+          "focal": "coffee-table-bottle",
+          "objectIds": [
+            "coffee-table-bottle",
+            "coffee-table-reading"
+          ]
+        },
+        {
+          "region": "daybed",
+          "strategy": "open seat",
+          "focal": null,
+          "objectIds": []
+        }
+      ],
+      "revised": [
+        {
+          "region": "rear-display",
+          "strategy": "evenly-spaced-mixed-display",
+          "focal": "rear-display-urn",
+          "objectIds": [
+            "rear-display-urn",
+            "rear-display-monographs",
+            "rear-display-dish"
+          ],
+          "fallback": null
+        },
+        {
+          "region": "coffee-table",
+          "strategy": "vessel-and-reading-pair",
+          "focal": "coffee-table-bottle",
+          "objectIds": [
+            "coffee-table-bottle",
+            "coffee-table-reading"
+          ],
+          "fallback": null
+        },
+        {
+          "region": "daybed",
+          "strategy": "open-seat",
+          "focal": null,
+          "objectIds": [],
+          "fallback": null
+        }
+      ],
+      "planSha256": "b6fa728d48ba60f5b0ed67aff5ed5e5ff6f5f7691eb3911395b3623d7dcbd6b3",
+      "structure": "[\"modernist\",\"balanced-display\",\"balanced\",[[\"rear-display\",\"evenly-spaced-mixed-display\",\"rear-display-urn\",[\"rear-display-urn\",\"rear-display-monographs\",\"rear-display-dish\"]],[\"coffee-table\",\"vessel-and-reading-pair\",\"coffee-table-bottle\",[\"coffee-table-bottle\",\"coffee-table-reading\"]],[\"daybed\",\"open-seat\",null,[]]],[[\"rear-display-urn\",\"urn\",\"credenza\"],[\"rear-display-monographs\",\"books\",\"credenza\"],[\"rear-display-dish\",\"bowl\",\"credenza\"],[\"coffee-table-bottle\",\"bottle\",\"table\"],[\"coffee-table-reading\",\"books\",\"table\"]]]"
+    },
+    {
+      "seed": 35,
+      "profileId": "nordic",
+      "compositionId": "quiet-table",
+      "emphasis": "table",
+      "old": [
+        {
+          "region": "rear-display",
+          "strategy": "two small widely spaced forms",
+          "focal": "rear-display-bottle",
+          "objectIds": [
+            "rear-display-bottle",
+            "rear-display-dish"
+          ]
+        },
+        {
+          "region": "coffee-table",
+          "strategy": "clear surface",
+          "focal": null,
+          "objectIds": []
+        },
+        {
+          "region": "daybed",
+          "strategy": "two soft accents",
+          "focal": "daybed-near-cushion",
+          "objectIds": [
+            "daybed-near-cushion",
+            "daybed-middle-cushion"
+          ]
+        }
+      ],
+      "revised": [
+        {
+          "region": "rear-display",
+          "strategy": "one-simple-rear-vessel",
+          "focal": "rear-display-bottle",
+          "objectIds": [
+            "rear-display-bottle"
+          ],
+          "fallback": null
+        },
+        {
+          "region": "coffee-table",
+          "strategy": "single-low-stoneware-form",
+          "focal": "coffee-table-dish",
+          "objectIds": [
+            "coffee-table-dish"
+          ],
+          "fallback": null
+        },
+        {
+          "region": "daybed",
+          "strategy": "middle-wool-accent",
+          "focal": "daybed-middle-cushion",
+          "objectIds": [
+            "daybed-middle-cushion"
+          ],
+          "fallback": {
+            "unsupported": [
+              "daybed-middle-cushion"
+            ],
+            "collisions": []
+          }
+        }
+      ],
+      "planSha256": "9c466fc7090a2ac1e9226788f96f66510bdf55f25102564bd591691bd1a4f84e",
+      "structure": "[\"nordic\",\"quiet-table\",\"table\",[[\"rear-display\",\"one-simple-rear-vessel\",\"rear-display-bottle\",[\"rear-display-bottle\"]],[\"coffee-table\",\"single-low-stoneware-form\",\"coffee-table-dish\",[\"coffee-table-dish\"]],[\"daybed\",\"middle-wool-accent\",\"daybed-middle-cushion\",[\"daybed-middle-cushion\"]]],[[\"rear-display-bottle\",\"bottle\",\"credenza\"],[\"coffee-table-dish\",\"bowl\",\"table\"],[\"daybed-middle-cushion\",\"cushion\",\"lounge-middle\"]]]"
+    },
+    {
+      "seed": 82,
+      "profileId": "sculpture",
+      "compositionId": "paired-forms",
+      "emphasis": "rear",
+      "old": [
+        {
+          "region": "rear-display",
+          "strategy": "isolated freestanding form",
+          "focal": "rear-display-figure",
+          "objectIds": [
+            "rear-display-figure"
+          ]
+        },
+        {
+          "region": "coffee-table",
+          "strategy": "one quiet vessel",
+          "focal": "coffee-table-dish",
+          "objectIds": [
+            "coffee-table-dish"
+          ]
+        },
+        {
+          "region": "daybed",
+          "strategy": "open seat",
+          "focal": null,
+          "objectIds": []
+        }
+      ],
+      "revised": [
+        {
+          "region": "rear-display",
+          "strategy": "unequal-bronzes-separated-by-open-space",
+          "focal": "rear-display-figure",
+          "objectIds": [
+            "rear-display-figure",
+            "rear-display-study"
+          ],
+          "fallback": null
+        },
+        {
+          "region": "coffee-table",
+          "strategy": "clear-table",
+          "focal": null,
+          "objectIds": [],
+          "fallback": null
+        },
+        {
+          "region": "daybed",
+          "strategy": "open-seat",
+          "focal": null,
+          "objectIds": [],
+          "fallback": null
+        }
+      ],
+      "planSha256": "3fd5928552ba28d487f174f099236bcc0fd9207a2b713d21d107e0f68eec4e3c",
+      "structure": "[\"sculpture\",\"paired-forms\",\"rear\",[[\"rear-display\",\"unequal-bronzes-separated-by-open-space\",\"rear-display-figure\",[\"rear-display-figure\",\"rear-display-study\"]],[\"coffee-table\",\"clear-table\",null,[]],[\"daybed\",\"open-seat\",null,[]]],[[\"rear-display-figure\",\"sculpture\",\"credenza\"],[\"rear-display-study\",\"sculpture\",\"credenza\"]]]"
+    }
+  ],
+  "serializationLocks": {
+    "0": {
+      "old": "3150131d5245aa78616d9f36b4315fc842c19d48e05472d3350b72166097376a",
+      "revised": "a8e0fb7942890bada40fccf4db2fc97088bf613e07f75110f9e75e675f24630d"
+    },
+    "284719": {
+      "old": "d97c6b699a768df8299646c20f6ec62b9e13895f31b577fffafa050870975f94",
+      "revised": "7851c70413181d5e88107c1941c6f50fee077a7c3f94cd72e483751f57d72170"
+    },
+    "4294967295": {
+      "old": "d6f0b4c5947197a5de577994670ddfcf203823b5632287ca90b22af83f4dcd09",
+      "revised": "6da7106f8427d32ffe4e6281dd7f5e0aa54a39d70b7f22e41233386b3dc42b92"
+    }
+  }
+}
