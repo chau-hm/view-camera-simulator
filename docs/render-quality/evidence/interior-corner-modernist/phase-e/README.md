@@ -20,6 +20,8 @@ The reviewed Phase D.3 composition remains the authored teaching arrangement. Th
 | Official capture identity qualification | `99effa8c98065cc5ea73f512097d2ac16bea09d7` |
 | Selected mounted appearance | `185643e58aacabc38d79943050a4defc46df409b` |
 
+At publication, remote main advanced to `e582eb023498b9bdc4b9cf396d1a2f572cdd2774`. Its release-script and release-test changes are disjoint from Phase E. A clean merge-tree check passed, and all 85 historical checks passed on the exact new base. [Release-evidence retry fix #424](https://github.com/chau-hm/view-camera-simulator/pull/424)
+
 ## Opportunity map and selected profiles
 
 The 514 px ordinary Observer view gives the table and lounge the clearest silhouettes. Rear props read chiefly as a vertical focal point, a group, or clear space, with more material detail in Ground Glass and inspection views. The table and credenza are high opportunities for shape, grouping and density. The daybed and rug are bounded opportunities for textile accents, open seating and a coherent palette. The room envelope, light, four prints, camera, window, garden and furniture positions form the fixed teaching and context geometry. Small garden objects and cosmetic frame details contribute too few pixels to justify variation.

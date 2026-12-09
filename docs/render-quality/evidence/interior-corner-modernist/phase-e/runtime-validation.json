@@ -3015,5 +3015,16 @@
       "method": "already-present",
       "verified": "seeded-browser-profile"
     }
-  ]
+  ],
+  "publicationBase": {
+    "integrated": "99f17a7e267a35be0d044086c5618606855f449a",
+    "remote": "e582eb023498b9bdc4b9cf396d1a2f572cdd2774",
+    "releasePullRequest": 424,
+    "comparedDraft": "171d8b1aead3ff6dcb8a569317e4f4ee34a5be03",
+    "cleanMergeTree": true,
+    "historicalMainTests": {
+      "passed": 85,
+      "failed": 0
+    }
+  }
 }
