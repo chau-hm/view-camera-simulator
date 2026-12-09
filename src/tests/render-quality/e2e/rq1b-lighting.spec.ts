@@ -261,7 +261,8 @@ async function captureThroughput(page: Page, attempt: TestInfo, session: number,
   });
   await page.waitForFunction(aperture => window.rq1bThroughputFrame?.aperture === aperture, aperture);
   const frame = await page.evaluate(() => window.rq1bThroughputFrame!);
-  const png = pngBytes(frame.canvasPng);
+  const { canvasPng, ...identity } = frame;
+  const png = pngBytes(canvasPng);
   const { stats, width, height, encodedMean } = await page.evaluate(({ bytes, hdr }) =>
     window.measureLightingThroughput(bytes, "PNG serialized in the accepted completed WebGL2 blit callback; decoded through sRGB Canvas2D", hdr),
   { bytes: png.toString("base64"), hdr: exposure !== undefined });
@@ -293,7 +294,6 @@ async function captureThroughput(page: Page, attempt: TestInfo, session: number,
     diagnostics: { relativeIlluminanceGain: frame.gain },
     limitations: [throughputFixture.limitations, "Relative gain is a scalar diagnostic, separate from the RGB acquisition."],
   }, png, frame.device);
-  const { canvasPng: _png, ...identity } = frame;
   return { run, ...identity, encodedMean };
 }
 
