@@ -98,7 +98,7 @@ const collectionSignature = (root: THREE.Group) => {
           color: material instanceof THREE.MeshStandardMaterial ? material.color.getHexString() : null,
           roughness: material instanceof THREE.MeshStandardMaterial ? material.roughness : null,
           maps: Object.entries(material).flatMap(([role, value]) => {
-            if (!(value instanceof THREE.DataTexture)) return [];
+            if (!(value instanceof THREE.DataTexture) || !value.image.data) return [];
             return [{ role, width: value.image.width, height: value.image.height, texels: arraySignature(value.image.data) }];
           }),
         })),
