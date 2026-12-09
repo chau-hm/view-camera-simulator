@@ -339,8 +339,9 @@ test("Dream Loop pilot captures teaching and clean observer views", async ({ pag
       }
       const style = document.createElement("style");
       style.dataset.dreamLoopCaptureStyles = "true";
+      // Opacity also suppresses descendants with an explicit visibility declaration.
       style.textContent =
-        '[data-dream-loop-capture-hidden="true"] { visibility: hidden !important; pointer-events: none !important; }';
+        '[data-dream-loop-capture-hidden="true"] { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }';
       document.head.append(style);
       return hidden;
     }, explicitCaptureIdentity);
