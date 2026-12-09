@@ -71,12 +71,12 @@ export function addModernistDaylightBoundary(
 
 /** A qualitative window fill owned by the preview subject in both renderers. */
 export function addModernistDaylightFill(root: THREE.Group) {
-  const fill = new THREE.DirectionalLight("#f5f7ff", 0.72);
+  const fill = new THREE.DirectionalLight("#e7efff", 1.16);
   fill.name = "interior-corner-window-daylight";
-  fill.position.set(-5.1, 3.75, 7.55);
-  fill.target.position.set(0.2, 0.65, 9.2);
-  // The shared key still owns the contact shadows. The broad window fill
-  // avoids adding a second, sharp mullion pattern over the teaching wall.
+  fill.position.set(-5.6, 2.8, 7.6);
+  fill.target.position.set(1.2, 1.15, 9.65);
+  // Bring broad daylight across the print wall from the opening. The shallow
+  // ray limits its contribution to the existing floor hotspot.
   fill.castShadow = false;
   root.add(fill, fill.target);
 }

@@ -842,5 +842,8 @@ export const createInteriorCornerGroup = (
 };
 
 export const disposeInteriorCornerGroup = (group: THREE.Group): void => {
+  group.traverse((object) => {
+    if (object instanceof THREE.Light) object.dispose();
+  });
   disposeTeachingSubjectResources(group);
 };
