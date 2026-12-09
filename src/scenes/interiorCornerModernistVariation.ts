@@ -128,7 +128,7 @@ const profiles = {
     table: { strategy: "airy arrangement and two low counterweights", focal: "branches", slots: [
       ["branches", "branch-vessel", 162, 205, 446, 603, 246],
       ["books", "books", -153, -108, 310, 66, 198],
-      ["dish", "bowl", 125, -326, 228, 65, 228],
+      ["dish", "bowl", 225, -300, 228, 65, 228],
     ] },
     lounge: { strategy: "single textile accent", focal: "middle-cushion", slots: [
       ["middle-cushion", "cushion", 0, 0, 296, 101, 283],
