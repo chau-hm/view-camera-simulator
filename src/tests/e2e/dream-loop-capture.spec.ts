@@ -1,15 +1,11 @@
 import { Buffer } from "node:buffer";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, relative, resolve, sep } from "node:path";
-import { expect, test, type Locator } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { getSceneById } from "../../scenes/definitions";
 import type { SceneCapacitySnapshot } from "../../render/sceneCapacityProfiling";
 import type { CameraMovementField } from "../../types/scene";
-import {
-  getDreamLoopCaptureIdentityMismatch,
-  isDreamLoopSubjectCaptureReady,
-  type DreamLoopCaptureIdentity,
-} from "../helpers/dreamLoopCaptureReadiness";
+import { getDreamLoopCaptureIdentityMismatch, isDreamLoopSubjectCaptureReady, type DreamLoopCaptureIdentity } from "../helpers/dreamLoopCaptureReadiness";
 
 const defaultPublicMovementFields: readonly CameraMovementField[] = [
   "frontRiseMm",
@@ -22,7 +18,6 @@ const publicMovementLabels: Partial<Record<CameraMovementField, string>> = {
   frontTiltDeg: "Tilt",
   frontSwingDeg: "Swing",
 };
-
 type DreamLoopManifest = {
   pilotId: string;
   sceneId: string;
@@ -99,6 +94,12 @@ test("Dream Loop pilot captures teaching and clean observer views", async ({ pag
     expect(resolve(teachingOutputPath as string)).toBe(
       resolve(process.cwd(), manifest.capture.teachingOutputPath),
     );
+  }
+
+  if (requestedIdentity) {
+    await test.step("Reject a deliberately different mounted numbered variant", async () => {
+      await verifyDifferentMountedVariant(page, manifest.optimizationSurface.route, requestedIdentity);
+    });
   }
 
   const captureQuery = new URLSearchParams(canonicalObserveCapture ? manifest.capture.canonicalSearch : "");
@@ -531,21 +532,19 @@ test("Dream Loop pilot captures teaching and clean observer views", async ({ pag
   );
 });
 
-test("Interior Corner capture rejects a deliberately different mounted numbered variant", async ({ page }) => {
-  test.skip(process.env.DREAM_LOOP_CAPTURE !== "1", "Run through dream-loop:capture.");
-  const manifest = JSON.parse(
-    await readFile(process.env.DREAM_LOOP_CAPTURE_MANIFEST as string, "utf8"),
-  ) as DreamLoopManifest;
-  test.skip(!manifest.capture.canonicalSearch, "This pilot has no explicit capture identity contract.");
-
+async function verifyDifferentMountedVariant(
+  page: Page,
+  route: string,
+  capture: DreamLoopCaptureIdentity,
+) {
   const mountedRequest: DreamLoopCaptureIdentity = {
-    sceneId: manifest.sceneId,
+    sceneId: capture.sceneId,
     mode: "seeded",
     seed: 1,
     schemaVersion: 2,
-    previewEnabled: process.env.VITE_INTERIOR_CORNER_BLOCKOUT === "true",
+    previewEnabled: capture.previewEnabled,
   };
-  await page.goto(manifest.optimizationSurface.route + "?seed=1&sv=2&sceneCapacityProfiling=1");
+  await page.goto(route + "?seed=1&sv=2&sceneCapacityProfiling=1");
   const capacity = page.getByTestId("scene-capacity-snapshot");
   await expect(capacity).toHaveCount(1, { timeout: 60_000 });
   const readSnapshot = () => readSceneCapacitySnapshot(capacity);
@@ -566,7 +565,7 @@ test("Interior Corner capture rejects a deliberately different mounted numbered 
     { ...mountedRequest, seed: 0 },
     routeQuery(),
   )).toBe("Resolved route variant differs");
-});
+}
 
 async function readSceneCapacitySnapshot(locator: Locator): Promise<SceneCapacitySnapshot | null> {
   const content = await locator.textContent();
@@ -578,7 +577,7 @@ async function readSceneCapacitySnapshot(locator: Locator): Promise<SceneCapacit
   }
 }
 
-async function getOverlayGroup(page: import("@playwright/test").Page, keyboard: boolean) {
+async function getOverlayGroup(page: Page, keyboard: boolean) {
   const inlineGroup = page.getByTestId("scene-overlay-inline");
   if (await inlineGroup.count() === 1) {
     await expect(inlineGroup).toBeVisible();
