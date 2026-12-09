@@ -83,13 +83,13 @@ Headless Chromium 149, Three.js r187, Darwin arm64 and ANGLE Vulkan SwiftShader 
 
 | Scope | Measurement | Sample size and reported result |
 | --- | --- | --- |
-| F01 | CPU submission, then queued RGBA8 readback | 30 submits per launch. Session p50 0.0 ms, p95 0.1–0.2 ms. The separate readback took 53.7–56.3 ms. |
-| F03 direct-only | CPU submission, then queued RGBA8 readback | 30 per launch. Session p50 0.1–0.2 ms, p95 0.3 ms. Readback 391.6–438.9 ms. Typical recorded draw 40 calls and 480 triangles. |
-| F04 direct-only | CPU submission, then queued RGBA8 readback | 30 per launch. Session p50 0.0–0.1 ms, p95 0.1–0.2 ms. Readback 176.3–187.7 ms. Typical recorded draw 16 calls and 192 triangles. |
-| F03/F04 environment | CPU submission after the environment was initialized | 30 per configuration per launch. F03 p50/p95 0.1/0.2 ms. F04 p50 0.0 ms, p95 0.1–0.2 ms. Separate queue readbacks 437.0–444.6 and 206.9–223.6 ms. |
-| F06 | Callback cadence and control-to-completed-blit latency | 30 intervals per launch. Cadence p50 95.9–98.5 ms and p95 106.5–120.3 ms. Ten changed-aperture completions gave p50/p95 95.1/104.7 ms. |
-| Table Tilt | Whole-page animation-frame cadence | 30 intervals, p50/p95 509.2/555.0 ms. Separate canvas screenshots about 10.4 and 10.5 s. |
-| Interior Corner | Whole-page animation-frame cadence | 30 intervals, p50/p95 418.9/455.8 ms. Separate canvas screenshots about 10.1 and 8.2 s. |
+| F01 | CPU submission, then queued RGBA8 readback | 30 per launch. Session p50 0.0 ms, p95 0.1 ms. Separate readback 56.5–62.5 ms. |
+| F03 direct-only | CPU submission, then queued RGBA8 readback | 30 per launch. Session p50 0.1 ms, p95 0.3–0.4 ms. Separate readback 426.8–509.5 ms. Typical recorded draw 40 calls and 480 triangles. |
+| F04 direct-only | CPU submission, then queued RGBA8 readback | 30 per launch. Session p50 0.1 ms, p95 0.1–0.2 ms. Separate readback 181.6–229.1 ms. Typical recorded draw 16 calls and 192 triangles. |
+| F03/F04 environment | CPU submission after the environment was initialized | 30 per configuration per launch. F03 p50/p95 0.1/0.2 ms. F04 p50/p95 0.0/0.1 ms. Separate readbacks 506.3–642.2 and 242.7–348.2 ms. |
+| F06 | Callback cadence and control-to-completed-blit latency | 30 intervals per launch. Cadence p50 101.0–128.0 ms and p95 120.5–160.3 ms. 10 changed-aperture completions gave p50/p95 113.6/166.4 ms. |
+| Table Tilt | Whole-page animation-frame cadence | 30 intervals, p50/p95 512.6/564.6 ms. Separate canvas screenshots about 10.7 and 10.2 s. |
+| Interior Corner | Whole-page animation-frame cadence | 30 intervals, p50/p95 439.9/509.5 ms. Separate canvas screenshots about 10.1 and 9.7 s. |
 
 F06 used a 500 × 400 logical viewport, 638 × 510 internal target and 750 × 600 captured backing buffer, with six calls, twelve triangles, two tracked geometries and eleven textures in the RTT diagnostic sample. Within each aperture sweep the resource generation stayed fixed. Table Tilt and Interior Corner reported 349 and 158 RTT calls and 143/52 and 70/33 geometries/textures respectively. These counters are scoped to the RTT diagnostics and do not include the Observer. For isolated fixture disposal, the RQ1-A and RQ1-B tests check fixture-owned geometry, material and shadow disposal. RQ1-A also checks an in-document F06 remount. WebGL caches may retain shared allocations after the fixture resources are disposed.
 
@@ -99,6 +99,6 @@ All 468 fixture repeat comparisons and eight f/11 or f/22 display confirmations 
 
 ## Evidence and source
 
-The suite passed all five research browser tests and the existing two RQ1-A browser tests at clean acquisition commit `49455c3422bff72194bde24d647b3439c07a4e19`, tree `ad14cee124492371808ad087945e9da649eeec73`. The archive holds 148 unique v2 run records, 660 ROI records, linked directed comparisons and 85 run-specific PNG references verified against the retained Playwright HTML attachments. The archive records numeric data and references. The local Playwright report holds the corresponding image bytes. Use the [reproduction command](README.md) to regenerate reviewable images from the acquisition source. [Archive](chromium-webgl2-records.json.gz) · [SHA-256](SHA256SUMS)
+The suite passed all five research browser tests and the existing two RQ1-A browser tests at clean acquisition commit `a54257f10e43fc373bc1b6c73fbef18d702d437b`, tree `5c77a2244208761fccb9292946ada15d93636f9e`. The archive holds 148 unique v2 run records, 660 ROI records, linked directed comparisons and 85 run-specific PNG references verified against the retained Playwright HTML attachments. The archive records numeric data and references. The local Playwright report holds the corresponding image bytes. Use the [reproduction command](README.md) to regenerate reviewable images from the acquisition source. [Archive](chromium-webgl2-records.json.gz) · [SHA-256](SHA256SUMS)
 
 The reviewed browser-source verifier accepted this acquisition commit and both reviewed prerequisite commits. The feature diff contains research tests and documentation. The source-profile pins, ordinary validation and historical qualification machinery retain their reviewed inputs. No historical run is used as RQ1-B current-source evidence.
