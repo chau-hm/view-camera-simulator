@@ -238,8 +238,14 @@ function addCollectorSculpture(display: THREE.Group, materials: ModernistPalette
   modernistMesh(sculpture, "collector-sculpture-loop", form, bronze, [0, plinthHeight, -24.5]);
 }
 
-export function addModernistAccents(root: THREE.Group, floorY: number, materials: ModernistPalette) {
+export function addModernistAccents(
+  root: THREE.Group,
+  floorY: number,
+  materials: ModernistPalette,
+  { includeAuthoredDisplay = true } = {},
+) {
   addFloorLamp(root, floorY, materials);
+  if (!includeAuthoredDisplay) return;
   const { credenza, rug, table } = modernistLayoutMm;
   const display = modernistGroup(root, "collector-display", [credenza.x, floorY + credenza.height, credenza.z]);
   const tallVase = modernistGroup(display, "display-vase", [-805, 0, 40]);

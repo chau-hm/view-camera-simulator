@@ -1,9 +1,10 @@
 import type { SceneDefinition } from "../../types/scene";
 import geometry from "../interiorCornerGeometry";
+import { getInteriorCornerVariationCapability } from "../interiorCornerModernistPreview";
 
 export const interiorCornerScene: SceneDefinition = {
   id: "interior-corner",
-  sceneVariation: { enabled: true, schemaVersion: 2, supportedSchemaVersions: [1, 2] },
+  sceneVariation: getInteriorCornerVariationCapability(),
   name: "Interior Corner — Rise + Swing",
   description:
     "Explore a neutral interior corner where upper architectural detail presses against the frame and one receding wall creates a future Front Swing and Focus problem.",

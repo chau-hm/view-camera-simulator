@@ -85,7 +85,7 @@ function addCabinetFront(
 }
 
 function addCabinet(root: THREE.Group, floorY: number, materials: ModernistPalette) {
-  const { x, z, width, depth, height } = modernistLayoutMm.credenza;
+  const { x, z, width, depth, height, topCorner } = modernistLayoutMm.credenza;
   const cabinet = modernistGroup(root, "credenza", [x, floorY, z]);
   const veneer = materials.cabinet;
   const panelWidth = width - 40;
@@ -98,7 +98,7 @@ function addCabinet(root: THREE.Group, floorY: number, materials: ModernistPalet
   const sideInnerX = panelWidth / 2 - sideThickness;
 
   const top = modernistBox(cabinet, "console-top", [width, topThickness, depth],
-    [0, height - topThickness / 2, 0], veneer, 5);
+    [0, height - topThickness / 2, 0], veneer, topCorner);
   mapModernistTimberGrain(top.geometry, "x");
   const bottom = modernistBox(cabinet, "console-bottom", [panelWidth, bottomThickness, 482],
     [0, bottomY + bottomThickness / 2, 4], veneer, 3);

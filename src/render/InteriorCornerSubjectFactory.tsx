@@ -16,6 +16,10 @@ import { addModernistLounge } from "./interior-corner/ModernistLounge";
 import { createModernistSurfaceMaterials, mapModernistFloorGrain } from "./interior-corner/ModernistSurfaces";
 import type { ModernistPalette } from "./interior-corner/ModernistParts";
 import type { SceneVariationDescriptor } from "../types/sceneVariation";
+import { isInteriorCornerModernistPreviewEnabled } from "../scenes/interiorCornerModernistPreview";
+import { resolveInteriorCornerModernistVariation } from "../scenes/interiorCornerModernistVariation";
+import { SCENE_VARIATION_SCHEMA_V3 } from "../scenes/sceneVariation";
+import { addModernistCollection } from "./interior-corner/ModernistCollection";
 import { resolveInteriorCornerMaterialVariationSeeds } from "../scenes/interiorCornerMaterialVariation";
 import {
   resolveInteriorCornerPropVariationPlan,
@@ -533,13 +537,24 @@ const addInteriorFurnitureStructure = (
   root.add(structure);
 };
 
-// This review composition is mounted through the regular registered asset in
-// development. Seeded identities keep their historical support geometry.
-const createModernistInteriorCornerPreview = (geometry: InteriorCornerGeometry) => {
+// Both consumers mount the authored preview or a Modernist V3 collection
+// through the ordinary registered subject factories.
+const createModernistInteriorCornerPreview = (
+  geometry: InteriorCornerGeometry,
+  descriptor?: SceneVariationDescriptor,
+) => {
   const { room } = geometry;
   const { floorY, ceilingY, nearZ, depth, width, interiorSideSurfaceX, interiorBackSurfaceZ } = room;
   const root = new THREE.Group();
   root.name = "interior-corner-subject";
+
+  const plan = descriptor ? resolveInteriorCornerModernistVariation(descriptor) : undefined;
+  root.userData.appearanceGeneration = plan ? "modernist-v3" : "modernist-canonical";
+  if (plan) {
+    root.userData.sceneVariantIdentity = descriptor?.identity;
+    root.userData.modernistProfileId = plan.profileId;
+    root.userData.modernistVariationPlan = plan;
+  }
 
   const surfaces = createModernistSurfaceMaterials();
   const { plaster, teachingPlaster, ceiling, trim } = surfaces;
@@ -611,7 +626,8 @@ const createModernistInteriorCornerPreview = (geometry: InteriorCornerGeometry) 
   addModernistDaylightFill(root);
   addModernistCredenza(root, floorY, furnishings, createModernistArtworkMaterial("rear"));
   addModernistLounge(root, floorY, furnishings);
-  addModernistAccents(root, floorY, furnishings);
+  addModernistAccents(root, floorY, furnishings, { includeAuthoredDisplay: !plan });
+  if (plan) addModernistCollection(root, plan);
   addFocusProbes(geometry, root);
   return root;
 };
@@ -620,9 +636,13 @@ export const createInteriorCornerGroup = (
   request: InteriorCornerAssetRequest,
 ): THREE.Group => {
   const { geometry } = request.presentation;
-  if (import.meta.env.DEV && import.meta.env.VITE_INTERIOR_CORNER_BLOCKOUT === "true" && !request.variationDescriptor) {
-    return createModernistInteriorCornerPreview(geometry);
+  const descriptor = request.variationDescriptor;
+  const previewEnabled = import.meta.env.DEV && isInteriorCornerModernistPreviewEnabled();
+  if (descriptor?.identity.schemaVersion === SCENE_VARIATION_SCHEMA_V3) {
+    if (previewEnabled) return createModernistInteriorCornerPreview(geometry, descriptor);
+    throw new RangeError("Interior Corner V3 is available only in the Modernist development preview");
   }
+  if (previewEnabled && !descriptor) return createModernistInteriorCornerPreview(geometry);
   const propVariationPlan = resolveInteriorCornerPropVariationPlan(request.variationDescriptor);
   const plannedRug = propVariationPlan?.props.find((prop) => prop.kind === "rug");
   const rugColors = plannedRug
@@ -633,6 +653,8 @@ export const createInteriorCornerGroup = (
   );
   const root = new THREE.Group();
   root.name = "interior-corner-subject";
+  root.userData.appearanceGeneration = "historical";
+  if (descriptor) root.userData.sceneVariantIdentity = descriptor.identity;
 
   const materials: InteriorCornerMaterials = {
     wall: createProceduralSurfaceMaterial({

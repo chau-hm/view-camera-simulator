@@ -95,7 +95,7 @@ describe("scene variation route policy", () => {
       capability: shelfSwingScene.sceneVariation,
       routeKey: "shelf-unsupported",
       seed: { kind: "valid", seed: 284719 },
-      schema: { kind: "unsupported", schemaVersion: 3 },
+      schema: { kind: "unsupported", schemaVersion: 4 },
       previousIdentity: null,
       previousRouteKey: null,
       createSeed: () => 5,
@@ -269,13 +269,13 @@ describe("scene variation route policy", () => {
     expect(resolveSceneVariantRoute({
       ...common,
       mode: "free",
-      capability: { enabled: true, schemaVersion: 3 },
+      capability: { enabled: true, schemaVersion: 4 },
     })).toEqual({ status: "unsupported-schema", identity: null });
     expect(resolveSceneVariantRoute({
       ...common,
       mode: "free",
       capability,
-      schema: { kind: "unsupported", schemaVersion: 3 },
+      schema: { kind: "unsupported", schemaVersion: 4 },
     })).toEqual({ status: "unsupported-schema", identity: null });
     expect(resolveSceneVariantRoute({
       ...common,

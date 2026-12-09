@@ -31,7 +31,8 @@ function mapCushionLeather(mesh: THREE.Mesh) {
 }
 
 function addDaybed(root: THREE.Group, floorY: number, materials: ModernistPalette) {
-  const { x, z, width, depth, seatHeight } = modernistLayoutMm.daybed;
+  const { x, z, width, depth, seatHeight, cushionWidthInset, cushionDepthInset,
+    quiltRows, quiltGap, quiltOuterInset, quiltCorner, bolsterRadius, bolsterEndOffset } = modernistLayoutMm.daybed;
   const bed = modernistGroup(root, "daybed", [x, floorY, z]);
   const frameEndZ = depth / 2 - 153;
   const railTop = 325;
@@ -63,8 +64,8 @@ function addDaybed(root: THREE.Group, floorY: number, materials: ModernistPalett
     [0, (railTop + platformTop) / 2, 0], materials.walnut, 8);
   mapModernistTimberGrain(platform.geometry, "z");
 
-  const cushionWidth = width - 21;
-  const cushionDepth = depth - 28;
+  const cushionWidth = width - cushionWidthInset;
+  const cushionDepth = depth - cushionDepthInset;
   const quiltHeight = 32;
   const cushionTop = seatHeight - quiltHeight + 12;
   const mattress = modernistBox(bed, "daybed-seat", [cushionWidth, cushionTop - platformTop, cushionDepth],
@@ -72,22 +73,19 @@ function addDaybed(root: THREE.Group, floorY: number, materials: ModernistPalett
   mapCushionLeather(mattress);
 
   // Crowned panels share a continuous mattress beneath their stitched reveals.
-  const rows = 6;
-  const gap = 2.5;
-  const rowPitch = (cushionDepth - 20) / rows;
-  const columnPitch = (cushionWidth - 20) / 2;
-  for (let row = 0; row < rows; row += 1) {
-    const panelZ = (row - (rows - 1) / 2) * rowPitch;
+  const rowPitch = (cushionDepth - quiltOuterInset) / quiltRows;
+  const columnPitch = (cushionWidth - quiltOuterInset) / 2;
+  for (let row = 0; row < quiltRows; row += 1) {
+    const panelZ = (row - (quiltRows - 1) / 2) * rowPitch;
     for (const [side, panelX] of [["left", -columnPitch / 2], ["right", columnPitch / 2]] as const) {
-      const quilt = modernistBox(bed, `daybed-quilt-${side}-${row}`, [columnPitch - gap, quiltHeight, rowPitch - gap],
-        [panelX, seatHeight - quiltHeight / 2, panelZ], materials.leather, 11);
+      const quilt = modernistBox(bed, `daybed-quilt-${side}-${row}`, [columnPitch - quiltGap, quiltHeight, rowPitch - quiltGap],
+        [panelX, seatHeight - quiltHeight / 2, panelZ], materials.leather, quiltCorner);
       mapCushionLeather(quilt);
     }
   }
 
   const seam = new THREE.MeshStandardMaterial({ color: "#593b2f", roughness: 0.9 });
-  const bolsterRadius = 107;
-  const bolsterZ = depth / 2 - 230;
+  const bolsterZ = depth / 2 - bolsterEndOffset;
   const bolsterY = seatHeight + bolsterRadius;
   const halfLength = 331;
   const bolster = modernistMesh(bed, "daybed-bolster", modernistLathe([
@@ -189,7 +187,7 @@ function coffeeTrestle(undersideMm: number) {
 }
 
 function addCoffeeTable(root: THREE.Group, floorY: number, materials: ModernistPalette) {
-  const { x, z, width, depth, height } = modernistLayoutMm.table;
+  const { x, z, width, depth, height, flatTopInset } = modernistLayoutMm.table;
   const table = modernistGroup(root, "coffee-table", [x, floorY + modernistLayoutMm.rug.thickness, z]);
   const underside = height - 32;
   const radius = width / 2;
@@ -197,7 +195,7 @@ function addCoffeeTable(root: THREE.Group, floorY: number, materials: ModernistP
   const top = modernistLathe([
     [0, underside], [radius - 18, underside], [radius - 6, underside + 4],
     [radius, underside + 10], [radius, height - 8], [radius - 6, height - 3],
-    [radius - 14, height], [0, height],
+    [radius - flatTopInset, height], [0, height],
   ], 72);
   top.scale(1, 1, depth / width);
 
