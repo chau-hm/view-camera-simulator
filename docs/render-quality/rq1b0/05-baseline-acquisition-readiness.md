@@ -1,6 +1,6 @@
 # RQ1-B.0 baseline acquisition readiness
 
-**Research merge status:** `HOLD_DEPLOYMENT_FREEZE`.
+**Integration status.** Awaiting parent integration and independent review. The temporary deployment freeze has ended.
 
 E01–E04 can proceed as controlled WebGL2 display baselines. E07 can proceed as a direct-only display material comparison with area and reference ROIs. E12 has a bounded same-host result. F06 has a display and gain witness for E08, whose causal interpretation requires acquisition qualification. The experiment IDs remain those of the [parent matrix](../rq1a/baseline-experiment-matrix.md).
 
@@ -21,11 +21,8 @@ E01–E04 can proceed as controlled WebGL2 display baselines. E07 can proceed as
 
 **Recommended next research slice:** the F06 standard-stage correspondence check in the E08 plan. A single pair and known-input control address a measured discrepancy without requiring a general capture tool or a GI intervention. E01–E04 can meanwhile use the existing display path if their conclusions stay in that domain.
 
-Main was `99f17a7e267a35be0d044086c5618606855f449a`. The capture branch point was [RQ1-A #422](https://github.com/chau-hm/view-camera-simulator/pull/422), `feature/rq1a-lighting-measurement-foundation` at `2a56ef0537613dff4e0a6ee0e72b46d715ea4730`. Before publication, #422 merged the exact #423 head and current main into its own branch at `08111f742359f6b81a08df762929cd88151b950d` and retargeted to #423. The child still targets #422's feature branch. The merge base is still the capture branch point. A prospective merge was conflict-free and the parent delta leaves acquisition code, fixtures, and the measurement contract identical. The child carries no QSP1 commits. [ARP-0 #420](https://github.com/chau-hm/view-camera-simulator/pull/420) remained open at the packet's accepted `ddb51005` head. [QSP1 #423](https://github.com/chau-hm/view-camera-simulator/pull/423) remained draft at `17a313f3`. [Release recovery #424](https://github.com/chau-hm/view-camera-simulator/pull/424) was open. There was no duplicate RQ1-B.0 branch or PR at preflight.
+## Integration history
 
-RQ1-A reported 24 inherited full-suite failures tied to exact historical package and validation-routing profiles. This child preserves the exact pinned parent validation bytes. The inherited failure count below refers to the original capture stack, before the parent integrated QSP1. The parent contract was stable for a research-only browser run. QSP1's independent approval, integrated qualification and production deployment recovery remain separate conditions for merge.
+The original pilot branched from RQ1-A at `2a56ef0537613dff4e0a6ee0e72b46d715ea4730`. Its clean producer and retained archive stay pinned to their original identities. The local Affected run at `ffa38eeb` had 5,235 passing tests and 24 historical source-profile failures on the original stack. Those failures did not recur in the [hosted integration run](https://github.com/chau-hm/view-camera-simulator/actions/runs/48341684347) at synthetic merge `20109e5d8193a37caf9560e0b17e23c78efc8c21`, which passed all 5,268 tests.
 
-
-The local Affected run against the stacked parent at producer checkpoint `ffa38eeb` passed 5,235 tests and failed 24 across seven files. The exact 24 failed test names match the retained parent Affected log. The later producer change only stabilizes the F06 request/completion test seam and passed the final serial browser run, lint and production build. The focused measurement tests and browser regressions are reported with the PR handoff. The candidate merge was checked for a clean pilot-only diff. Combined qualification belongs to the new stacked review revision.
-
-The pilot meets its bounded independent-review criteria (`RQ1B0_PILOT_REVIEW_READY`). The child remains a draft pending parent and QSP1 qualification and under the deployment freeze. The archive contains laboratory observations, with no change to a production qualification record.
+The [review correction](06-f06-acquisition-provenance-review-fix.md) incorporates the open [RQ1-A parent](https://github.com/chau-hm/view-camera-simulator/pull/422) at `08111f742359f6b81a08df762929cd88151b950d`. The PR targets that branch. Parent acceptance and [QSP1](https://github.com/chau-hm/view-camera-simulator/pull/423) remain independent requirements. The pilot supplies laboratory observations only. See the [PR handoff](https://github.com/chau-hm/view-camera-simulator/pull/425) for current integration checks.
