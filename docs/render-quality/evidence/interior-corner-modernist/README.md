@@ -58,3 +58,7 @@ The [hierarchical curatorial composition report](phase-e/README.md) records the 
 ## Phase E.1
 
 The [within-profile composition report](phase-e1/README.md) compares the two mounted arrangements for each collector profile and records deterministic replay, placement, optical safety and production isolation.
+
+## Phase F.0
+
+The [integration and qualification report](phase-f0/README.md) records the main merge, the infrastructure prerequisite, A2 policy decision and matched scene-preservation checks.
