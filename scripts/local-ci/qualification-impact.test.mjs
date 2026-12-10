@@ -1,0 +1,169 @@
+// Run from a trusted checkout with node --test scripts/local-ci/qualification-impact.test.mjs.
+// All candidate histories and untrusted file contents live in disposable repositories.
+import assert from 'node:assert/strict';
+import {execFileSync, spawnSync} from 'node:child_process';
+import {existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {dirname, join} from 'node:path';
+import {test} from 'node:test';
+import {fileURLToPath} from 'node:url';
+
+const cli = fileURLToPath(new URL('./qualification-impact.mjs', import.meta.url));
+const install = fileURLToPath(new URL('../../', import.meta.url));
+const env = {...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null',
+  GIT_NO_LAZY_FETCH: '1', GIT_NO_REPLACE_OBJECTS: '1', GIT_TERMINAL_PROMPT: '0',
+  GIT_AUTHOR_NAME: 'Fixture', GIT_AUTHOR_EMAIL: 'fixture@example.invalid',
+  GIT_COMMITTER_NAME: 'Fixture', GIT_COMMITTER_EMAIL: 'fixture@example.invalid'};
+// These fixtures deliberately inspect a different repository from the trusted reader.
+const git = (dir, ...args) => execFileSync('git', ['-C', dir, ...args], {env, encoding:'utf8'}).trimEnd();
+const policy = git(install, 'rev-parse', '--verify', 'refs/remotes/origin/main^{commit}');
+const fake = '0123456789012345678901234567890123456789';
+function repo(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'ciq-impact-test-'));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  git(dir, 'init', '--quiet', '-b', 'main');
+  const put = (name, bytes) => {
+    mkdirSync(dirname(join(dir, name)), {recursive:true});
+    writeFileSync(join(dir, name), bytes);
+  };
+  const commit = (message) => {
+    git(dir, 'add', '-A');
+    git(dir, 'commit', '--quiet', '--allow-empty', '-m', message);
+    return git(dir, 'rev-parse', 'HEAD');
+  };
+  const makeCommit = (tree, parents, message) => git(dir, 'commit-tree', tree,
+    ...parents.flatMap(p=>['-p',p]), '-m', message);
+  put('README.md','app\n');
+  const base = commit('base');
+  return {dir, put, commit, base, makeCommit, tree: sha => git(dir,'rev-parse',sha+'^{tree}')};
+}
+function report(dir, base, head, extra=[], exit=0) {
+  const result = spawnSync(process.execPath, [cli, '--json', '--base', base, '--head', head,
+    '--policy', policy, ...extra], {env, cwd: dir, encoding:'utf8', maxBuffer: 8*1024*1024});
+  assert.equal(result.status, exit, result.stderr+'\n'+result.stdout.slice(0,1600));
+  const r = JSON.parse(result.stdout);
+  assert.equal(r.advisory, true);
+  assert.equal(r.qualification, 'UNASSESSED');
+  assert.equal(r.comparison, exit===0?'complete':'incomplete');
+  return r;
+}
+function contains(list, item) {assert.ok(list.includes(item), 'missing '+item+' in '+JSON.stringify(list));}
+
+test('identical source keeps ordinary validation and distinguishes unavailable source objects', t=>{
+  const {dir,base,tree}=repo(t);
+  const r=report(dir,base,base);
+  assert.equal(r.base,base); assert.equal(r.head,base); assert.equal(r.policy,policy);
+  assert.equal(r.mergeBase,base); assert.equal(r.tree,tree(base)); assert.deepEqual(r.paths,[]);
+  assert.deepEqual(r.historical.families,[]);
+  contains(r.ordinary.requiredSteps,'Unit and integration tests');
+  assert.ok(r.historicalSources.missingGroups.length>0);
+  assert.ok(r.historicalSources.groups.every(g=>g.availability==='missing-locally'));
+  assert.ok(r.profiles.notEvaluated.length>0);
+});
+
+test('shared definitions select broader history, shared renderer keeps its ordinary owner, unknown inputs remain visible', t=>{
+  const {dir,base,put,commit}=repo(t);
+  const paths=['package-lock.json','.github/workflows/pages.yml','scripts/historical-evidence-manifest.json'];
+  for (const path of paths) {
+    git(dir,'switch','--quiet','--detach',base);
+    put(path,'{}\n');
+    const r=report(dir,base,commit('change '+path));
+    contains(r.paths,path);
+    contains(r.historical.families,'M7W');
+    contains(r.historical.families,'M7F');
+  }
+  git(dir,'switch','--quiet','--detach',base);
+  const renderer='src/render/GroundGlassRTT.tsx';
+  put(renderer,'export {};\n');
+  const rendererOnly=commit('renderer');
+  const rr=report(dir,base,rendererOnly);
+  contains(rr.paths,renderer);
+  contains(rr.historical.ordinaryOwners,'ordinary-ci:mirror-shift-reflection');
+  contains(rr.ordinary.requiredSteps,'Unit and integration tests');
+  const unknown='scripts/unknown-evidence-reader.mjs';
+  put(unknown,'// uncertain ownership\n');
+  const mixed=report(dir,base,commit('mixed known and unresolved'));
+  contains(mixed.paths,renderer); contains(mixed.paths,unknown);
+  contains(mixed.historical.unresolved,unknown);
+  contains(mixed.historical.families,'M7W');
+});
+
+test('removed and renamed-from inputs participate in qualification routing', t=>{
+  const {dir,put,commit}=repo(t);
+  const old='scripts/unknown-evidence-renamed.mjs', deleted='scripts/unknown-evidence-deleted.mjs';
+  put(old,'// distinct file with an unchanged body\n'); put(deleted,'// removed dependency\n');
+  const base=commit('old names');
+  renameSync(join(dir,old),join(dir,'renamed.mjs'));
+  rmSync(join(dir,deleted));
+  const r=report(dir,base,commit('rename and remove'));
+  for(const path of [old,deleted,'renamed.mjs']) contains(r.paths,path);
+  for(const path of [old,deleted]) contains(r.historical.unresolved,path);
+});
+
+test('inspection never imports candidate router or executes package hooks and leaves refs and files alone',t=>{
+  const {dir,base,put,commit}=repo(t), marker=join(dir,'executed.txt');
+  const markerCode="import {writeFileSync} from 'node:fs'; writeFileSync("+JSON.stringify(marker)+",'ran');";
+  put('scripts/historical-evidence-routing.mjs',markerCode);
+  put('scripts/local-ci/selection.mjs',markerCode);
+  put('package.json',JSON.stringify({scripts:{prepare:'touch executed.txt'}}));
+  const head=commit('untrusted candidate');
+  const before=git(dir,'show-ref','--head');
+  const r=report(dir,base,head);
+  contains(r.historical.families,'M7W');
+  assert.equal(existsSync(marker),false);
+  assert.equal(git(dir,'show-ref','--head'),before);assert.equal(git(dir,'status','--porcelain'),'');
+});
+
+test('absent objects and moving refs report incomplete without resolving a branch name',t=>{
+  const {dir,base,put,commit}=repo(t);
+  report(dir,base,fake,[],2);
+  report(dir,base,'main',[],2);
+  put('README.md','new\n'); commit('move main');
+  report(dir,base,'main',[],2);
+});
+
+test('multiple best merge bases and shallow history remain incomplete',t=>{
+  const {dir,base,put,commit,tree,makeCommit}=repo(t);
+  put('left','L\n');const a=commit('left');
+  git(dir,'switch','--quiet','--detach',base);put('right','R\n');const b=commit('right');
+  const x=makeCommit(tree(a),[a,b],'left merge'),y=makeCommit(tree(b),[b,a],'right merge');
+  assert.deepEqual(git(dir,'merge-base','--all',x,y).split('\n').sort(),[a,b].sort());
+  report(dir,x,y,[],2);
+  // Both objects are locally present; parent links stop at the two shallow boundaries.
+  writeFileSync(join(dir,'.git','shallow'),a+'\n'+b+'\n');
+  assert.equal(git(dir,'rev-parse','--is-shallow-repository'),'true');
+  report(dir,a,b,[],2);
+});
+
+test('a merge observation binds both parents and stays distinct from the PR head',t=>{
+  const {dir,base,put,commit,tree,makeCommit}=repo(t);
+  put('feature','change\n');const head=commit('PR head');
+  git(dir,'switch','--quiet','--detach',base);put('upstream','change\n');const target=commit('upstream');
+  put('feature','change\n');git(dir,'add','-A');const mergedTree=git(dir,'write-tree');
+  const merge=makeCommit(mergedTree,[target,head],'observed merge fixture');
+  assert.notEqual(tree(head),mergedTree);
+  const bare=report(dir,target,head);assert.equal(bare.tree,tree(head));assert.equal(bare.merge.source,null);
+  const bound=report(dir,target,head,['--merge',merge]);assert.equal(bound.head,head);
+  assert.equal(bound.merge.source,merge);assert.equal(bound.merge.tree,mergedTree);
+  const unrelated=makeCommit(mergedTree,[head,target],'wrong parent order');
+  report(dir,target,head,['--merge',unrelated],2);
+});
+
+
+test('a stacked change can inherit package bytes while adding a separate change',t=>{
+  const {dir,base,put,commit}=repo(t);
+  put('package.json','{"name":"upstream-fixture"}\n');
+  const upstream=commit('upstream package edit');
+  put('README.md','feature text\n');
+  const head=commit('child docs edit');
+  const r=report(dir,base,head,['--upstream',upstream]);
+  const pkg=r.profiles.inputs.find(row=>row.path==='package.json');
+  assert.ok(pkg);assert.equal(pkg.inherited,true);assert.equal(pkg.changedInPr,false);
+  assert.equal(pkg.upstreamBlob,pkg.headBlob);assert.notEqual(pkg.policyBlob,pkg.headBlob);
+  assert.deepEqual(r.changeAttribution.branchDelta,['README.md']);
+  assert.deepEqual(r.changeAttribution.priorStackDelta,['package.json']);
+  put('package.json','{"name":"child-fixture"}\n');
+  const next=report(dir,base,commit('child package edit'),['--upstream',upstream]);
+  const child=next.profiles.inputs.find(row=>row.path==='package.json');
+  assert.equal(child.changedInPr,true);assert.equal(child.inherited,false);
+});
