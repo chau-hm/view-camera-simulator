@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import * as THREE from "three";
 import { deriveOpticsState } from "../../../core/optics/deriveOpticsState";
@@ -12,6 +12,8 @@ import { measureRegion, resolveRegion, type Provenance, type Region } from "./me
 import { constructFixture, rasterSize } from "./scene";
 import type { RendererIdentity } from "./manifest";
 
+import { F06CaptureGate } from "./f06Identity";
+import { observeF06Resolution } from "./f06Resolution";
 import { pilotRegions } from "./pilotRegions";
 
 const host = document.querySelector<HTMLElement>("#fixture")!;
@@ -155,63 +157,91 @@ const profile: GroundGlassSceneProfile = {
   },
 };
 
-export function ThroughputHarness() {
-  const generationId = useId();
-  const rendererGeneration = useMemo(() => ({ channelId: "default", generationId }), [generationId]);
-  const pilot = new URLSearchParams(location.search).get("rq1b0") === "1";
-  const [aperture, setAperture] = useState<ApertureValue>(11);
-  const [mounted, setMounted] = useState(true);
+function MountedThroughput({ pilot, aperture, ordinal }: { pilot: boolean; aperture: ApertureValue; ordinal: number }) {
+  const [gate] = useState(() => new F06CaptureGate({ channelId: "default", generationId: crypto.randomUUID() }));
+  const { generationId } = gate.generation;
+  const request = useMemo(() => ({
+    channelId: "default", requestId: `${generationId}:request:${ordinal}:f${aperture}`, sceneId: architectureRiseScene.id,
+  }), [generationId, ordinal, aperture]);
   const camera = throughputCamera(aperture);
-  const requestId = `${generationId}:f${aperture}`;
+  useLayoutEffect(() => {
+    if (!pilot) return;
+    gate.accept(request);
+    window.armF06Capture = (generation, id) => {
+      if (!gate.arm(generation, id)) return false;
+      delete window.rq1b0ThroughputFrame;
+      return true;
+    };
+    return () => {
+      gate.accept(undefined);
+      delete window.armF06Capture;
+      delete host.dataset.pilotReady;
+      delete host.dataset.pilotGeneration;
+      delete window.rq1b0ThroughputFrame;
+    };
+  }, [gate, pilot, request]);
+
+  return <GroundGlassRTT
+    scene={architectureRiseScene}
+    opticsState={deriveOpticsState(camera, architectureRiseScene)}
+    focalLengthMm={camera.focalLengthMm}
+    widthPx={500}
+    heightPx={400}
+    aperture={aperture}
+    previewMode="raw"
+    renderQuality="standard"
+    channel="default"
+    developmentSceneProfileOverride={profile}
+    rendererGeneration={pilot ? gate.generation : undefined}
+    acceptedRequestIdentity={pilot ? request : undefined}
+    onRendererMounted={pilot ? (generation, api) => gate.rendererMounted(generation, api) : undefined}
+    onAdapterDisposed={pilot ? (generation, outcome) => {
+      host.dataset.pilotDisposedGeneration = generation.generationId;
+      host.dataset.pilotDisposalOutcome = outcome;
+    } : undefined}
+    onRuntimeObservation={pilot ? observation => gate.observe(observation) : undefined}
+    onFrameResult={pilot ? result => {
+      const accepted = gate.finish(result);
+      if (!accepted || result.status !== "completed") return;
+      host.dataset.pilotGeneration = generationId;
+      host.dataset.pilotReady = request.requestId;
+      if (!accepted.capture) return;
+      const canvas = host.querySelector("canvas");
+      const gl = canvas?.getContext("webgl2");
+      if (!canvas || !gl || gl.isContextLost()) return;
+      const { sample } = accepted;
+      window.rq1b0ThroughputFrame = {
+        ...sample, frameId: result.frameId, requestId: result.request.requestId,
+        generationId: result.generation.generationId, aperture,
+        resolutionProvenance: observeF06Resolution(canvas, sample.target, sample.rendererPixelRatio),
+        canvasPng: canvas.toDataURL("image/png"), device: describeWebGlDevice(gl),
+      };
+    } : undefined}
+    onRuntimeInfoChange={pilot ? undefined : (_channel, info) => {
+      host.dataset.gain = String(info?.groundGlassIlluminanceGain ?? "");
+      host.dataset.target = info ? [info.internalWidthPx, info.internalHeightPx].join("x") : "";
+    }}
+  />;
+}
+
+export function ThroughputHarness() {
+  const pilot = new URLSearchParams(location.search).get("rq1b0") === "1";
+  const [transaction, setTransaction] = useState<{ aperture: ApertureValue; ordinal: number }>({ aperture: 11, ordinal: 1 });
+  const [mounted, setMounted] = useState(true);
+  const accept = (aperture: ApertureValue) => setTransaction(previous => ({ aperture, ordinal: previous.ordinal + 1 }));
   return <>
     <button onClick={() => setMounted(!mounted)}>{mounted ? "Unmount target" : "Mount target"}</button>
     <label>Aperture
-      <select value={aperture} onChange={(event) => {
+      <select value={transaction.aperture} onChange={(event) => {
         const option = throughputFixture.apertures.find((value) => value === Number(event.currentTarget.value));
-        if (option !== undefined) setAperture(option);
+        if (option !== undefined) accept(option);
       }}>
         {throughputFixture.apertures.map((value) => <option key={value} value={value}>f/{value}</option>)}
       </select>
     </label>
+    {pilot && <button disabled={!mounted} onClick={() => accept(transaction.aperture)}>Repeat request</button>}
     <div style={{ width: 500, height: 400 }}>
-      {mounted && <GroundGlassRTT
-        scene={architectureRiseScene}
-        opticsState={deriveOpticsState(camera, architectureRiseScene)}
-        focalLengthMm={camera.focalLengthMm}
-        widthPx={500}
-        heightPx={400}
-        aperture={aperture}
-        previewMode="raw"
-        renderQuality="standard"
-        channel="default"
-        developmentSceneProfileOverride={profile}
-        rendererGeneration={pilot ? rendererGeneration : undefined}
-        acceptedRequestIdentity={pilot ? { channelId: "default", requestId, sceneId: architectureRiseScene.id } : undefined}
-        onFrameResult={pilot ? (result) => {
-          if (result.status !== "completed" || result.request.requestId !== requestId ||
-              result.generation.generationId !== generationId) return;
-          host.dataset.pilotReady = requestId;
-          if (host.dataset.pilotArm !== requestId) return;
-          const canvas = host.querySelector("canvas");
-          const gl = canvas?.getContext("webgl2");
-          if (!canvas || !gl || gl.isContextLost()) return;
-          delete host.dataset.pilotArm;
-          window.rq1b0ThroughputFrame = {
-            frameId: result.frameId, requestId, generationId,
-            resourceGeneration: Number(host.dataset.resourceGeneration),
-            aperture,
-            canvasPng: canvas.toDataURL("image/png"),
-            target: [Number(host.dataset.target?.split("x")[0]), Number(host.dataset.target?.split("x")[1])],
-            gain: Number(host.dataset.gain),
-            device: describeWebGlDevice(gl),
-          };
-        } : undefined}
-        onRuntimeInfoChange={(_channel, info) => {
-          if (pilot) host.dataset.resourceGeneration = String(info?.resourceGeneration ?? "");
-          host.dataset.gain = String(info?.groundGlassIlluminanceGain ?? "");
-          host.dataset.target = info ? [info.internalWidthPx, info.internalHeightPx].join("x") : "";
-        }}
-      />}
+      {mounted && <MountedThroughput pilot={pilot} {...transaction} />}
     </div>
   </>;
 }
@@ -259,7 +289,10 @@ declare global {
   interface Window {
     measureLightingThroughput: typeof measureThroughputCapture;
     measureLightingRasterPng: typeof measureRasterPng;
+    armF06Capture?: (generationId: string, requestId: string) => boolean;
     rq1b0ThroughputFrame?: {
+      runtimeOwnerId: string; runtimeRequestId: string; runtimeGenerationId: string; runtimeSampledAtMs: number;
+      rendererPixelRatio: number; resolutionProvenance: ReturnType<typeof observeF06Resolution>;
       frameId: string; requestId: string; generationId: string; resourceGeneration: number; aperture: ApertureValue;
       canvasPng: string; target: [number, number]; gain: number; device: string;
     };

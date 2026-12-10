@@ -5,6 +5,8 @@ import { REVISION } from "three";
 import { directContribution, fixtureVersion, throughputCamera, throughputFixture, throughputRegion } from "../lighting/fixtures";
 import { parseRun, referenceCanvas, validateRunArtifacts, type RunManifest } from "../lighting/manifest";
 
+import { validateF06Resolution } from "../lighting/f06Resolution";
+
 const fixturePath = "/src/tests/render-quality/lighting/index.html";
 const direct = "direct-illumination-calibration";
 const contact = "occlusion-contact-shadows";
@@ -160,53 +162,125 @@ test("RQ1-B.0 F06 retains PNGs from matched completed WebGL2 frames", async ({ p
   page.on("pageerror", (error) => errors.push(error));
   await page.goto(`${fixturePath}?fixture=${throughputFixture.id}&rttDiagnostics=1&rq1b0=1`);
   const host = page.locator("#fixture");
-  let baseline: { frameId: string; generationId: string; gain: number } | undefined;
-  for (const aperture of [11, 22] as const) {
+  const documentId = await host.evaluate((element: HTMLElement) => element.dataset.documentWitness = crypto.randomUUID());
+  await expect(page.locator("canvas")).toBeVisible();
+  const originalCanvas = await page.locator("canvas").elementHandle();
+  if (!originalCanvas) throw new Error("Missing original canvas");
+  type Frame = NonNullable<Window["rq1b0ThroughputFrame"]>;
+  const frames: Frame[] = [];
+  let priorRequest = "";
+  const ordinal = (frameId: string) => Number(frameId.split(":").at(-1));
+  const capture = async (step: "initial" | "stopped" | "restored" | "remounted", aperture: 11 | 22) => {
     await page.getByLabel("Aperture").selectOption(String(aperture));
     await expect(host).toHaveAttribute("data-pilot-ready", new RegExp(`:f${aperture}$`));
-    await host.evaluate((element: HTMLElement) => {
-      delete window.rq1b0ThroughputFrame;
-      element.dataset.pilotArm = element.dataset.pilotReady;
+    const intended = await host.evaluate((element: HTMLElement) => {
+      const { pilotReady, pilotGeneration } = element.dataset;
+      if (!pilotReady || !pilotGeneration || !window.armF06Capture?.(pilotGeneration, pilotReady)) {
+        throw new Error("Could not arm the accepted F06 request");
+      }
+      return { requestId: pilotReady, generationId: pilotGeneration };
     });
-    await page.waitForFunction(aperture => window.rq1b0ThroughputFrame?.aperture === aperture, aperture);
+    expect(intended.requestId).not.toBe(priorRequest);
+    priorRequest = intended.requestId;
+    await page.waitForFunction(id => window.rq1b0ThroughputFrame?.requestId === id, intended.requestId);
     const frame = await page.evaluate(() => window.rq1b0ThroughputFrame!);
+    expect(frame).toMatchObject({ ...intended, aperture });
     expect(frame.resourceGeneration).toBeGreaterThan(0);
-    expect(frame.target.every(n => n > 0)).toBe(true);
     expect(frame.gain).toBeGreaterThan(0);
-    if (baseline) {
-      expect(frame.generationId).toBe(baseline.generationId);
-      const ordinal = (frameId: string) => Number(frameId.split(":").at(-1));
-      expect(ordinal(frame.frameId)).toBeGreaterThan(ordinal(baseline.frameId));
-      expect(frame.gain / baseline.gain).toBeCloseTo(1 / 4, 8);
-    } else {
-      baseline = frame;
+    const previous = frames.at(-1);
+    if (previous && step !== "remounted") {
+      expect(frame.generationId).toBe(previous.generationId);
+      expect(frame.resourceGeneration).toBe(previous.resourceGeneration);
+      expect(frame.target).toEqual(previous.target);
+      expect(ordinal(frame.frameId)).toBeGreaterThan(ordinal(previous.frameId));
     }
-    const png = pngBytes(frame.canvasPng);
+    if (step === "stopped") expect(frame.gain / frames[0].gain).toBeCloseTo(1 / 4, 8);
+    if (step === "restored" || step === "remounted") {
+      expect(frame.gain).toBe(frames[0].gain);
+      expect(pngBytes(frame.canvasPng).equals(pngBytes(frames[0].canvasPng))).toBe(true);
+    }
+    frames.push(frame);
+    const { canvasPng, ...observation } = frame;
+    const png = pngBytes(canvasPng);
     const { stats, width, height } = await page.evaluate(bytes =>
       window.measureLightingThroughput(bytes, "PNG serialized synchronously after the completed WebGL2 blit; decoded through sRGB Canvas2D"),
     png.toString("base64"));
     expect(stats.status).toBe("SUPPORTED");
     if (stats.status !== "SUPPORTED") throw new Error("F06 acquired no opaque samples");
     expect(stats.meanLuminance).toBeGreaterThan(0);
-    await retain(page, attempt, png, frame.device, {
+    const resolution: RunManifest["resolution"] = {
+      requested: [500, 400], image: [width, height], target: frame.target, dpr: await page.evaluate(() => devicePixelRatio),
+    };
+    validateF06Resolution(frame.resolutionProvenance, resolution, [width, height]);
+    const runId = await retain(page, attempt, png, frame.device, {
       subject: { kind: "fixture", id: throughputFixture.id, version: fixtureVersion },
-      experiment: "E08-rq1b0-display-pair", preset: `f${aperture}`, surface: "ground-glass",
+      experiment: "E08-rq1b0-f06-restoration", preset: `f${aperture}`, surface: "ground-glass",
       renderer: { implementation: "webgl-renderer", api: "webgl2", fallback: "none", revision: REVISION },
       camera: throughputCamera(aperture),
       lighting: { profileSource: throughputFixture.cameraReference, profile: "inherited world and teaching rigs" },
       material: { dimensionsMm: throughputFixture.sizeMm, color: throughputFixture.color, model: "Lambert" },
       contributions: [{
         categories: ["direct", "environment", "teaching", "material-response", "optical-throughput", "display-transform"],
-        separation: "composite", notes: "Only aperture changes between the two observations.",
+        separation: "composite", notes: "Aperture intervention and restoration with fixed camera geometry, material and lighting.",
       }],
-      resolution: { requested: [500, 400], image: [width, height], target: frame.target, dpr: await page.evaluate(() => devicePixelRatio) },
+      resolution,
       quality: "standard", warmup: "One or more completed frames of the selected request before arming the next frame.",
       sampling: `Completed display blit ${frame.frameId}; request ${frame.requestId}; renderer ${frame.generationId}; resource generation ${frame.resourceGeneration}; backing-buffer PNG.`,
       regions: [throughputRegion],
       results: [{ roiId: throughputRegion.id, metric: "roi-statistics", ...stats }, ...capabilities],
       diagnostics: { relativeIlluminanceGain: frame.gain },
-      limitations: [throughputFixture.limitations, "Scalar gain is a runtime diagnostic for the selected preset. This is a display pair with no matched intermediate RGB acquisition."],
+      limitations: [throughputFixture.limitations, "Scalar gain is a runtime diagnostic for the selected preset. Only the processed display PNG is sampled."],
     });
-  }
+    await attempt.attach(`rq1b0-${runId}-observation`, {
+      body: JSON.stringify({ step, runId, ...observation }), contentType: "application/json",
+    });
+  };
+  await capture("initial", 11);
+  await capture("stopped", 22);
+  await capture("restored", 11);
+  const restored = frames[2];
+
+  // Issue the same preset again and unmount with its arm still pending in
+  // this browser task. No animation frame can intervene before the click.
+  await page.getByRole("button", { name: "Repeat request" }).click();
+  await expect(host).toHaveAttribute("data-pilot-ready", /:f11$/);
+  await expect(host).not.toHaveAttribute("data-pilot-ready", restored.requestId);
+  const pending = await host.evaluate((element: HTMLElement) => {
+    const { pilotReady: requestId, pilotGeneration, subjectDisposals } = element.dataset;
+    if (!requestId || !pilotGeneration || !window.armF06Capture?.(pilotGeneration, requestId)) {
+      throw new Error("Expected a fresh same-aperture arm");
+    }
+    const button = Array.from(element.querySelectorAll("button")).find(b => b.textContent === "Unmount target");
+    if (!button) throw new Error("Missing unmount action");
+    button.click();
+    return { requestId, subjectDisposals: Number(subjectDisposals ?? 0) };
+  });
+  await expect(page.locator("canvas")).toHaveCount(0);
+  await expect(host).toHaveAttribute("data-pilot-disposed-generation", restored.generationId);
+  await expect(host).toHaveAttribute("data-pilot-disposal-outcome", "confirmed");
+  const disposalOutcome = await host.getAttribute("data-pilot-disposal-outcome");
+  const oldCanvasDisconnected = await originalCanvas.evaluate(canvas => !canvas.isConnected);
+  expect(oldCanvasDisconnected).toBe(true);
+  const subjectDisposalsAfter = Number(await host.getAttribute("data-subject-disposals"));
+  expect(subjectDisposalsAfter).toBe(pending.subjectDisposals + 2);
+  await page.getByRole("button", { name: "Mount target" }).click();
+  await expect(page.locator("canvas")).toBeVisible();
+  await expect(host).toHaveAttribute("data-pilot-ready", /:f11$/);
+  const noCaptureBeforeRearm = await page.evaluate(() => !window.rq1b0ThroughputFrame);
+  expect(noCaptureBeforeRearm).toBe(true);
+  const newCanvasMounted = await originalCanvas.evaluate(old => old !== document.querySelector("#fixture canvas"));
+  expect(newCanvasMounted).toBe(true);
+  const afterRemountDocumentId = await host.getAttribute("data-document-witness");
+  expect(afterRemountDocumentId).toBe(documentId);
+  await capture("remounted", 11);
+  expect(frames[3].generationId).not.toBe(restored.generationId);
+  expect(new Set([...frames.map(frame => frame.requestId), pending.requestId]).size).toBe(5);
+  await attempt.attach("rq1b0-remount", {
+    body: JSON.stringify({ documentId, afterRemountDocumentId, abandonedRequestId: pending.requestId,
+      disposedGenerationId: restored.generationId, disposalOutcome,
+      subjectDisposalsBefore: pending.subjectDisposals, subjectDisposalsAfter,
+      oldCanvasDisconnected, newCanvasMounted, noCaptureBeforeRearm }),
+    contentType: "application/json",
+  });
   expect(errors).toEqual([]);
 });
