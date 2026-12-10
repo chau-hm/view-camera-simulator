@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { listQualifiedArtifacts, verifyQualifiedArtifact, verifyIssuerEvidence } from './qualified-artifact-verify.mjs';
 import { prepareQualifiedArchive } from './retained-qualified-archive.mjs';
 import { verifyRetainedRelease, githubReadStatus, observeReleaseRead, readReleaseEvidence, CHILD_TRANSPORT_WAITS, transientReleaseTransport, evidenceTimeout } from './retained-release.mjs';
+import { acquireQualifiedInventory } from './deploy-qualified-inventory.mjs';
 import { main as candidateRequest } from './release-candidate.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -43,11 +44,16 @@ function findRetained(tag, freshRetention) {
   }
   return verifyRetainedRelease(tag, { invalidations: policy() });
 }
-function findQualified(source) {
-  const pages = JSON.parse(gh('api', '--paginate', '--slurp', `repos/${repo}/actions/artifacts?per_page=100`));
-  const history = git('rev-list', '--first-parent', 'refs/remotes/origin/main').split('\n');
+export async function findQualified(source, {
+  readHistory = () => git('rev-list', '--first-parent', 'refs/remotes/origin/main').split('\n'),
+  inspect = (s) => verifyQualifiedArtifact(s, { invalidations: policy(), inspectionOnly: true }),
+  verify = (s) => verifyQualifiedArtifact(s, { invalidations: policy() }),
+  ...acquisition
+} = {}) {
+  const pages = await acquireQualifiedInventory(source, acquisition);
+  const history = readHistory();
   try {
-    return listQualifiedArtifacts({ pages, history, source, inspect: (s) => verifyQualifiedArtifact(s, { invalidations: policy(), inspectionOnly: true }), verify: (s) => verifyQualifiedArtifact(s, { invalidations: policy() }) });
+    return listQualifiedArtifacts({ pages, history, source, inspect, verify });
   } catch (e) {
     if (e.message !== 'qualified-list-no-available-artifact') throw e;
     assertExpiredQualificationsUnrelated(pages, source, { history });
@@ -91,11 +97,37 @@ export function parseDispatchResult(result, workflow) {
   if (!id(result?.workflow_run_id) || result.html_url !== `https://github.com/${repo}/actions/runs/${result.workflow_run_id}` || result.run_url !== `https://api.github.com/repos/${repo}/actions/runs/${result.workflow_run_id}`) fail(`CHILD_DISPATCH_OUTCOME_UNCERTAIN:${workflow}`);
   return String(result.workflow_run_id);
 }
-function validateChildRun(runId, workflow, main, run) {
-  if (String(run?.id) !== runId || run.run_attempt !== 1 || run.path !== `.github/workflows/${workflow}` || run.event !== 'workflow_dispatch' || run.head_branch !== 'main' || run.head_sha !== main || run.repository?.full_name !== repo || run.head_repository?.full_name !== repo || !id(run.workflow_id)) fail('child-run-identity-mismatch');
+class ChildIdentityError extends Error {}
+const childRecord = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
+const childText = (value) => typeof value === 'string' && value.length > 0 && !/[\s\p{Cc}]/u.test(value);
+const workflowPath = (value) => childText(value) && /^\.github\/workflows\/[^/]+\.ya?ml$/.test(value);
+const repositoryName = (value) => childText(value) && /^[^/]+\/[^/]+$/.test(value);
+
+function requireChildField(field, value, valid, expected, prefix = 'child-run-identity-mismatch') {
+  // Never interpolate the API value. No identity failure is eligible for observation retry.
+  const reason = value == null ? 'missing' : !valid(value) ? 'malformed'
+    : expected !== undefined && String(value) !== String(expected) ? 'contradictory' : null;
+  if (reason) throw new ChildIdentityError(`${prefix}:${field}:${reason}`);
+}
+function validateChildRun(runId, workflow, main, run, observedWorkflowId) {
+  requireChildField('run', run, childRecord);
+  requireChildField('run-id', run.id, id, runId);
+  requireChildField('attempt', run.run_attempt, (v) => Number.isSafeInteger(v) && v > 0, 1);
+  requireChildField('workflow-path', run.path, workflowPath, `.github/workflows/${workflow}`);
+  requireChildField('event', run.event, childText, 'workflow_dispatch');
+  requireChildField('branch', run.head_branch, childText, 'main');
+  requireChildField('head-sha', run.head_sha, (v) => typeof v === 'string' && sha(v), main);
+  for (const [field, repository] of [['repository', run.repository], ['head-repository', run.head_repository]]) {
+    requireChildField(field, repository, childRecord);
+    requireChildField(field, repository.full_name, repositoryName, repo);
+  }
+  requireChildField('workflow-id', run.workflow_id, id, observedWorkflowId);
 }
 function validateChildWorkflow(run, wf) {
-  if (String(wf?.id) !== String(run.workflow_id) || wf.path !== run.path) fail('child-workflow-identity-mismatch');
+  const prefix = 'child-workflow-identity-mismatch';
+  requireChildField('workflow', wf, childRecord, undefined, prefix);
+  requireChildField('workflow-id', wf.id, id, run.workflow_id, prefix);
+  requireChildField('workflow-path', wf.path, workflowPath, run.path, prefix);
 }
 function childJobs(runId, main, inv) {
   if (!Array.isArray(inv?.jobs) || inv.total_count !== inv.jobs.length || inv.jobs.some((j) => !id(j?.id) || String(j.run_id) !== runId || j.run_attempt !== 1 || j.head_sha !== main) || new Set(inv.jobs.map((j) => String(j.id))).size !== inv.jobs.length) fail('child-job-inventory-invalid');
@@ -106,15 +138,20 @@ export function validateChild(runId, workflow, main, run, wf, inv) {
   validateChildWorkflow(run, wf);
   return { run, jobs: childJobs(runId, main, inv) };
 }
-function child(runId, workflow, main, readApi) {
+function child(runId, workflow, main, readApi, identity) {
   const run = readApi(`actions/runs/${runId}/attempts/1`);
-  validateChildRun(runId, workflow, main, run);
+  validateChildRun(runId, workflow, main, run, identity.workflowId);
+  // All other run identity fields have fixed expectations from dispatch. Pin this
+  // one across polls, even when a subsequent workflow or jobs GET fails.
+  identity.workflowId ??= String(run.workflow_id);
   validateChildWorkflow(run, readApi(`actions/workflows/${run.workflow_id}`));
   if (run.status === 'completed' && run.conclusion !== 'success') fail(`CHILD_WORKFLOW_FAILED:${workflow}:${runId}`);
   return { run, jobs: childJobs(runId, main, readApi(`actions/runs/${runId}/attempts/1/jobs?per_page=100`)) };
 }
-export async function waitFor(runId, workflow, main, { readApi, pause = wait, now = Date.now, log = console.log, parentDeadline = Infinity } = {}) {
+export async function waitFor(runId, workflow, main, { readApi, pause = wait, now = Date.now, log = console.log, parentDeadline = Infinity, dispatchedAt } = {}) {
   const started = now();
+  const identity = {};
+  let observations = 0;
   const deadline = Math.min(started + 90 * 60 * 1000, parentDeadline);
   const read = (path) => {
     const timeout = evidenceTimeout(deadline, now);
@@ -123,11 +160,15 @@ export async function waitFor(runId, workflow, main, { readApi, pause = wait, no
   while (now() < deadline) {
     let evidence;
     try {
-      evidence = await observeReleaseRead(() => child(runId, workflow, main, read), {
+      evidence = await observeReleaseRead(() => {
+        observations++;
+        return child(runId, workflow, main, read, identity);
+      }, {
         label: `child/${workflow}/${runId}/attempt/1`,
         retryHttp: transientReleaseTransport, waits: CHILD_TRANSPORT_WAITS, pause, now, deadline, log,
       });
     } catch (error) {
+      if (error instanceof ChildIdentityError) fail(`${error.message}:run=${runId}:attempt=1:workflow=${workflow}:source=${main}:observations=${observations}:elapsed_ms=${now() - (dispatchedAt ?? started)}`);
       // Preserve the existing short visibility window for a new dispatch.
       if (now() - started < 30000 && now() + 3000 < deadline && githubReadStatus(error) === 404) { await pause(3000); continue; }
       if (now() >= deadline || error.message?.includes('exhausted=deadline')) fail(`CHILD_OBSERVATION_TIMEOUT:${workflow}:${runId}:${error.message?.startsWith('release-evidence-unavailable:') ? error.message : 'request-budget-exhausted'}`);
@@ -176,8 +217,9 @@ export async function orchestrate({ mode, version, main, plan }, ops) {
       await ops.checkMain(main);
       const qualificationStarted = Date.now();
       const run = await ops.dispatch('qualified-artifact.yml', { source_sha: source, ci_run: c.ciId, ci_attempt: c.ciAttempt, producer_run: c.producerId, producer_attempt: c.producerAttempt, artifact_id: c.artifactId });
+      const dispatchedAt = Date.now();
       ops.note(`QUALIFICATION_DISPATCHED https://github.com/${repo}/actions/runs/${run}`);
-      await ops.waitFor(run, 'qualified-artifact.yml', main);
+      await ops.waitFor(run, 'qualified-artifact.yml', main, dispatchedAt);
       stages.qualification = { result: 'Completed', duration: seconds(qualificationStarted), run };
       const artifact = await ops.issuerArtifact(run);
       q = { issuerRun: run, issuerAttempt: 1, artifactId: artifact };
@@ -192,8 +234,9 @@ export async function orchestrate({ mode, version, main, plan }, ops) {
     await ops.checkMain(main);
     const retentionStarted = Date.now();
     const run = await ops.dispatch('retained-release.yml', { operation: 'retain', intent: 'deploy', source_sha: source, qualification_pin: JSON.stringify(pin) });
+    const dispatchedAt = Date.now();
     ops.note(`RETENTION_DISPATCHED https://github.com/${repo}/actions/runs/${run}`);
-    await ops.waitFor(run, 'retained-release.yml', main);
+    await ops.waitFor(run, 'retained-release.yml', main, dispatchedAt);
     retained = await ops.retained(tag, { runId: run, source: main });
     stages.retention = { result: 'Completed', duration: seconds(retentionStarted), run };
     if (!retained || retained.descriptor.retention.runId !== run || String(retained.descriptor.retention.attempt) !== '1' || retained.descriptor.source !== source || String(retained.descriptor.issuerRun) !== pin.issuerRun || String(retained.descriptor.issuerAttempt) !== pin.issuerAttempt || String(retained.descriptor.qualifiedArtifactId) !== pin.artifactId || retained.descriptor.recordSha256 !== pin.recordSha256 || retained.archiveSha256 !== pin.archiveSha256 || retained.descriptor.contentDigest !== pin.contentDigest || retained.descriptor.tree !== pin.tree) fail('retained-identity-mismatch');
@@ -231,9 +274,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const checkBudget = () => evidenceTimeout(parentDeadline, Date.now);
     const result = await orchestrate({ mode, version, main, plan }, {
       retained: (tag, fresh) => findRetained(tag, fresh && { ...fresh, deadline: parentDeadline }),
-      qualified: findQualified, candidate: (source) => candidateRequest(['request', '--source', source]), verifyQualified,
+      qualified: (source) => findQualified(source, { parentDeadline }), candidate: (source) => candidateRequest(['request', '--source', source]), verifyQualified,
       dispatch: (...args) => { checkBudget(); return dispatch(...args); },
-      waitFor: (run, workflow, source) => waitFor(run, workflow, source, { parentDeadline }),
+      waitFor: (run, workflow, source, dispatchedAt) => waitFor(run, workflow, source, { parentDeadline, dispatchedAt }),
       issuerArtifact, checkMain: (source) => { checkBudget(); checkMain(source); checkBudget(); }, note,
     });
     if (!plan) {

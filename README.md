@@ -645,6 +645,13 @@ fresh request if a dispatch response is uncertain. Completed evidence can
 be reused. If publication has started, inspect the publication job and
 reconcile any uncertain outcome before retrying.
 
+If qualified-artifact page counts disagree, the parent discards the inventory
+and reads it again within a fixed budget. If it cannot establish completeness,
+it stops before selecting a candidate or dispatching qualification. A child
+identity error identifies the missing, malformed or conflicting field. Inspect
+the exact child run linked by the parent before making another request. The
+child can finish independently even when the parent cannot authenticate it.
+
 The orchestration concurrency group remains occupied while deployment waits
 for approval. Plans also use this group. GitHub can replace a pending request
 with a newer one, so pending requests do not form a FIFO queue. Both the
