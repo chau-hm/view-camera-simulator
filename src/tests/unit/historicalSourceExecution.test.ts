@@ -32,9 +32,32 @@ function historicalBytes(blob: string) {
 }
 function historicalManifest(blob: string) { return JSON.parse(historicalBytes(blob).toString("utf8")); }
 
-it("authenticates the exact A2 ownership edge and preserves the canonical predecessor chain", () => {
+const a2BootstrapManifestBlob = "e283a4355da5bc81a636037f8b4c1a4b126c3a38";
+const reviewedRouterBlob = "19d87bdc45e8594cbe12990358411ce34b15bc25";
+const manifestPath = "scripts/historical-evidence-manifest.json";
+const routerPath = "scripts/historical-evidence-routing.mjs";
+const impactInputs = ["qualification-impact.mjs", "qualification-impact.test.mjs", "qualification-impact-replay.mjs"]
+  .map((name) => "scripts/local-ci/" + name);
+const gitBlob = (bytes: Buffer) => createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
+
+// Independently recover the old fixture from the three declared rows and check its
+// historical Git ID. This also works in ordinary CI's depth-one checkout.
+function bootstrapManifestBytes() {
+  const current = readFileSync(manifestPath, "utf8");
+  const rows = current.split("\n");
+  const additions = rows.filter(line => impactInputs.some(path => line.includes(`"path": "${path}"`)));
+  expect(additions).toHaveLength(3);
+  const previous = Buffer.from(rows.filter(line => !additions.includes(line)).join("\n"));
+  expect(gitBlob(previous)).toBe(a2BootstrapManifestBlob);
+  return previous;
+}
+
+it("authenticates CIQ and A2 ordinary ownership additions and preserves every older edge", () => {
   const current = readFileSync("scripts/historical-evidence-manifest.json");
-  expect(reviewedOwnerPredecessors(current).map(({ blob }: { blob: string }) => blob)).toEqual([
+  const chain = reviewedOwnerPredecessors(current);
+  expect(chain[0]?.bytes).toEqual(bootstrapManifestBytes());
+  expect(chain.map(({ blob }: { blob: string }) => blob)).toEqual([
+    a2BootstrapManifestBlob,
     "6b311c87efb0d8044a1db3cbde83dc27bdf2c483",
     "21c5bd12c047b9be6f410546fa463d8638a00c02",
     "614cc14aa0dffe17ad469f120f9b085f9467edeb",
@@ -42,6 +65,46 @@ it("authenticates the exact A2 ownership edge and preserves the canonical predec
   ]);
   expect(reviewedOwnerPredecessors(Buffer.from(current.toString().replace("scripts/ground-glass-a2/capture.mjs", "scripts/ground-glass-a2/unknown.mjs")))).toEqual([]);
   expect(reviewedOwnerPredecessors(Buffer.concat([current, Buffer.from(" ")]))).toEqual([]);
+  const text = current.toString();
+  const entry = text.split("\n").find(line => line.includes(impactInputs[0]!))!;
+  for (const altered of [
+    text.replace(entry, entry.replace("ordinary-ci:unit-tests", "ordinary-ci:application-ci")),
+    text.replace(entry, entry + "\n" + entry),
+    text.replace('"broadFallback": "all-supported-families"', '"broadFallback": "changed"'),
+  ]) {
+    expect(altered).not.toBe(text);
+    expect(reviewedOwnerPredecessors(Buffer.from(altered))).toEqual([]);
+  }
+});
+
+it("replays the three CIQ inputs with the prior policy and keeps unknown or shared paths conservative", () => {
+  const dir = mkdtempSync(join(tmpdir(), "ciq-prior-routing-"));
+  try {
+    const router = readFileSync(routerPath);
+    expect(gitBlob(router)).toBe(reviewedRouterBlob);
+    writeFileSync(join(dir, "router.mjs"), router);
+    writeFileSync(join(dir, "historical-evidence-manifest.json"), bootstrapManifestBytes());
+    const program = `import { classifyCompleteChangedPaths as classify } from "./router.mjs";
+process.stdout.write(JSON.stringify(classify(JSON.parse(process.argv[1]))));`;
+    const prior = JSON.parse(execFileSync(process.execPath,
+      ["--input-type=module", "-e", program, JSON.stringify(impactInputs)], { cwd: dir, encoding: "utf8" })) as ReturnType<typeof classifyCompleteChangedPaths>;
+    const automatic = families.map(f => f.id).sort();
+    expect(prior.decision).toBe("UNVERIFIED");
+    expect(prior.pathOwnership.filter(x => x.unresolved).map(x => x.path).sort()).toEqual([...impactInputs].sort());
+    expect([...prior.families].sort()).toEqual(automatic);
+
+    const revised = classifyCompleteChangedPaths(impactInputs);
+    expect(revised.families).toEqual([]);
+    expect(revised.pathOwnership).toEqual(impactInputs.map(path => ({
+      path, classification: "ordinary-ci", ordinaryCiOwners: ["ordinary-ci:unit-tests"], historicalValidators: [], unresolved: false,
+    })));
+    const unknown = "scripts/local-ci/newly-renamed-qualification.mjs";
+    const mixed = classifyCompleteChangedPaths([...impactInputs, unknown, manifestPath]);
+    expect(mixed.decision).toBe("UNVERIFIED");
+    expect(mixed.pathOwnership.filter(x => x.unresolved).map(x => x.path)).toEqual([unknown]);
+    expect([...mixed.families].sort()).toEqual(automatic);
+    expect(classifyCompleteChangedPaths([manifestPath]).families.sort()).toEqual(automatic);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 it("accepts only the reviewed RQ1 ordinary-CI owner transition", () => {
@@ -272,7 +335,7 @@ describe("exact-source historical validation evidence", () => {
   });
 });
 
-it("requires both source-bound Mirror Shift lanes for the bootstrap manifest", () => {
+it.each(["A2 bootstrap", "CIQ successor"])("requires both source-bound Mirror Shift lanes for the %s manifest", (era) => {
   const dir = mkdtempSync(join(tmpdir(), "a2-bootstrap-release-"));
   const git = (...args: string[]) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" }).trim();
   try {
@@ -280,7 +343,7 @@ it("requires both source-bound Mirror Shift lanes for the bootstrap manifest", (
     mkdirSync(join(dir, "scripts"));
     mkdirSync(join(dir, ".github/workflows"), { recursive: true });
     for (const path of ["scripts/historical-evidence-manifest.json", "scripts/historical-evidence-routing.mjs", ".github/workflows/mirror-shift-qualification.yml"]) {
-      writeFileSync(join(dir, path), readFileSync(path));
+      writeFileSync(join(dir, path), path === manifestPath && era === "A2 bootstrap" ? bootstrapManifestBytes() : readFileSync(path));
     }
     git("add", ".");
     git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "--quiet", "-m", "Selected source");
@@ -298,5 +361,21 @@ it("requires both source-bound Mirror Shift lanes for the bootstrap manifest", (
     expect(check({ ...executed, sharedGather: "NOT_APPLICABLE_TO_PUSH" })).toMatchObject({ currentOnlyOwnerStatus: "SUPPLEMENT_EXECUTED" });
     expect(() => check({ ...executed, tree: "0".repeat(40) })).toThrow("source-era-mirror-shift-browser-evidence-unverified");
     expect(() => check(null, { ...supplemental, sharedGather: "NOT_RUN" })).toThrow("source-era-mirror-shift-browser-evidence-unverified");
+    expect(() => check({ ...executed, source: "0".repeat(40) })).toThrow("source-era-mirror-shift-browser-evidence-unverified");
+    const manifest = readFileSync(join(dir, manifestPath));
+    const router = readFileSync(join(dir, routerPath));
+    const rejectUnknownTuple = () => {
+      git("add", "scripts");
+      git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "--quiet", "-m", "Unreviewed source policy");
+      const unavailable = () => { throw new Error("browser evidence should not be requested for an unknown policy"); };
+      expect(() => sourceEraOwnership(git("rev-parse", "HEAD"), {}, {
+        repositoryRoot: dir, findMirrorEvidence: unavailable, supplementMirrorEvidence: unavailable,
+      })).toThrow(/source-era-(?:ordinary-ci-policy|a2-router)-unverified/);
+    };
+    writeFileSync(join(dir, manifestPath), Buffer.concat([manifest, Buffer.from("\n")]));
+    rejectUnknownTuple();
+    writeFileSync(join(dir, manifestPath), manifest);
+    writeFileSync(join(dir, routerPath), Buffer.concat([router, Buffer.from("\n")]));
+    rejectUnknownTuple();
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
