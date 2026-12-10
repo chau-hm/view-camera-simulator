@@ -80,6 +80,12 @@ it("authenticates CIQ and A2 ordinary ownership additions and preserves every ol
   expect(reviewedOwnerPredecessors(Buffer.concat([current, Buffer.from(" ")]))).toEqual([]);
   const text = current.toString();
   const entry = text.split("\n").find(line => line.includes(impactInputs[0]!))!;
+  const reformatted = JSON.stringify(JSON.parse(text));
+  expect(reviewedOwnerPredecessors(Buffer.from(reformatted))).toEqual([]);
+  // The two legacy fallbacks must not authorize these same JSON values
+  // after exact reconstruction failed on the changed bytes.
+  expect(compatibleHistoricalManifest(JSON.parse(text), JSON.parse(reformatted))).toBe(false);
+  expect(compatibleQualifiedArtifactPaths(JSON.parse(text), JSON.parse(reformatted))).toBe(false);
   const profileRow = text.split("\n").find(line => line.includes('"scripts/rq1a-source-profile.mjs"'))!;
   for (const altered of [
     text.replace('    "scripts/release-artifact-transport.mjs",\n', ""),

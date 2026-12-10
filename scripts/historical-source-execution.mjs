@@ -30,7 +30,15 @@ export function compatibleSourceRouter(sourceBlob, trustedBlob) {
     ([...originalRouters, auditedRouter].includes(sourceBlob) && checkedRouter === mirrorRouter);
 }
 
+// These two registrations entered together on an exact byte edge. Neither
+// may participate in the older structural compatibility fallbacks.
+function hasQsp1Registration(manifest) {
+  return (Array.isArray(manifest?.sharedQualificationPaths) && manifest.sharedQualificationPaths.includes("scripts/release-artifact-transport.mjs")) ||
+    (Array.isArray(manifest?.ordinaryCiPaths) && manifest.ordinaryCiPaths.some(entry => entry?.path === "scripts/rq1a-source-profile.mjs"));
+}
+
 export function compatibleHistoricalManifest(source, trusted) {
+  if (hasQsp1Registration(source) || hasQsp1Registration(trusted)) return false;
   if (!Array.isArray(source?.sharedQualificationPaths) || !Array.isArray(trusted?.sharedQualificationPaths)) return false;
   const { sharedQualificationPaths: sourcePaths, ordinaryCiPaths: sourceCi, ...sourcePolicy } = source;
   const { sharedQualificationPaths: trustedPaths, ordinaryCiPaths: trustedCi, ...trustedPolicy } = trusted;
@@ -219,6 +227,7 @@ const QUALIFIED_ARTIFACT_PATHS = new Set([
 ]);
 const MIRROR_STUDIO_OWNER = { path: "src/render/MirrorShiftStudioRoom.ts", owner: "ordinary-ci:mirror-shift-reflection" };
 export function compatibleQualifiedArtifactPaths(source, trusted) {
+  if (hasQsp1Registration(source) || hasQsp1Registration(trusted)) return false;
   if (!Array.isArray(source?.sharedQualificationPaths) || !Array.isArray(trusted?.sharedQualificationPaths) || !Array.isArray(source?.ordinaryCiPaths) || !Array.isArray(trusted?.ordinaryCiPaths)) return false;
   const rq1 = { path: "src/tests/unit/renderQualityRq1CaptureProvenance.test.ts", owner: "ordinary-ci:unit-tests" };
   const rq1Path = rq1.path;
