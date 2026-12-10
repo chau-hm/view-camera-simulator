@@ -155,6 +155,12 @@ describe("exact-source historical validation evidence", () => {
     expect(compatibleSourceRouter("f1e895f1db08b29a427c7500b24e4737b9800066", current)).toBe(true);
     const mirror = "c94b322e18973652dce1e6546f9ab4388ba3265b";
     for (const reviewed of ["3154067aa1e0de98b14b31ff7ccb513d607f5793", "f1e895f1db08b29a427c7500b24e4737b9800066", current]) expect(compatibleSourceRouter(reviewed, mirror)).toBe(true);
+    const dreamLoop = "19d87bdc45e8594cbe12990358411ce34b15bc25";
+    for (const reviewed of ["3154067aa1e0de98b14b31ff7ccb513d607f5793", "f1e895f1db08b29a427c7500b24e4737b9800066", current, mirror]) {
+      expect(compatibleSourceRouter(reviewed, dreamLoop)).toBe(true);
+      expect(compatibleSourceRouter(reviewed, `0${dreamLoop.slice(1)}`)).toBe(false);
+    }
+    expect(compatibleSourceRouter("0".repeat(40), dreamLoop)).toBe(false);
     expect(compatibleSourceRouter("0".repeat(40), mirror)).toBe(false);
     expect(compatibleSourceRouter(current, "0".repeat(40))).toBe(false);
     expect(compatibleSourceRouter("0".repeat(40), current)).toBe(false);
