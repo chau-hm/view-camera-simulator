@@ -2,8 +2,10 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { devNull, tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+import { A2_HISTORICAL_PROFILE, replayA2HistoricalProfile } from "./historical-profile.mjs";
 
 export const A2_REPOSITORY = "chau-hm/view-camera-simulator";
 const A2_REPOSITORY_ID = 1283640696;
@@ -44,7 +46,7 @@ export function inspectA2HostedEvidence({ candidate, authority, workflowId, run,
 
   const requiredSteps = new Map([
     ["Capture A2 observations", ["Verify trusted capture tooling", "Run A2 browser captures and fixtures", "Retain raw A2 observations"]],
-    ["Independently assess A2 observations", ["Retrieve exact raw artifact", "Recompute A2 application and fixture acceptance", "Retain A2 qualification receipt"]],
+    ["Independently assess A2 observations", ["Replay immutable historical A2 evidence", "Retrieve exact raw artifact", "Recompute A2 application and fixture acceptance", "Retain A2 qualification receipt"]],
   ]);
   for (const [name, steps] of requiredSteps) {
     const matches = jobs.filter((job) => job.name === name);
@@ -78,6 +80,9 @@ export function inspectA2HostedEvidence({ candidate, authority, workflowId, run,
     receipt.scope !== A2_SCOPE || receipt.decision !== "A2_CURRENT_CANDIDATE_QUALIFIED" ||
     !same(receipt.candidate, candidate) || !same(receipt.authority, authority) ||
     receipt.runId !== run.id || receipt.attempt !== attempt ||
+    receipt.historical?.decision !== "A2_IMMUTABLE_HISTORICAL_REPLAY_PASS" ||
+    receipt.historical.source !== A2_HISTORICAL_PROFILE.source || receipt.historical.tree !== A2_HISTORICAL_PROFILE.tree ||
+    !/^[1-9][0-9]{0,15}$/.test(receipt.historical.artifactId ?? "") || !DIGEST.test(receipt.historical.artifactDigest ?? "") ||
     receipt.raw?.id !== raw.id || receipt.raw.digest !== raw.digest ||
     !DIGEST.test(receipt.raw.inventoryDigest ?? "") ||
     !DIGEST.test(receipt.assessmentDigest ?? "")) throw new Error("a2-hosted-receipt-mismatch");
@@ -153,6 +158,38 @@ export async function verifyA2HostedCandidate({ candidate, authority, token, req
   return inspectA2HostedEvidence({ candidate, authority, workflowId: workflow.id, run, attempt: selected.run_attempt, jobs, artifacts, receipt });
 }
 
+export function replayA2HostedRetainedEvidence({ repositoryRoot = process.cwd(),
+  artifactId = process.env.A2_HISTORICAL_EVIDENCE_ARTIFACT_ID } = {}) {
+  if (!/^[1-9][0-9]{0,15}$/.test(artifactId ?? "")) throw new Error("a2-retained-evidence-artifact-identity-unconfigured");
+  const path = `repos/${A2_REPOSITORY}/actions/artifacts/${artifactId}`;
+  const get = (suffix, maxBuffer) => execFileSync("gh", ["api", path + suffix], { maxBuffer, timeout: 60000 });
+  const metadata = JSON.parse(get("", 1024 * 1024));
+  if (String(metadata.id) !== artifactId || metadata.name !== "a2-retained-evidence-v1" ||
+      metadata.expired !== false || metadata.workflow_run?.repository_id !== A2_REPOSITORY_ID ||
+      metadata.workflow_run?.head_repository_id !== A2_REPOSITORY_ID || !DIGEST.test(metadata.digest ?? "") ||
+      !validId(metadata.size_in_bytes) || metadata.size_in_bytes > 128 * 1024 * 1024 ||
+      !Number.isFinite(Date.parse(metadata.expires_at)) || Date.parse(metadata.expires_at) <= Date.now()) {
+    throw new Error("a2-retained-evidence-artifact-unverified");
+  }
+  const bytes = get("/zip", 128 * 1024 * 1024);
+  if (bytes.length !== metadata.size_in_bytes || `sha256:${createHash("sha256").update(bytes).digest("hex")}` !== metadata.digest) {
+    throw new Error("a2-retained-evidence-artifact-digest-mismatch");
+  }
+  const directory = mkdtempSync(join(tmpdir(), "a2-hosted-retained-"));
+  try {
+    const archive = join(directory, "retained.zip");
+    const evidenceRoot = join(directory, "retained");
+    writeFileSync(archive, bytes);
+    const extract = resolve(dirname(fileURLToPath(import.meta.url)), "../extract-pages-artifact.py");
+    execFileSync("python3", [extract, archive, evidenceRoot]);
+    const replay = replayA2HistoricalProfile({ repositoryRoot, evidenceRoot, acquire: true });
+    return { decision: replay.decision, source: replay.profile.source, tree: replay.profile.tree,
+      artifactId, artifactDigest: metadata.digest, files: replay.evidenceInventory.files };
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
 const LEGACY_RELEASE_CUTOFF = "e582eb023498b9bdc4b9cf396d1a2f572cdd2774";
 
 export async function requireA2CandidateQualification({ repositoryRoot = process.cwd(), candidateSha,
@@ -170,7 +207,8 @@ export async function requireA2CandidateQualification({ repositoryRoot = process
   const result = classifyA2Candidate({ repositoryRoot, candidateSha });
   if (result.decision === "A2_DEPENDENCY_CLOSURE_UNRESOLVED") throw new Error("a2-dependency-closure-unresolved");
   if (result.decision === "A2_EXISTING_QUALIFICATION_REUSABLE") {
-    return { decision: result.decision, candidate: a2CandidateIdentity(result), scope: A2_SCOPE };
+    const historical = replayA2HostedRetainedEvidence({ repositoryRoot });
+    return { decision: result.decision, candidate: a2CandidateIdentity(result), scope: A2_SCOPE, historical };
   }
   if (result.decision !== "A2_CURRENT_QUALIFICATION_REQUIRED") throw new Error("a2-dependency-decision-unrecognized");
   if (!SHA.test(authoritySha ?? "")) throw new Error("a2-evidence-admission-blocked:authority-unconfigured");
@@ -191,7 +229,10 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
   try {
     const [candidateSha, mode] = process.argv.slice(2);
     if (mode && mode !== "--release") throw new Error("usage: hosted-candidate.mjs <candidate-sha> [--release]");
-    console.log(JSON.stringify(await requireA2CandidateQualification({ candidateSha, release: mode === "--release" })));
+    const result = candidateSha === "--replay-retained" && !mode
+      ? replayA2HostedRetainedEvidence()
+      : await requireA2CandidateQualification({ candidateSha, release: mode === "--release" });
+    console.log(JSON.stringify(result));
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

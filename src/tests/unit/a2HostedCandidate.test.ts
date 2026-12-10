@@ -7,6 +7,8 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error CLI JavaScript exposes its provenance contract directly.
 import { A2_REPOSITORY, A2_SCOPE, A2_WORKFLOW, inspectA2HostedEvidence, verifyA2HostedCandidate } from "../../../scripts/ground-glass-a2/hosted-candidate.mjs";
 
+import { A2_HISTORICAL_PROFILE } from "../../../scripts/ground-glass-a2/historical-profile.mjs";
+
 const candidate = { source: "a".repeat(40), tree: "b".repeat(40), parents: ["c".repeat(40), "d".repeat(40)],
   profile: "a2-reviewed-profile", dependencyDigest: "e".repeat(64) };
 const authority = { source: "f".repeat(40), workflowBlob: "1".repeat(40) };
@@ -20,7 +22,7 @@ function fixture() {
   };
   const jobSteps: [string, string[]][] = [
     ["Capture A2 observations", ["Verify trusted capture tooling", "Run A2 browser captures and fixtures", "Retain raw A2 observations"]],
-    ["Independently assess A2 observations", ["Retrieve exact raw artifact", "Recompute A2 application and fixture acceptance", "Retain A2 qualification receipt"]],
+    ["Independently assess A2 observations", ["Replay immutable historical A2 evidence", "Retrieve exact raw artifact", "Recompute A2 application and fixture acceptance", "Retain A2 qualification receipt"]],
   ];
   const jobs = jobSteps.map(([name, steps]) => ({
     name, run_id: run.id, run_attempt: run.run_attempt, head_sha: authority.source,
@@ -34,6 +36,7 @@ function fixture() {
     expires_at: "2099-01-01T00:00:00Z" }));
   const receipt = { schemaVersion: 1, repository: A2_REPOSITORY, scope: A2_SCOPE,
     decision: "A2_CURRENT_CANDIDATE_QUALIFIED", candidate: structuredClone(candidate), authority: { ...authority },
+    historical: { decision: "A2_IMMUTABLE_HISTORICAL_REPLAY_PASS", source: A2_HISTORICAL_PROFILE.source, tree: A2_HISTORICAL_PROFILE.tree, artifactId: "70", artifactDigest: digest },
     runId: run.id, attempt: run.run_attempt, raw: { id: 71, digest, inventoryDigest: digest }, assessmentDigest: digest };
   return { candidate, authority, workflowId: run.workflow_id, run, attempt: run.run_attempt, jobs, artifacts, receipt };
 }
@@ -62,6 +65,8 @@ describe("A2 hosted candidate admission", () => {
     ["expired evidence", (f) => { f.artifacts[0]!.expired = true; }],
     ["artifact repository", (f) => { f.artifacts[0]!.workflow_run.head_repository_id = 42; }],
     ["producer-only claimed pass", (f) => { f.receipt.assessmentDigest = ""; }],
+    ["wrong retained replay source", (f) => { f.receipt.historical.source = "0".repeat(40); }],
+    ["skipped immutable replay", (f) => { f.jobs[1]!.steps[0]!.conclusion = "skipped"; }],
   ];
 
   it.each(mutations)("rejects %s", (_name, mutate) => {

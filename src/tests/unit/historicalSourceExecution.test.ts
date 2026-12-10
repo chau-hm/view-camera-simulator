@@ -44,6 +44,32 @@ it("authenticates the exact A2 ownership edge and preserves the canonical predec
   expect(reviewedOwnerPredecessors(Buffer.concat([current, Buffer.from(" ")]))).toEqual([]);
 });
 
+it("requires actual source-bound Mirror Shift execution for the A2-era manifest", () => {
+  const source = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+  const tree = execFileSync("git", ["rev-parse", "HEAD^{tree}"], { encoding: "utf8" }).trim();
+  const verified = { status: "MIRROR_SHIFT_SOURCE_RUN_VERIFIED", source, tree,
+    reflection: "EXECUTED", sharedGather: "EXECUTED", runId: "42", attempt: 1 };
+  const find = () => verified;
+  expect(sourceEraOwnership(source, {}, { findMirrorEvidence: find })).toMatchObject({
+    status: "SOURCE_ERA_ORDINARY_CI_VERIFIED", currentOnlyOwnerStatus: "SOURCE_RUN_EXECUTED",
+    browserEvidence: verified,
+  });
+  expect(() => sourceEraOwnership(source, {}, { findMirrorEvidence: () => ({ ...verified, tree: "0".repeat(40) }) }))
+    .toThrow("source-era-mirror-shift-browser-evidence-unverified");
+  const supplement = { ...verified, status: "MIRROR_SHIFT_SUPPLEMENT_EXECUTED" };
+  for (const pushEvidence of [null, { ...verified, sharedGather: "NOT_APPLICABLE_TO_PUSH" }]) {
+    expect(sourceEraOwnership(source, {}, { findMirrorEvidence: () => pushEvidence,
+      supplementMirrorEvidence: (identity: { source: string; tree: string }) => {
+        expect(identity).toEqual({ source, tree });
+        return supplement;
+      },
+    })).toMatchObject({ currentOnlyOwnerStatus: "SUPPLEMENT_EXECUTED", browserEvidence: supplement });
+  }
+  expect(() => sourceEraOwnership(source, {}, { findMirrorEvidence: () => null,
+    supplementMirrorEvidence: () => ({ ...supplement, sharedGather: "NOT_RUN" }),
+  })).toThrow("source-era-mirror-shift-browser-evidence-unverified");
+});
+
 it("accepts only the reviewed RQ1 ordinary-CI owner transition", () => {
   const previous = historicalBytes("2aec92a04f57065a0275ed6ce72a55d562e16090").toString("utf8");
   const line = '    {"path": "src/tests/unit/renderQualityRq1CaptureProvenance.test.ts", "owner": "ordinary-ci:unit-tests"},\n';

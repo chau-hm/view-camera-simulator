@@ -61,13 +61,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Install dependencies
-        run: npm ci --ignore-scripts
+      - name: Install dependencies and Chromium
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
       - name: Qualify and retain verified candidate
         id: candidate
         env:
           GH_TOKEN: ${{ github.token }}
+          PLAYWRIGHT_BROWSERS_PATH: /home/runner/.cache/ms-playwright
           A2_QUALIFICATION_AUTHORITY_SHA: ${{ vars.A2_QUALIFICATION_AUTHORITY_SHA }}
+          A2_HISTORICAL_EVIDENCE_ARTIFACT_ID: ${{ vars.A2_HISTORICAL_EVIDENCE_ARTIFACT_ID }}
           SOURCE_SHA: ${{ inputs.source_sha }}
           CI_RUN: ${{ inputs.ci_run }}
           CI_ATTEMPT: ${{ inputs.ci_attempt }}

@@ -6,6 +6,7 @@ export const A2_TILTED_CAPTURE_SOURCE_PINS: Readonly<{
 
 export function isSupportedTiltedCaptureSource(source: unknown): source is string;
 export function isAuditedTiltedActivationDiff(source: unknown, rawDiff: unknown): boolean;
+export type A2TiltedCandidateContext = Readonly<{repositoryRoot:string;candidateSha:string;candidateTree?:string}>;
 
 export function evaluateA2TiltedVisibilityRecovery(legacy: unknown, extended: unknown, state: string): Readonly<{
   accepted: boolean;
@@ -21,7 +22,7 @@ export function evaluateA2TiltedVisibilityRecovery(legacy: unknown, extended: un
   }>;
 }>;
 
-export function evaluateTiltedQualification(root: string): Readonly<{
+export function evaluateTiltedQualification(root: string, candidateContext?: A2TiltedCandidateContext): Readonly<{
   schema: string;
   accepted: boolean;
   issues: readonly string[];

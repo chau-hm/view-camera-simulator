@@ -5,6 +5,8 @@ import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { HISTORICAL_EVIDENCE_MANIFEST } from "./historical-evidence-routing.mjs";
+import { findExecutedMirrorShiftRun } from "./mirror-shift-run-evidence.mjs";
+import { executeMirrorShiftSupplement } from "./mirror-shift-supplement.mjs";
 
 // These inputs define the selected source's historical runner contract. Changes
 // require a reviewed compatibility decision, not copying newer code into it.
@@ -412,7 +414,7 @@ export function reviewedPreQualifiedManifest(bytes) {
 /** Attribute newly registered Mirror Shift paths using the selected source's
  * reviewed classifier. Newer source policies remain unverified until their
  * separate browser workflow can be independently established. */
-export function sourceEraOwnership(sourceSha, coverage, { repositoryRoot = process.cwd() } = {}) {
+export function sourceEraOwnership(sourceSha, coverage, { repositoryRoot = process.cwd(), findMirrorEvidence = findExecutedMirrorShiftRun, supplementMirrorEvidence = executeMirrorShiftSupplement } = {}) {
   if (!pattern.test(sourceSha ?? "")) throw new Error("source-era-source-invalid");
   const root = resolve(repositoryRoot);
   const git = (...args) => {
@@ -422,6 +424,34 @@ export function sourceEraOwnership(sourceSha, coverage, { repositoryRoot = proce
   };
   const sourceManifest = git("rev-parse", `${sourceSha}:scripts/historical-evidence-manifest.json`).toString().trim();
   const sourceRouter = git("rev-parse", `${sourceSha}:scripts/historical-evidence-routing.mjs`).toString().trim();
+  if (sourceManifest === "0089eef833dfdeaf51ec95d31fc8145c4af7a5c7") {
+    // This exact additive A2 manifest works with the canonical predecessor
+    // router or the separately reviewed Dream Loop ownership transition.
+    if (!["c94b322e18973652dce1e6546f9ab4388ba3265b", "19d87bdc45e8594cbe12990358411ce34b15bc25"].includes(sourceRouter)) {
+      throw new Error("source-era-a2-router-unverified");
+    }
+    const tree = git("rev-parse", `${sourceSha}^{tree}`).toString().trim();
+    const workflowBlob = git("rev-parse", `${sourceSha}:.github/workflows/mirror-shift-qualification.yml`).toString().trim();
+    const reused = findMirrorEvidence({ source: sourceSha, tree, workflowBlob });
+    if (reused && (reused.status !== "MIRROR_SHIFT_SOURCE_RUN_VERIFIED" || reused.source !== sourceSha ||
+        reused.tree !== tree || reused.reflection !== "EXECUTED" ||
+        !["EXECUTED", "NOT_APPLICABLE_TO_PUSH"].includes(reused.sharedGather))) {
+      throw new Error("source-era-mirror-shift-browser-evidence-unverified");
+    }
+    if (reused?.sharedGather === "EXECUTED") {
+      return { status: "SOURCE_ERA_ORDINARY_CI_VERIFIED", sourceManifest, sourceRouter,
+        currentOnlyOwnerStatus: "SOURCE_RUN_EXECUTED", browserEvidence: reused };
+    }
+    // A path-routed push can legitimately skip these lanes; cumulative
+    // qualification still requires both lanes on the exact selected source.
+    const browserEvidence = supplementMirrorEvidence({ source: sourceSha, tree }, { repositoryRoot: root });
+    if (browserEvidence?.status !== "MIRROR_SHIFT_SUPPLEMENT_EXECUTED" || browserEvidence.source !== sourceSha ||
+        browserEvidence.tree !== tree || browserEvidence.reflection !== "EXECUTED" || browserEvidence.sharedGather !== "EXECUTED") {
+      throw new Error("source-era-mirror-shift-browser-evidence-unverified");
+    }
+    return { status: "SOURCE_ERA_ORDINARY_CI_VERIFIED", sourceManifest, sourceRouter,
+      currentOnlyOwnerStatus: "SUPPLEMENT_EXECUTED", browserEvidence };
+  }
   if (!["93eefe0eb920838ee74cf9ee655c514b3761750d", "f34f261ff0dd04fa821316df1151e40174dfae90", "c93d370d3a35af868f38976dc50347f8d8b2cf3d", "3ab10b1642bd19eab1b44c5f2e1c29e0bb30da92"].includes(sourceManifest) || !compatibleSourceRouter(sourceRouter, "c94b322e18973652dce1e6546f9ab4388ba3265b")) throw new Error("source-era-ordinary-ci-policy-unverified");
   // A newly introduced browser workflow needs an independent evidence contract.
   const workflow = git("ls-tree", sourceSha, "--", ".github/workflows/mirror-shift-qualification.yml").toString().trim();

@@ -5,6 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { A2_REPOSITORY, A2_SCOPE, A2_WORKFLOW, a2CandidateIdentity, a2Git } from "./hosted-candidate.mjs";
 import { classifyA2Candidate } from "./current-dependency-profile.mjs";
+import { A2_HISTORICAL_PROFILE } from "./historical-profile.mjs";
 
 const authorityRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const sha = /^[a-f0-9]{40}$/;
@@ -124,7 +125,7 @@ async function assess(candidateRoot, source, evidenceRoot, resultFile) {
 
 async function receipt(candidateRoot, source, evidenceRoot, out) {
   const { GITHUB_REPOSITORY, GITHUB_EVENT_NAME, GITHUB_REF, GITHUB_SHA, GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT,
-    A2_RAW_ARTIFACT_ID, A2_RAW_ARTIFACT_DIGEST } = process.env;
+    A2_RAW_ARTIFACT_ID, A2_RAW_ARTIFACT_DIGEST, A2_HISTORICAL_REPLAY_REPORT } = process.env;
   const runId = Number(GITHUB_RUN_ID);
   const attempt = Number(GITHUB_RUN_ATTEMPT);
   const artifactId = Number(A2_RAW_ARTIFACT_ID);
@@ -132,12 +133,17 @@ async function receipt(candidateRoot, source, evidenceRoot, out) {
     GITHUB_REF !== "refs/heads/main" || a2Git(authorityRoot, "rev-parse", "HEAD") !== GITHUB_SHA ||
     [runId, attempt, artifactId].some((id) => !Number.isSafeInteger(id) || id <= 0) ||
     !/^[a-f0-9]{64}$/.test(A2_RAW_ARTIFACT_DIGEST ?? "")) throw new Error("a2-receipt-workflow-context-unverified");
+  const historical = JSON.parse(readFileSync(A2_HISTORICAL_REPLAY_REPORT, "utf8"));
+  if (historical.decision !== "A2_IMMUTABLE_HISTORICAL_REPLAY_PASS" ||
+      historical.source !== A2_HISTORICAL_PROFILE.source || historical.tree !== A2_HISTORICAL_PROFILE.tree) {
+    throw new Error("a2-receipt-historical-replay-unverified");
+  }
   const candidate = checkSource(candidateRoot, source);
   const evidence = await assess(candidateRoot, source, evidenceRoot, join(out, "a2-assessment.json"));
   const workflowBlob = a2Git(authorityRoot, "rev-parse", "--verify", `${GITHUB_SHA}:${A2_WORKFLOW}`);
   writeFileSync(join(out, "a2-receipt.json"), JSON.stringify({
     schemaVersion: 1, repository: A2_REPOSITORY, scope: A2_SCOPE,
-    decision: "A2_CURRENT_CANDIDATE_QUALIFIED", candidate,
+    decision: "A2_CURRENT_CANDIDATE_QUALIFIED", candidate, historical,
     authority: { source: GITHUB_SHA, workflowBlob }, runId, attempt,
     raw: { id: artifactId, digest: `sha256:${A2_RAW_ARTIFACT_DIGEST}`, inventoryDigest: evidence.inventoryDigest },
     assessmentDigest: evidence.assessmentDigest,

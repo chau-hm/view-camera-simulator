@@ -102,6 +102,12 @@ jobs:
       - name: Install trusted assessor dependencies
         working-directory: authority
         run: npm ci --ignore-scripts
+      - name: Replay immutable historical A2 evidence
+        working-directory: candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          A2_HISTORICAL_EVIDENCE_ARTIFACT_ID: ${{ vars.A2_HISTORICAL_EVIDENCE_ARTIFACT_ID }}
+        run: node ../authority/scripts/ground-glass-a2/hosted-candidate.mjs --replay-retained > "$RUNNER_TEMP/a2-historical-replay.json"
       - name: Retrieve exact raw artifact
         env:
           GH_TOKEN: ${{ github.token }}
@@ -112,27 +118,10 @@ jobs:
           archive="$RUNNER_TEMP/a2-raw.zip"
           gh api "/repos/chau-hm/view-camera-simulator/actions/artifacts/$A2_RAW_ARTIFACT_ID/zip" > "$archive"
           printf '%s  %s\n' "$A2_RAW_ARTIFACT_DIGEST" "$archive" | sha256sum --check -
-          python3 - "$archive" "$RUNNER_TEMP/a2-raw" <<'PY'
-          import pathlib, re, stat, sys, zipfile
-          archive, destination = sys.argv[1:]
-          with zipfile.ZipFile(archive) as source:
-              names = set()
-              size = 0
-              for member in source.infolist():
-                  name = member.filename.rstrip("/")
-                  parts = pathlib.PurePosixPath(name).parts
-                  if (not re.fullmatch(r"[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)*", name)
-                      or any(x in (".", "..") for x in name.split("/"))
-                      or name in names or stat.S_ISLNK(member.external_attr >> 16)
-                      or parts[0] not in {"reset", "tilted", "fixtures"}):
-                      raise ValueError("A2 raw archive has an unsupported member")
-                  names.add(name)
-                  size += member.file_size
-                  if size > 256 * 1024 * 1024 or len(names) > 500:
-                      raise ValueError("A2 raw archive exceeds its evidence size limit")
-              source.extractall(destination)
-          PY
+          python3 authority/scripts/extract-pages-artifact.py "$archive" "$RUNNER_TEMP/a2-raw"
       - name: Recompute A2 application and fixture acceptance
+        env:
+          A2_HISTORICAL_REPLAY_REPORT: ${{ runner.temp }}/a2-historical-replay.json
         run: |
           mkdir -p "$RUNNER_TEMP/a2-assessed"
           node authority/scripts/ground-glass-a2/candidate-execution.mjs receipt candidate             "$SOURCE_SHA" "$RUNNER_TEMP/a2-raw" "$RUNNER_TEMP/a2-assessed"

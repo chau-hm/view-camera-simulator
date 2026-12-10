@@ -79,6 +79,7 @@ jobs:
         if: github.event_name == 'pull_request' || github.event_name == 'push'
         env:
           A2_QUALIFICATION_AUTHORITY_SHA: ${{ vars.A2_QUALIFICATION_AUTHORITY_SHA }}
+          A2_HISTORICAL_EVIDENCE_ARTIFACT_ID: ${{ vars.A2_HISTORICAL_EVIDENCE_ARTIFACT_ID }}
           GITHUB_TOKEN: ${{ github.token }}
           A2_HISTORICAL_REPORT: ${{ runner.temp }}/historical-qualification-result.json
           A2_HISTORICAL_MODE: ${{ inputs.mode || 'full' }}
