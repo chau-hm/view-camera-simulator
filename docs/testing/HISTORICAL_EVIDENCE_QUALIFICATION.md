@@ -212,3 +212,11 @@ eligibility helper, and an authoritative-main freshness check. These checks
 detect unexpected local or committed drift; they are not a sandbox against
 arbitrary malicious executable code. The selector and explicit qualification
 commands require the same repository-root working directory.
+
+### Current Dream Loop capture ownership
+
+The Dream Loop launcher and browser spec create current Observer screenshots under the ignored .dream-loop output directory. The readiness helper confirms the resolved URL, actual registered scene and mounted content, and its Vitest suite exercises wrong-variant and incomplete-content rejection. The Playwright configuration and Interior Corner pilot manifest are direct inputs to that run.
+
+The router records current application CI, Vitest and M7V policy ownership for this exact six-file bundle. Ordinary Pages CI statically checks the capture sources and runs Vitest. M7V checks the launcher target and the declared browser-test identity. The official browser captures use the dedicated dream-loop runner. The RQ1 current-capture path also invokes that runner for Architecture Rise and consumes newly produced output. The frozen archive validators keep their own capture sources and report dependencies.
+
+The routing audit matches all six file digests. A different or unavailable launcher, manifest, configuration, specification, helper or regression test fails closed. The cumulative release planner reads the same audit inputs from the selected source's Git tree. Changes to archive dependencies still select their existing family closure. Older exact-source runners retain their reviewed route versions and execute their own historical validators.
