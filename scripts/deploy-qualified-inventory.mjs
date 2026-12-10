@@ -12,18 +12,20 @@ function artifactIdentity(artifact) {
   if (typeof artifact.name !== 'string' || !artifact.name.trim() || typeof artifact.expired !== 'boolean') invalid('artifact-metadata');
   const url = `https://api.github.com/repos/${REPO}/actions/artifacts/${artifact.id}`;
   const run = artifact.workflow_run;
-  if (artifact.url !== url || artifact.archive_download_url !== `${url}/zip` || (run != null && run.repository_id !== REPO_ID)) invalid('artifact-repository-or-endpoint');
+  // A supplied foreign repository contradicts the canonical endpoint for any
+  // row. An absent issuer association on an expired artifact proves nothing.
+  if (artifact.url !== url || artifact.archive_download_url !== `${url}/zip` || (run?.repository_id != null && run.repository_id !== REPO_ID)) invalid('artifact-repository-or-endpoint');
   // The existing selector considers only exact issuer names. It inspects expiry
   // provenance separately, and only when no matching qualification is available.
   const match = /^qualified-pages-([1-9][0-9]*)-([1-9][0-9]*)$/.exec(artifact.name);
   if (match && !artifact.expired) {
-    if (!id(match[1]) || !id(match[2]) || !id(run?.id) || String(run.id) !== match[1] || run.head_branch !== 'main' || run.head_repository_id !== REPO_ID || typeof run.head_sha !== 'string' || !/^[a-f0-9]{40}$/.test(run.head_sha)) invalid('qualified-association');
+    if (!id(match[1]) || !id(match[2]) || !id(run?.id) || String(run.id) !== match[1] || run.head_branch !== 'main' || run.repository_id !== REPO_ID || run.head_repository_id !== REPO_ID || typeof run.head_sha !== 'string' || !/^[a-f0-9]{40}$/.test(run.head_sha)) invalid('qualified-association');
     if (typeof artifact.digest !== 'string' || !/^sha256:[a-f0-9]{64}$/.test(artifact.digest) || !Number.isSafeInteger(artifact.size_in_bytes) || artifact.size_in_bytes < 1 || artifact.size_in_bytes > MAX_ARCHIVE) invalid('qualified-transport-metadata');
   }
   // Compare only populated immutable fields. Fork heads and artifacts without a
   // workflow association can legitimately occur among unrelated artifacts.
-  if (run?.id != null && !id(run.id)) invalid('artifact-run-id');
-  const identity = [artifact.name, run?.id == null ? null : String(run.id), run?.head_sha, run?.head_branch, run?.head_repository_id, artifact.digest, artifact.size_in_bytes];
+  if (!artifact.expired && run?.id != null && !id(run.id)) invalid('artifact-run-id');
+  const identity = [artifact.name, id(run?.id) ? String(run.id) : null, run?.head_sha, run?.head_branch, run?.head_repository_id, artifact.digest, artifact.size_in_bytes];
   if (identity.some(v => v != null && typeof v !== 'string' && typeof v !== 'number')) invalid('artifact-metadata');
   return identity;
 }

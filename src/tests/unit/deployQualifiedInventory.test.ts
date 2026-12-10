@@ -128,13 +128,16 @@ describe('Deploy Production whole-repository qualified inventory', () => {
 
   it('preserves exact qualified names and defers expired issuer checks until no match remains', async () => {
     const available = artifact(1, 11);
-    const expired = { ...artifact(2, 12), expired: true, workflow_run: null };
+    const expired = { ...artifact(2, 12), expired: true, workflow_run: { id: 0 } };
     const unrelated = { ...artifact(3), name: 'qualified-pages-diagnostics' };
     const inspect = vi.fn((s: Selection) => result(s, main, 'QUALIFIED_ARTIFACT_DISCOVERED'));
     const verify = vi.fn((s: Selection) => result(s, main, 'QUALIFIED_ARTIFACT_VERIFIED'));
     const { options } = fixture(page([expired, unrelated, available]));
     expect(await findQualified(main, { ...options, inspect, verify })).toMatchObject({ artifactId: '1' });
     expect(inspect).toHaveBeenCalledTimes(1);
+    const foreign = { ...expired, workflow_run: { id: 12, repository_id: repoId + 1 } };
+    await expect(findQualified(main, { ...fixture(page([available, foreign])).options, inspect, verify }))
+      .rejects.toThrow('artifact-repository-or-endpoint');
     await expect(findQualified(main, fixture(page([unrelated, expired])).options))
       .rejects.toThrow('reason=artifact-association-unverified');
   });
