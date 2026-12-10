@@ -6,19 +6,19 @@ permissions:
   contents: read
   actions: read
 jobs:
-  prebuilt:
+  observe:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 7faa5d4c2a18f53b5c7d77c6110b1b86494ea226
+          ref: beb2992fb3a168bfd7118ad22960314e97764106
           fetch-depth: 1
           persist-credentials: false
       - name: Confirm exact prospective merge and tree
         run: |
-          test "$(git rev-parse HEAD)" = 7faa5d4c2a18f53b5c7d77c6110b1b86494ea226
-          test "$(git rev-parse HEAD^{tree})" = 9beeb82a49fdcd7c6ce0a8badced68cde3fae776
+          test "$(git rev-parse HEAD)" = beb2992fb3a168bfd7118ad22960314e97764106
+          test "$(git rev-parse HEAD^{tree})" = 7f37a0b68926886631b7c0c3a293cba95dcb78e2
           git log -1 --format='%H %T'
           test -z "$(git status --porcelain)"
       - uses: actions/setup-node@v4
@@ -48,6 +48,24 @@ jobs:
           const {run,jobs} = await waitFor('48552938614','retained-release.yml','e582eb023498b9bdc4b9cf396d1a2f572cdd2774',{parentDeadline: Date.now()+60000});
           console.log('Authenticated historical child',run.id,run.run_attempt,run.conclusion,'jobs',jobs.length);
           JS
+  prebuilt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: beb2992fb3a168bfd7118ad22960314e97764106
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Confirm exact prospective merge and tree
+        run: |
+          test "$(git rev-parse HEAD)" = beb2992fb3a168bfd7118ad22960314e97764106
+          test "$(git rev-parse HEAD^{tree})" = 7f37a0b68926886631b7c0c3a293cba95dcb78e2
+          git log -1 --format='%H %T'
+          test -z "$(git status --porcelain)"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
       - run: npm ci
       - name: Replay discovery and child metadata with deterministic fixtures
         run: |
