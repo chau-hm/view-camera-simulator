@@ -42,7 +42,16 @@ script=injectUnique(script,
 );
 script=injectUnique(script,'requireReviewedRenderer(sourceBytes);',`const a2RendererSha = ${JSON.stringify(expectedSha)};`);
 script=injectUnique(script,'code = instrumentRenderer(code, tap);','code = instrumentA2Renderer(code, a2RendererSha, tap);');
-if(useLinuxSwiftShader)script=injectUnique(script,'const launchArgs = ["--use-angle=metal","--enable-unsafe-swiftshader"];','const launchArgs = ["--use-angle=swiftshader","--enable-unsafe-swiftshader"];');
+if(useLinuxSwiftShader) {
+  script=injectUnique(script,'const launchArgs = ["--use-angle=metal","--enable-unsafe-swiftshader"];','const launchArgs = ["--use-angle=swiftshader","--enable-unsafe-swiftshader"];');
+  // Standalone expect uses 5 s independently of page.setDefaultTimeout.
+  // Match the GPU tap's bounded wait at startup and in settle().
+  const matcher='await expect(rtt).toHaveAttribute("data-frame-result-status","completed"';
+  for(const indent of ['  ','    ']) {
+    const slot='\n'+indent+matcher;
+    script=injectUnique(script,slot+');',slot+',{timeout:35_000});');
+  }
+}
 script=script.replaceAll('new URL("./rtt-tap.txt", import.meta.url)',
   `new URL(${JSON.stringify(pathToFileURL(resolve(a1,'rtt-tap.txt')).href)})`);
 script=script.replaceAll('new URL("./" + file, import.meta.url)',

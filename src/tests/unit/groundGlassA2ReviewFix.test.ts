@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
+import { injectUnique } from '../../../scripts/ground-glass-a1/source-injection.mjs';
 import { isAuditedCaptureSourceDiff } from '../../../scripts/ground-glass-a2/assess-pilot.mjs';
 import { isAuditedTiltedActivationDiff } from '../../../scripts/ground-glass-a2/assess-tilted.mjs';
 
@@ -9,13 +10,13 @@ const common=['src/render','src/core','src/scenes','src/app','src/components','s
 const a2=['scripts/ground-glass-a2/capture.mjs','scripts/ground-glass-a2/instrumentation.mjs','scripts/ground-glass-a2/precision-observer.mjs','scripts/ground-glass-a2/witnesses.mjs'];
 const raw=(source:string,paths:string[])=>execFileSync('git',['diff','--raw','--no-abbrev','--no-renames','-z',source,'HEAD','--',...paths],{encoding:'utf8'});
 
-// Bootstrap adds only the two reviewed Linux launchers to the original
+// This capture revision changes only the two Linux launchers in the original
 // current-checkout diff. Pin their modes, paths and producer blob pairs.
 function reviewedLauncherDiff(diff: string) {
   return diff
-    .replace(':100644 100644 634c67f83790b4714c4f6d4b29d60e0db6afe713 4fcdc4dce90410764925358a88fb35de050daeef M\0scripts/ground-glass-a2/capture-tilted.mjs\0',
+    .replace(':100644 100644 634c67f83790b4714c4f6d4b29d60e0db6afe713 714551e2577744b8b96aec2012116e9e731942e8 M\0scripts/ground-glass-a2/capture-tilted.mjs\0',
       ':100644 100644 634c67f83790b4714c4f6d4b29d60e0db6afe713 4629997af47efd6c23b8fa6fb2b99b2cdf063601 M\0scripts/ground-glass-a2/capture-tilted.mjs\0')
-    .replace(':100644 100644 44b7cdb072f402ca635a49d75d004d5cc2398f0b fbe7d0c5755d0ed6b7b93a17af3a9bba9ad35dc4 M\0scripts/ground-glass-a2/capture.mjs\0',
+    .replace(':100644 100644 44b7cdb072f402ca635a49d75d004d5cc2398f0b c2bef5634185b2258f4a742cc225e7eead718848 M\0scripts/ground-glass-a2/capture.mjs\0',
       ':100644 100644 44b7cdb072f402ca635a49d75d004d5cc2398f0b 1ba2d58b027564134218e8af8b5a86a8227f649a M\0scripts/ground-glass-a2/capture.mjs\0');
 }
 
@@ -35,6 +36,19 @@ describe('A2 integrated capture review fixes',()=>{
   const url=new URL('https://example.test/?seed=284719&sv=1&a2Extent=extended');url.searchParams.set('a2Extent','legacy');
   expect([url.searchParams.get('seed'),url.searchParams.get('sv'),url.searchParams.get('a2Extent')]).toEqual(['284719','1','legacy']);
  });
+ it.each(['capture.mjs','capture-tilted.mjs'])('bounds Linux frame completion waits without changing other frame checks in %s',name=>{
+  const producer=readFileSync('scripts/ground-glass-a1/capture.mjs','utf8');
+  const launcher=readFileSync('scripts/ground-glass-a2/'+name,'utf8');
+  const block=launcher.match(/^if\(useLinuxSwiftShader\) \{[\s\S]*?^\}/m)?.[0];
+  expect(block).toBeDefined();
+  const adapt=(script:string,linux=true)=>runInNewContext(block!+'\nscript',{script,useLinuxSwiftShader:linux,injectUnique}) as string;
+  const matcher='toHaveAttribute("data-frame-result-status","completed"';
+  const patched=adapt(producer);
+  expect(patched.split(matcher+',{timeout:35_000})')).toHaveLength(3);
+  expect(patched.replaceAll(matcher+',{timeout:35_000})',matcher+')').replace('--use-angle=swiftshader','--use-angle=metal')).toBe(producer);
+  expect(adapt(producer,false)).toBe(producer);
+  expect(()=>adapt(producer.replace(matcher,'changedMatcher('))).toThrow(/unique source slot/);
+ });
  it('uses explicit initial legacy and extended URLs',()=>{
   const neutral=readFileSync('scripts/ground-glass-a2/capture.mjs','utf8');
   const tilted=readFileSync('scripts/ground-glass-a2/capture-tilted.mjs','utf8');
@@ -50,7 +64,7 @@ describe('A2 integrated capture review fixes',()=>{
   expect(isAuditedCaptureSourceDiff(resetSource,reviewedLauncherDiff(reset+'x'))).toBe(false);
   expect(isAuditedTiltedActivationDiff(tiltedSource,reviewedLauncherDiff(tilted+'x'))).toBe(false);
   expect(isAuditedTiltedActivationDiff('0'.repeat(40),tilted)).toBe(false);
-  const wrongLauncher = reset.replace('fbe7d0c5755d0ed6b7b93a17af3a9bba9ad35dc4', 'f'.repeat(40));
+  const wrongLauncher = reset.replace('c2bef5634185b2258f4a742cc225e7eead718848', 'f'.repeat(40));
   expect(wrongLauncher).not.toBe(reset);
   expect(isAuditedCaptureSourceDiff(resetSource,reviewedLauncherDiff(wrongLauncher))).toBe(false);
   expect(isAuditedCaptureSourceDiff('0'.repeat(40),reviewedLauncherDiff(reset))).toBe(false);
