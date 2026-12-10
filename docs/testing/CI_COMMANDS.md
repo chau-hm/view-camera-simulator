@@ -30,6 +30,8 @@ Exit 0 means the committed comparison ran. It can still report unresolved owners
 
 Run `node --test scripts/local-ci/qualification-impact.test.mjs` for synthetic controls. `node scripts/local-ci/qualification-impact-replay.mjs` additionally exercises frozen hosted comparisons when their historical object IDs are present. Neither route qualifies a candidate.
 
+The three exact impact-tool scripts belong to ordinary unit CI. `src/tests/unit/localCiContracts.test.ts` executes the Node controls and checks the receipt comparator against a changed assertion and missing historical objects. Full replay of frozen PR receipts still requires the original local objects. Developers consume the CLI output. The historical runner, issuer and release readers do not consume it. The CLI reads their trusted inputs in the opposite direction. Changes to those inputs retain their existing historical routing, and A2 still applies its own current-candidate dependency profile.
+
 ### Vitest worker RPC troubleshooting
 
 Vitest 3.2.7 runs test files in isolated fork workers by default. Its internal

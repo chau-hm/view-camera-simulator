@@ -305,3 +305,18 @@ test("a shortened or absent candidate inventory cannot erase trusted historical 
     new Set([...trusted, "src/tests/e2e/new-candidate.spec.ts"]),
   );
 });
+
+test("candidate manifest cannot assign its own unknown script to ordinary CI", (t) => {
+  const { dir, base, put, commit } = repo(t);
+  const file = "scripts/unreviewed-qualification-tool.mjs";
+  const manifestPath = "scripts/historical-evidence-manifest.json";
+  const candidate = JSON.parse(readFileSync(join(install, manifestPath), "utf8"));
+  candidate.ordinaryCiPaths.push({ path: file, owner: "ordinary-ci:unit-tests" });
+  put(manifestPath, JSON.stringify(candidate));
+  put(file, "// no trusted owner\n");
+  const result = report(dir, base, commit("self-declared candidate ownership"));
+  assert.ok(result.historical.unresolved.includes(file));
+  assert.equal(result.historical.routing, "unresolved");
+  const operands = result.policyInputs.find((input) => input.path === manifestPath);
+  assert.notEqual(operands.trustedBlob, operands.headBlob);
+});

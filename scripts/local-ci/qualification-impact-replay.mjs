@@ -8,8 +8,10 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { dirname, join, resolve } from 'node:path';
 
-const cli = fileURLToPath(new URL('qualification-impact.mjs', import.meta.url));
+const entryPath = fileURLToPath(import.meta.url);
+const cli = join(dirname(entryPath), 'qualification-impact.mjs');
 const before428 = 'e582eb023498b9bdc4b9cf396d1a2f572cdd2774';
 const after428 = '88d05dfc41df8f037b3799f2c8ce2fdd8b81316b';
 const all14 = [...'EFGHIJKLMNOPQW'].map(letter => 'M7' + letter);
@@ -64,18 +66,24 @@ const ordinary = ['Lint', 'Type-check', 'Unit and integration tests', 'Run ordin
 const sorted = a => [...a].sort();
 
 function compare(receipt, policy, newer418 = false) {
-  const { pr, base, head } = receipt;
+  const { base, head } = receipt;
   const start = performance.now();
   const child = spawnSync(process.execPath, [cli, '--base', base, '--head', head, '--policy', policy, '--json'],
     { encoding: 'utf8', maxBuffer: 48 * 1024 * 1024 });
   assert.ifError(child.error);
   const report = JSON.parse(child.stdout);
+  return { ...checkProjection(receipt, policy, report, child.status, newer418), elapsedMs: Math.round(performance.now() - start) };
+}
+
+// Compare an observation to its named receipt. No Git lookup, dispatch or qualification.
+export function checkProjection(receipt, policy, report, status, newer418 = false) {
+  const { pr, base, head } = receipt;
   assert.equal(report.advisory, true);
   assert.equal(report.qualification, 'UNASSESSED');
-  if (child.status === 2 && report.comparison === 'incomplete') {
+  if (status === 2 && report.comparison === 'incomplete') {
     return { comparison: 'incomplete', detail: report.uncertainty ?? report.reasons ?? 'See the CLI report for these exact inputs.' };
   }
-  assert.equal(child.status, 0, child.stderr);
+  assert.equal(status, 0);
   assert.equal(report.comparison, 'complete');
   assert.deepEqual([report.base, report.head, report.policy], [base, head, policy]);
   assert.notEqual(head, receipt.merge);
@@ -99,24 +107,26 @@ function compare(receipt, policy, newer418 = false) {
     assert.match(report.profiles.mirror.reason, /dependency:scripts\/local-ci\/owners\.json/);
     assert.match(JSON.stringify(report.profiles.notEvaluated), /mirror.*browser.*execution/i);
   }
-  return { comparison: 'checked', elapsedMs: Math.round(performance.now() - start),
+  return { comparison: 'checked',
     families, unresolved: unknown, ...(pr === 426 ? { mirrorSource: report.profiles.mirror } : {}), hostedFamilies: receipt.families, hostedUnresolved: receipt.unresolved,
     interpretation: newer418 ? 'Later policy recognizes the exact Dream Loop inputs. The old receipt is unchanged.'
       : pr === 429 ? 'PR-side manifest adds the two shared paths. Trusted main retains both unresolved.'
       : 'Family and unresolved path sets agree with the frozen receipt.' };
 }
 
-const observations = [];
-for (const receipt of receipts) {
-  const policy = receipt.pr < 429 ? before428 : after428;
-  for (const revision of receipt.pr === 418 ? [policy, after428] : [policy]) {
-    const identity = { pr: receipt.pr, policy: revision, base: receipt.base, head: receipt.head, hostedMerge: receipt.merge,
-      run: receipt.run, attempt: receipt.attempt, artifact: receipt.artifact,
-      artifactZipSha256: receipt.zipSha256, artifactJsonSha256: receipt.jsonSha256 };
-    try { observations.push({ ...identity, ...compare(receipt, revision, receipt.pr === 418 && revision === after428) }); }
-    catch (error) { observations.push({ ...identity, comparison: 'mismatch-or-error', detail: String(error.message) }); }
+if (process.argv[1] && resolve(process.argv[1]) === entryPath) {
+  const observations = [];
+  for (const receipt of receipts) {
+    const policy = receipt.pr < 429 ? before428 : after428;
+    for (const revision of receipt.pr === 418 ? [policy, after428] : [policy]) {
+      const identity = { pr: receipt.pr, policy: revision, base: receipt.base, head: receipt.head, hostedMerge: receipt.merge,
+        run: receipt.run, attempt: receipt.attempt, artifact: receipt.artifact,
+        artifactZipSha256: receipt.zipSha256, artifactJsonSha256: receipt.jsonSha256 };
+      try { observations.push({ ...identity, ...compare(receipt, revision, receipt.pr === 418 && revision === after428) }); }
+      catch (error) { observations.push({ ...identity, comparison: 'mismatch-or-error', detail: String(error.message) }); }
+    }
   }
+  console.log(JSON.stringify({ advisory: true, qualification: 'UNASSESSED', observations }, null, 2));
+  process.exitCode = observations.some(x => x.comparison === 'mismatch-or-error') ? 1
+    : observations.some(x => x.comparison === 'incomplete') ? 2 : 0;
 }
-console.log(JSON.stringify({ advisory: true, qualification: 'UNASSESSED', observations }, null, 2));
-process.exitCode = observations.some(x => x.comparison === 'mismatch-or-error') ? 1
-  : observations.some(x => x.comparison === 'incomplete') ? 2 : 0;
