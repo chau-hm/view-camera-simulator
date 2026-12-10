@@ -1,85 +1,65 @@
-name: PR 430 bounded Pages deep-link timing (diagnostic only)
+name: Read-only discovery and prebuilt qualification
 on:
   push:
     branches: [diagnostic/release-discovery-metadata-consistency]
 permissions:
   contents: read
+  actions: read
 jobs:
-  comparison:
+  prebuilt:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
-    defaults:
-      run:
-        working-directory: source
-    env:
-      MERGE: e3db7ad3c64a97964f10b234c013e9f0c91ea7d8
-      TREE: 2b9eb90f7f911d089eb77a05822eb55835f502b0
-      SPEC: src/tests/scene-variation-e2e/pages-artifact.spec.ts
+    timeout-minutes: 35
     steps:
-      - name: Check out diagnostic overlay separately
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
-          path: observer
-          persist-credentials: false
-      - name: Check out exact historical prospective merge
-        uses: actions/checkout@v4
-        with:
-          ref: e3db7ad3c64a97964f10b234c013e9f0c91ea7d8
-          path: source
+          ref: d77b5fc44b0338d4d186fef67af013095f3936d8
           fetch-depth: 1
           persist-credentials: false
+      - name: Confirm exact prospective merge and tree
+        run: |
+          test "$(git rev-parse HEAD)" = d77b5fc44b0338d4d186fef67af013095f3936d8
+          test "$(git rev-parse HEAD^{tree})" = 39214cf515fdf8de713a9d4af9e25a2453dbdc3c
+          git log -1 --format='%H %T'
+          test -z "$(git status --porcelain)"
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Record source controls and runner
-        run: |
-          mkdir "$RUNNER_TEMP/deep-link"
-          test "$(git rev-parse HEAD)" = "$MERGE"
-          test "$(git rev-parse HEAD^{tree})" = "$TREE"
-          test "$(git rev-parse HEAD:"$SPEC")" = f14aa0bcab77431e020ae2f72b6a667ee2487d3e
-          test "$(git rev-parse HEAD:playwright.pages-artifact.config.ts)" = 53ded0849a0959728febc143baac6fb0651047cc
-          test "$(git -C ../observer rev-parse HEAD)" = "$GITHUB_SHA"
-          test -z "$(git status --porcelain)"
-          { git show -s --format=raw; echo "diagnostic $GITHUB_SHA"; uname -a; nproc; free -h; df -h .; node -v; npm -v; } | tee "$RUNNER_TEMP/deep-link/source-runner.txt"
       - run: npm ci
-      - run: npx --no-install playwright install --with-deps chromium
-      - name: Build pristine historical source and verify pinned payload
+      - run: npx playwright install --with-deps chromium
+      - name: Build and pin diagnostic payload
         run: |
-          node scripts/pages-artifact.mjs prepare "$RUNNER_TEMP/pages"
-          node scripts/pages-artifact.mjs pin "$RUNNER_TEMP/pages" "$RUNNER_TEMP/deep-link/pin.json" "$MERGE" "$TREE"
-          node -e 'const p=require(process.env.RUNNER_TEMP+"/deep-link/pin.json"); const a=require("node:assert/strict"); a.equal(p.fileCount,59); a.equal(p.size,14626396); a.equal(p.contentDigest,"d263b03c92a13049544e00dd5a4d3e296528a04da985bf9465e3c52154c56a52");'
-          node scripts/pages-artifact.mjs verify-pinned "$RUNNER_TEMP/pages" "$RUNNER_TEMP/deep-link/pin.json" "$MERGE" "$TREE" > "$RUNNER_TEMP/deep-link/pre-isolated.json"
-      - name: Apply single-spec observer after pinning
+          node scripts/pages-artifact.mjs prepare "$RUNNER_TEMP/diagnostic-pages"
+          node scripts/pages-artifact.mjs pin "$RUNNER_TEMP/diagnostic-pages" "$RUNNER_TEMP/diagnostic-pin.json" "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})"
+      - name: Record deep-link steps through a reporter only
         run: |
-          cp ../observer/diagnostics/pages-artifact-observation.ts "$SPEC"
-          test "$(git status --porcelain --untracked-files=all)" = " M $SPEC"
-          git diff --check
-          git diff -- "$SPEC" > "$RUNNER_TEMP/deep-link/instrumentation.patch"
-          cp playwright.pages-artifact.config.ts "$RUNNER_TEMP/deep-link/"
-          npm ls @playwright/test playwright playwright-core > "$RUNNER_TEMP/deep-link/playwright.txt"
-      - name: Run isolated then full suite on the same runner and payload
-        run: |
-          set -eu -o pipefail
-          export VCS_PAGES_ARTIFACT="$RUNNER_TEMP/pages/payload"
-          out="$RUNNER_TEMP/deep-link"
-          rc=0
-          for scenario in isolated full; do
-            node scripts/pages-artifact.mjs verify-pinned "$RUNNER_TEMP/pages" "$out/pin.json" "$MERGE" "$TREE" > "$out/pre-$scenario.json"
-            { date -u; uptime; free -h; df -h .; } > "$out/$scenario-runner-before.txt"
-            export PLAYWRIGHT_JSON_OUTPUT_FILE="$out/$scenario-report.json"
-            export DIAGNOSTIC_TIMELINE="$out/$scenario-timeline.jsonl"
-            args=()
-            if [[ "$scenario" == isolated ]]; then args+=("$SPEC"); fi
-            npx --no-install playwright test --config=playwright.pages-artifact.config.ts --project=chromium-pages-artifact --workers=1 --retries=0 --reporter=list,json --output="$out/$scenario-results" "${args[@]}" 2>&1 | tee "$out/$scenario.log" || rc=1
-            node scripts/pages-artifact.mjs verify-pinned "$RUNNER_TEMP/pages" "$out/pin.json" "$MERGE" "$TREE" > "$out/post-$scenario.json"
-            cmp "$out/pre-$scenario.json" "$out/post-$scenario.json"
-            { date -u; uptime; free -h; } > "$out/$scenario-runner-after.txt"
-          done
-          exit "$rc"
+          cat > "$RUNNER_TEMP/pr430-reporter.cjs" <<'JS'
+          const fs = require('node:fs');
+          module.exports = class {
+            onStepEnd(test, result, step) {
+              if (!test.location.file.endsWith('/pages-artifact.spec.ts')) return;
+              if (!['pw:api','expect','fixture','hook'].includes(step.category)) return;
+              fs.appendFileSync(process.env.RUNNER_TEMP + '/deep-link-steps.jsonl', JSON.stringify({
+                title: step.title, line: step.location?.line, category: step.category,
+                start: step.startTime, duration: step.duration, failed: !!step.error
+              }) + '\n');
+            }
+          };
+          JS
+      - name: Run full prebuilt qualification
+        env:
+          VCS_PAGES_ARTIFACT: ${{ runner.temp }}/diagnostic-pages/payload
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/diagnostic-tests.json
+        run: npm run test:e2e -- --config=playwright.pages-artifact.config.ts --project=chromium-pages-artifact --workers=1 --retries=0 --reporter=list,json,"$RUNNER_TEMP/pr430-reporter.cjs"
+      - name: Verify unchanged diagnostic payload
+        if: always()
+        run: node scripts/pages-artifact.mjs verify-pinned "$RUNNER_TEMP/diagnostic-pages" "$RUNNER_TEMP/diagnostic-pin.json" "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pr430-pages-timing-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/deep-link/
-          retention-days: 7
-          if-no-files-found: error
+          name: pr430-final-prebuilt-evidence
+          path: |
+            ${{ runner.temp }}/diagnostic-tests.json
+            ${{ runner.temp }}/diagnostic-pin.json
+            ${{ runner.temp }}/deep-link-steps.jsonl
+            test-results/
+          retention-days: 3
