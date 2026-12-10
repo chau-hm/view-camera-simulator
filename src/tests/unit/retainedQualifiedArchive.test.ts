@@ -158,6 +158,13 @@ describe("retained qualified archive content", () => {
     const readApi = (endpoint: string) => endpoint.includes("/jobs?") ? jobs : endpoint.startsWith("actions/workflows/") ? workflow : run;
     const options = { readApi, attempt: "1", canonical: (commit: string) => commit === source };
     expect(verifyPriorDeployment("81", tag, payload, options).status).toBe("PRIOR_DEPLOYMENT_VERIFIED");
+    const nativePath = ".github/workflows/deploy-production.yml";
+    const nativeRead = (endpoint: string) => endpoint.includes("/jobs?") ? jobs
+      : endpoint.startsWith("actions/workflows/") ? { ...workflow, path: nativePath } : { ...run, path: nativePath };
+    expect(verifyPriorDeployment("81", tag, payload, { ...options, readApi: nativeRead }).status).toBe("PRIOR_DEPLOYMENT_VERIFIED");
+    expect(() => verifyPriorDeployment("81", tag, payload, { ...options,
+      readApi: (endpoint: string) => endpoint.startsWith("actions/workflows/") ? workflow : nativeRead(endpoint),
+    })).toThrow("workflow-untrusted");
     const latestFailed = { ...run, run_attempt: 2, conclusion: "failure" };
     const attemptRead = (endpoint: string) => endpoint.includes("/jobs?") ? jobs : endpoint.startsWith("actions/workflows/") ? workflow : endpoint.includes("/attempts/1") ? run : latestFailed;
     expect(verifyPriorDeployment("81", tag, payload, { ...options, readApi: attemptRead }).attempt).toBe(1);
@@ -333,16 +340,33 @@ describe("retained qualified archive content", () => {
     execFileSync("python3", ["-c", "import sys,zipfile\nwith zipfile.ZipFile(sys.argv[2],'w') as z:z.write(sys.argv[1],'artifact.tar')", tar, packageZip]);
     const bytes = readFileSync(packageZip), source = "c".repeat(40);
     const metadata = { id: 31, name: "pages-retained-81-1", expired: false, expires_at: "2099-01-01T00:00:00Z", size_in_bytes: bytes.length, digest: `sha256:${hash(bytes)}`, workflow_run: { id: 81, head_sha: source, head_branch: "main", repository_id: 1283640696, head_repository_id: 1283640696 } };
-    const before = { run: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT, sha: process.env.GITHUB_SHA, digest: process.env.EXPECTED_PACKAGE_DIGEST };
+    const before = { run: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT, sha: process.env.GITHUB_SHA, digest: process.env.EXPECTED_PACKAGE_DIGEST, workflow: process.env.GITHUB_WORKFLOW_REF };
     try {
       process.env.GITHUB_RUN_ID = "81"; process.env.GITHUB_RUN_ATTEMPT = "1"; process.env.GITHUB_SHA = source;
-      const result = verifyPackage(stage, hash(descriptorBytes), hash(f.bytes), "31", { readApi: () => metadata, download: () => bytes });
+      process.env.GITHUB_WORKFLOW_REF = "chau-hm/view-camera-simulator/.github/workflows/deploy-production.yml@refs/heads/main";
+      const staging = { id: 30, name: "retained-stage-81-1", expired: false };
+      const artifacts = [metadata, staging];
+      const readApi = (endpoint: string) => endpoint.includes("/runs/") ? { total_count: artifacts.length, artifacts } : metadata;
+      const verify = () => verifyPackage(stage, hash(descriptorBytes), hash(f.bytes), "31", { readApi, download: () => bytes });
+      artifacts.push({ ...staging, id: 32, name: "unexpected" });
+      expect(verify).toThrow("native-publication-artifact-inventory-invalid");
+      artifacts.pop();
+      staging.name = "retained-stage-81-2";
+      expect(verify).toThrow("native-publication-artifact-inventory-invalid");
+      staging.name = "retained-stage-81-1";
+      staging.expired = true;
+      expect(verify).toThrow("native-publication-artifact-inventory-invalid");
+      staging.expired = false;
+      const result = verify();
+      // The earlier standalone verifier shares the same package validation.
+      delete process.env.GITHUB_WORKFLOW_REF;
+      const verifyStandalone = () => verifyPackage(stage, hash(descriptorBytes), hash(f.bytes), "31", { readApi: () => metadata, download: () => bytes });
       expect(result.payload).toEqual({ fileCount: f.identity.fileCount, size: f.identity.size, contentDigest: f.identity.contentDigest });
       // A replacement artifact fails before any package extraction or publication.
       metadata.id = 32;
-      expect(() => verifyPackage(stage, hash(descriptorBytes), hash(f.bytes), "31", { readApi: () => metadata, download: () => bytes })).toThrow("association-mismatch");
+      expect(verifyStandalone).toThrow("association-mismatch");
     } finally {
-      for (const [key, value] of Object.entries({ GITHUB_RUN_ID: before.run, GITHUB_RUN_ATTEMPT: before.attempt, GITHUB_SHA: before.sha, EXPECTED_PACKAGE_DIGEST: before.digest })) {
+      for (const [key, value] of Object.entries({ GITHUB_RUN_ID: before.run, GITHUB_RUN_ATTEMPT: before.attempt, GITHUB_SHA: before.sha, EXPECTED_PACKAGE_DIGEST: before.digest, GITHUB_WORKFLOW_REF: before.workflow })) {
         if (value === undefined) delete process.env[key]; else process.env[key] = value;
       }
     }

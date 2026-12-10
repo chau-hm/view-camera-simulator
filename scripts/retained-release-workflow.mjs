@@ -26,8 +26,10 @@ function output(key, value) {
   if (!process.env.GITHUB_OUTPUT || /[\r\n]/.test(String(value))) fail('invalid-workflow-output');
   appendFileSync(process.env.GITHUB_OUTPUT, `${key}=${value}\n`);
 }
-function invocation() {
-  if (resolve(process.cwd()) !== root || process.env.GITHUB_REPOSITORY !== repo || process.env.GITHUB_EVENT_NAME !== 'workflow_dispatch' || process.env.GITHUB_REF !== 'refs/heads/main' || process.env.GITHUB_WORKFLOW_REF !== workflow || process.env.GITHUB_WORKFLOW_SHA !== process.env.GITHUB_SHA || !sha(process.env.GITHUB_SHA) || !id(process.env.GITHUB_RUN_ID) || !id(process.env.GITHUB_RUN_ATTEMPT)) fail('retained-workflow-invocation-invalid');
+function invocation(mode) {
+  const parent = process.env.GITHUB_WORKFLOW_REF === `${repo}/.github/workflows/deploy-production.yml@refs/heads/main`;
+  if (parent && (process.env.GITHUB_RUN_ATTEMPT !== '1' || !['stage', 'recheck', 'verify-package', 'restore', 'verify-environment', 'reconcile'].includes(mode))) fail('native-publication-invocation-invalid');
+  if (resolve(process.cwd()) !== root || process.env.GITHUB_REPOSITORY !== repo || process.env.GITHUB_EVENT_NAME !== 'workflow_dispatch' || process.env.GITHUB_REF !== 'refs/heads/main' || (!parent && process.env.GITHUB_WORKFLOW_REF !== workflow) || process.env.GITHUB_WORKFLOW_SHA !== process.env.GITHUB_SHA || !sha(process.env.GITHUB_SHA) || !id(process.env.GITHUB_RUN_ID) || !id(process.env.GITHUB_RUN_ATTEMPT)) fail('retained-workflow-invocation-invalid');
   if (git('remote', 'get-url', 'origin') !== `https://github.com/${repo}.git` || git('rev-parse', 'HEAD') !== process.env.GITHUB_SHA || git('rev-parse', 'refs/remotes/origin/main') !== process.env.GITHUB_SHA || git('status', '--porcelain')) fail('retained-workflow-checkout-invalid');
   const remote = git('ls-remote', '--heads', 'origin', 'refs/heads/main').split(/\s+/);
   if (remote[0] !== process.env.GITHUB_SHA || remote[1] !== 'refs/heads/main') fail('retained-workflow-main-moved');
@@ -199,6 +201,7 @@ function checkIntent(tag, descriptor) {
 }
 function stageRelease(tag) {
   const result = verifyRetainedRelease(tag, { invalidations: policy() });
+  if (process.env.GITHUB_WORKFLOW_REF?.includes("/deploy-production.yml@") && !process.env.RELEASE_PIN) fail("release-pin-required");
   if (process.env.RELEASE_PIN) verifyReleasePin(JSON.parse(process.env.RELEASE_PIN), result);
   checkIntent(tag, result.descriptor);
   const stage = mkdtempSync(join(realpathSync(process.env.RUNNER_TEMP), 'vcs-retained-release-'));
@@ -220,6 +223,14 @@ export function verifyPackage(stage, descriptorHash, archiveHash, artifactId, { 
   const artifact = readApi(`actions/artifacts/${artifactId}`);
   const name = `pages-retained-${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`;
   if (String(artifact.id) !== artifactId || artifact.name !== name || artifact.expired !== false || String(artifact.workflow_run?.id) !== process.env.GITHUB_RUN_ID || artifact.workflow_run?.head_sha !== process.env.GITHUB_SHA || artifact.workflow_run?.head_branch !== 'main' || !Number.isFinite(Date.parse(artifact.expires_at)) || Date.parse(artifact.expires_at) <= Date.now() || artifact.workflow_run?.repository_id !== 1283640696 || artifact.workflow_run?.head_repository_id !== 1283640696) fail('pages-package-association-mismatch');
+  if (process.env.GITHUB_WORKFLOW_REF?.includes('/deploy-production.yml@')) {
+    const inventory = readApi(`actions/runs/${process.env.GITHUB_RUN_ID}/artifacts?per_page=100`);
+    const expected = new Set([name, `retained-stage-${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`]);
+    if (!Array.isArray(inventory.artifacts) || inventory.total_count !== 2 || inventory.artifacts.length !== 2 ||
+        inventory.artifacts.some((entry) => !expected.delete(entry.name) || !id(String(entry.id)) || entry.expired !== false) ||
+        !inventory.artifacts.some((entry) => entry.name === name && String(entry.id) === artifactId) ||
+        new Set(inventory.artifacts.map((entry) => String(entry.id))).size !== 2) fail('native-publication-artifact-inventory-invalid');
+  }
   const bytes = download(artifactId); checkArchive(artifact, bytes);
   const zip = join(stage, 'pages.zip'); writeFileSync(zip, bytes, { flag: 'wx', mode: 0o600 });
   execFileSync('python3', [join(root, 'scripts/extract-pages-artifact.py'), zip, join(stage, 'pages-outer')]);
@@ -236,7 +247,7 @@ export function verifyPackage(stage, descriptorHash, archiveHash, artifactId, { 
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    invocation(); const mode = process.argv[2];
+    const mode = process.argv[2]; invocation(mode);
     if (mode === 'prepare' || mode === 'stage') {
       const r = mode === 'prepare' ? prepare() : stageRelease(process.env.RELEASE_TAG);
       for (const [key, value] of Object.entries({ stage: r.stage, tag: r.tag, descriptor_hash: r.descriptorHash, archive_hash: r.archiveHash, source: r.descriptor.source, source_tree: r.descriptor.tree, record_hash: r.descriptor.recordSha256, content_digest: r.descriptor.contentDigest })) output(key, value);
@@ -247,6 +258,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       const { descriptor } = checkedStage(stage, process.env.DESCRIPTOR_HASH, process.env.ARCHIVE_HASH);
       const retained = verifyRetainedRelease(process.env.RELEASE_TAG, { invalidations: policy() });
       if (retained.archiveSha256 !== process.env.ARCHIVE_HASH || retained.descriptorSha256 !== process.env.DESCRIPTOR_HASH || retained.releaseId !== process.env.RELEASE_ID || retained.archiveAssetId !== process.env.RELEASE_ASSET_ID || retained.tagObjectId !== process.env.TAG_OBJECT_ID || retained.descriptor.recordSha256 !== descriptor.recordSha256 || retained.descriptor.source !== descriptor.source) fail('retained-selection-changed');
+      if (process.env.GITHUB_WORKFLOW_REF?.includes("/deploy-production.yml@") && !process.env.RELEASE_PIN) fail("release-pin-required");
+      if (process.env.RELEASE_PIN) verifyReleasePin(JSON.parse(process.env.RELEASE_PIN), retained);
       checkIntent(process.env.RELEASE_TAG, descriptor);
       execFileSync('python3', [join(root, 'scripts/extract-pages-artifact.py'), join(stage, 'qualified-pages.zip'), join(stage, 'contents')]);
     } else if (mode === 'validate-recovery') {
@@ -268,17 +281,17 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
         if (process.env.RECOVERY.length > 3000) fail('recovery-request-too-large');
         recovery = validateRecoveryRequest(JSON.parse(process.env.RECOVERY), process.env.RELEASE_TAG, process.env.CONTENT_DIGEST);
         publicProof = await verifyRecoveryPublicState(recovery);
-        invocation(); // Stop if main moved while public-state evidence was collected.
+        invocation(mode); // Stop if main moved while public-state evidence was collected.
         const selected = verifyRetainedRelease(process.env.RELEASE_TAG, { invalidations: policy() });
         if (selected.releaseId !== process.env.RELEASE_ID || selected.archiveAssetId !== process.env.RELEASE_ASSET_ID || selected.tagObjectId !== process.env.TAG_OBJECT_ID || selected.descriptorSha256 !== process.env.DESCRIPTOR_HASH || selected.archiveSha256 !== process.env.ARCHIVE_HASH || selected.descriptor.contentDigest !== process.env.CONTENT_DIGEST) fail('recovery-selected-release-changed');
       }
       const readLog = (jobId, step) => gh('api', '--allow-escape-sequences', '-H', 'X-GitHub-Api-Version: 2026-03-10', `repos/${repo}/actions/jobs/${jobId}/steps/${step}/logs`).toString('utf8');
       const result = verifyPreviousPagesOutcome(run, { currentJob: String(jobs[0].id), recovery, selectedTag: process.env.RELEASE_TAG, selectedDigest: process.env.CONTENT_DIGEST, publicProof, readLog });
-      invocation(); // Recheck current policy after the incident metadata reads.
+      invocation(mode); // Recheck current policy after the incident metadata reads.
       console.log(JSON.stringify(result));
     }
     else if (mode === 'recheck') checkedStage(stagePath(process.env.RETENTION_STAGE), process.env.DESCRIPTOR_HASH, process.env.ARCHIVE_HASH);
-    else if (mode === 'verify-package') { const result = verifyPackage(stagePath(process.env.RETENTION_STAGE), process.env.DESCRIPTOR_HASH, process.env.ARCHIVE_HASH, process.env.PAGES_ARTIFACT_ID); output('package_digest', result.transportDigest); console.log(JSON.stringify(result)); }
+    else if (mode === 'verify-package') { const result = verifyPackage(stagePath(process.env.RETENTION_STAGE), process.env.DESCRIPTOR_HASH, process.env.ARCHIVE_HASH, process.env.PAGES_ARTIFACT_ID); output('package_digest', result.transportDigest); output('file_count', result.payload.fileCount); output('payload_size', result.payload.size); console.log(JSON.stringify(result)); }
     else fail('unknown-retained-workflow-mode');
   } catch (error) { console.error(`RETAINED_RELEASE_FAILED: ${error.message}`); process.exitCode = 1; }
 }
