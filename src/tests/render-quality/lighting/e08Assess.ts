@@ -1,3 +1,6 @@
+import { LinearFilter, NearestFilter } from "three";
+import { validateF06Resolution } from "./f06Resolution";
+import { textureFootprint, rawSourceTexel, type Pixel } from "./e08Reference";
 import { codeMatches, geometricGain, knownCodes, mixedChannel, parallelFactors, sourceQuadrant, srgbEncode } from "./e08Reference";
 
 type Observation = NonNullable<Window["e08Observation"]>;
@@ -38,8 +41,19 @@ export function assessStage(frame: Observation) {
   const issues: string[] = [];
   const check = (condition: boolean, message: string) => { if (!condition) issues.push(message); };
   const { buffers, webgl } = frame;
+  check(webgl.drawingBufferColorSpace === "srgb", "unexpected browser drawing-buffer color space");
+  check(frame.cocStorageFormat === "half-float-mm" && buffers.coc.componentType === webgl.floatComponent &&
+    buffers.coc.channelBits.every(bits => bits === 16), "unexpected CoC representation");
+  check(frame.allocationId === buffers.source.texture?.uuid && frame.inputFrameId === frame.frameId,
+    "source draw and retained allocation differ");
   for (const [stage, sound] of Object.entries(buffers)) {
     check(sound.complete && sound.encoding === webgl.colorEncodingLinear, `${stage}: framebuffer encoding/completeness`);
+    if (stage !== "display") {
+      const t = sound.texture;
+      check(!!t && t.colorSpace === "" && !t.generateMipmaps && t.samples === 0 &&
+        t.minFilter === (stage === "coc" ? NearestFilter : LinearFilter) && t.magFilter === t.minFilter,
+      `${stage}: unexpected texture color space or sampling`);
+    }
     if (stage !== "coc") {
       check(sound.channelBits.slice(0, 3).every(bit => bit === 8) &&
         sound.componentType === webgl.normalizedComponent, `${stage}: expected normalized byte storage`);
@@ -53,6 +67,13 @@ export function assessStage(frame: Observation) {
   const byLocation = new Map(frame.texels.map(t => [t.xy.join(","), t]));
   for (const t of frame.texels) {
     const label = t.xy.join(",");
+    const decoded = t.cocWords.map(word => {
+      const e = (word >> 10) & 31, fraction = word & 1023;
+      return (word & 32768 ? -1 : 1) * (e === 0 ? fraction * 2 ** -24 : (1 + fraction / 1024) * 2 ** (e - 15));
+    });
+    check(t.cocWords.length === 4 && t.cocWords.every(word => Number.isInteger(word) && word >= 0 &&
+      word <= 65535 && ((word >> 10) & 31) !== 31) && decoded.every((v,i) => t.cocHalfValues?.[i] === v) &&
+      decoded[0] === 0, `${label}: CoC classification at the in-focus witness`);
     check(t.hitMaterial === "MeshLambertMaterial" && Math.abs(t.hitWorld[2] - 8.89) < 1e-6, `${label}: incorrect first hit`);
     check(Math.abs(floatWord(t.depthWord) - t.projectedDepth) <= 4 / (2 ** 24 - 1), `${label}: depth correspondence`);
     check(t.source[3] === 255 && t.far.every((value, i) => value === t.source[i]) &&
@@ -76,4 +97,34 @@ export function assessStage(frame: Observation) {
     }
   }
   return { issues, srgbMismatches, summary: summarizeStage(frame) };
+}
+
+/** Reconstruct the sampling grid from the accepted allocation and the decoded image. */
+export function verifyStageResolution(frame: Observation, completion: Pick<NonNullable<Window["rq1b0ThroughputFrame"]>,
+    "resolutionProvenance" | "target" | "rendererPixelRatio">, decoded: Pixel) {
+  const p = completion.resolutionProvenance;
+  validateF06Resolution(p, { requested: [500, 400], image: frame.canvas, target: completion.target, dpr: p.browserDpr }, decoded);
+  const eq = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((x,i) => x === b[i]);
+  if (!eq(frame.raster, completion.target) || completion.rendererPixelRatio !== p.observedRendererDpr ||
+      Object.entries(frame.buffers).some(([k,b]) => !eq(b.size, k === "display" ? frame.canvas : frame.raster))) {
+    throw new Error("Contradictory E08 stage dimensions");
+  }
+  const axes = frame.variant === "f06" ? [0.485, 0.5, 0.515] : [0.39, 0.61];
+  const pixels = axes.flatMap(v => axes.map(u => [Math.floor(u * decoded[0]), Math.floor(v * decoded[1])] as const));
+  const needed = new Set<string>();
+  if (pixels.length !== frame.samples.length) throw new Error("Incorrect E08 witness count");
+  pixels.forEach((pixel,i) => {
+    const sample = frame.samples[i];
+    if (!eq(sample.topPixel, pixel)) throw new Error("Incorrect E08 display coordinates");
+    const expected = textureFootprint(pixel, decoded, frame.raster);
+    if (expected.length !== sample.footprint.length || expected.some(({xy,weight},n) =>
+      !eq(xy, sample.footprint[n].xy) || weight !== sample.footprint[n].weight)) throw new Error("Wrong E08 footprint");
+    expected.forEach(({xy}) => needed.add(xy.join(",")));
+  });
+  for (const texel of frame.texels) {
+    if (!needed.delete(texel.xy.join(",")) || !eq(texel.sourceXy, rawSourceTexel(texel.xy,frame.raster))) {
+      throw new Error("Incorrect E08 source texel");
+    }
+  }
+  if (needed.size) throw new Error("Missing E08 source texels");
 }

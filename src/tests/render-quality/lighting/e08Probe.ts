@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import { knownCodes, rawSourceTexel, textureFootprint, wrongInputCodes, type Pixel } from "./e08Reference";
 
-type Variant = "f06" | "known" | "wrong-input";
-type Arm = { token: string; requestId: string; variant: Variant };
+import { E08Transaction, type Arm, type Draw, type Variant } from "./e08Transaction";
+import type { GroundGlassFrameResult } from "../../../render/backend/groundGlassBackendContracts";
+
 type Targets = {
   renderer: THREE.WebGLRenderer; source: THREE.WebGLRenderTarget; depth: THREE.DepthTexture | null;
   coc: THREE.WebGLRenderTarget; far: THREE.WebGLRenderTarget; near: THREE.WebGLRenderTarget;
@@ -15,7 +16,7 @@ type Targets = {
 
 declare global {
   interface Window {
-    e08Arm?: Arm;
+    beginE08?: (token: string, variant: Variant, generationId: string, requestId: string) => Arm | false;
     e08Observation?: ReturnType<typeof readObservation>;
     e08Failure?: string;
   }
@@ -23,14 +24,14 @@ declare global {
 
 /** Temporary control material for the armed F06 plane only. No second scene or renderer. */
 export function withE08Input(
-  arm: Arm | undefined, subject: THREE.Group | undefined, target: THREE.WebGLRenderTarget, draw: () => void,
+  variant: Variant | undefined, subject: THREE.Group | undefined, target: THREE.WebGLRenderTarget, draw: () => void,
 ) {
-  if (!arm || arm.variant === "f06") return draw();
+  if (!variant || variant === "f06") return draw();
   if (subject?.name !== "photographic-throughput" || subject.children.length !== 1 ||
       !(subject.children[0] instanceof THREE.Mesh)) throw new Error("E08 control requires the F06 plane");
   const plane = subject.children[0];
   const stock = plane.material;
-  const levels = arm.variant === "wrong-input" ? [wrongInputCodes, ...knownCodes.slice(1)] : knownCodes;
+  const levels = variant === "wrong-input" ? [wrongInputCodes, ...knownCodes.slice(1)] : knownCodes;
   const rgb = (values: readonly number[]) => `vec3(${values.map(v => `${v}.0`).join(",")})/255.0`;
   const material = new THREE.ShaderMaterial({
     vertexShader: "void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
@@ -109,6 +110,7 @@ function depthWords(input: Targets, coords: readonly Pixel[]): number[] {
   const scene = new THREE.Scene().add(mesh);
   const previous = renderer.getRenderTarget();
   const dither = gl.isEnabled(gl.DITHER);
+  const counters = { ...renderer.info.render };
   try {
     gl.disable(gl.DITHER);
     renderer.setRenderTarget(packed);
@@ -123,10 +125,11 @@ function depthWords(input: Targets, coords: readonly Pixel[]): number[] {
     material.dispose();
     geo.dispose();
     packed.dispose();
+    Object.assign(renderer.info.render, counters);
   }
 }
 
-function readObservation(arm: Arm, input: Targets) {
+function readObservation(arm: Arm, draw: Draw, input: Targets, discardedCandidates: number) {
   const { renderer, source, coc, far, near, composite, camera, subject, material, depth } = input;
   const gl = renderer.getContext();
   if (!(gl instanceof WebGL2RenderingContext) || gl.isContextLost() || renderer.getRenderTarget() !== null) {
@@ -162,7 +165,13 @@ function readObservation(arm: Arm, input: Targets) {
     feather: uniform("groundGlassCoverageEdgeFeatherMm"), x: uniform("groundGlassCoverageOffsetXMm"),
     y: uniform("groundGlassCoverageOffsetYMm") };
   const ray = new THREE.Raycaster();
-  try {
+  const viewport = renderer.getViewport(new THREE.Vector4());
+  const scissor = renderer.getScissor(new THREE.Vector4());
+  const scissorTest = renderer.getScissorTest();
+  const binding = [gl.DRAW_FRAMEBUFFER_BINDING, gl.READ_FRAMEBUFFER_BINDING].map(k => gl.getParameter(k));
+  const glArea = () => [...gl.getParameter(gl.VIEWPORT), ...gl.getParameter(gl.SCISSOR_BOX), gl.isEnabled(gl.SCISSOR_TEST)];
+  const area = glArea();
+  const collect = () => {
     const buffers = {
       display: storage(renderer, null), source: storage(renderer, source), coc: storage(renderer, coc),
       far: storage(renderer, far), near: storage(renderer, near), composite: storage(renderer, composite),
@@ -189,7 +198,7 @@ function readObservation(arm: Arm, input: Targets) {
     if (gl.getError() !== gl.NO_ERROR) throw new Error("E08 WebGL readback failed");
     const debug = gl.getExtension("WEBGL_debug_renderer_info");
     return {
-      token: arm.token, variant: arm.variant, raster, canvas, samples, texels, buffers,
+      ...arm, discardedCandidates, inputFrameId: draw.frameId, raster, canvas, samples, texels, buffers,
       depth: { type: depth?.type ?? null, format: depth?.format ?? null, bits: depthBits,
         origin: "bottom-left", representation: "float32-bit-word from nearest texelFetch" },
       generationId: input.generationId, frameId: input.frameId, requestId: input.requestId,
@@ -209,16 +218,49 @@ function readObservation(arm: Arm, input: Targets) {
         context: gl.getContextAttributes(), revision: THREE.REVISION,
         colorEncodingLinear: gl.LINEAR, normalizedComponent: gl.UNSIGNED_NORMALIZED, floatComponent: gl.FLOAT },
     };
-  } finally {
+  };
+  let observation;
+  try { observation = collect(); } finally {
     renderer.setRenderTarget(null);
+    renderer.setViewport(viewport);
+    renderer.setScissor(scissor);
+    renderer.setScissorTest(scissorTest);
   }
+  if ([gl.DRAW_FRAMEBUFFER_BINDING, gl.READ_FRAMEBUFFER_BINDING].some((k,i) => gl.getParameter(k) !== binding[i]) ||
+        glArea().some((v,i) => v !== area[i])) throw new Error("E08 framebuffer state changed during readback");
+  return observation;
 }
 
-export function observeE08(arm: Arm, input: Targets) {
-  delete window.e08Arm;
-  try {
-    window.e08Observation = readObservation(arm, input);
-  } catch (error) {
-    window.e08Failure = error instanceof Error ? error.message : String(error);
+const transaction = new E08Transaction<ReturnType<typeof readObservation>>();
+let latest: Draw | undefined;
+window.beginE08 = (token, variant, generationId, requestId) => {
+  if (!latest || latest.requestId !== requestId || latest.generationId !== generationId) return false;
+  const arm: Arm = { requestId, generationId, token, variant, aperture: latest.aperture, fixture: latest.fixture,
+    allocationId: latest.allocationId, runtimeOwnerId: latest.runtimeOwnerId, resourceGeneration: latest.resourceGeneration,
+    subjectId: latest.subjectId, subjectGeneration: latest.subjectGeneration };
+  const ok = transaction.begin(arm, () => window.armF06Capture?.(generationId, requestId) === true);
+  if (ok) {
+    delete window.e08Observation;
+    delete window.e08Failure;
   }
+  return ok && arm;
+};
+export function cancelE08() {
+  transaction.cancel();
+  latest = undefined;
+  delete window.e08Observation;
+}
+export function drawE08(owner: Draw, subject: THREE.Group | undefined, target: THREE.WebGLRenderTarget, draw: () => void) {
+  latest = owner;
+  transaction.source(owner, variant => withE08Input(variant, subject, target, draw));
+}
+export function observeE08(owner: Draw, input: Targets) {
+  try { transaction.stage(owner, (arm, draw) => readObservation(arm, draw, input, transaction.discardedCandidates)); }
+  catch (error) { window.e08Failure = String(error); }
+}
+export function finishE08(result: GroundGlassFrameResult) {
+  try {
+    const stage = transaction.complete(result, window.rq1b0ThroughputFrame);
+    if (stage) window.e08Observation = stage;
+  } catch (error) { window.e08Failure = String(error); }
 }

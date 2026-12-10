@@ -5,6 +5,8 @@ import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { assessStage, wrongKnownTexels } from "../lighting/e08Assess";
 import { throughputCamera, throughputFixture, throughputRegion, fixtureVersion } from "../lighting/fixtures";
 import { parseRun, referenceCanvas, validateRunArtifacts, type RunManifest } from "../lighting/manifest";
+import { acceptedPair } from "../lighting/e08Transaction";
+import { verifyStageResolution } from "../lighting/e08Assess";
 import { matchesCompletion } from "../lighting/e08Reference";
 
 const path = `/src/tests/render-quality/lighting/index.html?fixture=${throughputFixture.id}&rttDiagnostics=1&rq1b0=1`;
@@ -13,16 +15,19 @@ const sha = (value: Buffer | string) => createHash("sha256").update(value).diges
 
 async function acquire(page: Page, aperture: 11 | 22, variant: "f06" | "known" | "wrong-input") {
   const host = page.locator("#fixture");
-  await page.getByLabel("Aperture").selectOption(String(aperture));
+  const prior = await host.getAttribute("data-pilot-ready");
+  if (await page.getByLabel("Aperture").inputValue() === String(aperture)) {
+    await page.getByRole("button", { name: "Repeat request" }).click();
+  } else await page.getByLabel("Aperture").selectOption(String(aperture));
   await expect(host).toHaveAttribute("data-pilot-ready", new RegExp(`:f${aperture}$`));
+  if (prior) await expect(host).not.toHaveAttribute("data-pilot-ready", prior);
   const token = randomUUID();
-  await host.evaluate((element: HTMLElement, { token, variant }) => {
-    delete window.e08Observation;
-    delete window.e08Failure;
-    delete window.rq1b0ThroughputFrame;
-    const requestId = element.dataset.pilotReady!;
-    element.dataset.pilotArm = requestId;
-    window.e08Arm = { token, requestId, variant };
+  const arm = await host.evaluate((element: HTMLElement, { token, variant }) => {
+    const { pilotReady, pilotGeneration } = element.dataset;
+    if (!pilotReady || !pilotGeneration) throw new Error("Missing accepted request");
+    const receipt = window.beginE08?.(token, variant, pilotGeneration, pilotReady);
+    if (!receipt) throw new Error("E08 parent arm rejected");
+    return receipt;
   }, { token, variant });
   await page.waitForFunction(() => Boolean(window.e08Failure || (window.e08Observation && window.rq1b0ThroughputFrame)));
   const acquired = await page.evaluate(() => ({
@@ -32,7 +37,8 @@ async function acquire(page: Page, aperture: 11 | 22, variant: "f06" | "known" |
     throw new Error(acquired.failure ?? "Missing stage observation or accepted completion");
   }
   const { observation, completed } = acquired;
-  expect(matchesCompletion(observation, completed, token)).toBe(true);
+  expect(acceptedPair(observation, completed, arm)).toBe(true);
+  expect(observation.inputFrameId).toBe(completed.frameId);
   expect(completed.aperture).toBe(aperture);
   expect(completed.canvasPng.startsWith("data:image/png;base64,")).toBe(true);
   const encoded = completed.canvasPng.split(",")[1];
@@ -47,16 +53,20 @@ async function acquire(page: Page, aperture: 11 | 22, variant: "f06" | "known" |
     const context = canvas.getContext("2d", { colorSpace: "srgb" })!;
     context.drawImage(image, 0, 0);
     return {
-      size: [image.width, image.height],
+      size: [image.width, image.height] as const,
       values: locations.map(([x, y]) => [...context.getImageData(x, y, 1, 1).data]),
     };
   }, { encoded, locations: observation.samples.map(s => s.topPixel) });
   expect(decoded.size).toEqual(observation.canvas);
   expect(decoded.values).toEqual(observation.samples.map(s => s.display));
+  verifyStageResolution(observation, completed, decoded.size);
+  const inconsistent = structuredClone(observation);
+  inconsistent.buffers.source.size[0]++;
+  expect(() => verifyStageResolution(inconsistent, completed, decoded.size)).toThrow("stage dimensions");
   const assessment = assessStage(observation);
   expect(assessment.issues).toEqual([]);
   expect(assessment.srgbMismatches).toBeGreaterThan(0);
-  return { observation, png, encoded, completed, assessment, decoded };
+  return { observation, png, encoded, completed, assessment, decoded, arm };
 }
 
 async function evidence(
@@ -64,37 +74,37 @@ async function evidence(
   controls: Readonly<Record<string, number | boolean>>,
 ) {
   const { observation: o, png, encoded } = result;
-  const name = `rq1b1-${o.token}-stages`;
+  const runId = randomUUID();
+  const name = `rq1b1-${runId}-stages`;
   const source = git("rev-parse", "HEAD");
   const dirty = Boolean(git("status", "--porcelain"));
   const environment = {
     ...await page.evaluate(() => ({ browser: navigator.userAgent, platform: navigator.platform, viewport: [innerWidth, innerHeight], dpr: devicePixelRatio })),
     hardware: o.webgl.device,
   };
-  const image = referenceCanvas(o.token, png);
+  const image = referenceCanvas(runId, png);
+  const { canvasPng, ...completion } = result.completed;
+  expect(canvasPng.endsWith(encoded)).toBe(true);
   const record = {
-    sourceCommit: source, sourceDirty: dirty, runId: o.token, fixture: throughputFixture.id,
+    sourceCommit: source, sourceDirty: dirty, runId, fixture: throughputFixture.id,
     region: o.variant === "f06" ? throughputRegion : null,
     stageRegion: o.variant === "f06" ? "e08-f06-centre-stage-witnesses" : "e08-asymmetric-quadrant-stage-witnesses",
     sourceDigests: Object.fromEntries([
       "src/render/GroundGlassRTT.tsx", "src/render/groundGlassDofShaderSources.ts",
       "src/render/groundGlassRttResources.ts", "src/tests/render-quality/lighting/harness.tsx",
       "src/tests/render-quality/lighting/e08Probe.ts", "src/tests/render-quality/lighting/e08Reference.ts",
-      "src/tests/render-quality/lighting/e08Server.mjs",
+      "src/tests/render-quality/lighting/e08Server.mjs", "src/tests/render-quality/lighting/e08Assess.ts",
+      ...["e08Transaction", "f06Resolution", "f06Identity", "measurement", "manifest", "fixtures"].map(f => `src/tests/render-quality/lighting/${f}.ts`),
       "src/tests/render-quality/e2e/rq1b1-lighting.spec.ts",
     ].map(path => [path, sha(readFileSync(path))])),
-    environment, image, frame: o, completion: {
-      requestId: result.completed.requestId, frameId: result.completed.frameId,
-      generationId: result.completed.generationId, resourceGeneration: result.completed.resourceGeneration,
-      aperture: result.completed.aperture,
-    },
-    assessment: result.assessment, controls, pngSamples: result.decoded, rgbaOrigin: "bottom-left except topPixel/PNG",
+    environment, image, arm: result.arm, frame: o, completion,
+    assessment: result.assessment, controls: { ...controls, contradictoryStageSizeRejected: true }, pngSamples: result.decoded, rgbaOrigin: "bottom-left except topPixel/PNG",
   };
   await attempt.attach(image.attachment, { body: png, contentType: image.contentType });
   await attempt.attach(name, { body: JSON.stringify(record), contentType: "application/json" });
   const reloaded = JSON.parse(attempt.attachments.find(a => a.name === name)!.body!.toString());
   expect(reloaded).toEqual(record);
-  expect(matchesCompletion(reloaded.frame, reloaded.completion, reloaded.runId)).toBe(true);
+  expect(acceptedPair(reloaded.frame, reloaded.completion, reloaded.arm)).toBe(true);
   const [attachedPng] = attempt.attachments.filter(a => a.name === reloaded.image.attachment);
   expect(attempt.attachments.filter(a => a.name === reloaded.image.attachment)).toHaveLength(1);
   expect(attachedPng.contentType).toBe("image/png");
@@ -104,7 +114,7 @@ async function evidence(
     window.measureLightingThroughput(bytes, "PNG owned by the completed frame paired with standard-path WebGL readback"), encoded);
   expect(stats.status).toBe("SUPPORTED");
   const manifest: RunManifest = {
-    schemaVersion: 2, sourceCommit: source, sourceDirty: dirty, runId: o.token,
+    schemaVersion: 2, sourceCommit: source, sourceDirty: dirty, runId,
     subject: { kind: "fixture", id: throughputFixture.id, version: fixtureVersion },
     preset: `f${o.aperture}`, experiment: "E08-rq1b1-stage-correspondence", surface: "ground-glass",
     renderer: { revision: o.webgl.revision, implementation: "webgl-renderer", api: "webgl2", fallback: "none" },
@@ -122,7 +132,7 @@ async function evidence(
     diagnostics: { relativeIlluminanceGain: o.relativeGain },
     limitations: ["PNG stats are display-referred sRGB interpretation. Numeric target values are retained separately."],
   };
-  const manifestName = `rq1a-${o.token}-manifest`;
+  const manifestName = `rq1a-${runId}-manifest`;
   await attempt.attach(manifestName, { body: JSON.stringify(manifest), contentType: "application/json" });
   const parsed = parseRun(attempt.attachments.find(a => a.name === manifestName)!.body!.toString());
   validateRunArtifacts(parsed, attempt.attachments);
@@ -136,6 +146,7 @@ test("E08 qualifies known linear levels, Raw mapping and transfer on the standar
   for (const aperture of [11, 22] as const) {
     const item = await acquire(page, aperture, "known");
     expect(wrongKnownTexels(item.observation)).toBe(0);
+    expect(item.assessment.srgbMismatches).toBe(item.observation.samples.length * 3);
     const wrongMappings = Object.fromEntries((["upright", "x-only", "y-only"] as const)
       .map(orientation => [orientation, wrongKnownTexels(item.observation, orientation)]));
     for (const count of Object.values(wrongMappings)) expect(count).toBeGreaterThan(0);
@@ -171,20 +182,38 @@ test("E08 binds fixed F06 apertures to independently completed standard frames",
   expect(y.texels.map(t => t.source)).toEqual(x.texels.map(t => t.source));
   expect(y.texels.map(t => t.depthWord)).toEqual(x.texels.map(t => t.depthWord));
 
-  // Arm an actual stale request while the current F06 renderer keeps drawing.
-  // A completed current-frame callback must arrive and leave the stale arm unused.
-  await page.locator("#fixture").evaluate((element: HTMLElement, staleId) => {
-    delete window.rq1b0ThroughputFrame;
-    delete window.e08Observation;
-    element.dataset.pilotArm = element.dataset.pilotReady;
-    window.e08Arm = { token: "stale-negative", requestId: staleId, variant: "f06" };
+  const restored = await acquire(page, 11, "f06");
+  expect(restored.png.equals(a.png)).toBe(true);
+  expect(restored.observation.texels).toEqual(x.texels);
+  expect(restored.observation.subjectId).toBe(x.subjectId);
+  expect(restored.completed.runtimeOwnerId).toBe(a.completed.runtimeOwnerId);
+  expect(restored.completed.generationId).toBe(x.generationId);
+  expect(restored.completed.resourceGeneration).toBe(x.resourceGeneration);
+  expect(new Set([x.requestId, y.requestId, restored.observation.requestId]).size).toBe(3);
+  expect(acceptedPair(x, restored.completed, restored.arm)).toBe(false);
+
+  // An old known-input request is presented while a new f/11 Lambert request
+  // draws. Capture the unprobed current parent PNG to detect actual substitution.
+  const host = page.locator("#fixture");
+  await page.getByRole("button", { name: "Repeat request" }).click();
+  await expect(host).toHaveAttribute("data-pilot-ready", /:f11$/);
+  await expect(host).not.toHaveAttribute("data-pilot-ready", restored.arm.requestId);
+  const control = await host.evaluate((element: HTMLElement, stale) => {
+    const generation = element.dataset.pilotGeneration!, request = element.dataset.pilotReady!;
+    const denied = window.beginE08?.(crypto.randomUUID(), "known", generation, stale) === false;
+    if (!denied || !window.armF06Capture?.(generation, request)) throw new Error("Invalid stale control");
+    return request;
   }, x.requestId);
-  await page.waitForFunction(() => Boolean(window.rq1b0ThroughputFrame));
-  expect(await page.evaluate(() => ({
-    item: window.e08Observation ?? null, arm: window.e08Arm?.token ?? null,
-  }))).toEqual({ item: null, arm: "stale-negative" });
-  await page.evaluate(() => { delete window.e08Arm; });
+  await page.waitForFunction(id => window.rq1b0ThroughputFrame?.requestId === id, control);
+  const untouched = await page.evaluate(() => window.rq1b0ThroughputFrame!.canvasPng);
+  expect(untouched).toBe(restored.completed.canvasPng);
   await evidence(page, attempt, a, { substitutedCompletionRejected: true });
-  await evidence(page, attempt, b, { substitutedCompletionRejected: true, staleRequestRejected: true });
+  await evidence(page, attempt, b, { substitutedCompletionRejected: true });
+  await evidence(page, attempt, restored, { restored: true, staleKnownArmRejected: true,
+    unprobedPixelsMatched: true });
+  await attempt.attach("e08-unprobed-control", { body: JSON.stringify({
+    rejectedRequest: x.requestId, currentRequest: control, expectedToken: restored.arm.token,
+    pngSha256: sha(Buffer.from(untouched.split(",")[1], "base64")),
+  }), contentType: "application/json" });
   expect(errors).toEqual([]);
 });
