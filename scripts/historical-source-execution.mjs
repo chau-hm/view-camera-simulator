@@ -242,8 +242,14 @@ export function compatibleQualifiedArtifactPaths(source, trusted) {
 }
 
 // Each edge authenticates exact bytes in both directions of reconstruction.
+const ciqOwnerManifest = "fab6acb1750115e8c6b795948d5c5b36786687a6";
+const a2BootstrapManifest = "e283a4355da5bc81a636037f8b4c1a4b126c3a38";
 const ownerTransitions = [
-  ["e283a4355da5bc81a636037f8b4c1a4b126c3a38", "6b311c87efb0d8044a1db3cbde83dc27bdf2c483", `    ".github/workflows/a2-qualification.yml",
+  [ciqOwnerManifest, a2BootstrapManifest, `    {"path": "scripts/local-ci/qualification-impact.mjs", "owner": "ordinary-ci:unit-tests"},
+    {"path": "scripts/local-ci/qualification-impact.test.mjs", "owner": "ordinary-ci:unit-tests"},
+    {"path": "scripts/local-ci/qualification-impact-replay.mjs", "owner": "ordinary-ci:unit-tests"},
+`],
+  [a2BootstrapManifest, "6b311c87efb0d8044a1db3cbde83dc27bdf2c483", `    ".github/workflows/a2-qualification.yml",
     "scripts/ground-glass-a2/archive-zip.py",
     "scripts/ground-glass-a2/authority-profile.mjs",
     "scripts/ground-glass-a2/candidate-assessment.d.mts",
@@ -442,7 +448,7 @@ export function sourceEraOwnership(sourceSha, coverage, { repositoryRoot = proce
   };
   const sourceManifest = git("rev-parse", `${sourceSha}:scripts/historical-evidence-manifest.json`).toString().trim();
   const sourceRouter = git("rev-parse", `${sourceSha}:scripts/historical-evidence-routing.mjs`).toString().trim();
-  if (sourceManifest === "e283a4355da5bc81a636037f8b4c1a4b126c3a38") {
+  if (sourceManifest === a2BootstrapManifest || sourceManifest === ciqOwnerManifest) {
     if (sourceRouter !== "19d87bdc45e8594cbe12990358411ce34b15bc25") throw new Error("source-era-a2-router-unverified");
     const tree = git("rev-parse", `${sourceSha}^{tree}`).toString().trim();
     const workflowBlob = git("rev-parse", `${sourceSha}:.github/workflows/mirror-shift-qualification.yml`).toString().trim();
