@@ -15,7 +15,16 @@ const ALLOWED_ADDED_PATHS = new Set(["scripts/historical-source-execution.mjs", 
 const pattern = /^[a-f0-9]{40}$/;
 
 export function compatibleSourceRouter(sourceBlob, trustedBlob) {
-  return (["3154067aa1e0de98b14b31ff7ccb513d607f5793", "f1e895f1db08b29a427c7500b24e4737b9800066"].includes(sourceBlob) && trustedBlob === "3a6800c5f91df9b7f65499b6ab428bdc83a6a3eb") || (["3154067aa1e0de98b14b31ff7ccb513d607f5793", "f1e895f1db08b29a427c7500b24e4737b9800066", "3a6800c5f91df9b7f65499b6ab428bdc83a6a3eb"].includes(sourceBlob) && trustedBlob === "c94b322e18973652dce1e6546f9ab4388ba3265b");
+  const originalRouters = ["3154067aa1e0de98b14b31ff7ccb513d607f5793", "f1e895f1db08b29a427c7500b24e4737b9800066"];
+  const auditedRouter = "3a6800c5f91df9b7f65499b6ab428bdc83a6a3eb";
+  const mirrorRouter = "c94b322e18973652dce1e6546f9ab4388ba3265b";
+  // The Dream Loop transition adds current ownership. Selected older sources
+  // still execute their own router and the same retained validator closure.
+  const dreamLoopRouter = "19d87bdc45e8594cbe12990358411ce34b15bc25";
+  if (trustedBlob === dreamLoopRouter && sourceBlob === mirrorRouter) return true;
+  const checkedRouter = trustedBlob === dreamLoopRouter ? mirrorRouter : trustedBlob;
+  return (originalRouters.includes(sourceBlob) && checkedRouter === auditedRouter) ||
+    ([...originalRouters, auditedRouter].includes(sourceBlob) && checkedRouter === mirrorRouter);
 }
 
 export function compatibleHistoricalManifest(source, trusted) {
