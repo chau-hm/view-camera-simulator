@@ -232,6 +232,74 @@ describe("historical evidence change routing", () => {
     } finally { rmSync(temp, { recursive: true, force: true }); }
   });
 
+  it("owns the complete Dream Loop capture bundle only when all reviewed inputs are available", () => {
+    const paths = [
+      "scripts/dream-loop/capture.mjs",
+      "scripts/dream-loop/pilots/interior-corner.json",
+      "playwright.dream-loop.config.ts",
+      "src/tests/e2e/dream-loop-capture.spec.ts",
+      "src/tests/helpers/dreamLoopCaptureReadiness.ts",
+      "src/tests/unit/dreamLoopCaptureReadiness.test.ts",
+    ];
+    const root = mkdtempSync(resolve(tmpdir(), "historical-dream-loop-audit-"));
+    try {
+      writeFileSync(resolve(root, "historical-evidence-manifest.json"),
+        readFileSync("scripts/historical-evidence-manifest.json"));
+      let router = readFileSync("scripts/historical-evidence-routing.mjs", "utf8");
+      // The independent infrastructure PR does not contain the later scene
+      // feature. Exercise the same hash gate with this checkout's file bytes.
+      for (const path of paths) {
+        const declaration = router.split("\n").find((line) => line.startsWith(`  ["${path}", "`));
+        expect(declaration, path).toBeDefined();
+        const pin = declaration!.match(/[0-9a-f]{64}/)![0];
+        const bytes = readFileSync(path);
+        router = router.replace(pin, createHash("sha256").update(bytes).digest("hex"));
+        const target = resolve(root, path);
+        mkdirSync(dirname(target), { recursive: true });
+        writeFileSync(target, bytes);
+      }
+      writeFileSync(resolve(root, "router.mjs"), router);
+      const route = (changed: string[]) => JSON.parse(execFileSync(process.execPath, [
+        "--input-type=module", "-e",
+        `import { classifyCompleteChangedPaths } from "./router.mjs"; process.stdout.write(JSON.stringify(classifyCompleteChangedPaths(JSON.parse(process.argv[1]))));`,
+        JSON.stringify(changed),
+      ], { cwd: root, encoding: "utf8" }));
+      const intended = route(paths);
+      expect(intended).toMatchObject({ decision: "NOT_APPLICABLE", families: [], broad: false });
+      expect(intended.pathOwnership).toEqual(paths.map((path) => ({
+        path,
+        classification: "ordinary-ci",
+        historicalValidators: [],
+        ordinaryCiOwners: ["ordinary-ci:application-ci", "ordinary-ci:unit-tests", "ordinary-ci:evidence:check:m7v"],
+        unresolved: false,
+      })));
+
+      const archive = "docs/architecture/ground-glass-m7e-r187-gather-b1/captures/architecture-rise.json";
+      const archiveOnly = route([archive]);
+      expect(archiveOnly.families).toEqual(expect.arrayContaining(["M7E", "M7G", "M7K"]));
+      expect(route([...paths, archive])).toMatchObject({
+        decision: "QUALIFIED", families: archiveOnly.families, broad: false,
+      });
+      const unknown = "scripts/dream-loop/unknown-evidence-capture.mjs";
+      expect(route([...paths, unknown])).toMatchObject({
+        decision: "UNVERIFIED", reasons: expect.arrayContaining([`unmapped-evidence-verification-dependency:${unknown}`]),
+      });
+
+      for (const path of paths) {
+        const target = resolve(root, path);
+        const accepted = readFileSync(target);
+        // Changing only a control file must be sufficient to trip the audit.
+        writeFileSync(target, Buffer.concat([accepted, Buffer.from("\nchanged")]));
+        expect(route([path])).toMatchObject({ decision: "UNVERIFIED", families: allFamilies });
+        // A runner-only change cannot hide an altered or unavailable helper.
+        expect(route([paths[0]!]).decision).toBe("UNVERIFIED");
+        rmSync(target);
+        expect(route([path]).decision).toBe("UNVERIFIED");
+        writeFileSync(target, accepted);
+      }
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+
   it("audits the current tourbillon producer and each of its local inputs", () => {
     const owner = "src/tests/render-quality/e2e/macro-tourbillon-reviewfix-capture.spec.ts";
     const files = [owner, "src/tests/e2e/helpers/stepRangeInput.ts", "playwright.macro-tourbillon-hardware.config.ts"];
