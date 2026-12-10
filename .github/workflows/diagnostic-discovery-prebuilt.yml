@@ -12,13 +12,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 99506cd6b54c276e685d351b992b485390e56a7e
+          ref: e8027030504a87b100a7edae3e23570dc42bfc78
           fetch-depth: 1
           persist-credentials: false
       - name: Confirm exact prospective merge and tree
         run: |
-          test "$(git rev-parse HEAD)" = 99506cd6b54c276e685d351b992b485390e56a7e
-          test "$(git rev-parse HEAD^{tree})" = 72f14b9f1011a070917438550ef67c01a24d2e8e
+          test "$(git rev-parse HEAD)" = e8027030504a87b100a7edae3e23570dc42bfc78
+          test "$(git rev-parse HEAD^{tree})" = f3fc60ab1d107c5f3a7e3321b44494793801fbc5
           git log -1 --format='%H %T'
           test -z "$(git status --porcelain)"
       - uses: actions/setup-node@v4
