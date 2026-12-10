@@ -4,6 +4,14 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
+type AssessmentSummary = {
+  accepted: boolean;
+  issues: string[];
+  candidate?: { cleanTrackedAndUntrackedSource: boolean };
+  reset?: { accepted: boolean; fixture: { clip: { accepted: boolean; issues: string[] } } };
+  tilted?: { accepted: boolean };
+};
+
 const temporaryRoots: string[] = [];
 
 const git = (root: string, args: string[]): string =>
@@ -19,7 +27,7 @@ const runAssessment = (repositoryRoot: string, candidateSha: string, candidateTr
     evidenceRoot,
   ], { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 });
   if (!completed.stdout) throw new Error(completed.stderr || `Candidate assessment failed with exit ${completed.status}`);
-  return JSON.parse(completed.stdout) as Record<string, any>;
+  return JSON.parse(completed.stdout) as AssessmentSummary;
 };
 
 const makeCandidate = (): { root: string; sha: string; tree: string } => {
@@ -105,6 +113,6 @@ describe("A2 current candidate evidence assessment", () => {
     const result = runAssessment(candidate.root, candidate.sha, candidate.tree, evidenceRoot);
     expect(result.accepted).toBe(false);
     expect(result.reset?.fixture.clip.accepted).toBe(false);
-    expect(result.reset?.fixture.clip.issues.some((issue: string) => issue.includes("candidate fixture source does not match"))).toBe(true);
+    expect(result.reset?.fixture.clip.issues.some((issue) => issue.includes("candidate fixture source does not match"))).toBe(true);
   });
 });
