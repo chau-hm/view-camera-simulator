@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { writeFileSync, unlinkSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 // @ts-expect-error JavaScript helper without declarations
 import { INTEGRATED_SOURCE_BLOBS, runPreflight, verifyRun } from "../../../scripts/release-artifact-preflight.mjs";
@@ -7,6 +8,11 @@ import { INTEGRATED_SOURCE_BLOBS, runPreflight, verifyRun } from "../../../scrip
 import { fixture } from "./helpers/releasePreflightFixture.mjs";
 // @ts-expect-error JavaScript helper without declarations
 import { candidateIdentity, contentDigest, inventory } from "../../../scripts/pages-artifact.mjs";
+
+// @ts-expect-error JavaScript helper without declarations
+import { PAGES_ARTIFACT_SPEC, RETRIEVAL_PAGES_BLOB, RETRIEVAL_SOURCE_BLOBS, SEEDED_NAVIGATION_SPEC, SPLIT_SEEDED_NAVIGATION_BLOB, assessCandidateMetadata } from "../../../scripts/release-candidate-eligibility.mjs";
+// @ts-expect-error JavaScript helper without declarations
+import { selectCandidate } from "../../../scripts/release-candidate.mjs";
 
 type Fixture = ReturnType<typeof fixture>;
 function execute(f: Fixture) {
@@ -116,6 +122,41 @@ function integratedFixture() {
 }
 
 describe("integrated main CI producer", () => {
+  it.each([
+    ["original integrated", true], ["original retrieval", true], ["split seeded", true], ["revised deep link", true],
+    ["original seeded with revised deep link", false], ["older workflow with revised deep link", false],
+    ["arbitrary deep-link budget", false], ["weakened renderer assertion", false],
+    ["changed configuration", false], ["mismatched artifact source", false],
+  ] as const)("agrees on %s in discovery and preflight", (variant, accepted) => {
+    const f = integratedFixture();
+    try {
+      const olderWorkflow = variant === "original integrated" || variant === "older workflow with revised deep link";
+      if (!olderWorkflow) {
+        f.blobs[".github/workflows/pages.yml"] = RETRIEVAL_PAGES_BLOB;
+        Object.assign(f.blobs, RETRIEVAL_SOURCE_BLOBS);
+      }
+      const originalPair = variant === "original integrated" || variant === "original retrieval";
+      if (!originalPair && variant !== "original seeded with revised deep link") f.blobs[SEEDED_NAVIGATION_SPEC] = SPLIT_SEEDED_NAVIGATION_BLOB;
+      if (!originalPair && variant !== "split seeded") {
+        const current = readFileSync(PAGES_ARTIFACT_SPEC, "utf8");
+        let spec = current;
+        if (variant === "arbitrary deep-link budget") spec = current.replace("135_000", "150_000");
+        if (variant === "weakened renderer assertion") spec = current.replace(/toHaveAttribute\([^\n]+?\);/, "toBeVisible();");
+        if (variant === "arbitrary deep-link budget" || variant === "weakened renderer assertion") expect(spec).not.toBe(current);
+        f.blobs[PAGES_ARTIFACT_SPEC] = createHash("sha1").update(`blob ${Buffer.byteLength(spec)}\0`).update(spec).digest("hex");
+      }
+      if (variant === "changed configuration") f.blobs["playwright.pages-artifact.config.ts"] = "0".repeat(40);
+      if (variant === "mismatched artifact source") f.artifact.workflow_run.head_sha = f.main;
+      const discover = () => selectCandidate({ main: f.source, history: [f.source], source: f.source, runs: [{ ...f.ciRun, jobs: f.ciJobs }], artifacts: [f.artifact], blobsBySource: { [f.source]: f.blobs }, assess: assessCandidateMetadata });
+      if (accepted) {
+        expect(discover().candidate).toMatchObject({ source: f.source, artifactId: "789", policy: "main-ci-integrated-v1" });
+        expect(execute(f)).toMatchObject({ status: "RELEASE_PREFLIGHT_VERIFIED", source: f.source, policy: "main-ci-integrated-v1" });
+      } else {
+        expect(discover).toThrow("no-retained-candidate");
+        expect(() => execute(f)).toThrow(/Metadata INELIGIBLE/);
+      }
+    } finally { f.cleanup(); }
+  });
   it("verifies the exact same-run producer and retained artifact", () => {
     const f = integratedFixture(); try { expect(execute(f)).toMatchObject({ status: "RELEASE_PREFLIGHT_VERIFIED", policy: "main-ci-integrated-v1", source: f.source }); assertNoSideEffects(f); } finally { f.cleanup(); }
   });

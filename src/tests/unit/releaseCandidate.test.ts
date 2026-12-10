@@ -7,7 +7,7 @@ import { resolve } from 'node:path';
 // @ts-expect-error JavaScript helper
 import { INTEGRATED_PAGES_BLOB, INTEGRATED_SOURCE_BLOBS, PRODUCER_STEPS } from '../../../scripts/release-artifact-preflight.mjs';
 // @ts-expect-error Existing JavaScript policy module has no declarations
-import { SEEDED_NAVIGATION_SPEC, SPLIT_SEEDED_NAVIGATION_BLOB } from '../../../scripts/release-candidate-eligibility.mjs';
+import { PAGES_ARTIFACT_SPEC, RELOAD_BUDGET_BLOB, SEEDED_NAVIGATION_SPEC, SPLIT_SEEDED_NAVIGATION_BLOB } from '../../../scripts/release-candidate-eligibility.mjs';
 // @ts-expect-error JavaScript helper
 import { flattenPages, selectCandidate, formatSummary } from '../../../scripts/release-candidate.mjs';
 
@@ -86,9 +86,10 @@ describe('release candidate discovery', () => {
     expect(() => select({ ...fixture(), history: [old] })).toThrow();
   });
   it('pins the source build and Preview contract to the reviewed files', () => {
-    for (const [path, expected] of Object.entries(INTEGRATED_SOURCE_BLOBS)) {
+    const current = { ...INTEGRATED_SOURCE_BLOBS, [SEEDED_NAVIGATION_SPEC]: SPLIT_SEEDED_NAVIGATION_BLOB, [PAGES_ARTIFACT_SPEC]: RELOAD_BUDGET_BLOB };
+    for (const [path, expected] of Object.entries(current)) {
       const bytes = readFileSync(path);
-      expect(createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')).toBe(path === SEEDED_NAVIGATION_SPEC ? SPLIT_SEEDED_NAVIGATION_BLOB : expected);
+      expect(createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')).toBe(expected);
     }
   });
   it('gates all producer steps on canonical actual main pushes', () => {
