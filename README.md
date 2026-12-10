@@ -646,7 +646,9 @@ be reused. If publication has started, inspect the publication job and
 reconcile any uncertain outcome before retrying.
 
 If qualified-artifact page counts disagree, the parent discards the inventory
-and reads it again within a fixed budget. If it cannot establish completeness,
+and reads it again within a fixed budget. This includes a single unchanged
+row repeated at an adjacent page boundary when the next total increases by one.
+Other duplicate IDs stop discovery immediately. If it cannot establish completeness,
 it stops before selecting a candidate or dispatching qualification. A child
 identity error identifies the missing, malformed or conflicting field. Inspect
 the exact child run linked by the parent before making another request. The

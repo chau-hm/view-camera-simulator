@@ -112,7 +112,7 @@ describe('Deploy Production whole-repository qualified inventory', () => {
       ...[-1, 1.5, Number.MAX_SAFE_INTEGER + 1, '2'].map((n): [unknown, string] => [{ artifacts: [a], total_count: n }, 'page-total']),
       ...[null, {}, { ...a, id: 0 }, { ...a, id: '01' }].map((v): [unknown, string] => [page([v], 4), 'artifact-id']),
       [page([{ ...a, name: [] }], 4), 'artifact-metadata'], [page([{ ...a, expired: null }], 4), 'artifact-metadata'],
-      [page([a, a], 4), 'duplicate-artifact-id'], [page([a, { ...a, name: 'another' }], 4), 'duplicate-artifact-id'],
+      [page([a, a], 4), 'duplicate-artifact-id:non-boundary:id=1:page=1:row=2'], [page([a, { ...a, name: 'another' }], 4), 'duplicate-artifact-id:non-boundary:id=1:page=1:row=2'],
       [page([{ ...a, url: 'https://other.example/private-secret' }], 4), 'artifact-repository-or-endpoint'],
       [page([{ ...a, archive_download_url: a.url }], 4), 'artifact-repository-or-endpoint'],
       [page([{ ...a, workflow_run: { ...a.workflow_run, repository_id: 1 } }], 4), 'artifact-repository-or-endpoint'],
@@ -146,6 +146,24 @@ describe('Deploy Production whole-repository qualified inventory', () => {
     const { options } = fixture(page(hundred, 101), page([artifact(100)], 101));
     await expect(findQualified(main, options)).rejects.toThrow('duplicate-artifact-id');
     expect(options.pause).not.toHaveBeenCalled();
+  });
+
+  it('discards an exact offset-boundary repeat after one insertion and never merges its rows', async () => {
+    const initial = [...hundred, artifact(101)];
+    const afterInsertion = [artifact(102), ...initial];
+    const torn = [page(initial.slice(0, 100), initial.length), page(afterInsertion.slice(100), afterInsertion.length)];
+    const stable = [page(afterInsertion.slice(0, 100), afterInsertion.length), page(afterInsertion.slice(100), afterInsertion.length)];
+    const f = fixture(...torn, ...stable);
+    expect(await acquireQualifiedInventory(main, f.options)).toEqual(stable);
+    expect(f.options.read.mock.calls.map(([p]) => p)).toEqual([1, 2, 1, 2].map(endpoint));
+    expect(f.options.log.mock.calls.flat().join(' ')).toContain('repeated-offset-boundary');
+    for (const duplicate of [{ ...artifact(100), expired: true }, artifact(99)]) {
+      const bad = fixture(torn[0], page([duplicate, artifact(101)], 102), ...stable);
+      await expect(acquireQualifiedInventory(main, bad.options)).rejects.toThrow('duplicate-artifact-id');
+      expect(bad.options.pause).not.toHaveBeenCalled();
+    }
+    const persistent = fixture(...Array.from({ length: 4 }, () => torn).flat());
+    await expect(acquireQualifiedInventory(main, persistent.options)).rejects.toThrow('exhausted=attempts:last_inconsistency=repeated-offset-boundary');
   });
 
   it('cannot erase concrete identity contradictions on reacquisition', async () => {

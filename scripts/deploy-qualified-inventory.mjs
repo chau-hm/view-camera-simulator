@@ -1,5 +1,6 @@
 // Parent-only acquisition. The reviewed qualification verifier still authenticates
 // and orders artifacts after one whole repository inventory has passed.
+import { isDeepStrictEqual } from 'node:util';
 import { MAX_ARCHIVE, REPO, REPO_ID } from './release-candidate-eligibility.mjs';
 import { evidenceTimeout, githubReadStatus, observeReleaseRead, readReleaseEvidence } from './retained-release.mjs';
 
@@ -55,17 +56,28 @@ export async function acquireQualifiedInventory(source, { now = Date.now, parent
   try {
     return await observeReleaseRead(() => {
       const pages = [], seen = new Set();
-      let min = Infinity, max = 0;
+      let min = Infinity, max = 0, boundaryRepeat = false;
       for (let n = 1; ; n++) {
         // Construct every canonical page ourselves. Never follow an untrusted
         // next URL or stop early based on a possibly inconsistent total_count.
         const page = read(`actions/artifacts?per_page=100&page=${n}`, evidenceTimeout(deadline, now));
         if (!Array.isArray(page?.artifacts) || page.artifacts.length > 100) invalid('page-structure');
         if (!Number.isSafeInteger(page.total_count) || page.total_count < 0) invalid('page-total');
-        for (const artifact of page.artifacts) {
+        for (const [index, artifact] of page.artifacts.entries()) {
           const identity = artifactIdentity(artifact);
           const key = String(artifact.id);
-          if (seen.has(key)) invalid('duplicate-artifact-id');
+          if (seen.has(key)) {
+            // A single insertion before the offset shifts the preceding page's
+            // last row to the next page's first position. Discard the entire pass.
+            const priorPage = pages.at(-1);
+            const precedingRow = priorPage?.artifacts.at(-1);
+            const conflict = index !== 0 || String(precedingRow?.id) !== key ? 'non-boundary'
+              : !isDeepStrictEqual(precedingRow, artifact) ? 'changed-boundary-row'
+              : page.total_count !== priorPage.total_count + 1 ? 'unexplained-total'
+              : boundaryRepeat ? 'multiple-boundaries' : null;
+            if (conflict) invalid(`duplicate-artifact-id:${conflict}:id=${key}:page=${n}:row=${index + 1}`);
+            boundaryRepeat = true;
+          }
           const previous = previousIdentities.get(key);
           if (previous && identity.some((v, i) => v != null && previous[i] != null && previous[i] !== v)) invalid('artifact-identity-changed');
           seen.add(key);
@@ -77,8 +89,8 @@ export async function acquireQualifiedInventory(source, { now = Date.now, parent
         if (page.artifacts.length < 100) break;
         if (now() >= deadline) throw Object.assign(Error('qualified-list-inventory-request-timeout'), { code: 'ETIMEDOUT' });
       }
-      if (min === max && seen.size === min) return pages;
-      const reason = min !== max ? 'page-totals-differ' : seen.size < min ? 'count-below-total' : 'count-above-total';
+      if (!boundaryRepeat && min === max && seen.size === min) return pages;
+      const reason = boundaryRepeat ? 'repeated-offset-boundary' : min !== max ? 'page-totals-differ' : seen.size < min ? 'count-below-total' : 'count-above-total';
       lastInconsistency = `${reason}:pages=${pages.length}:items=${seen.size}:min_total=${min}:max_total=${max}`;
       log(`Qualified inventory inconsistent: ${label} ${lastInconsistency}`);
       return undefined;
