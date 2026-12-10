@@ -4,6 +4,8 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { findExecutedMirrorShiftRun } from "./mirror-shift-run-evidence.mjs";
+import { executeMirrorShiftSupplement } from "./mirror-shift-supplement.mjs";
 import { HISTORICAL_EVIDENCE_MANIFEST } from "./historical-evidence-routing.mjs";
 
 // These inputs define the selected source's historical runner contract. Changes
@@ -241,6 +243,28 @@ export function compatibleQualifiedArtifactPaths(source, trusted) {
 
 // Each edge authenticates exact bytes in both directions of reconstruction.
 const ownerTransitions = [
+  ["e283a4355da5bc81a636037f8b4c1a4b126c3a38", "6b311c87efb0d8044a1db3cbde83dc27bdf2c483", `    ".github/workflows/a2-qualification.yml",
+    "scripts/ground-glass-a2/archive-zip.py",
+    "scripts/ground-glass-a2/authority-profile.mjs",
+    "scripts/ground-glass-a2/candidate-assessment.d.mts",
+    "scripts/ground-glass-a2/candidate-assessment.mjs",
+    "scripts/ground-glass-a2/candidate-execution.mjs",
+    "scripts/ground-glass-a2/current-dependency-profile.d.mts",
+    "scripts/ground-glass-a2/current-dependency-profile.mjs",
+    "scripts/ground-glass-a2/historical-profile.d.mts",
+    "scripts/ground-glass-a2/historical-profile.mjs",
+    "scripts/ground-glass-a2/hosted-candidate.mjs",
+    "scripts/ground-glass-a2/qualification-source.mjs",
+    "scripts/ground-glass-a2/retained-archive.mjs",
+    "src/tests/unit/a2AuthorityProfile.test.ts",
+    "src/tests/unit/a2CurrentDependencyProfile.test.ts",
+    "src/tests/unit/a2HistoricalProfile.test.ts",
+    "src/tests/unit/a2HostedCandidate.test.ts",
+    "src/tests/unit/a2QualificationSource.test.ts",
+    "src/tests/unit/a2RetainedArchive.test.ts",
+    "src/tests/unit/groundGlassA2CandidateAssessment.test.ts",
+    "src/tests/unit/groundGlassA2ReviewFix.test.ts",
+`],
   ["6b311c87efb0d8044a1db3cbde83dc27bdf2c483", "21c5bd12c047b9be6f410546fa463d8638a00c02",
     `      "owner": "ordinary-ci:unit-tests"
     },
@@ -408,7 +432,7 @@ export function reviewedPreQualifiedManifest(bytes) {
 /** Attribute newly registered Mirror Shift paths using the selected source's
  * reviewed classifier. Newer source policies remain unverified until their
  * separate browser workflow can be independently established. */
-export function sourceEraOwnership(sourceSha, coverage, { repositoryRoot = process.cwd() } = {}) {
+export function sourceEraOwnership(sourceSha, coverage, { repositoryRoot = process.cwd(), findMirrorEvidence = findExecutedMirrorShiftRun, supplementMirrorEvidence = executeMirrorShiftSupplement } = {}) {
   if (!pattern.test(sourceSha ?? "")) throw new Error("source-era-source-invalid");
   const root = resolve(repositoryRoot);
   const git = (...args) => {
@@ -418,6 +442,27 @@ export function sourceEraOwnership(sourceSha, coverage, { repositoryRoot = proce
   };
   const sourceManifest = git("rev-parse", `${sourceSha}:scripts/historical-evidence-manifest.json`).toString().trim();
   const sourceRouter = git("rev-parse", `${sourceSha}:scripts/historical-evidence-routing.mjs`).toString().trim();
+  if (sourceManifest === "e283a4355da5bc81a636037f8b4c1a4b126c3a38") {
+    if (sourceRouter !== "19d87bdc45e8594cbe12990358411ce34b15bc25") throw new Error("source-era-a2-router-unverified");
+    const tree = git("rev-parse", `${sourceSha}^{tree}`).toString().trim();
+    const workflowBlob = git("rev-parse", `${sourceSha}:.github/workflows/mirror-shift-qualification.yml`).toString().trim();
+    const reused = findMirrorEvidence({ source: sourceSha, tree, workflowBlob });
+    if (reused && (reused.status !== "MIRROR_SHIFT_SOURCE_RUN_VERIFIED" || reused.source !== sourceSha ||
+        reused.tree !== tree || reused.reflection !== "EXECUTED" || !["EXECUTED", "NOT_APPLICABLE_TO_PUSH"].includes(reused.sharedGather))) {
+      throw new Error("source-era-mirror-shift-browser-evidence-unverified");
+    }
+    if (reused?.sharedGather === "EXECUTED") {
+      return { status: "SOURCE_ERA_ORDINARY_CI_VERIFIED", sourceManifest, sourceRouter,
+        currentOnlyOwnerStatus: "SOURCE_RUN_EXECUTED", browserEvidence: reused };
+    }
+    const browserEvidence = supplementMirrorEvidence({ source: sourceSha, tree }, { repositoryRoot: root });
+    if (browserEvidence?.status !== "MIRROR_SHIFT_SUPPLEMENT_EXECUTED" || browserEvidence.source !== sourceSha ||
+        browserEvidence.tree !== tree || browserEvidence.reflection !== "EXECUTED" || browserEvidence.sharedGather !== "EXECUTED") {
+      throw new Error("source-era-mirror-shift-browser-evidence-unverified");
+    }
+    return { status: "SOURCE_ERA_ORDINARY_CI_VERIFIED", sourceManifest, sourceRouter,
+      currentOnlyOwnerStatus: "SUPPLEMENT_EXECUTED", browserEvidence };
+  }
   if (!["93eefe0eb920838ee74cf9ee655c514b3761750d", "f34f261ff0dd04fa821316df1151e40174dfae90", "c93d370d3a35af868f38976dc50347f8d8b2cf3d", "3ab10b1642bd19eab1b44c5f2e1c29e0bb30da92"].includes(sourceManifest) || !compatibleSourceRouter(sourceRouter, "c94b322e18973652dce1e6546f9ab4388ba3265b")) throw new Error("source-era-ordinary-ci-policy-unverified");
   // A newly introduced browser workflow needs an independent evidence contract.
   const workflow = git("ls-tree", sourceSha, "--", ".github/workflows/mirror-shift-qualification.yml").toString().trim();
