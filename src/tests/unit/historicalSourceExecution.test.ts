@@ -32,15 +32,20 @@ function historicalBytes(blob: string) {
 }
 function historicalManifest(blob: string) { return JSON.parse(historicalBytes(blob).toString("utf8")); }
 
-it("authenticates the exact A2 ownership edge and preserves the canonical predecessor chain", () => {
+it("authenticates the exact RQ1-B, QSP1 and A2 ownership edges and preserves the canonical predecessor chain", () => {
   const current = readFileSync("scripts/historical-evidence-manifest.json");
   expect(reviewedOwnerPredecessors(current).map(({ blob }: { blob: string }) => blob)).toEqual([
+    "e7101159ba3655b7104be819038f0d5b45f02c61",
     "6b311c87efb0d8044a1db3cbde83dc27bdf2c483",
     "21c5bd12c047b9be6f410546fa463d8638a00c02",
     "614cc14aa0dffe17ad469f120f9b085f9467edeb",
     "2aec92a04f57065a0275ed6ce72a55d562e16090",
   ]);
   expect(reviewedOwnerPredecessors(Buffer.from(current.toString().replace("scripts/ground-glass-a2/capture.mjs", "scripts/ground-glass-a2/unknown.mjs")))).toEqual([]);
+  const helper = '    {"path": "src/tests/render-quality/e2e/lightingEvidence.ts", "owner": "ordinary-ci:unit-tests"},';
+  for (const change of [helper + "\n" + helper, helper.replace("unit-tests", "application-ci"), helper.replace("lightingEvidence", "unknownEvidence")]) {
+    expect(reviewedOwnerPredecessors(Buffer.from(current.toString().replace(helper, change)))).toEqual([]);
+  }
   expect(reviewedOwnerPredecessors(Buffer.concat([current, Buffer.from(" ")]))).toEqual([]);
 });
 

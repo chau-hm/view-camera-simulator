@@ -28,3 +28,22 @@ The report contains attempted-run manifests, canvas PNGs and five linked data se
 The browser suite is deliberately separate from normal E2E selection. It can run without changing validation commands, route classification, release qualification, or production behaviour.
 
 [Qualification results](results.md) · [Machine-readable observations](chromium-webgl2-records.json.gz) · [SHA-256](SHA256SUMS)
+
+## Verify the retained archive offline
+
+From the repository root with the lockfile dependencies installed and Node 24, run either command. The first needs only the committed research files and Git history. The second also requires the **original** Playwright HTML report, including its `data/` directory.
+
+```sh
+node node_modules/vite-node/vite-node.mjs scripts/verify-rq1b-archive.ts
+node node_modules/vite-node/vite-node.mjs scripts/verify-rq1b-archive.ts --report playwright-report/rq1b-final --strict-visual
+```
+
+The verifier authenticates the gzip bytes against `SHA256SUMS`, limits decoded input to 4 MiB, validates each v2 manifest, and counts one ROI per unique run ID and declared ROI ID. Identical embedded copies count once. Conflicting copies fail. It checks the original acquisition tree and its ancestry of HEAD. A shallow checkout missing that history reports `ACQUISITION_SOURCE_NOT_VERIFIED` and exits unsuccessfully.
+
+For each directed run pair and ROI it replays the declared intervention, threshold and coverage checks, deltas, and the ratio with denominator floor 0.00031. Numeric agreement allows eight times double precision epsilon scaled by the larger of one and the expected magnitude. The experiment checks also verify group membership and distinguish self-references, same-session repeats and between-session confirmations.
+
+On success, JSON output includes `NUMERIC_ARCHIVE_VERIFIED`, `COMPARISON_RECORDS_VERIFIED`, experiment results and separate visual statuses. Without a report, expect `VISUAL_REFERENCES_VERIFIED` and `VISUAL_BYTES_NOT_AVAILABLE`. With a report, the verifier matches each PNG to its manifest in the same passed test attempt, then checks the file digest, PNG decoding and dimensions. A partial set is reported explicitly. Strict mode requires every referenced PNG. Exit code 0 means the requested level passed, including acquisition ancestry. Invalid data, a digest mismatch, missing strict evidence or unverified ancestry returns nonzero. The offline checks do not launch a renderer or establish a new capture.
+
+The historical router explicitly assigns the helper, verification code and archive inputs to ordinary CI unit tests. The helper has serialization and attachment round-trip tests, and the ordinary suite executes this verifier on the committed archive. The exact ownership manifest changed from `e7101159ba3655b7104be819038f0d5b45f02c61` to `f7a5e8f5eb2dec49558452a696b207fa0e248e77`, preserving the earlier predecessor `6b311c87efb0d8044a1db3cbde83dc27bdf2c483`. The separate Local CI Affected map and browser acquisition requirements are unchanged.
+
+RQ2 can reuse v2 manifest validation and the qualified ROI comparisons for matched F03/F04 controls. Preserve the source commit, scene-linear signal stage and visual availability when citing a result. This tool verifies the retained RQ1-B experiment design and has no production or release role.

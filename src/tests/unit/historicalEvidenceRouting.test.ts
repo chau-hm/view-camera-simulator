@@ -682,3 +682,39 @@ describe("RQ1-A qualification policy ownership", () => {
     expect(classifyChangedPaths(["scripts/unreviewed-m7z-evidence.mjs"]).decision).toBe("UNVERIFIED");
   });
 });
+
+describe("RQ1-B research evidence ownership", () => {
+  it("routes the retained package and its CPU verifiers to the ordinary unit suite", () => {
+    const cli = "scripts/verify-rq1b-archive.ts";
+    const producer = "src/tests/render-quality/e2e/lightingEvidence.ts";
+    const inputs = new Set([
+      "docs/render-quality/rq1b/SHA256SUMS", "docs/render-quality/rq1b/chromium-webgl2-records.json.gz",
+      cli, ...runtimeLocalImportClosure(cli), ...runtimeLocalImportClosure(producer),
+      "src/tests/unit/rq1bArchiveArtifacts.test.ts", "src/tests/unit/rq1bArchiveInventory.test.ts",
+      "src/tests/unit/rq1bArchiveVerification.test.ts", "src/tests/unit/rq1bLighting.test.ts",
+    ]);
+    expect(inputs.has("src/tests/render-quality/lighting/comparison.ts")).toBe(true);
+    for (const path of inputs) {
+      expect(classifyChangedPaths([path])).toMatchObject({
+        decision: "NOT_APPLICABLE", families: [], currentOwners: ["ordinary-ci:unit-tests"],
+        pathOwnership: [{ path, classification: "ordinary-ci", unresolved: false }],
+      });
+    }
+  });
+
+  it("keeps acquisition and unrelated sources separate and rejects unregistered evidence dependencies", () => {
+    for (const path of [
+      "src/tests/render-quality/e2e/rq1a-lighting.spec.ts", "src/tests/render-quality/e2e/rq1b-lighting.spec.ts",
+      "src/tests/render-quality/lighting/baselineRegions.ts", "src/tests/render-quality/lighting/fixtures.ts",
+      "src/tests/render-quality/lighting/harness.tsx", "docs/render-quality/rq1b/results.md", "src/App.tsx",
+    ]) {
+      expect(classifyChangedPaths([path])).toMatchObject({
+        decision: "NOT_APPLICABLE", families: [], pathOwnership: [{ path, classification: "non-evidence" }],
+      });
+    }
+    const unknown = "src/tests/render-quality/e2e/newLightingEvidence.ts";
+    expect(classifyChangedPaths([unknown, "scripts/historical-evidence-manifest.json"])).toMatchObject({
+      decision: "UNVERIFIED", reasons: expect.arrayContaining([`unmapped-evidence-verification-dependency:${unknown}`]),
+    });
+  });
+});

@@ -1,3 +1,5 @@
+import type { Page, TestInfo } from "@playwright/test";
+import { attachRun } from "../render-quality/e2e/lightingEvidence";
 import { describe, expect, it } from "vitest";
 import { compareRoi, summarizeTimes } from "../render-quality/lighting/comparison";
 import { measureRegion, type Provenance, type Region } from "../render-quality/lighting/measurement";
@@ -62,8 +64,107 @@ describe("RQ1-B comparison evidence", () => {
       "coupon", ["camera.aperture"])).toThrow(/Unmatched evidence/);
   });
 
+  it("requires two verified clean commits even when both attestations match", () => {
+    for (const patch of [
+      { sourceDirty: true }, { sourceDirty: undefined }, { sourceCommit: undefined },
+      { sourceCommit: "c".repeat(39) }, { sourceCommit: "g".repeat(40) },
+    ]) {
+      const a = { ...run("base", 1), ...patch } as RunManifest;
+      const b = { ...run("other", 2), ...patch } as RunManifest;
+      expect(() => compareRoi(a, b, "coupon")).toThrow();
+    }
+  });
+
+  it("rejects incompatible statistics, coverage and metric identity", () => {
+    const a = run("base", 0.25);
+    const b = run("other", 0.5);
+    const [result] = b.results;
+    for (const patch of [
+      { threshold: 0.5 }, { thresholdMeaning: "display-channel-saturation" }, { luminanceSpace: "display-linear-srgb" },
+      { metric: "histogram" }, { count: 0 }, { excludedCount: 1 }, { bounds: [0, 0, 2, 1] },
+    ]) {
+      expect(() => compareRoi(a, { ...b, results: [{ ...result, ...patch }] } as RunManifest, "coupon")).toThrow();
+    }
+    // Equally malformed coverage on both sides is still invalid.
+    const corrupt = { ...a, results: [{ ...result, count: 2 }] } as RunManifest;
+    expect(() => compareRoi(corrupt, corrupt, "coupon")).toThrow(/coverage/);
+  });
+
+  it("permits environment activation, indexed scalar interventions and implicit shape defaults", () => {
+    const a = { ...run("base", 0.5), lighting: { position: [1, 2, 3], environment: null },
+      material: { shapes: [{}, {}] } };
+    const b = { ...run("other", 2), lighting: { position: [1, 2, 4], environment: { intensity: 1 } },
+      material: { shapes: [{}, { color: "#dddddd" }] } };
+    const allowed = ["lighting.environment", "lighting.position.2", "material.shapes.1.color", "camera.aperture"];
+    expect(compareRoi(a, b, "coupon", allowed)).toMatchObject({
+      allowedChanges: allowed, observedChanges: allowed.slice(0, 3), selfReference: false,
+      delta: 1.5, rgbDelta: [1.5, 1.5, 1.5],
+    });
+    expect(() => compareRoi(a, { ...b, material: { ...b.material, "shapes.1.color": "#ff0000" } },
+      "coupon", allowed)).toThrow(/Unmatched evidence/);
+    expect(() => compareRoi(b, { ...b, lighting: { ...b.lighting, environment: { intensity: 2 } } }, "coupon",
+      ["lighting.environment"])).toThrow(/Overbroad/);
+  });
+
+  it("rejects invalid declarations even when no difference needs excusing", () => {
+    const a = run("base", 1);
+    for (const path of ["lighting", "lighting.intensitty", "lighting.*", "camera.", "environment.hardware",
+      "lighting.position.02", "lighting.position.2", "material.shapes.1", "material.shapes.1.color",
+      "lighting.environment", "material.__proto__", "camera.aperture.foo"]) {
+      expect(() => compareRoi(a, a, "coupon", [path])).toThrow(/intervention/);
+    }
+    // A dotted numeric key in an object is not an array index.
+    const malformed = { ...a, lighting: { position: { "2": 7 } } };
+    expect(() => compareRoi(malformed, malformed, "coupon", ["lighting.position.2"])).toThrow(/intervention/);
+  });
+
+  it("identifies arithmetic self-references and rejects conflicting reuse of a run ID", () => {
+    const a = run("base", 0.25);
+    expect(compareRoi(a, structuredClone(a), "coupon")).toMatchObject({ selfReference: true, observedChanges: [], delta: 0 });
+    expect(() => compareRoi(a, run("base", 0.5), "coupon")).toThrow(/Conflicting run ID/);
+  });
+
   it("keeps timing distribution and sample-count semantics explicit", () => {
     expect(summarizeTimes([4, 1, 3, 2, 5])).toEqual({ count: 5, p50: 3, p95: 5, min: 1, max: 5 });
     expect(() => summarizeTimes([5, -1])).toThrow(/finite nonnegative/);
+  });
+});
+
+// Exercise the real serialization + retained-body verification boundary. The browser metadata and
+// attachment storage are doubles here. Actual rendering, capture and browser storage need browser tests.
+describe("RQ1-B evidence attachment round trip", () => {
+  const page = { evaluate: async () => ({ browser: "synthetic", platform: "CPU" }) } as unknown as Page;
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/an8AAAAASUVORK5CYII=", "base64");
+  function attempt(corrupt?: "png" | "manifest" | "missing") {
+    const attachments: TestInfo["attachments"] = [];
+    return {
+      attachments,
+      attach: async (name: string, options: { body: string | Buffer; contentType: string }) => {
+        if (corrupt === "missing" && name.endsWith("-manifest")) return;
+        let body = Buffer.from(options.body);
+        if (corrupt === "png" && name.endsWith("-canvas")) body = Buffer.concat([body, Buffer.from([0])]);
+        if (corrupt === "manifest" && name.endsWith("-manifest")) {
+          body = Buffer.from(JSON.stringify({ ...JSON.parse(body.toString()), preset: "substituted" }));
+        }
+        attachments.push({ name, contentType: options.contentType, body });
+      },
+    } as unknown as TestInfo;
+  }
+  it("binds serialized run ID to retained canvas bytes and distinguishes numeric-only output", async () => {
+    for (const bytes of [png, null]) {
+      const sink = attempt();
+      const record = await attachRun(page, sink, run("unused", 0.5), bytes);
+      const manifest = sink.attachments.find(entry => entry.name === `rq1a-${record.runId}-manifest`);
+      expect(JSON.parse(manifest!.body!.toString())).toEqual(record);
+      expect(record.runId).not.toBe("unused");
+      expect(record.visualEvidence).toBe(bytes ? "captured" : "not-captured");
+      expect(sink.attachments).toHaveLength(bytes ? 2 : 1);
+      if (bytes) expect(sink.attachments[0]).toMatchObject({ name: `rq1a-${record.runId}-canvas`, body: bytes });
+    }
+  });
+  it("rejects a lost or substituted serialized manifest and different retained canvas bytes", async () => {
+    for (const corruption of ["missing", "manifest", "png"] as const) {
+      await expect(attachRun(page, attempt(corruption), run("unused", 1), png)).rejects.toThrow();
+    }
   });
 });

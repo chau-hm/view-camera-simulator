@@ -232,6 +232,22 @@ export function compatibleQualifiedArtifactPaths(source, trusted) {
 
 // Each edge authenticates exact bytes in both directions of reconstruction.
 const ownerTransitions = [
+  ["f7a5e8f5eb2dec49558452a696b207fa0e248e77", "e7101159ba3655b7104be819038f0d5b45f02c61",
+    `    {"path": "docs/render-quality/rq1b/SHA256SUMS", "owner": "ordinary-ci:unit-tests"},
+    {"path": "docs/render-quality/rq1b/chromium-webgl2-records.json.gz", "owner": "ordinary-ci:unit-tests"},
+    {"path": "scripts/verify-rq1b-archive.ts", "owner": "ordinary-ci:unit-tests"},
+    {"path": "src/tests/render-quality/e2e/lightingEvidence.ts", "owner": "ordinary-ci:unit-tests"},
+    {"path": "src/tests/render-quality/lighting/archiveArtifacts.ts", "owner": "ordinary-ci:unit-tests"},
+    {"path": "src/tests/render-quality/lighting/archiveInventory.ts", "owner": "ordinary-ci:unit-tests"},
+    {"path": "src/tests/render-quality/lighting/archiveVerification.ts", "owner": "ordinary-ci:unit-tests"},
+    {"path": "src/tests/render-quality/lighting/comparison.ts", "owner": "ordinary-ci:unit-tests"},
+    {"path": "src/tests/render-quality/lighting/manifest.ts", "owner": "ordinary-ci:unit-tests"},
+    {"path": "src/tests/render-quality/lighting/measurement.ts", "owner": "ordinary-ci:unit-tests"},
+    {"path": "src/tests/unit/rq1bArchiveArtifacts.test.ts", "owner": "ordinary-ci:unit-tests"},
+    {"path": "src/tests/unit/rq1bArchiveInventory.test.ts", "owner": "ordinary-ci:unit-tests"},
+    {"path": "src/tests/unit/rq1bArchiveVerification.test.ts", "owner": "ordinary-ci:unit-tests"},
+    {"path": "src/tests/unit/rq1bLighting.test.ts", "owner": "ordinary-ci:unit-tests"},
+`],
   ["e7101159ba3655b7104be819038f0d5b45f02c61", "6b311c87efb0d8044a1db3cbde83dc27bdf2c483",
     '    {"path": "scripts/rq1a-source-profile.mjs", "owner": "ordinary-ci:unit-tests"},\n'],
   ["6b311c87efb0d8044a1db3cbde83dc27bdf2c483", "21c5bd12c047b9be6f410546fa463d8638a00c02",
