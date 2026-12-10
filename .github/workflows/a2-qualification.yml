@@ -1,0 +1,141 @@
+name: A2 candidate qualification
+run-name: A2 qualification ${{ inputs.source_sha }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Exact candidate commit, including the merge commit when qualifying a merge tree
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    name: Capture A2 observations
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      raw_id: ${{ steps.raw.outputs.artifact-id }}
+      raw_digest: ${{ steps.raw.outputs.artifact-digest }}
+    env:
+      SOURCE_SHA: ${{ inputs.source_sha }}
+    steps:
+      - name: Require canonical manual invocation
+        shell: bash
+        run: |
+          test "$GITHUB_REPOSITORY" = chau-hm/view-camera-simulator
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          test "$GITHUB_REF" = refs/heads/main
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: authority
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha }}
+          path: candidate
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Prepare historical baseline source
+        working-directory: candidate
+        run: node ../authority/scripts/ground-glass-a2/historical-profile.mjs --acquire
+      - name: Verify trusted capture tooling
+        run: node authority/scripts/ground-glass-a2/candidate-execution.mjs verify candidate "$SOURCE_SHA"
+      - name: Install candidate dependencies and Chromium
+        working-directory: candidate
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+      - name: Run A2 browser captures and fixtures
+        run: >-
+          node authority/scripts/ground-glass-a2/candidate-execution.mjs capture candidate
+          "$SOURCE_SHA" "$RUNNER_TEMP/a2-raw" "$RUNNER_TEMP/a2-fixtures"
+      - name: Retain raw A2 observations
+        id: raw
+        uses: actions/upload-artifact@v4
+        with:
+          name: a2-raw-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/a2-raw
+          if-no-files-found: error
+          retention-days: 90
+
+  assess:
+    name: Independently assess A2 observations
+    needs: capture
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+    env:
+      SOURCE_SHA: ${{ inputs.source_sha }}
+      A2_RAW_ARTIFACT_ID: ${{ needs.capture.outputs.raw_id }}
+      A2_RAW_ARTIFACT_DIGEST: ${{ needs.capture.outputs.raw_digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: authority
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha }}
+          path: candidate
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Prepare historical baseline source
+        working-directory: candidate
+        run: node ../authority/scripts/ground-glass-a2/historical-profile.mjs --acquire
+      - name: Install trusted assessor dependencies
+        working-directory: authority
+        run: npm ci --ignore-scripts
+      - name: Replay immutable historical A2 evidence
+        working-directory: candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          A2_HISTORICAL_EVIDENCE_ARTIFACT_ID: ${{ vars.A2_HISTORICAL_EVIDENCE_ARTIFACT_ID }}
+        run: node ../authority/scripts/ground-glass-a2/hosted-candidate.mjs --replay-retained > "$RUNNER_TEMP/a2-historical-replay.json"
+      - name: Retrieve exact raw artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          [[ "$A2_RAW_ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
+          [[ "$A2_RAW_ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]
+          archive="$RUNNER_TEMP/a2-raw.zip"
+          gh api "/repos/chau-hm/view-camera-simulator/actions/artifacts/$A2_RAW_ARTIFACT_ID/zip" > "$archive"
+          printf '%s  %s\n' "$A2_RAW_ARTIFACT_DIGEST" "$archive" | sha256sum --check -
+          python3 authority/scripts/extract-pages-artifact.py "$archive" "$RUNNER_TEMP/a2-raw"
+      - name: Recompute A2 application and fixture acceptance
+        env:
+          A2_HISTORICAL_REPLAY_REPORT: ${{ runner.temp }}/a2-historical-replay.json
+        run: |
+          mkdir -p "$RUNNER_TEMP/a2-assessed"
+          node authority/scripts/ground-glass-a2/candidate-execution.mjs receipt candidate             "$SOURCE_SHA" "$RUNNER_TEMP/a2-raw" "$RUNNER_TEMP/a2-assessed"
+      - name: Retain independent A2 assessment
+        uses: actions/upload-artifact@v4
+        with:
+          name: a2-assessment-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/a2-assessed/a2-assessment.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Retain A2 qualification receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: a2-receipt-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/a2-assessed/a2-receipt.json
+          if-no-files-found: error
+          retention-days: 90

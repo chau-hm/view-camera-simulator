@@ -9,6 +9,12 @@ export const WORKFLOWS = {
 };
 export const INTEGRATED_PAGES_BLOB = '1f2f97b115ec4baf1b18ab8f3777eabe6efaa81e';
 export const RETRIEVAL_PAGES_BLOB = 'c0fad04adc0a77d29397c5c0d3a04f012d98a743';
+// Exact current A2 gate transition and its matching historical lane.
+export const A2_PAGES_BLOB = '720333223f1169dd8d4883f6f11ccd1d11ab5920';
+export const A2_HISTORICAL_WORKFLOW_BLOB = 'f1911fd18f6f1fdd3e1a374ae2166c917c4349fb';
+export const A2_QUALIFICATION_STEP = 'Require the A2 decision for current source';
+export const isIntegratedPagesBlob = (blob) => [INTEGRATED_PAGES_BLOB, RETRIEVAL_PAGES_BLOB, A2_PAGES_BLOB].includes(blob);
+export const hasRetrievalProfile = (blob) => [RETRIEVAL_PAGES_BLOB, A2_PAGES_BLOB].includes(blob);
 export const RETRIEVAL_SOURCE_BLOBS = Object.freeze({ 'scripts/retrieve-ci-artifact.mjs': '905c6894b1e499be54e9025001c0308073fedd45', 'scripts/extract-pages-artifact.py': '716bdcc4e0f5ee7d74dbe68faf702672b9919914' });
 // The integrated workflow calls source-side build and Preview code. Pin the
 // reviewed profile independently of producer-declared manifest metadata.
@@ -67,18 +73,23 @@ export function assessCandidateMetadata({ source, ciId, ciAttempt, producerId, p
     if (!/^[a-f0-9]{40}$/.test(source) || ![ciId, ciAttempt, producerId, producerAttempt, artifactId].every((id) => /^[1-9][0-9]{0,15}$/.test(id))) throw new Error('UNVERIFIED:invalid metadata identifiers');
     for (const path of Object.keys(WORKFLOWS)) if (typeof blobs[path] !== 'string') throw new Error('UNVERIFIED:source workflow unavailable');
     const pagesBlob = blobs['.github/workflows/pages.yml'];
-    if (pagesBlob !== WORKFLOWS['.github/workflows/pages.yml'] && pagesBlob !== INTEGRATED_PAGES_BLOB && pagesBlob !== RETRIEVAL_PAGES_BLOB) fail('unreviewed pages workflow');
-    const integratedCI = pagesBlob === INTEGRATED_PAGES_BLOB || pagesBlob === RETRIEVAL_PAGES_BLOB;
-    if (pagesBlob === RETRIEVAL_PAGES_BLOB) for (const [path, expected] of Object.entries(RETRIEVAL_SOURCE_BLOBS)) {
+    if (pagesBlob !== WORKFLOWS['.github/workflows/pages.yml'] && !isIntegratedPagesBlob(pagesBlob)) fail('unreviewed pages workflow');
+    const integratedCI = isIntegratedPagesBlob(pagesBlob);
+    const a2Gated = pagesBlob === A2_PAGES_BLOB;
+    if (hasRetrievalProfile(pagesBlob)) for (const [path, expected] of Object.entries(RETRIEVAL_SOURCE_BLOBS)) {
       if (typeof blobs[path] !== 'string') throw new Error('UNVERIFIED:retrieval profile unavailable');
       if (blobs[path] !== expected) fail(`unreviewed retrieval profile: ${path}`);
     }
     if (integratedCI) for (const [path, expected] of Object.entries(INTEGRATED_SOURCE_BLOBS)) {
       if (typeof blobs[path] !== 'string') throw new Error('UNVERIFIED:source build profile unavailable');
-      const reviewedSplit = pagesBlob === RETRIEVAL_PAGES_BLOB && path === SEEDED_NAVIGATION_SPEC && blobs[path] === SPLIT_SEEDED_NAVIGATION_BLOB;
+      const reviewedSplit = hasRetrievalProfile(pagesBlob) && path === SEEDED_NAVIGATION_SPEC && blobs[path] === SPLIT_SEEDED_NAVIGATION_BLOB;
       if (blobs[path] !== expected && !reviewedSplit) fail(`unreviewed integrated build profile: ${path}`);
     }
-    for (const [path, expected] of Object.entries(WORKFLOWS)) if (path !== '.github/workflows/pages.yml' && blobs[path] !== expected) fail(`unreviewed workflow: ${path}`);
+    for (const [path, expected] of Object.entries(WORKFLOWS)) {
+      if (path === '.github/workflows/pages.yml') continue;
+      const reviewedBlob = a2Gated && path === '.github/workflows/historical-qualification.yml' ? A2_HISTORICAL_WORKFLOW_BLOB : expected;
+      if (blobs[path] !== reviewedBlob) fail(`unreviewed workflow: ${path}`);
+    }
     const policy = integratedCI && ciId === producerId && ciAttempt === producerAttempt ? 'main-ci-integrated-v1' : 'historical-two-run-v1';
     if (!artifact.workflow_run || artifact.workflow_run.id == null || !artifact.workflow_run.head_sha || !artifact.workflow_run.head_branch || artifact.workflow_run.repository_id == null || artifact.workflow_run.head_repository_id == null || artifact.id == null || !artifact.name || artifact.expired == null || !artifact.digest || artifact.size_in_bytes == null || !artifact.created_at || !artifact.expires_at) throw new Error('UNVERIFIED:incomplete artifact metadata');
     verifyArtifactMetadata(artifact, { artifactId, producerId, attempt: producerAttempt, source, now });
@@ -87,7 +98,9 @@ export function assessCandidateMetadata({ source, ciId, ciAttempt, producerId, p
     requireJob(ciJobs, 'feature-push-routing', ['Allow full CI for non-feature-push events']);
     requireJob(ciJobs, 'feature-push-validation-gate', ['Allow full CI unless exact PR validation covers this push']);
     const ciJob = requireJob(ciJobs, 'ci', integratedCI ? [...CI_STEPS, ...PRODUCER_STEPS.filter((s) => s !== 'Test artifact and workflow contracts')] : CI_STEPS);
-    requireJob(ciJobs, 'historical-qualification / Historical evidence decision', ['Classify changes and run required historical qualification', 'Preserve machine-readable qualification result']);
+    const historicalSteps = ['Classify changes and run required historical qualification', 'Preserve machine-readable qualification result'];
+    if (a2Gated) historicalSteps.push(A2_QUALIFICATION_STEP);
+    requireJob(ciJobs, 'historical-qualification / Historical evidence decision', historicalSteps);
     let producerJob = ciJob;
     if (policy !== 'main-ci-integrated-v1') {
       if (!producerRun || !Array.isArray(producerJobs) || producerRun.id == null || producerRun.run_attempt == null || !producerRun.path || producerRun.workflow_id == null || !producerRun.event || !producerRun.head_sha || !producerRun.head_branch || !producerRun.repository?.full_name || !producerRun.head_repository?.full_name || producerRun.status !== 'completed' || !producerRun.conclusion) throw new Error('UNVERIFIED:incomplete producer metadata');

@@ -4,10 +4,11 @@ import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { isAuditedCaptureSourceDiff } from '../../../scripts/ground-glass-a2/assess-pilot.mjs';
 import { isAuditedTiltedActivationDiff } from '../../../scripts/ground-glass-a2/assess-tilted.mjs';
+import { authenticateA2HistoricalProfile } from '../../../scripts/ground-glass-a2/historical-profile.mjs';
 
 const common=['src/render','src/core','src/scenes','src/app','src/components','src/config','src/hooks','src/i18n','src/state','src/styles','src/types','src/ui','src/utils','src/index.css','src/main.tsx','public','index.html','package.json','package-lock.json','vite.config.ts','playwright.config.ts','vitest.config.ts','tsconfig.json','tsconfig.app.json','tsconfig.node.json'];
 const a2=['scripts/ground-glass-a2/capture.mjs','scripts/ground-glass-a2/instrumentation.mjs','scripts/ground-glass-a2/precision-observer.mjs','scripts/ground-glass-a2/witnesses.mjs'];
-const raw=(source:string,paths:string[])=>execFileSync('git',['diff','--raw','--no-abbrev','--no-renames','-z',source,'HEAD','--',...paths],{encoding:'utf8'});
+const raw=(source:string,reviewed:string,paths:string[])=>execFileSync('git',['--no-replace-objects','diff','--raw','--no-abbrev','--no-renames','-z',source,reviewed,'--',...paths],{encoding:'utf8'});
 
 describe('A2 integrated capture review fixes',()=>{
  it.each(['capture.mjs','capture-tilted.mjs'])('rejects a mislabeled actual frame in %s',name=>{
@@ -31,10 +32,11 @@ describe('A2 integrated capture review fixes',()=>{
   expect(neutral).toContain("&a2Extent=${policy==='extended'?'extended':'legacy'}");
   expect(tilted).toContain('dofProfiling=1&a2Extent=legacy');
  });
- it('accepts only the exact integrated source sets',()=>{
-  const resetSource='dc9f4983616e7b741e65f2c35fe01f9e8fd15908',tiltedSource='6b95c8d15efd03cea603de8ae27887f9c765edd0';
-  const reset=raw(resetSource,[...common,...a2,'scripts/ground-glass-a1','src/tests/e2e/helpers/groundGlassA1Frame.ts']);
-  const tilted=raw(tiltedSource,[...common,...a2,'scripts/ground-glass-a2/capture-tilted.mjs','scripts/ground-glass-a1/capture.mjs','scripts/ground-glass-a1/assess.mjs','scripts/ground-glass-a1/source-injection.mjs','scripts/ground-glass-a1/rtt-tap.txt','scripts/ground-glass-a1/pixel-provenance.mjs','src/tests/e2e/helpers/groundGlassA1Frame.ts']);
+ it('accepts only the exact reviewed historical source sets',()=>{
+  const profile=authenticateA2HistoricalProfile();
+  const {source:reviewed,resetProducer:resetSource,tiltedProducer:tiltedSource}=profile;
+  const reset=raw(resetSource,reviewed,[...common,...a2,'scripts/ground-glass-a1','src/tests/e2e/helpers/groundGlassA1Frame.ts']);
+  const tilted=raw(tiltedSource,reviewed,[...common,...a2,'scripts/ground-glass-a2/capture-tilted.mjs','scripts/ground-glass-a1/capture.mjs','scripts/ground-glass-a1/assess.mjs','scripts/ground-glass-a1/source-injection.mjs','scripts/ground-glass-a1/rtt-tap.txt','scripts/ground-glass-a1/pixel-provenance.mjs','src/tests/e2e/helpers/groundGlassA1Frame.ts']);
   expect(isAuditedCaptureSourceDiff(resetSource,reset)).toBe(true);
   expect(isAuditedTiltedActivationDiff(tiltedSource,tilted)).toBe(true);
   expect(isAuditedCaptureSourceDiff(resetSource,reset+'x')).toBe(false);
