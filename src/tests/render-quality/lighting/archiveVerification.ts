@@ -9,9 +9,11 @@ export const archiveFile = "chromium-webgl2-records.json.gz";
 export const acquisitionCommit = "a54257f10e43fc373bc1b6c73fbef18d702d437b";
 export const acquisitionTree = "5c77a2244208761fccb9292946ada15d93636f9e";
 
-export function decodeArchive(bytes: Buffer, sums: string) {
+export const retainedSha256 = "3bf98f20f64d5f0205a30ac8ccee156b08c1a7a8049ef50042acb7a68bf1d7e9";
+
+export function decodeArchive(bytes: Buffer, sums: string, expectedSha256: string) {
   const sha256 = createHash("sha256").update(bytes).digest("hex");
-  if (sums.trimEnd() !== `${sha256}  ${archiveFile}`) throw new Error("ARCHIVE_CHECKSUM_FAILED");
+  if (sha256 !== expectedSha256 || sums.trimEnd() !== `${sha256}  ${archiveFile}`) throw new Error("ARCHIVE_CHECKSUM_FAILED");
   // Original payload is 1.49 MB decoded. Bound allocation before JSON parsing.
   const json = gunzipSync(bytes, { maxOutputLength: 4 * 1024 * 1024 });
   return { sha256, archive: JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(json)) as unknown };

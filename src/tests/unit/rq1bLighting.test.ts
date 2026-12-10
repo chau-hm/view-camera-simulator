@@ -113,6 +113,8 @@ describe("RQ1-B comparison evidence", () => {
       "lighting.environment", "material.__proto__", "camera.aperture.foo"]) {
       expect(() => compareRoi(a, a, "coupon", [path])).toThrow(/intervention/);
     }
+    expect(() => compareRoi(a, { ...run("other", 2), camera: { focus: 5000 } }, "coupon", ["camera.aperture"]))
+      .toThrow(/Missing intervention control/);
     // A dotted numeric key in an object is not an array index.
     const malformed = { ...a, lighting: { position: { "2": 7 } } };
     expect(() => compareRoi(malformed, malformed, "coupon", ["lighting.position.2"])).toThrow(/intervention/);

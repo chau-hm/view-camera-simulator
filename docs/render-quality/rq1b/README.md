@@ -38,7 +38,7 @@ node node_modules/vite-node/vite-node.mjs scripts/verify-rq1b-archive.ts
 node node_modules/vite-node/vite-node.mjs scripts/verify-rq1b-archive.ts --report playwright-report/rq1b-final --strict-visual
 ```
 
-The verifier authenticates the gzip bytes against `SHA256SUMS`, limits decoded input to 4 MiB, validates each v2 manifest, and counts one ROI per unique run ID and declared ROI ID. Identical embedded copies count once. Conflicting copies fail. It checks the original acquisition tree and its ancestry of HEAD. A shallow checkout missing that history reports `ACQUISITION_SOURCE_NOT_VERIFIED` and exits unsuccessfully.
+The verifier authenticates the gzip bytes against both the reviewed archive digest and `SHA256SUMS`, limits decoded input to 4 MiB, validates each v2 manifest, and counts one ROI per unique run ID and declared ROI ID. Identical embedded copies count once. Conflicting copies fail. It checks the original acquisition tree and its ancestry of HEAD. A shallow checkout missing that history reports `ACQUISITION_SOURCE_NOT_VERIFIED` and exits unsuccessfully.
 
 For each directed run pair and ROI it replays the declared intervention, threshold and coverage checks, deltas, and the ratio with denominator floor 0.00031. Numeric agreement allows eight times double precision epsilon scaled by the larger of one and the expected magnitude. The experiment checks also verify group membership and distinguish self-references, same-session repeats and between-session confirmations.
 

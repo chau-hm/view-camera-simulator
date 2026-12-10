@@ -26,8 +26,8 @@ function interventionValue(run: RunManifest, path: string): unknown {
         Array.isArray(value) !== /^(0|[1-9]\d*)$/.test(key)) throw new RangeError(`Invalid intervention path ${path}`);
     if (!Object.hasOwn(value, key)) {
       // Shape defaults can be implicit on one side. All ancestors must exist on both.
-      if (index === parts.length - 1) return undefined;
-      throw new RangeError(`Missing intervention parent for ${path}`);
+      if (index === parts.length - 1 && path.startsWith("material.shapes.") && interventionPaths.has(path)) return undefined;
+      throw new RangeError(`Missing intervention control for ${path}`);
     }
     value = (value as Record<string, unknown>)[key];
   }

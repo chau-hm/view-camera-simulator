@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { acquisitionCommit, acquisitionTree, archiveFile, decodeArchive, verifyRecords } from "../render-quality/lighting/archiveVerification";
+import { acquisitionCommit, acquisitionTree, archiveFile, decodeArchive, retainedSha256, verifyRecords } from "../render-quality/lighting/archiveVerification";
 import { compareRoi } from "../render-quality/lighting/comparison";
 import type { RunManifest } from "../render-quality/lighting/manifest";
 import { measureRegion, type Region } from "../render-quality/lighting/measurement";
@@ -29,16 +29,19 @@ function example() {
     uniqueRuns: 2, roiMeasurements: 2, verifiedPngReferences: 0, datasets: { base, repeated: structuredClone(base), changed,
       comparison: compareRoi(base, changed, "floor", ["lighting.intensity"]) } };
 }
-const sums = (bytes: Buffer) => `${createHash("sha256").update(bytes).digest("hex")}  ${archiveFile}\n`;
+const digest = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
+const sums = (bytes: Buffer) => `${digest(bytes)}  ${archiveFile}\n`;
 
 describe("offline archive transport", () => {
   it("authenticates compressed bytes and decodes the declared gzip JSON", () => {
     const bytes = gzipSync(JSON.stringify(example()));
-    expect(decodeArchive(bytes, sums(bytes)).archive).toEqual(example());
-    expect(() => decodeArchive(bytes, sums(gzipSync("different")))).toThrow(/CHECKSUM/);
+    expect(decodeArchive(bytes, sums(bytes), digest(bytes)).archive).toEqual(example());
+    // Replacing both an archive and its adjacent checksum cannot authenticate the original acquisition package.
+    expect(() => decodeArchive(bytes, sums(bytes), retainedSha256)).toThrow(/CHECKSUM/);
+    expect(() => decodeArchive(bytes, sums(gzipSync("different")), digest(bytes))).toThrow(/CHECKSUM/);
   });
   it.each([Buffer.from("not gzip"), gzipSync("not JSON"), gzipSync(" ".repeat(4 * 1024 * 1024 + 1))])(
-    "rejects malformed or oversized checksummed input %#", bytes => expect(() => decodeArchive(bytes, sums(bytes))).toThrow());
+    "rejects malformed or oversized checksummed input %#", bytes => expect(() => decodeArchive(bytes, sums(bytes), digest(bytes))).toThrow());
 });
 
 describe("manifest and comparison reconstruction", () => {

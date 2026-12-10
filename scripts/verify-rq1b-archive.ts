@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { archiveFile, acquisitionProvenance, decodeArchive, verifyRecords } from "../src/tests/render-quality/lighting/archiveVerification";
+import { archiveFile, acquisitionProvenance, decodeArchive, retainedSha256, verifyRecords } from "../src/tests/render-quality/lighting/archiveVerification";
 import { verifyInventory } from "../src/tests/render-quality/lighting/archiveInventory";
 import { verifyArchiveArtifacts } from "../src/tests/render-quality/lighting/archiveArtifacts";
 
@@ -15,7 +15,7 @@ async function main() {
     else throw new Error(`Unknown or incomplete argument ${args[i]}`);
   }
   const dir = "docs/render-quality/rq1b";
-  const { sha256, archive } = decodeArchive(readFileSync(join(dir, archiveFile)), readFileSync(join(dir, "SHA256SUMS"), "utf8"));
+  const { sha256, archive } = decodeArchive(readFileSync(join(dir, archiveFile)), readFileSync(join(dir, "SHA256SUMS"), "utf8"), retainedSha256);
   const { runs, roiCount, referenceCount, comparisons, selfReferences } = verifyRecords(archive);
   const experiments = verifyInventory(archive, runs);
   if (runs.size !== 148 || roiCount !== 660 || referenceCount !== 85 || comparisons !== 643)
@@ -28,4 +28,4 @@ async function main() {
   if (!visuals.ok || acquisition.status !== "ACQUISITION_SOURCE_VERIFIED") process.exitCode = 1;
 }
 
-main().catch(error => { console.error(error instanceof Error ? error.message : error); process.exitCode = 1; });
+main().catch(error => { console.error(JSON.stringify({ verification: "INCOMPLETE_OR_INVALID", reason: error instanceof Error ? error.message : String(error) })); process.exitCode = 1; });
