@@ -1,0 +1,77 @@
+name: Read-only discovery and prebuilt qualification
+on:
+  push:
+    branches: [diagnostic/release-discovery-metadata-consistency]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  prebuilt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 7faa5d4c2a18f53b5c7d77c6110b1b86494ea226
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Confirm exact prospective merge and tree
+        run: |
+          test "$(git rev-parse HEAD)" = 7faa5d4c2a18f53b5c7d77c6110b1b86494ea226
+          test "$(git rev-parse HEAD^{tree})" = 9beeb82a49fdcd7c6ce0a8badced68cde3fae776
+          git log -1 --format='%H %T'
+          test -z "$(git status --porcelain)"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Observe a newly started diagnostic and authenticate the historical retention child
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { readReleaseEvidence } from './scripts/retained-release.mjs';
+          import { waitFor } from './scripts/deploy-production.mjs';
+          import { acquireQualifiedInventory } from './scripts/deploy-qualified-inventory.mjs';
+          const pages = await acquireQualifiedInventory('e582eb023498b9bdc4b9cf396d1a2f572cdd2774');
+          console.log('Repository artifact inventory', pages.map(page => page.artifacts.length), 'total', pages[0].total_count);
+          const id = process.env.GITHUB_RUN_ID;
+          const current = JSON.parse(readReleaseEvidence(`actions/runs/${id}/attempts/1`));
+          assert.equal(String(current.id), id);
+          assert.equal(current.event, 'push');
+          assert.equal(current.head_sha, process.env.GITHUB_SHA);
+          assert.equal(current.head_branch, 'diagnostic/release-discovery-metadata-consistency');
+          assert.equal(current.repository.full_name, 'chau-hm/view-camera-simulator');
+          assert.equal(current.head_repository.full_name, current.repository.full_name);
+          assert.equal(current.run_attempt, 1);
+          console.log('Observed fresh diagnostic push run', id, current.status);
+          const {run,jobs} = await waitFor('48552938614','retained-release.yml','e582eb023498b9bdc4b9cf396d1a2f572cdd2774',{parentDeadline: Date.now()+60000});
+          console.log('Authenticated historical child',run.id,run.run_attempt,run.conclusion,'jobs',jobs.length);
+          JS
+      - run: npm ci
+      - name: Replay discovery and child metadata with deterministic fixtures
+        run: |
+          npx --no-install vitest run src/tests/unit/deployQualifiedInventory.test.ts
+          npx --no-install vitest run src/tests/unit/deployProduction.test.ts -t 'exact child workflow observation'
+      - run: npx playwright install --with-deps chromium
+      - name: Build and pin diagnostic payload
+        run: |
+          node scripts/pages-artifact.mjs prepare "$RUNNER_TEMP/diagnostic-pages"
+          node scripts/pages-artifact.mjs pin "$RUNNER_TEMP/diagnostic-pages" "$RUNNER_TEMP/diagnostic-pin.json" "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})"
+      - name: Run full prebuilt qualification
+        env:
+          VCS_PAGES_ARTIFACT: ${{ runner.temp }}/diagnostic-pages/payload
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/diagnostic-tests.json
+        run: npm run test:e2e -- --config=playwright.pages-artifact.config.ts --project=chromium-pages-artifact --workers=1 --retries=0 --reporter=list,json
+      - name: Verify unchanged diagnostic payload
+        if: always()
+        run: node scripts/pages-artifact.mjs verify-pinned "$RUNNER_TEMP/diagnostic-pages" "$RUNNER_TEMP/diagnostic-pin.json" "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diagnostic-discovery-prebuilt-evidence
+          path: |
+            ${{ runner.temp }}/diagnostic-tests.json
+            ${{ runner.temp }}/diagnostic-pin.json
+            test-results/
+          retention-days: 3
