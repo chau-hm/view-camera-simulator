@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { planMainSource } from "./historical-production-release.mjs";
 import { HISTORICAL_EVIDENCE_MANIFEST } from "./historical-evidence-routing.mjs";
 import { executeSourceValidators, sourceEraOwnership } from "./historical-source-execution.mjs";
+import { requireA2CandidateQualification } from "./ground-glass-a2/hosted-candidate.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const allowed = new Set(["QUALIFIED", "QUALIFIED_WITH_LEGACY_ARCHIVAL"]);
@@ -23,14 +24,14 @@ const git = async (args, cwd = root, allowFailure = false) => {
 // be tracked at HEAD and unmodified before this CLI imports them. A future
 // reviewed Release B policy update must explicitly update these identities.
 const RELEASE_B_BLOBS = Object.freeze({
-  "scripts/release-artifact-preflight.mjs": "90a4dfd006153f030a4580805aafd1511780c991",
+  "scripts/release-artifact-preflight.mjs": "c1127116077d46a321695dd170a317b7023edba6",
   "scripts/extract-pages-artifact.py": "716bdcc4e0f5ee7d74dbe68faf702672b9919914",
   "scripts/pages-artifact.mjs": "2e5268c81b9ee0cc6ed9fe2b677b82aa1770667d",
 });
 
 // Compare orchestration to canonical main without embedding this file's own
 // hash. Static Release B pins remain separate and require explicit review.
-const ORCHESTRATION_PATHS = [".github/workflows/release-preparation.yml", "scripts/release-preparation.mjs", "scripts/release-preparation-request.mjs", "scripts/release-pages-inspect.py", "scripts/release-candidate.mjs", "scripts/release-artifact-qualify.mjs", "scripts/historical-source-execution.mjs", "scripts/historical-source-pins.mjs", "scripts/historical-production-release.mjs", "scripts/historical-evidence-routing.mjs", "scripts/historical-evidence-manifest.json", "scripts/historical-qualification-baseline.mjs", "scripts/historical-qualification-baseline.json", "scripts/release-candidate-eligibility.mjs"];
+const ORCHESTRATION_PATHS = [".github/workflows/release-preparation.yml", "scripts/release-preparation.mjs", "scripts/release-preparation-request.mjs", "scripts/release-pages-inspect.py", "scripts/release-candidate.mjs", "scripts/release-artifact-qualify.mjs", "scripts/historical-source-execution.mjs", "scripts/historical-source-pins.mjs", "scripts/historical-production-release.mjs", "scripts/historical-evidence-routing.mjs", "scripts/historical-evidence-manifest.json", "scripts/historical-qualification-baseline.mjs", "scripts/historical-qualification-baseline.json", "scripts/release-candidate-eligibility.mjs", "scripts/ground-glass-a2/hosted-candidate.mjs", "scripts/ground-glass-a2/current-dependency-profile.mjs", "scripts/ground-glass-a2/historical-profile.mjs"];
 
 export async function verifyReleaseBContract({ runGit = git, repositoryRoot = root } = {}) {
   const origin = await runGit(["remote", "get-url", "origin"], repositoryRoot, true);
@@ -59,7 +60,7 @@ export async function verifyReleaseBContract({ runGit = git, repositoryRoot = ro
 }
 
 /** Re-establishes preflight; injected functions are for controlled tests only. */
-export async function qualifyCandidate(args, { preflight, planner = planMainSource, execute = executeSourceValidators, runGit = git, repositoryRoot = root, pinInventory = expectedSourcePins, sourceEra = sourceEraOwnership } = {}) {
+export async function qualifyCandidate(args, { preflight, planner = planMainSource, execute = executeSourceValidators, runGit = git, repositoryRoot = root, pinInventory = expectedSourcePins, sourceEra = sourceEraOwnership, requireA2 = requireA2CandidateQualification } = {}) {
   if (!Array.isArray(args) || args.length !== 6 || !sha.test(args[0] ?? "") || !args.slice(1).every((v) => /^[1-9][0-9]{0,15}$/.test(v))) throw new Error("qualification-identifiers-invalid");
   if (typeof preflight !== "function") throw new Error("trusted-release-preflight-unavailable");
   const startedAt = Date.now();
@@ -72,6 +73,12 @@ export async function qualifyCandidate(args, { preflight, planner = planMainSour
   const plan = await planner({ repository: candidate.repository, sourceSha: source, sourceTreeSha: candidate.tree, expectedMainSha: candidate.main }, { runGit, repositoryRoot });
   const planningMs = Date.now() - planningStart;
   if (!plan.planOnly || !allowed.has(plan.decision) || plan.fetchedMainSha !== candidate.main || plan.releaseProof?.promotedSourceSha !== source || plan.releaseProof?.sourceTreeSha !== candidate.tree || plan.qualificationCoverage?.unresolvedPaths?.length || plan.unsupported?.length) throw new Error("qualification-source-plan-unverified");
+  const a2Qualification = await requireA2({ repositoryRoot, candidateSha: source, release: true });
+  const a2MatchesSource = a2Qualification?.decision === "A2_PRE_POLICY_RELEASE_SOURCE"
+    ? a2Qualification.source === source
+    : ["A2_CURRENT_CANDIDATE_QUALIFIED", "A2_EXISTING_QUALIFICATION_REUSABLE"].includes(a2Qualification?.decision) &&
+      a2Qualification.candidate?.source === source && a2Qualification.candidate?.tree === candidate.tree;
+  if (!a2MatchesSource) throw new Error("qualification-a2-source-unverified");
   const sourceEraEvidence = await sourceEra(source, plan.qualificationCoverage, { repositoryRoot });
   const legacySource = sourceEraEvidence?.currentOnlyOwnerStatus === "NOT_APPLICABLE_TO_SOURCE_ERA";
   const supplementalSource = sourceEraEvidence?.currentOnlyOwnerStatus === "SUPPLEMENT_EXECUTED" && sourceEraEvidence.browserEvidence?.status === "MIRROR_SHIFT_SUPPLEMENT_EXECUTED" && sourceEraEvidence.browserEvidence.source === source && sourceEraEvidence.browserEvidence.tree === candidate.tree && sourceEraEvidence.browserEvidence.reflection === "EXECUTED" && sourceEraEvidence.browserEvidence.sharedGather === "EXECUTED";
@@ -99,7 +106,7 @@ export async function qualifyCandidate(args, { preflight, planner = planMainSour
     ordinaryCiReruns: 0,
     pagesArtifactBuilds: 0,
     candidate,
-    qualification: { mode: "exact-source", source, tree: candidate.tree, sourceEraOrdinaryCiEvidence: sourceEraEvidence, ownershipCounts, changedPathCount: plan.changedPaths.length, baseline: plan.releaseProof.policyIdentity, qualificationManifestBlob: evidence.qualificationManifestBlob, executionSource: evidence.sourceSha, executionTree: evidence.sourceTreeSha, executionScopeSelector: evidence.scopeSelector, executionCleanup: evidence.cleanup, changedPaths: plan.changedPaths, coverage: { ...plan.qualificationCoverage, currentPolicyOwnershipIsPlanningOnly: true, exactMainWorkflowEvidenceReused: true }, families: plan.families, validators: evidence.validators, sourceFetches: evidence.sourceFetches, missingArtifacts: evidence.missingArtifacts },
+    qualification: { mode: "exact-source", source, tree: candidate.tree, sourceEraOrdinaryCiEvidence: sourceEraEvidence, a2Qualification, ownershipCounts, changedPathCount: plan.changedPaths.length, baseline: plan.releaseProof.policyIdentity, qualificationManifestBlob: evidence.qualificationManifestBlob, executionSource: evidence.sourceSha, executionTree: evidence.sourceTreeSha, executionScopeSelector: evidence.scopeSelector, executionCleanup: evidence.cleanup, changedPaths: plan.changedPaths, coverage: { ...plan.qualificationCoverage, currentPolicyOwnershipIsPlanningOnly: true, exactMainWorkflowEvidenceReused: true }, families: plan.families, validators: evidence.validators, sourceFetches: evidence.sourceFetches, missingArtifacts: evidence.missingArtifacts },
     timings: { preflightMs, planningMs, baselineMs: plan.planningTimings?.baselineMs, routingMs: plan.planningTimings?.routingMs, checkoutMs: evidence.checkoutMs, dependencyInstallMs: evidence.installMs, validatorsMs: evidence.executionMs, totalMs: Date.now() - startedAt },
   };
 }

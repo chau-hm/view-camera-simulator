@@ -22,13 +22,14 @@ function fixture() {
   const execute = vi.fn(async () => evidence);
   const runGit = vi.fn(async () => `${main}\trefs/heads/main\n`);
   const sourceEra = vi.fn(async () => ({ status: "SOURCE_ERA_ORDINARY_CI_VERIFIED", currentOnlyOwnerStatus: "NOT_APPLICABLE_TO_SOURCE_ERA" }));
-  return { candidate, plan, evidence, preflight, planner, execute, runGit, pinInventory, sourceEra };
+  const requireA2 = vi.fn(async () => ({ decision: "A2_CURRENT_CANDIDATE_QUALIFIED", candidate: { source, tree } }));
+  return { candidate, plan, evidence, preflight, planner, execute, runGit, pinInventory, sourceEra, requireA2 };
 }
 
 describe("release artifact historical qualification", () => {
   it("requires the reviewed Release B implementation to be tracked and unchanged", async () => {
     const reviewed: Record<string, string> = {
-      "scripts/release-artifact-preflight.mjs": "90a4dfd006153f030a4580805aafd1511780c991",
+      "scripts/release-artifact-preflight.mjs": "c1127116077d46a321695dd170a317b7023edba6",
       "scripts/extract-pages-artifact.py": "716bdcc4e0f5ee7d74dbe68faf702672b9919914",
       "scripts/pages-artifact.mjs": "2e5268c81b9ee0cc6ed9fe2b677b82aa1770667d",
     };
@@ -67,6 +68,17 @@ describe("release artifact historical qualification", () => {
     const f = fixture(); f.preflight.mockRejectedValue(new Error("preflight failed"));
     await expect(qualifyCandidate(args, f)).rejects.toThrow("preflight failed");
     expect(f.planner).not.toHaveBeenCalled();
+  });
+  it("requires the A2 decision for the exact selected production source", async () => {
+    const blocked = fixture();
+    blocked.requireA2.mockRejectedValue(new Error("a2-hosted-candidate-evidence-missing"));
+    await expect(qualifyCandidate(args, blocked)).rejects.toThrow("a2-hosted-candidate-evidence-missing");
+    expect(blocked.requireA2).toHaveBeenCalledWith(expect.objectContaining({ candidateSha: source, release: true }));
+    expect(blocked.execute).not.toHaveBeenCalled();
+    const mismatch = fixture();
+    mismatch.requireA2.mockResolvedValue({ decision: "A2_CURRENT_CANDIDATE_QUALIFIED", candidate: { source: main, tree } });
+    await expect(qualifyCandidate(args, mismatch)).rejects.toThrow("qualification-a2-source-unverified");
+    expect(mismatch.execute).not.toHaveBeenCalled();
   });
   it("does not execute validators if source-era CI attribution is unavailable", async () => {
     const f = fixture();

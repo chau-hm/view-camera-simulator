@@ -11,6 +11,9 @@ const [root,out,expectedSha,mode='capture']=process.argv.slice(2);
 if(!root||!out||!/^[a-f0-9]{64}$/.test(expectedSha||'')||!['capture','dry-run'].includes(mode)) {
   throw Error('Usage: node scripts/ground-glass-a2/capture-tilted.mjs <root> <output> <reviewed-renderer-sha256> [capture|dry-run]');
 }
+const useLinuxSwiftShader=process.env.A2_CURRENT_SOFTWARE_WEBGL==='1';
+if(process.env.A2_CURRENT_SOFTWARE_WEBGL!==undefined&&process.env.A2_CURRENT_SOFTWARE_WEBGL!=='1')throw Error('A2_CURRENT_SOFTWARE_WEBGL must be unset or 1');
+if(useLinuxSwiftShader&&process.platform!=='linux')throw Error('A2_CURRENT_SOFTWARE_WEBGL=1 is supported only on Linux');
 
 const a1=resolve(root,'scripts/ground-glass-a1');
 const a2=resolve(root,'scripts/ground-glass-a2');
@@ -39,6 +42,7 @@ script=injectUnique(script,
 );
 script=injectUnique(script,'requireReviewedRenderer(sourceBytes);',`const a2RendererSha = ${JSON.stringify(expectedSha)};`);
 script=injectUnique(script,'code = instrumentRenderer(code, tap);','code = instrumentA2Renderer(code, a2RendererSha, tap);');
+if(useLinuxSwiftShader)script=injectUnique(script,'const launchArgs = ["--use-angle=metal","--enable-unsafe-swiftshader"];','const launchArgs = ["--use-angle=swiftshader","--enable-unsafe-swiftshader"];');
 script=script.replaceAll('new URL("./rtt-tap.txt", import.meta.url)',
   `new URL(${JSON.stringify(pathToFileURL(resolve(a1,'rtt-tap.txt')).href)})`);
 script=script.replaceAll('new URL("./" + file, import.meta.url)',
@@ -82,7 +86,7 @@ script=injectUnique(script,
 );
 script=injectUnique(script,
   '...data,ui,acceptedUi,cameraState,url:page.url(),seed,browser:browser.version(),launchArgs,producerDigests,',
-  `...data,ui,acceptedUi,cameraState,url:page.url(),seed,browser:browser.version(),launchArgs,producerDigests,a2CaptureRendererSha:a2RendererSha,a2CaptureEntrypoint:"capture-tilted.mjs",a2CaptureVariant:"matched-tilted-v1",a2Policy:acceptedUi["data-rtt-render-extent-policy"],a2ProducerDigests:${JSON.stringify(a2ProducerDigests)},`,
+  `...data,ui,acceptedUi,cameraState,url:page.url(),seed,browser:browser.version(),launchArgs,producerDigests,a2CaptureRendererSha:a2RendererSha,a2CaptureEntrypoint:"capture-tilted.mjs",a2CaptureVariant:"matched-tilted-v1",a2Policy:acceptedUi["data-rtt-render-extent-policy"],a2ExecutionBackend:${JSON.stringify(useLinuxSwiftShader?'linux-swiftshader-webgl2':'host-default-webgl2')},a2ProducerDigests:${JSON.stringify(a2ProducerDigests)},`,
 );
 
 const requiredTags=[

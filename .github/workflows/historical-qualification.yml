@@ -26,6 +26,7 @@ on:
         default: full
 
 permissions:
+  actions: read
   contents: read
   pull-requests: read
 
@@ -38,6 +39,7 @@ jobs:
     name: Historical evidence decision
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: read
       pull-requests: read
     outputs:
@@ -72,6 +74,33 @@ jobs:
           HISTORICAL_QUALIFICATION_MODE: ${{ inputs.mode || 'full' }}
           HISTORICAL_QUALIFICATION_RESULT_PATH: ${{ runner.temp }}/historical-qualification-result.json
         run: node scripts/run-historical-qualification.mjs
+
+      - name: Require the A2 decision for current source
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
+        env:
+          A2_QUALIFICATION_AUTHORITY_SHA: ${{ vars.A2_QUALIFICATION_AUTHORITY_SHA }}
+          GITHUB_TOKEN: ${{ github.token }}
+          A2_HISTORICAL_REPORT: ${{ runner.temp }}/historical-qualification-result.json
+          A2_HISTORICAL_MODE: ${{ inputs.mode || 'full' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          authority="$A2_QUALIFICATION_AUTHORITY_SHA"
+          if ! [[ "$authority" =~ ^[0-9a-f]{40}$ ]]; then
+            echo 'A2 evidence admission blocked. The reviewed authority is unavailable.' >&2
+            exit 1
+          fi
+          git --no-replace-objects fetch --no-tags origin refs/heads/main:refs/remotes/origin/main
+          GIT_GRAFT_FILE=/dev/null git --no-replace-objects merge-base --is-ancestor "$authority" refs/remotes/origin/main
+          trusted="$(mktemp -d "$RUNNER_TEMP/a2-authority.XXXXXX")"
+          trap 'git worktree remove "$trusted" || true' EXIT
+          git --no-replace-objects worktree add --detach "$trusted" "$authority"
+          if [ "$A2_HISTORICAL_MODE" = production-release ]; then
+            source="$(node -p 'JSON.parse(require("fs").readFileSync(process.env.A2_HISTORICAL_REPORT, "utf8")).releaseProof.promotedSourceSha')"
+            node "$trusted/scripts/ground-glass-a2/hosted-candidate.mjs" "$source" --release
+          else
+            node "$trusted/scripts/ground-glass-a2/hosted-candidate.mjs" "$GITHUB_SHA"
+          fi
 
       - name: Preserve machine-readable qualification result
         if: always()

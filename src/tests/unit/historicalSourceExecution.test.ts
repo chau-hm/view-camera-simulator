@@ -35,6 +35,7 @@ function historicalManifest(blob: string) { return JSON.parse(historicalBytes(bl
 it("authenticates the exact A2 ownership edge and preserves the canonical predecessor chain", () => {
   const current = readFileSync("scripts/historical-evidence-manifest.json");
   expect(reviewedOwnerPredecessors(current).map(({ blob }: { blob: string }) => blob)).toEqual([
+    "6b311c87efb0d8044a1db3cbde83dc27bdf2c483",
     "21c5bd12c047b9be6f410546fa463d8638a00c02",
     "614cc14aa0dffe17ad469f120f9b085f9467edeb",
     "2aec92a04f57065a0275ed6ce72a55d562e16090",

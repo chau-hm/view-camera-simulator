@@ -67,6 +67,7 @@ jobs:
         id: candidate
         env:
           GH_TOKEN: ${{ github.token }}
+          A2_QUALIFICATION_AUTHORITY_SHA: ${{ vars.A2_QUALIFICATION_AUTHORITY_SHA }}
           SOURCE_SHA: ${{ inputs.source_sha }}
           CI_RUN: ${{ inputs.ci_run }}
           CI_ATTEMPT: ${{ inputs.ci_attempt }}

@@ -95,7 +95,7 @@ describe('release candidate discovery', () => {
     const yaml = readFileSync('.github/workflows/pages.yml', 'utf8');
     const bytes = Buffer.from(yaml);
     const blob = createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
-    expect(blob).toBe('c0fad04adc0a77d29397c5c0d3a04f012d98a743');
+    expect(blob).toBe(A2_PAGES_BLOB);
     const producer = yaml.slice(yaml.indexOf('      - name: Build and identify candidate'), yaml.indexOf('\n  deploy:'));
     expect(producer.match(/github\.event_name == 'push'/g)).toHaveLength(7);
     expect(producer.match(/github\.ref == 'refs\/heads\/main'/g)).toHaveLength(7);
@@ -113,7 +113,7 @@ describe('release candidate discovery', () => {
 // @ts-expect-error JavaScript fixture
 import { fixture as preflightFixture } from './helpers/releasePreflightFixture.mjs';
 // @ts-expect-error JavaScript helper
-import { assessCandidateMetadata } from '../../../scripts/release-candidate-eligibility.mjs';
+import { assessCandidateMetadata, A2_PAGES_BLOB, A2_HISTORICAL_WORKFLOW_BLOB, A2_QUALIFICATION_STEP } from '../../../scripts/release-candidate-eligibility.mjs';
 // @ts-expect-error JavaScript helper
 import { runPreflight } from '../../../scripts/release-artifact-preflight.mjs';
 // @ts-expect-error JavaScript helper
@@ -156,6 +156,23 @@ describe('shared eligibility and actual selector orchestration', () => {
       metadata.producerId = '123'; metadata.producerAttempt = '2'; metadata.producerRun = f.ciRun; metadata.producerJobs = f.ciJobs;
       expect(assessCandidateMetadata(metadata)).toMatchObject({ state: 'ELIGIBLE_FOR_PREFLIGHT', policy: 'main-ci-integrated-v1' });
       f.blobs['vite.config.ts'] = 'f'.repeat(40);
+      expect(assessCandidateMetadata(metadata).state).toBe('INELIGIBLE');
+    } finally { f.cleanup(); }
+  });
+  it('requires the A2 step only for the exact paired Pages and historical workflow transition', () => {
+    const { f, metadata } = metadataFixture();
+    try {
+      f.blobs['.github/workflows/pages.yml'] = A2_PAGES_BLOB;
+      f.blobs['.github/workflows/historical-qualification.yml'] = A2_HISTORICAL_WORKFLOW_BLOB;
+      Object.assign(f.blobs, INTEGRATED_SOURCE_BLOBS, { 'scripts/retrieve-ci-artifact.mjs': '905c6894b1e499be54e9025001c0308073fedd45', 'scripts/extract-pages-artifact.py': '716bdcc4e0f5ee7d74dbe68faf702672b9919914' });
+      f.ciJobs[2].steps.push(...PRODUCER_STEPS.filter((name: string) => name !== 'Test artifact and workflow contracts').map((name: string) => ({ name, status: 'completed', conclusion: 'success' })));
+      f.artifact.name = 'pages-candidate-123-2'; f.artifact.workflow_run.id = 123;
+      metadata.producerId = '123'; metadata.producerAttempt = '2'; metadata.producerRun = f.ciRun; metadata.producerJobs = f.ciJobs;
+      expect(assessCandidateMetadata(metadata).state).toBe('UNVERIFIED');
+      const historical = f.ciJobs.find((job: { name: string }) => job.name === 'historical-qualification / Historical evidence decision')!;
+      historical.steps.push({ name: A2_QUALIFICATION_STEP, status: 'completed', conclusion: 'success' });
+      expect(assessCandidateMetadata(metadata).state).toBe('ELIGIBLE_FOR_PREFLIGHT');
+      f.blobs['.github/workflows/historical-qualification.yml'] = '0'.repeat(40);
       expect(assessCandidateMetadata(metadata).state).toBe('INELIGIBLE');
     } finally { f.cleanup(); }
   });

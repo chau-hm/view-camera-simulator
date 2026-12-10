@@ -232,6 +232,19 @@ export function compatibleQualifiedArtifactPaths(source, trusted) {
 
 // Each edge authenticates exact bytes in both directions of reconstruction.
 const ownerTransitions = [
+  ["0089eef833dfdeaf51ec95d31fc8145c4af7a5c7", "6b311c87efb0d8044a1db3cbde83dc27bdf2c483", `    "scripts/ground-glass-a2/historical-profile.mjs",
+    "scripts/ground-glass-a2/historical-profile.d.mts",
+    "scripts/ground-glass-a2/current-dependency-profile.mjs",
+    "scripts/ground-glass-a2/current-dependency-profile.d.mts",
+    "scripts/ground-glass-a2/candidate-execution.mjs",
+    "scripts/ground-glass-a2/candidate-assessment.mjs",
+    "scripts/ground-glass-a2/hosted-candidate.mjs",
+    "src/tests/unit/a2HistoricalProfile.test.ts",
+    "src/tests/unit/a2CurrentDependencyProfile.test.ts",
+    "src/tests/unit/a2HostedCandidate.test.ts",
+    "src/tests/unit/groundGlassA2CandidateAssessment.test.ts",
+    "src/tests/unit/groundGlassA2ReviewFix.test.ts",
+`],
   ["6b311c87efb0d8044a1db3cbde83dc27bdf2c483", "21c5bd12c047b9be6f410546fa463d8638a00c02",
     `      "owner": "ordinary-ci:unit-tests"
     },
