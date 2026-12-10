@@ -1,0 +1,162 @@
+{
+  "sourceCommit": "08ca50f1f30d9c3c97debe5f4c1eb2a8e95b010a",
+  "rendererSha": "f30c880e59c44830d03ac07ea94538334c0909b796c3b6000cfc14b3adcdbbe2",
+  "instrumentationSha": "a514ca01df38cd52b83406f6ea0a7625ee8c0d09cc741f9395bfbbf9596de9bc",
+  "tapSha": "f84eff912eb816af8a99ca50ae22d637779a46ccb5f3e0d8bb8ab55fa5bbbf1b",
+  "productionPhysicalSourceSha": "7f9c812781fe7fbb9fb5e66f59b6a0349b6fa5f8dfb70a30c31c4886ca5c5f3e",
+  "retainedFrameSha": "ac885e02959aad9728912a34b1a8d469014b52cab8705993f6df793ac7c9706f",
+  "cameraStateSource": "tilted-stress-extended.json",
+  "retainedBrowser": "149.0.7827.55",
+  "retainedAdapter": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "launchArgs": [
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader"
+  ],
+  "textureEncoding": "DEPTH_COMPONENT24, gl_FragDepth=(1+x+y*W)/2^k, k=ceil(log2(W*H+1)) so each texel identifies a unique, independently decodable source coordinate",
+  "physicalObserverCamera": "synthetic affine inverse projection (z scale 4, translation +6m), identity world; x/y encode texel-center NDC, z encodes depth; footprint uniforms from retained physical state",
+  "prep": {
+    "model": "derived-planes",
+    "camera": {
+      "inverseProjectionMatrixElements": [
+        0.4179093682876693,
+        0,
+        0,
+        0,
+        0,
+        0.33432749463013545,
+        0,
+        0,
+        0,
+        0,
+        0,
+        -49.972222222222214,
+        0,
+        0.13162499788588014,
+        -1,
+        50.027777777777786
+      ],
+      "worldMatrixElements": [
+        -1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        -1,
+        0,
+        0,
+        0.02,
+        0,
+        1
+      ]
+    },
+    "lens": {
+      "centerWorldM": {
+        "x": 0,
+        "y": 0.02,
+        "z": 0
+      },
+      "planeNormal": {
+        "x": 0,
+        "y": -0.11493715049286657,
+        "z": 0.9933727656003962
+      },
+      "planeBasisX": {
+        "x": 1,
+        "y": 0,
+        "z": 0
+      },
+      "planeBasisY": {
+        "x": 0,
+        "y": 0.9933727656003962,
+        "z": 0.11493715049286657
+      }
+    },
+    "film": {
+      "planePointWorldM": {
+        "x": 0,
+        "y": 0,
+        "z": -0.15194682105400797
+      },
+      "planeNormal": {
+        "x": 0,
+        "y": 0,
+        "z": 1
+      },
+      "planeBasisX": {
+        "x": 1,
+        "y": 0,
+        "z": 0
+      },
+      "planeBasisY": {
+        "x": 0,
+        "y": 1,
+        "z": 0
+      },
+      "widthMm": 127,
+      "heightMm": 101.6,
+      "sampledWidthMm": 127,
+      "sampledHeightMm": 101.6
+    },
+    "focus": {
+      "plane": {
+        "pointWorldM": {
+          "x": 0,
+          "y": -0.8707629163197159,
+          "z": 7.698638933403071
+        },
+        "normal": {
+          "x": 0,
+          "y": 0.9985551390658406,
+          "z": -0.05373671226638155
+        }
+      },
+      "nearPlane": {
+        "pointWorldM": {
+          "x": 0,
+          "y": -0.6307378403992379,
+          "z": 5.624162817907512
+        },
+        "normal": {
+          "x": 0,
+          "y": 0.9932990192918163,
+          "z": -0.11557274018520082
+        }
+      },
+      "farPlane": {
+        "pointWorldM": {
+          "x": 0,
+          "y": -1.3913346031727611,
+          "z": 12.197808558237014
+        },
+        "normal": {
+          "x": 0,
+          "y": 0.9999620035104534,
+          "z": 0.008717312393162464
+        }
+      }
+    },
+    "optics": {
+      "imageDistanceMm": 148.64109084475112,
+      "focalLengthMm": 150,
+      "apertureFNumber": 11,
+      "acceptableCoCDiameterMm": 0.1
+    },
+    "render": {
+      "widthPx": 655,
+      "heightPx": 524,
+      "maximumBlurRadiusPx": 48,
+      "displayWidthPx": 514
+    },
+    "physicalCoC": {
+      "boundaryDiameterPx": 0.515748031496063,
+      "boundaryRadiusPx": 0.2578740157480315,
+      "visibleBoundaryRadiusPx": 0.20236220472440947
+    }
+  },
+  "sourceCommitMeaning": "retained rejected application frame, historical A2 capture source"
+}

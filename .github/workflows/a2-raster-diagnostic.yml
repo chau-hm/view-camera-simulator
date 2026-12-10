@@ -1,0 +1,67 @@
+name: A2 raster diagnostic (no qualification authority)
+on:
+  push:
+    branches: [codex/a2-survey-raster-diagnostic]
+    paths:
+      - .github/workflows/a2-raster-diagnostic.yml
+      - scripts/a2-diagnostic/**
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 08ca50f1f30d9c3c97debe5f4c1eb2a8e95b010a
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.3.0
+      - name: Install the rejected source's locked Chromium dependencies
+        working-directory: source
+        run: |
+          npm ci --ignore-scripts
+          npx --no-install playwright install --with-deps chromium
+      - name: Compare both original survey shaders against a coordinate-encoded D24 texture
+        working-directory: source
+        run: |
+          set -euo pipefail
+          fixture=../diagnostic/scripts/a2-diagnostic/coordinates
+          node "$fixture/prepare.mjs" "$PWD" "$RUNNER_TEMP/coordinates"
+          node "$fixture/run.mjs" "$RUNNER_TEMP/coordinates"
+      - name: Retain measured GPU coordinates and negative controls
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: diagnostic-coordinates
+          path: ${{ runner.temp }}/coordinates
+          if-no-files-found: error
+          retention-days: 30
+      - name: Observe the four tilted frames and replay only the suspect geometry
+        working-directory: source
+        env:
+          A2_CURRENT_SOFTWARE_WEBGL: '1'
+          VITE_BASE_PATH: /
+          CI: 'true'
+        run: |
+          set -euo pipefail
+          python3 ../diagnostic/scripts/a2-diagnostic/application/prepare.py "$PWD"
+          git diff --name-only
+          node scripts/ground-glass-a2/capture-tilted.mjs "$PWD" "$RUNNER_TEMP/application" \
+            f30c880e59c44830d03ac07ea94538334c0909b796c3b6000cfc14b3adcdbbe2 capture
+      - name: Retain diagnostic frames including full-resolution depth and primitive IDs
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: diagnostic-application
+          path: ${{ runner.temp }}/application
+          if-no-files-found: warn
+          retention-days: 30

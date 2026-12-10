@@ -1,0 +1,71 @@
+        // Separate investigation-only replay targets. Never bind the app's source
+        // target for a replacement draw. The original 80×64 shader ran unchanged.
+        let stripDiagnostic = null;
+        if (auditRequest.grid) {
+          const source = sourceRenderTarget, scene3 = offscreenScene.current;
+          if (source.depthTexture !== depthTex || !depthTex) throw Error('missing original depth');
+          const registered = mountedSceneSubjectRef.current.group;
+          const name = 'architecture-foreground-right-quoins';
+          const mesh = registered.getObjectByName(name);
+          if (!mesh?.isMesh || mesh.isInstancedMesh || !mesh.geometry.index) throw Error('unexpected architecture mesh');
+          const geo = mesh.geometry, idx=geo.index, pos=geo.getAttribute('position');
+          const faces=[], keep=[], caps=[], localPos=[], faceIds=[];
+          for(let j=0;j<idx.count;j+=3) {
+            const indices=[0,1,2].map(n=>idx.getX(j+n));
+            const local=indices.map(i=>new THREE.Vector3().fromBufferAttribute(pos,i));
+            const world=local.map(v=>v.clone().applyMatrix4(mesh.matrixWorld));
+            const cap=world.every(v=>Math.abs(v.z-9.5)<0.00001);
+            (cap?caps:keep).push(...indices);
+            if(cap){
+              faces.push({faceIndex:j/3,triangleWorldM:world.map(v=>v.toArray()),windowBottomLeft:world.map(v=>{const n=v.clone().project(cam);return [(n.x+1)*source.width/2,(n.y+1)*source.height/2]})});
+              for(const v of local){localPos.push(...v.toArray());faceIds.push(j/3+1);}
+            }
+          }
+          if(faces.length!==38)throw Error('expected 38 right-elevation cap triangles, got '+faces.length);
+          const without=geo.clone().setIndex(keep), only=geo.clone().setIndex(caps);
+          const idGeo=new THREE.BufferGeometry();
+          idGeo.setAttribute('position',new THREE.Float32BufferAttribute(localPos,3));
+          idGeo.setAttribute('aFaceID',new THREE.Float32BufferAttribute(faceIds,1));
+          const ids=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,blending:THREE.NoBlending,toneMapped:false,side:mesh.material.side,
+            vertexShader:'in float aFaceID; flat out float i; void main(){i=aFaceID;vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;}',
+            fragmentShader:'precision highp int;flat in float i;out vec4 color;void main(){uint v=uint(i);color=vec4(float(v&255u),float((v>>8u)&255u),float((v>>16u)&255u),255.)/255.;}'});
+          const copy=new THREE.ShaderMaterial({glslVersion:THREE.GLSL3,uniforms:{t:{value:depthTex}},depthTest:false,depthWrite:false,blending:THREE.NoBlending,toneMapped:false,
+            vertexShader:'void main(){gl_Position=vec4(position,1.);}',
+            fragmentShader:'precision highp int;uniform highp sampler2D t;out vec4 o;void main(){ivec2 p=ivec2(gl_FragCoord.xy);uint b=floatBitsToUint(texelFetch(t,p,0).r);o=vec4(float(b&255u),float((b>>8u)&255u),float((b>>16u)&255u),float((b>>24u)&255u))/255.;}'});
+          const packScene=new THREE.Scene(),quad=new THREE.Mesh(displayScene.children[0].geometry,copy);
+          quad.frustumCulled=false;packScene.add(quad);
+          const target=source.clone(), packed=new THREE.WebGLRenderTarget(source.width,source.height,{depthBuffer:false});
+          const c=gl.getContext(), dither=c.isEnabled(c.DITHER);
+          const previousTarget=gl.getRenderTarget(),prevViewport=gl.getViewport(new THREE.Vector4()),prevScissor=gl.getScissor(new THREE.Vector4()),prevScissorTest=gl.getScissorTest();
+          const prevColor=gl.getClearColor(new THREE.Color()),prevAlpha=gl.getClearAlpha(),prevBG=scene3.background,prevMat=mesh.material;
+          const vis=[];
+          const captureDepth=t=>{copy.uniforms.t.value=t;gl.setRenderTarget(packed);gl.render(packScene,orthoCam);return encode(pixels(packed));};
+          const replayScene=()=>{gl.setRenderTarget(target);gl.setClearColor(SKY_COLOR.getHex(),1);gl.clear(true,true,true);gl.render(scene3,cam);return captureDepth(target.depthTexture);};
+          if(!target.depthTexture || target.depthTexture===depthTex || target.texture===source.texture)throw Error('replay target not independently owned');
+          const maps={};
+          try {
+            c.disable(c.DITHER);
+            maps.source=captureDepth(depthTex);
+            maps.sameScene=replayScene();
+            mesh.geometry=without;
+            maps.withoutFrontCaps=replayScene();
+            mesh.geometry=only;
+            scene3.traverse(obj=>{if(obj!==mesh&&(obj.isMesh||obj.isLine||obj.isPoints||obj.isSprite)){vis.push([obj,obj.visible]);obj.visible=false;}});
+            maps.frontCapsOnly=replayScene();
+            mesh.geometry=idGeo;mesh.material=ids;scene3.background=null;
+            gl.setRenderTarget(target);gl.setClearColor(0,0);gl.clear(true,true,true);gl.render(scene3,cam);
+            maps.capFaceIdRgba=encode(pixels(target));
+            stripDiagnostic={version:1,objectName:name,sourceTargetId:source.texture.uuid,sourceDepthId:depthTex.uuid,
+              replayTargetId:target.texture.uuid,replayDepthId:target.depthTexture.uuid,requestId:frameRequest.requestId,
+              worldMatrix:mesh.matrixWorld.toArray(),materialType:prevMat.type,materialSide:prevMat.side,
+              sourceSize:widths,sourceSamples:source.samples,frontCapTriangleCount:faces.length,totalTriangles:idx.count/3,
+              faces,origin:'bottom-left',depthEncoding:'float32-bits-rgba8-le',idEncoding:'R+256*G+65536*B = original faceIndex + 1; zero = clear',
+              maps};
+          } finally {
+            mesh.geometry=geo;mesh.material=prevMat;for(const [obj,value] of vis)obj.visible=value;
+            scene3.background=prevBG;gl.setClearColor(prevColor,prevAlpha);gl.setRenderTarget(previousTarget);
+            gl.setViewport(prevViewport);gl.setScissor(prevScissor);gl.setScissorTest(prevScissorTest);
+            if(dither)c.enable(c.DITHER);else c.disable(c.DITHER);
+            without.dispose();only.dispose();idGeo.dispose();ids.dispose();copy.dispose();packed.dispose();target.dispose();
+          }
+        }
