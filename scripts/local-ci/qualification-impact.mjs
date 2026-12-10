@@ -64,8 +64,13 @@ function parse(argv) {
   return options;
 }
 function commit(cwd, id) {
-  if (one(cwd, "cat-file", "-t", id) !== "commit")
-    throw Error("Expected a local commit object: " + id);
+  let type;
+  try {
+    type = one(cwd, "cat-file", "-t", id);
+  } catch {
+    throw Error("Commit unavailable in this local object store: " + id + ". No fetch attempted.");
+  }
+  if (type !== "commit") throw Error("Expected a local commit object: " + id);
 }
 function ancestor(cwd, a, b) {
   try {
@@ -190,12 +195,36 @@ function pinAvailability(cwd, policy, head, entries, families) {
     const ordinary = policy.routing.HISTORICAL_EVIDENCE_MANIFEST.families
       .filter((f) => f.alwaysInOrdinaryCi)
       .map((f) => f.id);
-    const expected = policy.pins.expectedSourcePins(
-      head,
-      [...new Set([...families, ...ordinary])],
-      cwd,
-      (p) => readBlob(cwd, entries, p),
-    );
+    const selected = [...new Set([...families, ...ordinary])];
+    const inventories = policy.routing.HISTORICAL_EVIDENCE_MANIFEST.sourcePins
+      .filter(
+        (pin) =>
+          pin.verifyInventorySpecPathsFrom && pin.families.some((id) => selected.includes(id)),
+      )
+      .map((pin) => {
+        const path = pin.verifyInventorySpecPathsFrom;
+        return {
+          group: pin.id,
+          path,
+          policyBlob: policy.entries.get(path)?.id ?? null,
+          headBlob: entries.get(path)?.id ?? null,
+        };
+      });
+    const expand = (reader) => policy.pins.expectedSourcePins(head, selected, cwd, reader);
+    const trusted = expand((path) => readBlob(installation, policy.entries, path));
+    let candidate = [],
+      inventoryError = null;
+    try {
+      candidate = expand((path) => readBlob(cwd, entries, path));
+    } catch (e) {
+      inventoryError = message(e);
+    }
+    // An inspected inventory can name additional operands. It cannot remove a trusted operand.
+    const additional = new Map(candidate.map((pin) => [pin.id, pin.verifyPaths]));
+    const expected = trusted.map((pin) => ({
+      ...pin,
+      verifyPaths: [...new Set([...pin.verifyPaths, ...(additional.get(pin.id) ?? [])])],
+    }));
     const requests = expected.flatMap((pin) => [
       pin.sha,
       pin.sha + "^{tree}",
@@ -227,7 +256,15 @@ function pinAvailability(cwd, policy, head, entries, families) {
       };
     });
     return {
-      scope: "selected registry groups plus ordinary-CI families; local object presence only",
+      scope:
+        "selected registry groups plus ordinary-CI families; union of trusted and inspected operands; local object presence only",
+      operandScope: inventoryError
+        ? "inspected inventory unavailable"
+        : inventories.some((x) => x.policyBlob !== x.headBlob)
+          ? "inventory differs; review required"
+          : "inventories unchanged",
+      inventories,
+      inventoryError,
       groups,
       missingGroups: groups.filter((g) => g.availability === "missing-locally").map((g) => g.id),
     };
@@ -449,6 +486,7 @@ function human(r) {
       (r.historicalSources.missingGroups ? list(r.historicalSources.missingGroups) : "unknown"),
     "Source availability scope: " +
       r.historicalSources.scope +
+      (r.historicalSources.operandScope ? " (" + r.historicalSources.operandScope + ")" : "") +
       (r.historicalSources.error ? " (" + r.historicalSources.error + ")" : ""),
     "Mirror source bytes: " +
       r.profiles.mirror.sourceBytes +

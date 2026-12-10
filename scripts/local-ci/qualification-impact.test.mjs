@@ -50,6 +50,12 @@ for (const name of [
   mkdirSync(dirname(dest), { recursive: true });
   writeFileSync(dest, readFileSync(join(checkout, "scripts", name)));
 }
+// The canonical expander reads this source-era inventory when inspecting M7W.
+const inventoryPath = JSON.parse(
+  readFileSync(join(install, "scripts/historical-evidence-manifest.json")),
+).sourcePins.find((pin) => pin.id === "m7w-execution").verifyInventorySpecPathsFrom;
+mkdirSync(dirname(join(install, inventoryPath)), { recursive: true });
+writeFileSync(join(install, inventoryPath), readFileSync(join(checkout, inventoryPath)));
 writeFileSync(join(install, "package.json"), '{"name":"before"}');
 git(install, "add", "-A");
 git(install, "commit", "--quiet", "-m", "trusted source fixture");
@@ -276,4 +282,26 @@ test("policy-only evolution does not imply inherited PR edits", () => {
   assert.equal(r.changeAttribution.policyParentMergeBase, old);
   assert.ok(r.profiles.inputs.find((x) => x.path === "package.json").differentFromPolicyTree);
   assert.ok(r.profiles.inputs.every((x) => !x.inherited && !x.changedInPr));
+});
+
+test("a shortened or absent candidate inventory cannot erase trusted historical operands", (t) => {
+  const { dir, base, put, commit } = repo(t);
+  put("package-lock.json", "{}");
+  const shortened = {
+    profiles: { standard: { tests: [{ specPath: "src/tests/e2e/new-candidate.spec.ts" }] } },
+  };
+  put(inventoryPath, JSON.stringify(shortened));
+  const visible = report(dir, base, commit("short candidate inventory")).historicalSources;
+  const group = (r) => r.groups.find((x) => x.id === "m7w-execution");
+  assert.match(visible.operandScope, /review required/);
+  assert.ok(group(visible).operands.some((x) => x.path.endsWith("new-candidate.spec.ts")));
+  rmSync(join(dir, inventoryPath));
+  const absent = report(dir, base, commit("remove inventory")).historicalSources;
+  assert.match(absent.operandScope, /unavailable/);
+  const trusted = new Set(group(absent).operands.map((x) => x.path));
+  assert.ok(trusted.size > 1);
+  assert.deepEqual(
+    new Set(group(visible).operands.map((x) => x.path)),
+    new Set([...trusted, "src/tests/e2e/new-candidate.spec.ts"]),
+  );
 });
