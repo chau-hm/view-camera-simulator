@@ -1,9 +1,8 @@
-import { matchesAuditedRQ1APackageDelta } from "../rq1a-source-profile.mjs";
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
-import {join,resolve} from 'node:path';
-import {pathToFileURL} from 'node:url';
+import {dirname,join,resolve} from 'node:path';
+import {fileURLToPath,pathToFileURL} from 'node:url';
 import {gunzipSync} from 'node:zlib';
 import {evaluateCapturedResetCell} from './assess-reset.mjs';
 import {evaluatePixelProvenance} from '../ground-glass-a1/pixel-provenance.mjs';
@@ -76,6 +75,7 @@ const requiredPasses=['sceneRender','cocFootprint','farGather','nearGather','com
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 const read=(root,name)=>readFileSync(join(root,name));
 const readJson=(root,name)=>JSON.parse(read(root,name));
+const TRUSTED_SCRIPT_DIR=dirname(fileURLToPath(import.meta.url));
 const close=(a,b)=>Number.isFinite(a)&&Math.abs(a-b)<1e-8;
 const issue=(ok,text,issues)=>{if(!ok)issues.push(text);};
 const CLEAR_DEPTH_BLOCKER='clear-depth-edge-sensitivity-unqualified';
@@ -123,7 +123,7 @@ export function isAuditedCaptureSourceDiff(source,rawDiff){
  if(typeof rawDiff!=='string')return false;
  if(rawDiff==='')return true;
  // Exact reviewed production policy-selection change; optical renderer and scene bytes remain unchanged.
- if(source===CURRENT_CAPTURE_SOURCE)return rawDiff===':100644 100644 158625bf77d2eb7e60ceb9882061179a3be808b5 c781b01a618b9587e2ca7886a1af7e24c2b0bfe0 M\0src/render/GroundGlassRenderSurface.tsx\0' || matchesAuditedRQ1APackageDelta(rawDiff, ":100644 100644 44b7cdb072f402ca635a49d75d004d5cc2398f0b 1ba2d58b027564134218e8af8b5a86a8227f649a M\u0000scripts/ground-glass-a2/capture.mjs\u0000:100644 100644 158625bf77d2eb7e60ceb9882061179a3be808b5 c781b01a618b9587e2ca7886a1af7e24c2b0bfe0 M\u0000src/render/GroundGlassRenderSurface.tsx\u0000:100644 100644 455fe687c8e0bda621843cec1959ace59f94e2a9 4952ff13811d8cc3272f2d7c65be03a5a0e1ebf7 M\u0000src/render/ObliqueTabletopSubjectFactory.tsx\u0000:100644 100644 a055889ea1390b7d3b68d456d8c5b2099041e472 a634008ab41fb26e4232f5d600c3339644c58dbd M\u0000src/render/SceneAssetSubjects.tsx\u0000:000000 100644 0000000000000000000000000000000000000000 b54f7344b3902442120c15a0558e22658b69b03f A\u0000src/render/oblique-tabletop/StudioFurnishings.ts\u0000:000000 100644 0000000000000000000000000000000000000000 fdf7cc240572b6d3524313332601b11fce631dff A\u0000src/render/oblique-tabletop/StudioPalette.ts\u0000:100644 100644 d59f3cfd3e0bf7b3875b720caf650a820142c869 9dfc3d2e0f01988e05389776afaf62dad78e9f77 M\u0000src/render/oblique-tabletop/StudioProps.ts\u0000:100644 100644 54e204415375078b4b8ae48b6c4bae48b7653b22 0ee019797d16981503af019467ebec7deeab418e M\u0000src/render/oblique-tabletop/StudioRoom.ts\u0000:000000 100644 0000000000000000000000000000000000000000 6c01aa769cdbbbf3a799bb0cf6ca6698794a218e A\u0000src/render/oblique-tabletop/StudioSurfaceGroups.ts\u0000:000000 100644 0000000000000000000000000000000000000000 b0b04096f1238c21aee65ca0cd371fe8c5a6d5ff A\u0000src/render/oblique-tabletop/StudioVariationFurnishings.ts\u0000:000000 100644 0000000000000000000000000000000000000000 481608e775f7c70553ae2399063f4d2ccdabab4b A\u0000src/render/oblique-tabletop/StudioWallDisplays.ts\u0000:100644 100644 7c26526ffb7b4b18c950e5f0ffeed5fcb4bad064 0437d9e0da732841a3cd591a0ae4764122dcf134 M\u0000src/render/sceneSubjectRegistry.tsx\u0000:100644 100644 0c1f44e77fbd3584ce5ba9597d7c0541fa2d1ab6 e88bb186d7f62dbc079234bbb38206fa451eaa54 M\u0000src/scenes/definitions/oblique-tabletop.ts\u0000:000000 100644 0000000000000000000000000000000000000000 787e784f70996914efd183830ef312f1017ad269 A\u0000src/scenes/obliqueTabletopStudioVariation.ts\u0000");
+ if(source===CURRENT_CAPTURE_SOURCE)return rawDiff===':100644 100644 158625bf77d2eb7e60ceb9882061179a3be808b5 c781b01a618b9587e2ca7886a1af7e24c2b0bfe0 M\0src/render/GroundGlassRenderSurface.tsx\0' || rawDiff===":100644 100644 44b7cdb072f402ca635a49d75d004d5cc2398f0b 1ba2d58b027564134218e8af8b5a86a8227f649a M\u0000scripts/ground-glass-a2/capture.mjs\u0000:100644 100644 158625bf77d2eb7e60ceb9882061179a3be808b5 c781b01a618b9587e2ca7886a1af7e24c2b0bfe0 M\u0000src/render/GroundGlassRenderSurface.tsx\u0000:100644 100644 455fe687c8e0bda621843cec1959ace59f94e2a9 4952ff13811d8cc3272f2d7c65be03a5a0e1ebf7 M\u0000src/render/ObliqueTabletopSubjectFactory.tsx\u0000:100644 100644 a055889ea1390b7d3b68d456d8c5b2099041e472 a634008ab41fb26e4232f5d600c3339644c58dbd M\u0000src/render/SceneAssetSubjects.tsx\u0000:000000 100644 0000000000000000000000000000000000000000 b54f7344b3902442120c15a0558e22658b69b03f A\u0000src/render/oblique-tabletop/StudioFurnishings.ts\u0000:000000 100644 0000000000000000000000000000000000000000 fdf7cc240572b6d3524313332601b11fce631dff A\u0000src/render/oblique-tabletop/StudioPalette.ts\u0000:100644 100644 d59f3cfd3e0bf7b3875b720caf650a820142c869 9dfc3d2e0f01988e05389776afaf62dad78e9f77 M\u0000src/render/oblique-tabletop/StudioProps.ts\u0000:100644 100644 54e204415375078b4b8ae48b6c4bae48b7653b22 0ee019797d16981503af019467ebec7deeab418e M\u0000src/render/oblique-tabletop/StudioRoom.ts\u0000:000000 100644 0000000000000000000000000000000000000000 6c01aa769cdbbbf3a799bb0cf6ca6698794a218e A\u0000src/render/oblique-tabletop/StudioSurfaceGroups.ts\u0000:000000 100644 0000000000000000000000000000000000000000 b0b04096f1238c21aee65ca0cd371fe8c5a6d5ff A\u0000src/render/oblique-tabletop/StudioVariationFurnishings.ts\u0000:000000 100644 0000000000000000000000000000000000000000 481608e775f7c70553ae2399063f4d2ccdabab4b A\u0000src/render/oblique-tabletop/StudioWallDisplays.ts\u0000:100644 100644 7c26526ffb7b4b18c950e5f0ffeed5fcb4bad064 0437d9e0da732841a3cd591a0ae4764122dcf134 M\u0000src/render/sceneSubjectRegistry.tsx\u0000:100644 100644 0c1f44e77fbd3584ce5ba9597d7c0541fa2d1ab6 e88bb186d7f62dbc079234bbb38206fa451eaa54 M\u0000src/scenes/definitions/oblique-tabletop.ts\u0000:000000 100644 0000000000000000000000000000000000000000 787e784f70996914efd183830ef312f1017ad269 A\u0000src/scenes/obliqueTabletopStudioVariation.ts\u0000";
  if(source!==AUDITED_CAPTURE_SOURCE)return false;
  const fields=rawDiff.split('\0');
  if(fields.pop()!==''||fields.length!==AUDITED_CAPTURE_DIFF.length*2)return false;
@@ -135,7 +135,7 @@ export function isAuditedCaptureSourceDiff(source,rawDiff){
 }
 
 /** Consume only actual retained frame/pixel data; no caller-supplied PASS booleans. */
-function checkCaptureIdentity(o,root,tag,expectedPolicy,focus,issues,expectedSource){
+function checkCaptureIdentity(o,root,tag,expectedPolicy,focus,issues,expectedSource,repositoryRoot=process.cwd()){
  const ui=o?.acceptedUi,c=o?.completion,source=o?.source, state=o?.cameraState;
  if(expectedSource){
   issue(source===expectedSource,`${tag}:capture-profile-source`,issues);
@@ -144,15 +144,15 @@ function checkCaptureIdentity(o,root,tag,expectedPolicy,focus,issues,expectedSou
  issue(o?.tag===tag && typeof source==='string' && /^[a-f0-9]{40}$/.test(source),`${tag}:invalid-capture-identity`,issues);
  if(typeof source==='string'&&/^[a-f0-9]{40}$/.test(source)){
   try {
-   execFileSync('git',['merge-base','--is-ancestor',source,'HEAD']);
-   const rawDiff=execFileSync('git',['diff','--raw','--no-abbrev','--no-renames','-z',source,'HEAD','--',...CAPTURE_PATHS],{encoding:'utf8',maxBuffer:4*1024*1024});
+   execFileSync('git',['-C',repositoryRoot,'merge-base','--is-ancestor',source,'HEAD']);
+   const rawDiff=execFileSync('git',['-C',repositoryRoot,'diff','--raw','--no-abbrev','--no-renames','-z',source,'HEAD','--',...CAPTURE_PATHS],{encoding:'utf8',maxBuffer:4*1024*1024});
    if(!isAuditedCaptureSourceDiff(source,rawDiff))throw Error('capture source diff is not the reviewed exact blob set');
-   execFileSync('git',['diff','--quiet','HEAD','--',...CAPTURE_PATHS]);
+   execFileSync('git',['-C',repositoryRoot,'diff','--quiet','HEAD','--',...CAPTURE_PATHS]);
    for(const name of ['capture.mjs','instrumentation.mjs','precision-observer.mjs']){
-    const bytes=execFileSync('git',['show',`${source}:scripts/ground-glass-a2/${name}`],{maxBuffer:4*1024*1024});
+    const bytes=execFileSync('git',['-C',repositoryRoot,'show',`${source}:scripts/ground-glass-a2/${name}`],{maxBuffer:4*1024*1024});
     issue(digest(bytes)===o?.a2ProducerDigests?.[name],`${tag}:producer-${name}`,issues);
    }
-   const renderer=execFileSync('git',['show',`${source}:src/render/GroundGlassRTT.tsx`],{maxBuffer:4*1024*1024});
+   const renderer=execFileSync('git',['-C',repositoryRoot,'show',`${source}:src/render/GroundGlassRTT.tsx`],{maxBuffer:4*1024*1024});
    issue(digest(renderer)===o?.a2CaptureRendererSha,`${tag}:renderer-identity`,issues);
   }catch {issues.push(`${tag}:unavailable-reviewed-source`);}
  }
@@ -171,18 +171,20 @@ function checkCaptureIdentity(o,root,tag,expectedPolicy,focus,issues,expectedSou
 }
 
 /** Fully re-evaluate actual frame evidence and selected pixel witnesses. */
-export function evaluatePilotApplicationEvidence(root,profile='historical'){
+export function evaluatePilotApplicationEvidence(root,profile='historical',candidateContext={}){
  const issues=[],results={},observations=new Map(),surveys=new Map();
- if(!['historical','current-dc9f4983'].includes(profile))return {accepted:false,issues:['unsupported-capture-profile'],witnesses:{}};
- const expectedSource=profile==='current-dc9f4983'?CURRENT_CAPTURE_SOURCE:undefined;
- const retained=profile==='current-dc9f4983'?CURRENT_CAPTURE_SHA256:RETAINED_SHA256;
+ if(!['historical','current-dc9f4983','candidate'].includes(profile))return {accepted:false,issues:['unsupported-capture-profile'],witnesses:{}};
+ const repositoryRoot=resolve(candidateContext.repositoryRoot??process.cwd());
+ const expectedSource=profile==='current-dc9f4983'?CURRENT_CAPTURE_SOURCE:profile==='candidate'?candidateContext.candidateSha:undefined;
+ if(profile==='candidate'&&!/^[a-f0-9]{40}$/.test(expectedSource??''))return {accepted:false,issues:['candidate-capture-profile-requires-exact-sha'],witnesses:{}};
+ const retained=profile==='current-dc9f4983'?CURRENT_CAPTURE_SHA256:profile==='historical'?RETAINED_SHA256:{};
  try {
   for(const [path,expected] of Object.entries(retained))issue(digest(read(root,path))===expected,`retained-digest:${path}`,issues);
   for(const role of ROLES){
    if(!observations.has(role.tag)){
     const o=readJson(root,`${role.tag}.json`);observations.set(role.tag,o);
-    checkCaptureIdentity(o,root,role.tag,role.policy,role.focus,issues,expectedSource);
-    surveys.set(role.tag,JSON.parse(execFileSync(process.execPath,[resolve('scripts/ground-glass-a2/witnesses.mjs'),root,role.tag],{encoding:'utf8',maxBuffer:20*1024*1024})));
+    checkCaptureIdentity(o,root,role.tag,role.policy,role.focus,issues,expectedSource,repositoryRoot);
+    surveys.set(role.tag,JSON.parse(execFileSync(process.execPath,[resolve(TRUSTED_SCRIPT_DIR,'witnesses.mjs'),root,role.tag],{encoding:'utf8',maxBuffer:20*1024*1024})));
    }
    const o=observations.get(role.tag), survey=surveys.get(role.tag), cell=survey.rows[role.row*80+role.col];
    issue(cell?.row===role.row&&cell?.col===role.col&&cell?.kind===role.kind&&cell?.name===role.name,`${role.id}:surface`,issues);
@@ -192,8 +194,8 @@ export function evaluatePilotApplicationEvidence(root,profile='historical'){
    if(role.minDiameterPx)issue(Math.abs(result.expectedCocAtHitMm)*655/127>=role.minDiameterPx,`${role.id}:defocus`,issues);
    results[role.id]={frameId:o.frameId,row:role.row,col:role.col,pixelX:cell.pixelX,pixelY:cell.pixelY,name:cell.name,expectedCocMm:result.expectedCocAtHitMm,accepted:result.accepted};
   }
-  checkCaptureIdentity(readJson(root,'legacy-return-reset.json'),root,'legacy-return-reset','legacy',9490,issues,expectedSource);
-  const transition=JSON.parse(execFileSync(process.execPath,['--experimental-strip-types',resolve('scripts/ground-glass-a2/assess-transition.mjs'),root],{encoding:'utf8',maxBuffer:4*1024*1024}));
+  checkCaptureIdentity(readJson(root,'legacy-return-reset.json'),root,'legacy-return-reset','legacy',9490,issues,expectedSource,repositoryRoot);
+  const transition=JSON.parse(execFileSync(process.execPath,['--experimental-strip-types',resolve(TRUSTED_SCRIPT_DIR,'assess-transition.mjs'),root],{encoding:'utf8',maxBuffer:4*1024*1024}));
   issue(transition.depthBackedRasterRecovered>0&&transition.depthBackedRasterRecovered===transition.rasterRecovered&&transition.clearToDepth===transition.rasterRecovered&&transition.unchangedMismatches===0&&transition.canonicalStateEqual===true,'transition:recovery',issues);
   for(const mode of ['raw','final','depth80x64'])issue(read(root,`legacy-reset-${mode}.rgba`).equals(read(root,`legacy-return-reset-${mode}.rgba`)),`rollback:${mode}`,issues);
   issue(gunzipSync(read(root,'legacy-reset-coc.bin.gz')).equals(gunzipSync(read(root,'legacy-return-reset-coc.bin.gz'))),'rollback:coc',issues);
@@ -208,7 +210,7 @@ function splitFixtureInput(input){
  return {clipObservation:input,clearObservation:null};
 }
 
-function assertMappedProducerSource(producer,sourcePaths,label){
+function assertMappedProducerSource(producer,sourcePaths,label,repositoryRoot=process.cwd()){
  const source=producer?.sourceCommit,hashes=producer?.currentSourceSha256;
  if(typeof source!=='string'||!/^[a-f0-9]{40}$/.test(source))throw Error(`${label}:invalid-source-commit`);
  if(!sourcePaths||typeof sourcePaths!=='object'||Array.isArray(sourcePaths))throw Error(`${label}:missing-source-map`);
@@ -219,17 +221,17 @@ function assertMappedProducerSource(producer,sourcePaths,label){
     name!==expectedEntries[index]?.[0]||path!==expectedEntries[index]?.[1]))throw Error(`${label}:unexpected-source-map`);
  if(new Set(names).size!==names.length)throw Error(`${label}:duplicate-source-map-name`);
  if(!hashes||typeof hashes!=='object'||Array.isArray(hashes)||Object.keys(hashes).sort().join('\0')!==names.join('\0'))throw Error(`${label}:source-hash-set-mismatch`);
- execFileSync('git',['merge-base','--is-ancestor',source,'HEAD']);
+ execFileSync('git',['-C',repositoryRoot,'merge-base','--is-ancestor',source,'HEAD']);
  const paths=[];
  for(const [name,path] of entries){
   if(typeof path!=='string'||path.length===0||path.startsWith('/')||path.split('/').includes('..'))throw Error(`${label}:invalid-source-path:${name}`);
   if(typeof hashes[name]!=='string'||!/^[a-f0-9]{64}$/.test(hashes[name]))throw Error(`${label}:invalid-source-hash:${name}`);
-  const bytes=execFileSync('git',['show',`${source}:${path}`],{maxBuffer:4*1024*1024});
+  const bytes=execFileSync('git',['-C',repositoryRoot,'show',`${source}:${path}`],{maxBuffer:4*1024*1024});
   if(digest(bytes)!==hashes[name])throw Error(`${label}:producer-source-mismatch:${name}`);
   paths.push(path);
  }
- execFileSync('git',['diff','--quiet',source,'HEAD','--',...paths]);
- execFileSync('git',['diff','--quiet','HEAD','--',...paths]);
+ execFileSync('git',['-C',repositoryRoot,'diff','--quiet',source,'HEAD','--',...paths]);
+ execFileSync('git',['-C',repositoryRoot,'diff','--quiet','HEAD','--',...paths]);
  return {source,paths};
 }
 
@@ -243,15 +245,15 @@ function extractClearEdgeContract(text){
  return text.slice(contentStart,end+CLEAR_EDGE_SPEC_END.length);
 }
 
-function assertClearEdgeContract(producer){
+function assertClearEdgeContract(producer,repositoryRoot=process.cwd()){
  const contract=producer?.contract;
  if(contract?.path!==CLEAR_EDGE_SPEC_PATH||contract?.sectionSha256!==CLEAR_EDGE_SPEC_SHA256||
     typeof contract?.sourceCommit!=='string'||!/^[a-f0-9]{40}$/.test(contract.sourceCommit)){
   throw Error('clear-edge:invalid-preconfirmatory-contract-identity');
  }
- execFileSync('git',['merge-base','--is-ancestor',contract.sourceCommit,'HEAD']);
- const committed=execFileSync('git',['show',`${contract.sourceCommit}:${CLEAR_EDGE_SPEC_PATH}`],{encoding:'utf8',maxBuffer:4*1024*1024});
- const current=readFileSync(CLEAR_EDGE_SPEC_PATH,'utf8');
+ execFileSync('git',['-C',repositoryRoot,'merge-base','--is-ancestor',contract.sourceCommit,'HEAD']);
+ const committed=execFileSync('git',['-C',repositoryRoot,'show',`${contract.sourceCommit}:${CLEAR_EDGE_SPEC_PATH}`],{encoding:'utf8',maxBuffer:4*1024*1024});
+ const current=readFileSync(resolve(repositoryRoot,CLEAR_EDGE_SPEC_PATH),'utf8');
  if(digest(Buffer.from(extractClearEdgeContract(committed)??''))!==CLEAR_EDGE_SPEC_SHA256||
     digest(Buffer.from(extractClearEdgeContract(current)??''))!==CLEAR_EDGE_SPEC_SHA256){
   throw Error('clear-edge:preconfirmatory-contract-content-mismatch');
@@ -270,8 +272,9 @@ function composeClipFixtureDecision(decision){
 }
 
 /** Derive an aggregate only by re-evaluating raw retained application and fixture observations. */
-export async function evaluatePilotAggregate(root,fixtureInput,profile='historical'){
- const application=typeof root==='string' ? evaluatePilotApplicationEvidence(root,profile) : {accepted:false,issues:['missing-application-capture'],witnesses:{}};
+export async function evaluatePilotAggregate(root,fixtureInput,profile='historical',candidateContext={}){
+ const application=typeof root==='string' ? evaluatePilotApplicationEvidence(root,profile,candidateContext) : {accepted:false,issues:['missing-application-capture'],witnesses:{}};
+ const repositoryRoot=resolve(candidateContext.repositoryRoot??process.cwd());
  const {clipObservation,clearObservation}=splitFixtureInput(fixtureInput);
  let clipFixture={accepted:false,issues:['missing-controlled-clip-fixture'],decision:null};
  let clearEdge={accepted:false,issues:['missing-clear-edge-observation'],decision:null};
@@ -280,23 +283,25 @@ export async function evaluatePilotAggregate(root,fixtureInput,profile='historic
    const module=await import(/* @vite-ignore */ new URL('./clip-fixture-assessment.ts',import.meta.url).href);
    const source=clipObservation?.producer?.sourceCommit, hashes=clipObservation?.producer?.currentSourceSha256;
    if(typeof source!=='string'||!/^[a-f0-9]{40}$/.test(source)||!hashes||!module.A2_GROUND_GLASS_CLIP_FIXTURE_SOURCE_PATHS)throw Error('missing fixture source identity');
-   execFileSync('git',['merge-base','--is-ancestor',source,'HEAD']);
+   if(profile==='candidate'&&source!==candidateContext.candidateSha)throw Error('candidate fixture source does not match the candidate SHA');
+   execFileSync('git',['-C',repositoryRoot,'merge-base','--is-ancestor',source,'HEAD']);
    const entries=Object.entries(module.A2_GROUND_GLASS_CLIP_FIXTURE_SOURCE_PATHS);
    if(entries.length<6)throw Error('incomplete fixture source map');
    for(const [name,path] of entries){
-    if(typeof path!=='string'||digest(execFileSync('git',['show',`${source}:${path}`],{maxBuffer:4*1024*1024}))!==hashes[name])throw Error(`fixture source mismatch:${name}`);
+    if(typeof path!=='string'||digest(execFileSync('git',['-C',repositoryRoot,'show',`${source}:${path}`],{maxBuffer:4*1024*1024}))!==hashes[name])throw Error(`fixture source mismatch:${name}`);
    }
    const paths=entries.map(([,path])=>path);
-   execFileSync('git',['diff','--quiet',source,'HEAD','--',...paths]);
-   execFileSync('git',['diff','--quiet','HEAD','--',...paths]);
+   execFileSync('git',['-C',repositoryRoot,'diff','--quiet',source,'HEAD','--',...paths]);
+   execFileSync('git',['-C',repositoryRoot,'diff','--quiet','HEAD','--',...paths]);
    clipFixture=composeClipFixtureDecision(module.evaluateA2GroundGlassClipFixtureObservation(clipObservation));
   } catch(e){clipFixture={accepted:false,issues:[`clip-fixture-evaluation-error:${e.message}`],decision:null};}
  }
  if(clearObservation && typeof clearObservation==='object'){
   try {
    const module=await import(/* @vite-ignore */ new URL('./clear-edge-assessment.ts',import.meta.url).href);
-   assertMappedProducerSource(clearObservation?.producer,module.A2_GROUND_GLASS_CLEAR_EDGE_SOURCE_PATHS,'clear-edge');
-   assertClearEdgeContract(clearObservation?.producer);
+   if(profile==='candidate'&&clearObservation?.producer?.sourceCommit!==candidateContext.candidateSha)throw Error('candidate clear-edge source does not match the candidate SHA');
+   assertMappedProducerSource(clearObservation?.producer,module.A2_GROUND_GLASS_CLEAR_EDGE_SOURCE_PATHS,'clear-edge',repositoryRoot);
+   assertClearEdgeContract(clearObservation?.producer,repositoryRoot);
    clearEdge={accepted:false,issues:[],decision:module.evaluateA2GroundGlassClearEdgeObservation(clearObservation)};
    clearEdge.accepted=clearEdge.decision?.accepted===true&&Array.isArray(clearEdge.decision?.issues)&&clearEdge.decision.issues.length===0;
    if(!clearEdge.accepted)clearEdge.issues.push(...(Array.isArray(clearEdge.decision?.issues)?clearEdge.decision.issues:['clear-edge-evaluator-returned-no-decision']));

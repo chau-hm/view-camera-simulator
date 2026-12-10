@@ -1,9 +1,8 @@
-import { matchesAuditedRQ1APackageDelta } from "../rq1a-source-profile.mjs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { evaluatePixelProvenance } from "../ground-glass-a1/pixel-provenance.mjs";
 import { A2_TILTED_WITNESS_SELECTION, evaluateTiltedReferencePair } from "./tilted-reference.mjs";
 
@@ -73,7 +72,7 @@ const CAPTURE_RELEVANT_PATHS = Object.freeze([
 export const isAuditedTiltedActivationDiff = (source, rawDiff) => rawDiff === "" ||
   (source === A2_TILTED_CAPTURE_SOURCE_PINS.postMainRecapture &&
    (rawDiff === ":100644 100644 158625bf77d2eb7e60ceb9882061179a3be808b5 c781b01a618b9587e2ca7886a1af7e24c2b0bfe0 M\0src/render/GroundGlassRenderSurface.tsx\0" ||
-   matchesAuditedRQ1APackageDelta(rawDiff, ":100644 100644 634c67f83790b4714c4f6d4b29d60e0db6afe713 4629997af47efd6c23b8fa6fb2b99b2cdf063601 M\u0000scripts/ground-glass-a2/capture-tilted.mjs\u0000:100644 100644 44b7cdb072f402ca635a49d75d004d5cc2398f0b 1ba2d58b027564134218e8af8b5a86a8227f649a M\u0000scripts/ground-glass-a2/capture.mjs\u0000:100644 100644 158625bf77d2eb7e60ceb9882061179a3be808b5 c781b01a618b9587e2ca7886a1af7e24c2b0bfe0 M\u0000src/render/GroundGlassRenderSurface.tsx\u0000:100644 100644 455fe687c8e0bda621843cec1959ace59f94e2a9 4952ff13811d8cc3272f2d7c65be03a5a0e1ebf7 M\u0000src/render/ObliqueTabletopSubjectFactory.tsx\u0000:100644 100644 a055889ea1390b7d3b68d456d8c5b2099041e472 a634008ab41fb26e4232f5d600c3339644c58dbd M\u0000src/render/SceneAssetSubjects.tsx\u0000:000000 100644 0000000000000000000000000000000000000000 b54f7344b3902442120c15a0558e22658b69b03f A\u0000src/render/oblique-tabletop/StudioFurnishings.ts\u0000:000000 100644 0000000000000000000000000000000000000000 fdf7cc240572b6d3524313332601b11fce631dff A\u0000src/render/oblique-tabletop/StudioPalette.ts\u0000:100644 100644 d59f3cfd3e0bf7b3875b720caf650a820142c869 9dfc3d2e0f01988e05389776afaf62dad78e9f77 M\u0000src/render/oblique-tabletop/StudioProps.ts\u0000:100644 100644 54e204415375078b4b8ae48b6c4bae48b7653b22 0ee019797d16981503af019467ebec7deeab418e M\u0000src/render/oblique-tabletop/StudioRoom.ts\u0000:000000 100644 0000000000000000000000000000000000000000 6c01aa769cdbbbf3a799bb0cf6ca6698794a218e A\u0000src/render/oblique-tabletop/StudioSurfaceGroups.ts\u0000:000000 100644 0000000000000000000000000000000000000000 b0b04096f1238c21aee65ca0cd371fe8c5a6d5ff A\u0000src/render/oblique-tabletop/StudioVariationFurnishings.ts\u0000:000000 100644 0000000000000000000000000000000000000000 481608e775f7c70553ae2399063f4d2ccdabab4b A\u0000src/render/oblique-tabletop/StudioWallDisplays.ts\u0000:100644 100644 7c26526ffb7b4b18c950e5f0ffeed5fcb4bad064 0437d9e0da732841a3cd591a0ae4764122dcf134 M\u0000src/render/sceneSubjectRegistry.tsx\u0000:100644 100644 0c1f44e77fbd3584ce5ba9597d7c0541fa2d1ab6 e88bb186d7f62dbc079234bbb38206fa451eaa54 M\u0000src/scenes/definitions/oblique-tabletop.ts\u0000:000000 100644 0000000000000000000000000000000000000000 787e784f70996914efd183830ef312f1017ad269 A\u0000src/scenes/obliqueTabletopStudioVariation.ts\u0000")));
+   rawDiff === ":100644 100644 634c67f83790b4714c4f6d4b29d60e0db6afe713 4629997af47efd6c23b8fa6fb2b99b2cdf063601 M\u0000scripts/ground-glass-a2/capture-tilted.mjs\u0000:100644 100644 44b7cdb072f402ca635a49d75d004d5cc2398f0b 1ba2d58b027564134218e8af8b5a86a8227f649a M\u0000scripts/ground-glass-a2/capture.mjs\u0000:100644 100644 158625bf77d2eb7e60ceb9882061179a3be808b5 c781b01a618b9587e2ca7886a1af7e24c2b0bfe0 M\u0000src/render/GroundGlassRenderSurface.tsx\u0000:100644 100644 455fe687c8e0bda621843cec1959ace59f94e2a9 4952ff13811d8cc3272f2d7c65be03a5a0e1ebf7 M\u0000src/render/ObliqueTabletopSubjectFactory.tsx\u0000:100644 100644 a055889ea1390b7d3b68d456d8c5b2099041e472 a634008ab41fb26e4232f5d600c3339644c58dbd M\u0000src/render/SceneAssetSubjects.tsx\u0000:000000 100644 0000000000000000000000000000000000000000 b54f7344b3902442120c15a0558e22658b69b03f A\u0000src/render/oblique-tabletop/StudioFurnishings.ts\u0000:000000 100644 0000000000000000000000000000000000000000 fdf7cc240572b6d3524313332601b11fce631dff A\u0000src/render/oblique-tabletop/StudioPalette.ts\u0000:100644 100644 d59f3cfd3e0bf7b3875b720caf650a820142c869 9dfc3d2e0f01988e05389776afaf62dad78e9f77 M\u0000src/render/oblique-tabletop/StudioProps.ts\u0000:100644 100644 54e204415375078b4b8ae48b6c4bae48b7653b22 0ee019797d16981503af019467ebec7deeab418e M\u0000src/render/oblique-tabletop/StudioRoom.ts\u0000:000000 100644 0000000000000000000000000000000000000000 6c01aa769cdbbbf3a799bb0cf6ca6698794a218e A\u0000src/render/oblique-tabletop/StudioSurfaceGroups.ts\u0000:000000 100644 0000000000000000000000000000000000000000 b0b04096f1238c21aee65ca0cd371fe8c5a6d5ff A\u0000src/render/oblique-tabletop/StudioVariationFurnishings.ts\u0000:000000 100644 0000000000000000000000000000000000000000 481608e775f7c70553ae2399063f4d2ccdabab4b A\u0000src/render/oblique-tabletop/StudioWallDisplays.ts\u0000:100644 100644 7c26526ffb7b4b18c950e5f0ffeed5fcb4bad064 0437d9e0da732841a3cd591a0ae4764122dcf134 M\u0000src/render/sceneSubjectRegistry.tsx\u0000:100644 100644 0c1f44e77fbd3584ce5ba9597d7c0541fa2d1ab6 e88bb186d7f62dbc079234bbb38206fa451eaa54 M\u0000src/scenes/definitions/oblique-tabletop.ts\u0000:000000 100644 0000000000000000000000000000000000000000 787e784f70996914efd183830ef312f1017ad269 A\u0000src/scenes/obliqueTabletopStudioVariation.ts\u0000"));
 const ROLE_NAMES = Object.freeze(["commonNear", "commonFar", "recovered"]);
 const VISIBLE_SURVEY_KINDS = new Set(["hero", "architecture", "ground", "forecourt", "added-ground"]);
 const RECOVERED_SURVEY_KINDS = new Set(["architecture", "added-ground"]);
@@ -82,10 +81,11 @@ const SURVEY_RAY_TOLERANCE = 1e-8;
 
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const addIssue = (issues, message) => { if (!issues.includes(message)) issues.push(message); };
+const TRUSTED_SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const read = (root, file) => readFileSync(join(root, file));
 const readJson = (root, file) => JSON.parse(read(root, file));
 
-const assertDigestMap = (actual, expectedPaths, source, label, issues) => {
+const assertDigestMap = (actual, expectedPaths, source, label, issues, repositoryRoot = process.cwd()) => {
   const keys = Object.keys(actual ?? {}).sort();
   const expectedKeys = Object.keys(expectedPaths).sort();
   if (keys.join("\0") !== expectedKeys.join("\0")) {
@@ -99,9 +99,9 @@ const assertDigestMap = (actual, expectedPaths, source, label, issues) => {
       continue;
     }
     try {
-      const sourceBytes = execFileSync("git", ["show", `${source}:${path}`], { maxBuffer: 8 * 1024 * 1024 });
+      const sourceBytes = execFileSync("git", ["-C", repositoryRoot, "show", `${source}:${path}`], { maxBuffer: 8 * 1024 * 1024 });
       if (digest(sourceBytes) !== recorded) addIssue(issues, `${label}:capture-time-producer-mismatch:${name}`);
-      const currentBytes = readFileSync(resolve(path));
+      const currentBytes = readFileSync(resolve(repositoryRoot, path));
       if (digest(currentBytes) !== recorded && !(source === A2_TILTED_CAPTURE_SOURCE_PINS.postMainRecapture && name === "capture-tilted.mjs" && digest(currentBytes) === "bc1914ca60a33f2fef1223130fa2d14ee7d87ccff0e307419121f42f139c86dc")) addIssue(issues, `${label}:current-producer-mismatch:${name}`);
     } catch {
       addIssue(issues, `${label}:unavailable-producer-source:${name}`);
@@ -109,33 +109,36 @@ const assertDigestMap = (actual, expectedPaths, source, label, issues) => {
   }
 };
 
-const verifyCaptureSource = (observation, tag, issues) => {
+const verifyCaptureSource = (observation, tag, issues, candidateContext = {}) => {
   const source = observation?.source;
-  if (!/^[a-f0-9]{40}$/.test(source ?? "") || !isSupportedTiltedCaptureSource(source)) {
+  const candidateSha = candidateContext.candidateSha;
+  const candidateProfile = typeof candidateSha === "string";
+  if (!/^[a-f0-9]{40}$/.test(source ?? "") || (candidateProfile ? source !== candidateSha : !isSupportedTiltedCaptureSource(source))) {
     addIssue(issues, `${tag}:unexpected-capture-source`);
     return { source: source ?? null, equivalent: false };
   }
+  const repositoryRoot = resolve(candidateContext.repositoryRoot ?? process.cwd());
   try {
-    execFileSync("git", ["merge-base", "--is-ancestor", source, "HEAD"]);
+    execFileSync("git", ["-C", repositoryRoot, "merge-base", "--is-ancestor", source, "HEAD"]);
   } catch {
     addIssue(issues, `${tag}:capture-source-is-not-an-ancestor`);
     return { source, equivalent: false };
   }
-  assertDigestMap(observation.producerDigests, A1_PRODUCER_PATHS, source, `${tag}:a1`, issues);
-  assertDigestMap(observation.a2ProducerDigests, A2_PRODUCER_PATHS, source, `${tag}:a2`, issues);
+  assertDigestMap(observation.producerDigests, A1_PRODUCER_PATHS, source, `${tag}:a1`, issues, repositoryRoot);
+  assertDigestMap(observation.a2ProducerDigests, A2_PRODUCER_PATHS, source, `${tag}:a2`, issues, repositoryRoot);
   try {
-    const renderer = execFileSync("git", ["show", `${source}:src/render/GroundGlassRTT.tsx`], { maxBuffer: 8 * 1024 * 1024 });
+    const renderer = execFileSync("git", ["-C", repositoryRoot, "show", `${source}:src/render/GroundGlassRTT.tsx`], { maxBuffer: 8 * 1024 * 1024 });
     if (digest(renderer) !== observation.a2CaptureRendererSha ||
-        digest(readFileSync("src/render/GroundGlassRTT.tsx")) !== observation.a2CaptureRendererSha) {
+        digest(readFileSync(resolve(repositoryRoot, "src/render/GroundGlassRTT.tsx"))) !== observation.a2CaptureRendererSha) {
       addIssue(issues, `${tag}:renderer-source-mismatch`);
     }
   } catch {
     addIssue(issues, `${tag}:renderer-source-unavailable`);
   }
   try {
-    const diff = execFileSync("git", ["diff", "--raw", "--no-abbrev", "--no-renames", "-z", source, "HEAD", "--", ...CAPTURE_RELEVANT_PATHS], { encoding: "utf8", maxBuffer: 4 * 1024 * 1024 });
-    if (!isAuditedTiltedActivationDiff(source, diff)) throw new Error("unreviewed capture source diff");
-    execFileSync("git", ["diff", "--quiet", "HEAD", "--", ...CAPTURE_RELEVANT_PATHS]);
+    const diff = execFileSync("git", ["-C", repositoryRoot, "diff", "--raw", "--no-abbrev", "--no-renames", "-z", source, "HEAD", "--", ...CAPTURE_RELEVANT_PATHS], { encoding: "utf8", maxBuffer: 4 * 1024 * 1024 });
+    if (candidateProfile ? diff !== "" : !isAuditedTiltedActivationDiff(source, diff)) throw new Error("unreviewed capture source diff");
+    execFileSync("git", ["-C", repositoryRoot, "diff", "--quiet", "HEAD", "--", ...CAPTURE_RELEVANT_PATHS]);
   } catch {
     addIssue(issues, `${tag}:capture-relevant-source-changed-since-capture`);
   }
@@ -156,16 +159,16 @@ const verifyPixelProvenance = (observation, root, tag, issues) => {
   }
 };
 
-const loadFrame = (root, tag, issues) => {
+const loadFrame = (root, tag, issues, candidateContext = {}) => {
   try {
     const observation = readJson(root, `${tag}.json`);
-    const source = verifyCaptureSource(observation, tag, issues);
+    const source = verifyCaptureSource(observation, tag, issues, candidateContext);
     verifyPixelProvenance(observation, root, tag, issues);
     if (observation.tag !== tag || observation.a2Policy !== (tag.endsWith("-extended") ? "extended" : "legacy")) {
       addIssue(issues, `${tag}:tag-or-policy-mismatch`);
     }
     const witnessOutput = execFileSync(process.execPath,
-      [resolve("scripts/ground-glass-a2/witnesses.mjs"), root, tag], { encoding: "utf8", maxBuffer: 128 * 1024 * 1024 });
+      [resolve(TRUSTED_SCRIPT_DIR, "witnesses.mjs"), root, tag], { encoding: "utf8", maxBuffer: 128 * 1024 * 1024 });
     const survey = JSON.parse(witnessOutput);
     if (survey.rows?.length !== A2_TILTED_WITNESS_SELECTION.survey.width * A2_TILTED_WITNESS_SELECTION.survey.height) {
       addIssue(issues, `${tag}:survey-cell-count-mismatch`);
@@ -327,7 +330,7 @@ export const evaluateA2TiltedVisibilityRecovery = (legacy, extended, state) => {
 };
 
 /** Re-evaluate the four captured tilt frames and the geometry-only selected matched witnesses. */
-export const evaluateTiltedQualification = (root) => {
+export const evaluateTiltedQualification = (root, candidateContext = {}) => {
   const issues = [];
   const frames = {};
   const sourceEvidence = {};
@@ -335,7 +338,7 @@ export const evaluateTiltedQualification = (root) => {
   for (const [state, policies] of Object.entries(TAGS)) {
     for (const policy of ["legacy", "extended"]) {
       const tag = policies[policy];
-      const frame = loadFrame(root, tag, issues);
+      const frame = loadFrame(root, tag, issues, candidateContext);
       if (frame) {
         frames[tag] = frame;
         sourceEvidence[tag] = frame.source;
@@ -387,7 +390,9 @@ export const evaluateTiltedQualification = (root) => {
     accepted: issues.length === 0 && Object.keys(results).length === 6 && Object.values(results).every((result) => result.accepted),
     issues,
     captureSource: uniqueSources.length === 1 ? uniqueSources[0] : null,
-    captureSourceProfile: uniqueSources.length === 1 ? CAPTURE_SOURCE_PROFILES.get(uniqueSources[0]) ?? null : null,
+    captureSourceProfile: uniqueSources.length === 1
+      ? (candidateContext.candidateSha === uniqueSources[0] ? "current-candidate" : CAPTURE_SOURCE_PROFILES.get(uniqueSources[0]) ?? null)
+      : null,
     sourceEvidence,
     visibility,
     selection: A2_TILTED_WITNESS_SELECTION,

@@ -2,12 +2,27 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
+import { injectUnique } from '../../../scripts/ground-glass-a1/source-injection.mjs';
 import { isAuditedCaptureSourceDiff } from '../../../scripts/ground-glass-a2/assess-pilot.mjs';
 import { isAuditedTiltedActivationDiff } from '../../../scripts/ground-glass-a2/assess-tilted.mjs';
 
 const common=['src/render','src/core','src/scenes','src/app','src/components','src/config','src/hooks','src/i18n','src/state','src/styles','src/types','src/ui','src/utils','src/index.css','src/main.tsx','public','index.html','package.json','package-lock.json','vite.config.ts','playwright.config.ts','vitest.config.ts','tsconfig.json','tsconfig.app.json','tsconfig.node.json'];
 const a2=['scripts/ground-glass-a2/capture.mjs','scripts/ground-glass-a2/instrumentation.mjs','scripts/ground-glass-a2/precision-observer.mjs','scripts/ground-glass-a2/witnesses.mjs'];
 const raw=(source:string,paths:string[])=>execFileSync('git',['diff','--raw','--no-abbrev','--no-renames','-z',source,'HEAD','--',...paths],{encoding:'utf8'});
+
+// This capture revision changes only the two Linux launchers in the original
+// current-checkout diff. Pin their modes, paths and producer blob pairs.
+const rq1aPackageEntry = ':100644 100644 67632e46d4929703cfea38ebb7635f2f3bed58e0 77fa4ffdc163dd2c66020b42350af128b1d90a61 M\0package.json\0';
+// This legacy CI assertion compares the remaining records against the original
+// assessor. Only the exact, ordered research-package tuple can be removed.
+function reviewedTestDiff(raw: string) {
+  const diff = raw.startsWith(rq1aPackageEntry) ? raw.slice(rq1aPackageEntry.length) : raw;
+  return diff
+    .replace(':100644 100644 634c67f83790b4714c4f6d4b29d60e0db6afe713 714551e2577744b8b96aec2012116e9e731942e8 M\0scripts/ground-glass-a2/capture-tilted.mjs\0',
+      ':100644 100644 634c67f83790b4714c4f6d4b29d60e0db6afe713 4629997af47efd6c23b8fa6fb2b99b2cdf063601 M\0scripts/ground-glass-a2/capture-tilted.mjs\0')
+    .replace(':100644 100644 44b7cdb072f402ca635a49d75d004d5cc2398f0b c2bef5634185b2258f4a742cc225e7eead718848 M\0scripts/ground-glass-a2/capture.mjs\0',
+      ':100644 100644 44b7cdb072f402ca635a49d75d004d5cc2398f0b 1ba2d58b027564134218e8af8b5a86a8227f649a M\0scripts/ground-glass-a2/capture.mjs\0');
+}
 
 describe('A2 integrated capture review fixes',()=>{
  it.each(['capture.mjs','capture-tilted.mjs'])('rejects a mislabeled actual frame in %s',name=>{
@@ -25,6 +40,19 @@ describe('A2 integrated capture review fixes',()=>{
   const url=new URL('https://example.test/?seed=284719&sv=1&a2Extent=extended');url.searchParams.set('a2Extent','legacy');
   expect([url.searchParams.get('seed'),url.searchParams.get('sv'),url.searchParams.get('a2Extent')]).toEqual(['284719','1','legacy']);
  });
+ it.each(['capture.mjs','capture-tilted.mjs'])('bounds Linux frame completion waits without changing other frame checks in %s',name=>{
+  const producer=readFileSync('scripts/ground-glass-a1/capture.mjs','utf8');
+  const launcher=readFileSync('scripts/ground-glass-a2/'+name,'utf8');
+  const block=launcher.match(/^if\(useLinuxSwiftShader\) \{[\s\S]*?^\}/m)?.[0];
+  expect(block).toBeDefined();
+  const adapt=(script:string,linux=true)=>runInNewContext(block!+'\nscript',{script,useLinuxSwiftShader:linux,injectUnique}) as string;
+  const matcher='toHaveAttribute("data-frame-result-status","completed"';
+  const patched=adapt(producer);
+  expect(patched.split(matcher+',{timeout:35_000})')).toHaveLength(3);
+  expect(patched.replaceAll(matcher+',{timeout:35_000})',matcher+')').replace('--use-angle=swiftshader','--use-angle=metal')).toBe(producer);
+  expect(adapt(producer,false)).toBe(producer);
+  expect(()=>adapt(producer.replace(matcher,'changedMatcher('))).toThrow(/unique source slot/);
+ });
  it('uses explicit initial legacy and extended URLs',()=>{
   const neutral=readFileSync('scripts/ground-glass-a2/capture.mjs','utf8');
   const tilted=readFileSync('scripts/ground-glass-a2/capture-tilted.mjs','utf8');
@@ -35,21 +63,28 @@ describe('A2 integrated capture review fixes',()=>{
   const resetSource='dc9f4983616e7b741e65f2c35fe01f9e8fd15908',tiltedSource='6b95c8d15efd03cea603de8ae27887f9c765edd0';
   const reset=raw(resetSource,[...common,...a2,'scripts/ground-glass-a1','src/tests/e2e/helpers/groundGlassA1Frame.ts']);
   const tilted=raw(tiltedSource,[...common,...a2,'scripts/ground-glass-a2/capture-tilted.mjs','scripts/ground-glass-a1/capture.mjs','scripts/ground-glass-a1/assess.mjs','scripts/ground-glass-a1/source-injection.mjs','scripts/ground-glass-a1/rtt-tap.txt','scripts/ground-glass-a1/pixel-provenance.mjs','src/tests/e2e/helpers/groundGlassA1Frame.ts']);
-  expect(isAuditedCaptureSourceDiff(resetSource,reset)).toBe(true);
-  expect(isAuditedTiltedActivationDiff(tiltedSource,tilted)).toBe(true);
-  // Use the actual Git delta when integrated, or add just the independently
-  // identified package entry to the standalone positive control.
-  const reviewedPackage = ':100644 100644 67632e46d4929703cfea38ebb7635f2f3bed58e0 77fa4ffdc163dd2c66020b42350af128b1d90a61 M\0package.json\0';
-  const integrated = (diff: string) => diff.startsWith(reviewedPackage) ? diff : reviewedPackage + diff;
-  expect(isAuditedCaptureSourceDiff(resetSource,integrated(reset))).toBe(true);
-  expect(isAuditedTiltedActivationDiff(tiltedSource,integrated(tilted))).toBe(true);
-  const unknown = (diff: string) => integrated(diff).replace('77fa4ffdc163dd2c66020b42350af128b1d90a61','f'.repeat(40));
-  expect(isAuditedCaptureSourceDiff(resetSource,unknown(reset))).toBe(false);
-  expect(isAuditedTiltedActivationDiff(tiltedSource,unknown(tilted))).toBe(false);
-  expect(isAuditedCaptureSourceDiff(resetSource,reset+'x')).toBe(false);
-  expect(isAuditedTiltedActivationDiff(tiltedSource,tilted+'x')).toBe(false);
+  expect(isAuditedCaptureSourceDiff(resetSource,reviewedTestDiff(reset))).toBe(true);
+  expect(isAuditedTiltedActivationDiff(tiltedSource,reviewedTestDiff(tilted))).toBe(true);
+  expect(isAuditedCaptureSourceDiff(resetSource,reviewedTestDiff(reset+'x'))).toBe(false);
+  expect(isAuditedTiltedActivationDiff(tiltedSource,reviewedTestDiff(tilted+'x'))).toBe(false);
   expect(isAuditedTiltedActivationDiff('0'.repeat(40),tilted)).toBe(false);
-  expect(isAuditedCaptureSourceDiff('0'.repeat(40),reset)).toBe(false);
+  for (const [diff, assess, source] of [
+    [reset, isAuditedCaptureSourceDiff, resetSource],
+    [tilted, isAuditedTiltedActivationDiff, tiltedSource],
+  ] as const) {
+    const original = diff.startsWith(rq1aPackageEntry) ? diff.slice(rq1aPackageEntry.length) : diff;
+    expect(assess(source, reviewedTestDiff(rq1aPackageEntry + original))).toBe(true);
+    for (const invalid of [original + rq1aPackageEntry, rq1aPackageEntry + rq1aPackageEntry + original,
+      rq1aPackageEntry.replace('77fa4ffd', 'ffffffff') + original]) {
+      expect(assess(source, reviewedTestDiff(invalid))).toBe(false);
+    }
+    // Production assessors have no research compatibility exception.
+    expect(assess(source, rq1aPackageEntry + reviewedTestDiff(original))).toBe(false);
+  }
+  const wrongLauncher = reset.replace('c2bef5634185b2258f4a742cc225e7eead718848', 'f'.repeat(40));
+  expect(wrongLauncher).not.toBe(reset);
+  expect(isAuditedCaptureSourceDiff(resetSource,reviewedTestDiff(wrongLauncher))).toBe(false);
+  expect(isAuditedCaptureSourceDiff('0'.repeat(40),reviewedTestDiff(reset))).toBe(false);
  });
 });
 

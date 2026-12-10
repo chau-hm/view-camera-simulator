@@ -1,11 +1,11 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { stripVTControlCharacters } from 'node:util';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { listQualifiedArtifacts, verifyQualifiedArtifact, verifyIssuerEvidence } from './qualified-artifact-verify.mjs';
 import { prepareQualifiedArchive } from './retained-qualified-archive.mjs';
-import { verifyRetainedRelease } from './retained-release.mjs';
+import { verifyRetainedRelease, githubReadStatus, observeReleaseRead, readReleaseEvidence, CHILD_TRANSPORT_WAITS, transientReleaseTransport, evidenceTimeout } from './retained-release.mjs';
 import { main as candidateRequest } from './release-candidate.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -20,8 +20,6 @@ const download = (artifact) => execFileSync('gh', ['api', `repos/${repo}/actions
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const policy = () => JSON.parse(readFileSync(resolve(root, 'scripts/qualified-artifact-invalidations.json'), 'utf8'));
 const note = (line) => { console.log(line); if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${line}\n`); };
-const highlight = (text) => { if (process.env.GITHUB_STEP_SUMMARY) { const path = process.env.GITHUB_STEP_SUMMARY; writeFileSync(path, `${text}\n\n${readFileSync(path, 'utf8')}`); } console.log(text); };
-const runLink = (run) => `https://github.com/${repo}/actions/runs/${run}`;
 const seconds = (start) => `${((Date.now() - start) / 1000).toFixed(1)} s`;
 
 export function releaseIdentity(r) {
@@ -31,7 +29,8 @@ export function qualificationIdentity(p) {
   const d = p.descriptor;
   return { issuerRun: d.issuerRun, issuerAttempt: d.issuerAttempt, artifactId: d.qualifiedArtifactId, source: d.source, tree: d.tree, recordSha256: d.recordSha256, contentDigest: d.contentDigest, archiveSha256: d.archiveSha256 };
 }
-function findRetained(tag) {
+function findRetained(tag, freshRetention) {
+  if (freshRetention) return verifyRetainedRelease(tag, { invalidations: policy, freshRetention });
   const endpoint = `repos/${repo}/releases/tags/${tag}`;
   const result = spawnSync('gh', ['api', endpoint], { cwd: root, encoding: 'utf8' });
   if (result.status !== 0) {
@@ -92,41 +91,50 @@ export function parseDispatchResult(result, workflow) {
   if (!id(result?.workflow_run_id) || result.html_url !== `https://github.com/${repo}/actions/runs/${result.workflow_run_id}` || result.run_url !== `https://api.github.com/repos/${repo}/actions/runs/${result.workflow_run_id}`) fail(`CHILD_DISPATCH_OUTCOME_UNCERTAIN:${workflow}`);
   return String(result.workflow_run_id);
 }
+function validateChildRun(runId, workflow, main, run) {
+  if (String(run?.id) !== runId || run.run_attempt !== 1 || run.path !== `.github/workflows/${workflow}` || run.event !== 'workflow_dispatch' || run.head_branch !== 'main' || run.head_sha !== main || run.repository?.full_name !== repo || run.head_repository?.full_name !== repo || !id(run.workflow_id)) fail('child-run-identity-mismatch');
+}
+function validateChildWorkflow(run, wf) {
+  if (String(wf?.id) !== String(run.workflow_id) || wf.path !== run.path) fail('child-workflow-identity-mismatch');
+}
+function childJobs(runId, main, inv) {
+  if (!Array.isArray(inv?.jobs) || inv.total_count !== inv.jobs.length || inv.jobs.some((j) => !id(j?.id) || String(j.run_id) !== runId || j.run_attempt !== 1 || j.head_sha !== main) || new Set(inv.jobs.map((j) => String(j.id))).size !== inv.jobs.length) fail('child-job-inventory-invalid');
+  return inv.jobs;
+}
 export function validateChild(runId, workflow, main, run, wf, inv) {
-  if (String(run.id) !== runId || run.run_attempt !== 1 || run.path !== `.github/workflows/${workflow}` || run.event !== 'workflow_dispatch' || run.head_branch !== 'main' || run.head_sha !== main || run.repository?.full_name !== repo || run.head_repository?.full_name !== repo || !id(run.workflow_id)) fail('child-run-identity-mismatch');
-  if (String(wf.id) !== String(run.workflow_id) || wf.path !== run.path) fail('child-workflow-identity-mismatch');
-  if (!Array.isArray(inv.jobs) || inv.total_count !== inv.jobs.length || inv.jobs.some((j) => !id(j.id) || String(j.run_id) !== runId || j.run_attempt !== 1 || j.head_sha !== main) || new Set(inv.jobs.map((j) => String(j.id))).size !== inv.jobs.length) fail('child-job-inventory-invalid');
-  return { run, jobs: inv.jobs };
+  validateChildRun(runId, workflow, main, run);
+  validateChildWorkflow(run, wf);
+  return { run, jobs: childJobs(runId, main, inv) };
 }
-function child(runId, workflow, main) {
-  const run = api(`actions/runs/${runId}/attempts/1`);
-  return validateChild(runId, workflow, main, run, api(`actions/workflows/${run.workflow_id}`), api(`actions/runs/${runId}/attempts/1/jobs?per_page=100`));
+function child(runId, workflow, main, readApi) {
+  const run = readApi(`actions/runs/${runId}/attempts/1`);
+  validateChildRun(runId, workflow, main, run);
+  validateChildWorkflow(run, readApi(`actions/workflows/${run.workflow_id}`));
+  if (run.status === 'completed' && run.conclusion !== 'success') fail(`CHILD_WORKFLOW_FAILED:${workflow}:${runId}`);
+  return { run, jobs: childJobs(runId, main, readApi(`actions/runs/${runId}/attempts/1/jobs?per_page=100`)) };
 }
-async function waitFor(runId, workflow, main, deployment = false) {
-  const started = Date.now();
-  const deadline = Date.now() + 90 * 60 * 1000;
-  while (Date.now() < deadline) {
+export async function waitFor(runId, workflow, main, { readApi, pause = wait, now = Date.now, log = console.log, parentDeadline = Infinity } = {}) {
+  const started = now();
+  const deadline = Math.min(started + 90 * 60 * 1000, parentDeadline);
+  const read = (path) => {
+    const timeout = evidenceTimeout(deadline, now);
+    return readApi ? readApi(path, timeout) : JSON.parse(readReleaseEvidence(path, timeout));
+  };
+  while (now() < deadline) {
     let evidence;
-    try { evidence = child(runId, workflow, main); }
-    catch (error) {
-      // Only newly dispatched run metadata may briefly be unavailable; never
-      // retry an identity mismatch or re-dispatch an uncertain child.
-      if (Date.now() - started < 30000 && /\(HTTP 404\)/.test(String(error.stderr ?? ''))) { await wait(3000); continue; }
+    try {
+      evidence = await observeReleaseRead(() => child(runId, workflow, main, read), {
+        label: `child/${workflow}/${runId}/attempt/1`,
+        retryHttp: transientReleaseTransport, waits: CHILD_TRANSPORT_WAITS, pause, now, deadline, log,
+      });
+    } catch (error) {
+      // Preserve the existing short visibility window for a new dispatch.
+      if (now() - started < 30000 && now() + 3000 < deadline && githubReadStatus(error) === 404) { await pause(3000); continue; }
+      if (now() >= deadline || error.message?.includes('exhausted=deadline')) fail(`CHILD_OBSERVATION_TIMEOUT:${workflow}:${runId}:${error.message?.startsWith('release-evidence-unavailable:') ? error.message : 'request-budget-exhausted'}`);
       throw error;
     }
-    if (deployment) {
-      const prepare = evidence.jobs.filter((j) => j.name === 'prepare');
-      const publish = evidence.jobs.filter((j) => j.name.startsWith('Publish '));
-      if (prepare.length === 1 && prepare[0].status === 'completed' && prepare[0].conclusion !== 'success') fail(`DEPLOYMENT_PREPARATION_FAILED:${runId}`);
-      if (prepare.length === 1 && prepare[0].conclusion === 'success' && publish.length === 1 && publish[0].status === 'waiting') return evidence;
-      if (prepare.length === 1 && prepare[0].conclusion === 'success' && publish.length === 1 && ['in_progress', 'completed'].includes(publish[0].status)) fail(`DEPLOYMENT_CHILD_ALREADY_PROGRESSED:status=${publish[0].status}:conclusion=${publish[0].conclusion ?? 'pending'}`);
-    }
-    if (evidence.run.status === 'completed') {
-      if (evidence.run.conclusion !== 'success') fail(`CHILD_WORKFLOW_FAILED:${workflow}:${runId}`);
-      if (deployment) fail(`DEPLOYMENT_OUTCOME_REQUIRES_INSPECTION:${runId}`);
-      return evidence;
-    }
-    await wait(15000);
+    if (evidence.run.status === 'completed') return evidence;
+    await pause(Math.min(15000, deadline - now()));
   }
   fail(`CHILD_OBSERVATION_TIMEOUT:${workflow}:${runId}`);
 }
@@ -169,7 +177,7 @@ export async function orchestrate({ mode, version, main, plan }, ops) {
       const qualificationStarted = Date.now();
       const run = await ops.dispatch('qualified-artifact.yml', { source_sha: source, ci_run: c.ciId, ci_attempt: c.ciAttempt, producer_run: c.producerId, producer_attempt: c.producerAttempt, artifact_id: c.artifactId });
       ops.note(`QUALIFICATION_DISPATCHED https://github.com/${repo}/actions/runs/${run}`);
-      await ops.waitFor(run, 'qualified-artifact.yml', main, false);
+      await ops.waitFor(run, 'qualified-artifact.yml', main);
       stages.qualification = { result: 'Completed', duration: seconds(qualificationStarted), run };
       const artifact = await ops.issuerArtifact(run);
       q = { issuerRun: run, issuerAttempt: 1, artifactId: artifact };
@@ -185,8 +193,8 @@ export async function orchestrate({ mode, version, main, plan }, ops) {
     const retentionStarted = Date.now();
     const run = await ops.dispatch('retained-release.yml', { operation: 'retain', intent: 'deploy', source_sha: source, qualification_pin: JSON.stringify(pin) });
     ops.note(`RETENTION_DISPATCHED https://github.com/${repo}/actions/runs/${run}`);
-    await ops.waitFor(run, 'retained-release.yml', main, false);
-    retained = await ops.retained(tag);
+    await ops.waitFor(run, 'retained-release.yml', main);
+    retained = await ops.retained(tag, { runId: run, source: main });
     stages.retention = { result: 'Completed', duration: seconds(retentionStarted), run };
     if (!retained || retained.descriptor.retention.runId !== run || String(retained.descriptor.retention.attempt) !== '1' || retained.descriptor.source !== source || String(retained.descriptor.issuerRun) !== pin.issuerRun || String(retained.descriptor.issuerAttempt) !== pin.issuerAttempt || String(retained.descriptor.qualifiedArtifactId) !== pin.artifactId || retained.descriptor.recordSha256 !== pin.recordSha256 || retained.archiveSha256 !== pin.archiveSha256 || retained.descriptor.contentDigest !== pin.contentDigest || retained.descriptor.tree !== pin.tree) fail('retained-identity-mismatch');
   } else ops.note(`RETAINED_RELEASE_REUSED tag=${tag} release=${retained.releaseId}`);
@@ -196,60 +204,7 @@ export async function orchestrate({ mode, version, main, plan }, ops) {
   if (pin.source !== source || pin.tag !== tag) fail('retained-source-mismatch');
   if (plan) return { status: 'PLAN_RELEASE_VERIFIED', source, release: pin };
   await ops.checkMain(main);
-  const preparationStarted = Date.now();
-  const run = await ops.dispatch('retained-release.yml', { operation: 'deploy', intent: 'deploy', release_tag: tag, release_pin: JSON.stringify(pin) });
-  const link = runLink(run);
-  try {
-    ops.note(`## DEPLOYMENT_CHILD_DISPATCHED — preparation not yet verified\n\n[Open deployment child](${link}). Inspect this existing child before making another request; it is independently dispatched.`);
-    const evidence = await ops.waitFor(run, 'retained-release.yml', main, true);
-    const packageIdentity = await ops.preparedPackage(run, evidence, pin);
-    // Re-read after package verification so a child that already advanced is not presented as waiting.
-    const current = ops.observe ? await ops.observe(run, main) : evidence;
-    const publication = current.jobs.find((j) => j.name === `Publish ${pin.tag} / ${pin.contentDigest}`);
-    if (!publication || publication.status !== 'waiting' || current.run.status === 'completed') fail(`DEPLOYMENT_CHILD_STATE_CHANGED:${publication?.status ?? 'unknown'}:${current.run.status}`);
-    const report = { status: 'DEPLOYMENT_AWAITING_APPROVAL', source, release: pin, childRun: run, package: packageIdentity, deployment: 'NOT_YET_VERIFIED' };
-    const line = (stage) => `| ${stage.result} | ${stage.duration} | ${stage.run && id(stage.run) ? `[Run](${runLink(stage.run)})` : '—'} |`;
-    const summary = `# Action required — Approve production deployment\n\n**[Open production deployment approval](${link})**\n\n1. Open the deployment child.\n2. Select **Review deployments**.\n3. Select **github-pages**.\n4. Approve and deploy.\n\nDEPLOYMENT_AWAITING_APPROVAL — production has not yet been published by this child.\n\n## Selected release\n\n- Version mode: ${mode}; source: \`${source}\`; canonical main tip: ${source === main ? 'yes' : 'no'}.\n- [${tag}](https://github.com/${repo}/releases/tag/${tag}); release ID: ${pin.releaseId}.\n\n## Release preparation\n\n| Stage | Result | Duration | Workflow |\n|---|---|---|---|\n| Candidate selection ${line(stages.candidate)}\n| Qualification ${line(stages.qualification)}\n| Retention ${line(stages.retention)}\n| Deployment preparation ${line({ result: 'Verified', duration: seconds(preparationStarted), run })}\n\n## Integrity evidence\n\n- Source tree: \`${pin.tree}\`\n- Qualification record: \`${pin.recordSha256}\`\n- Qualified archive: \`${pin.archiveSha256}\`\n- Payload: \`${pin.contentDigest}\` (${packageIdentity.files} files / ${packageIdentity.size} bytes)\n- Pages artifact: ${packageIdentity.id}; transport: \`${packageIdentity.digest}\``;
-    if (ops.highlight) ops.highlight(summary); else ops.note(summary);
-    return report;
-  } catch (error) {
-    // The child is independent: a parent observation or reporting failure cannot cancel it.
-    const reason = stripVTControlCharacters(String(error.message ?? 'unknown')).replace(/[\x00-\x1f\x7f-\x9f]/g, ' ');
-    const diagnostic = `DEPLOYMENT_CHILD_OBSERVATION_OR_REPORTING_FAILED: ${link} — preparation/publication outcome may be unknown; ${reason}. Inspect this existing child before another request.`;
-    try { ops.note(diagnostic); } catch { console.error(diagnostic); }
-    throw Error(diagnostic);
-  }
-}
-
-export function readPreparationLog(jobId, runGh = gh) {
-  try { return runGh('api', '--allow-escape-sequences', `repos/${repo}/actions/jobs/${jobId}/logs`); }
-  catch { fail('deployment-preparation-log-retrieval-failed'); }
-}
-
-export function preparedPackage(runId, evidence, release, { readApi = api, readLog = readPreparationLog } = {}) {
-  const prep = evidence.jobs.find((j) => j.name === 'prepare');
-  const publication = evidence.jobs.find((j) => j.name === `Publish ${release.tag} / ${release.contentDigest}`);
-  if (!prep || !publication || publication.status !== 'waiting' || !Array.isArray(prep.steps)) fail('deployment-approval-handoff-unverified');
-  for (const name of ['Require canonical manual invocation', 'Validate canonical checkout origin', 'Verify exact retained release', 'Recheck selected release before packaging', 'Upload actual Pages package', 'Retrieve and verify actual Pages package', 'Summarize non-publishing preparation', 'Clean owned staging']) {
-    const steps = prep.steps.filter((s) => s.name === name);
-    if (steps.length !== 1 || steps[0].status !== 'completed' || steps[0].conclusion !== 'success') fail(`deployment-preparation-step-unverified:${name}`);
-  }
-  const environment = readApi('environments/github-pages');
-  const branches = readApi('environments/github-pages/deployment-branch-policies?per_page=100');
-  if (environment.can_admins_bypass !== false || !environment.deployment_branch_policy?.custom_branch_policies || !environment.protection_rules?.some((r) => r.type === 'required_reviewers' && r.reviewers?.length) || branches.total_count !== 1 || branches.branch_policies?.length !== 1 || branches.branch_policies[0].name !== 'main' || branches.branch_policies[0].type !== 'branch') fail('deployment-environment-unverified');
-  const log = stripVTControlCharacters(readLog(prep.id)).replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g, '');
-  const results = [];
-  for (const line of log.split('\n')) {
-    const start = line.indexOf('{"artifactId":');
-    if (start < 0) continue;
-    try { results.push(JSON.parse(line.slice(start))); } catch { fail('deployment-package-log-invalid'); }
-  }
-  if (results.length !== 1) fail('deployment-package-log-unavailable');
-  const result = results[0];
-  if (!id(result.artifactId) || !/^sha256:[a-f0-9]{64}$/.test(result.transportDigest ?? '') || !Number.isSafeInteger(result.payload?.fileCount) || result.payload.fileCount < 1 || !Number.isSafeInteger(result.payload?.size) || result.payload.size < 1) fail('deployment-package-identity-mismatch');
-  const artifact = readApi(`actions/artifacts/${result.artifactId}`);
-  if (!id(result.artifactId) || String(artifact.id) !== String(result.artifactId) || artifact.name !== `pages-retained-${runId}-1` || artifact.workflow_run?.id !== Number(runId) || artifact.workflow_run?.head_sha !== evidence.run.head_sha || artifact.workflow_run?.repository_id !== 1283640696 || artifact.workflow_run?.head_repository_id !== 1283640696 || artifact.expired !== false || artifact.digest !== result.transportDigest || result.payload?.contentDigest !== release.contentDigest || result.descriptor?.source !== release.source || result.descriptor?.tree !== release.tree || result.descriptor?.recordSha256 !== release.recordSha256 || result.descriptor?.archiveSha256 !== release.archiveSha256) fail('deployment-package-identity-mismatch');
-  return { id: String(artifact.id), digest: artifact.digest, files: result.payload.fileCount, size: result.payload.size };
+  return { status: 'RETAINED_RELEASE_READY_FOR_PREPARATION', source, release: pin, versionMode: mode, canonicalMain: source === main, stages, deployment: 'NOT_DEPLOYED' };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -261,9 +216,32 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     if (mode === 'source' && !git('rev-list', '--first-parent', main).split('\n').includes(version)) fail('source-not-on-main-history');
     const plan = process.env.OPERATION === 'plan';
     if (!['plan', 'deploy'].includes(process.env.OPERATION)) fail('operation-invalid');
-    const result = await orchestrate({ mode, version, main, plan }, { retained: findRetained, qualified: findQualified, candidate: (source) => candidateRequest(['request', '--source', source]), verifyQualified, dispatch, waitFor, issuerArtifact, checkMain, preparedPackage, note, highlight, observe: (run, expectedMain) => child(run, 'retained-release.yml', expectedMain) });
+    if (!plan && process.env.DEPLOYMENT_ENABLED !== 'true') fail('PRODUCTION_DEPLOYMENT_DISABLED');
+    let parentDeadline = Infinity;
+    if (!plan) {
+      const run = process.env.GITHUB_RUN_ID;
+      if (!id(run) || process.env.GITHUB_JOB !== 'orchestrate') fail('parent-budget-job-unverified');
+      const inventory = JSON.parse(readReleaseEvidence(`actions/runs/${run}/attempts/1/jobs?per_page=100`));
+      const matches = inventory?.jobs?.filter((job) => job.name === 'orchestrate') ?? [];
+      const job = matches[0], startedAt = Date.parse(job?.started_at);
+      if (inventory.total_count !== inventory.jobs?.length || matches.length !== 1 || !id(job.id) || String(job.run_id) !== run || job.run_attempt !== 1 || job.head_sha !== main || job.status !== 'in_progress' || !Number.isFinite(startedAt) || startedAt > Date.now()) fail('parent-budget-job-unverified');
+      // Leave two minutes of the 100-minute job for runner overhead and final reporting.
+      parentDeadline = startedAt + 98 * 60000;
+    }
+    const checkBudget = () => evidenceTimeout(parentDeadline, Date.now);
+    const result = await orchestrate({ mode, version, main, plan }, {
+      retained: (tag, fresh) => findRetained(tag, fresh && { ...fresh, deadline: parentDeadline }),
+      qualified: findQualified, candidate: (source) => candidateRequest(['request', '--source', source]), verifyQualified,
+      dispatch: (...args) => { checkBudget(); return dispatch(...args); },
+      waitFor: (run, workflow, source) => waitFor(run, workflow, source, { parentDeadline }),
+      issuerArtifact, checkMain: (source) => { checkBudget(); checkMain(source); checkBudget(); }, note,
+    });
+    if (!plan) {
+      const pin = JSON.stringify(result.release);
+      if (!process.env.GITHUB_OUTPUT || pin.length > 4096 || /[\r\n]/.test(pin)) fail('invalid-release-handoff');
+      appendFileSync(process.env.GITHUB_OUTPUT, `release_pin=${pin}\ntag=${result.release.tag}\n`);
+    }
     note(`\n\`\`\`json\n${JSON.stringify(result, null, 2)}\n\`\`\``);
-    if (result.childRun) note(`Review the prepared release at https://github.com/${repo}/actions/runs/${result.childRun}. Publication requires the existing protected environment approval.`);
   } catch (error) {
     const message = stripVTControlCharacters(String(error.message ?? 'unknown')).replace(/[\x00-\x1f\x7f-\x9f]/g, ' ');
     try { note(`PRODUCTION_ORCHESTRATION_FAILED: ${message}`); } catch { console.error(`PRODUCTION_ORCHESTRATION_FAILED: ${message}`); }

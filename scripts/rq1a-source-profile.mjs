@@ -10,8 +10,3 @@ export const RQ1A_VALIDATION_BLOBS = Object.freeze({
 // A1 uses SHA-256 for byte identities. The historical producer retains its
 // own independent package digest.
 export const RQ1A_PACKAGE_SHA256 = "01b6bc12791f1d84cdc0d6cdabc7e03bbaa9fd4c3700c3c857bbed1b71c32369";
-
-export function matchesAuditedRQ1APackageDelta(actual, reviewedDiff) {
-  const packageEntry = `:100644 100644 67632e46d4929703cfea38ebb7635f2f3bed58e0 ${RQ1A_VALIDATION_BLOBS["package.json"]} M\0package.json\0`;
-  return actual === reviewedDiff || actual === packageEntry + reviewedDiff;
-}

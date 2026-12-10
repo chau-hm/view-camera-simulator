@@ -113,6 +113,28 @@ describe("Release B source-tree consistency", () => {
     },
   );
 
+  it("loads release entry points and retained archive readers without importing candidate policy", () => {
+    // Observe Node's real transitive imports. Running the modules as libraries exercises
+    // startup without invoking a release, fetching evidence or modifying the checkout.
+    const result = spawnSync(process.execPath, ["--input-type=module", "-e", `
+      import { registerHooks } from 'node:module';
+      const loaded = [];
+      registerHooks({ load(url, context, next) { loaded.push(url); return next(url, context); } });
+      for (const path of ['release-artifact-qualify', 'qualified-artifact-issuer', 'release-candidate',
+        'release-preparation', 'qualified-artifact-verify', 'retained-release-workflow', 'deploy-production']) {
+        await import('./scripts/' + path + '.mjs');
+      }
+      console.log(JSON.stringify(loaded));
+    `], { encoding: "utf8" });
+    expect(result.status, result.stderr).toBe(0);
+    const loaded: string[] = JSON.parse(result.stdout);
+    expect(loaded.some((url) => url.endsWith("/release-artifact-transport.mjs"))).toBe(true);
+    for (const path of ["rq1a-source-profile", "release-artifact-preflight", "release-candidate-eligibility",
+      "mirror-shift-run-evidence", "mirror-shift-supplement"]) {
+      expect(loaded.filter((url) => url.endsWith("/" + path + ".mjs"))).toEqual([]);
+    }
+  });
+
   it("places the issuer CLI gate before preflight and source-profile consumers", () => {
     const script = readFileSync("scripts/qualified-artifact-issuer.mjs", "utf8");
     expect(script).not.toMatch(/^import .*from ['"].*(?:release-artifact-preflight|mirror-shift-(?:run-evidence|supplement))\.mjs['"]/m);
@@ -125,7 +147,8 @@ describe("Release B source-tree consistency", () => {
 describe("release artifact historical qualification", () => {
   it("requires the reviewed Release B implementation to be tracked and unchanged", async () => {
     const reviewed: Record<string, string> = {
-      "scripts/release-artifact-preflight.mjs": "0d747ce2eb95e68e032b33a38bf15c7d860d4490",
+      "scripts/release-artifact-preflight.mjs": "18fde0c091533f6c83bb38bdc6e2c964e0e25d7a",
+      "scripts/release-artifact-transport.mjs": "c3059897df7b9fe7f5f8031ac0cb2d3b46af9d88",
       "scripts/extract-pages-artifact.py": "716bdcc4e0f5ee7d74dbe68faf702672b9919914",
       "scripts/pages-artifact.mjs": "2e5268c81b9ee0cc6ed9fe2b677b82aa1770667d",
     };

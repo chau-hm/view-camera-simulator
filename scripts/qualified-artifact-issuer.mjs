@@ -4,7 +4,6 @@ import { appendFileSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeF
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { qualifyCandidate, verifyReleaseBContract } from './release-artifact-qualify.mjs';
-import { compatibleQualifiedArtifactPaths, reviewedOwnerPredecessors } from './historical-source-execution.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = 'chau-hm/view-camera-simulator';
@@ -19,6 +18,7 @@ export async function issueQualifiedArtifact(ids, { preflight, qualify = qualify
   if (!Array.isArray(ids) || ids.length !== 6 || !/^[a-f0-9]{40}$/.test(ids[0] ?? '') || !ids.slice(1).every(id)) throw new Error('qualified-issuer-invalid-identifiers');
   // The CLI verifies Release B before invoking this function. Keep the
   // profile-bearing dependency graph behind that gate.
+  const { compatibleQualifiedArtifactPaths, reviewedOwnerPredecessors } = await import('./historical-source-execution.mjs');
   const { runPreflight, checkArchive } = await import('./release-artifact-preflight.mjs');
   const { verifyPinned } = await import('./pages-artifact.mjs');
   const { executeMirrorShiftSupplement } = await import('./mirror-shift-supplement.mjs');

@@ -19,13 +19,19 @@ on:
         type: string
         required: false
 permissions:
-  actions: write
+  actions: read
   contents: read
 concurrency:
   group: deploy-production-orchestration
   cancel-in-progress: false
 jobs:
   orchestrate:
+    permissions:
+      actions: write
+      contents: read
+    outputs:
+      release_pin: ${{ steps.resolve.outputs.release_pin }}
+      tag: ${{ steps.resolve.outputs.tag }}
     runs-on: ubuntu-latest
     timeout-minutes: 100
     steps:
@@ -52,10 +58,230 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Resolve and prepare exact release
+      - name: Resolve exact retained release
+        id: resolve
         env:
           GH_TOKEN: ${{ github.token }}
           OPERATION: ${{ inputs.operation }}
+          DEPLOYMENT_ENABLED: ${{ vars.ARTIFACT_DEPLOYMENT_ENABLED }}
           VERSION_MODE: ${{ inputs.version_mode }}
           VERSION_VALUE: ${{ inputs.version_value }}
         run: node scripts/deploy-production.mjs
+
+  prepare:
+    needs: orchestrate
+    if: inputs.operation == 'deploy'
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.staged.outputs.tag }}
+      source: ${{ steps.staged.outputs.source }}
+      content_digest: ${{ steps.staged.outputs.content_digest }}
+      descriptor_hash: ${{ steps.staged.outputs.descriptor_hash }}
+      archive_hash: ${{ steps.staged.outputs.archive_hash }}
+      pages_id: ${{ steps.pages.outputs.artifact_id }}
+      pages_digest: ${{ steps.package.outputs.package_digest }}
+      release_id: ${{ steps.staged.outputs.release_id }}
+      asset_id: ${{ steps.staged.outputs.asset_id }}
+      tag_object_id: ${{ steps.staged.outputs.tag_object_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate canonical checkout origin
+        shell: bash
+        run: |
+          set -euo pipefail
+          origin="$(git remote get-url origin)"
+          case "$origin" in
+            https://github.com/chau-hm/view-camera-simulator|https://github.com/chau-hm/view-camera-simulator.git)
+              git remote set-url origin https://github.com/chau-hm/view-camera-simulator.git ;;
+            *) echo 'Unexpected checkout origin' >&2; exit 1 ;;
+          esac
+          test "$(git remote get-url origin)" = 'https://github.com/chau-hm/view-camera-simulator.git'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify exact retained release
+        id: staged
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.orchestrate.outputs.tag }}
+          RELEASE_PIN: ${{ needs.orchestrate.outputs.release_pin }}
+          RELEASE_INTENT: deploy
+        run: node scripts/retained-release-workflow.mjs stage
+      - name: Retain bounded staging for the next job
+        uses: actions/upload-artifact@v4
+        with:
+          name: retained-stage-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ steps.staged.outputs.stage }}/release.json
+            ${{ steps.staged.outputs.stage }}/qualified-pages.zip
+          if-no-files-found: error
+          retention-days: 1
+      - name: Recheck selected release before packaging
+        env:
+          RETENTION_STAGE: ${{ steps.staged.outputs.stage }}
+          DESCRIPTOR_HASH: ${{ steps.staged.outputs.descriptor_hash }}
+          ARCHIVE_HASH: ${{ steps.staged.outputs.archive_hash }}
+        run: node scripts/retained-release-workflow.mjs recheck
+      - name: Upload actual Pages package
+        id: pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          name: pages-retained-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.staged.outputs.stage }}/contents/candidate/payload
+          retention-days: 1
+      - name: Retrieve and verify actual Pages package
+        id: package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RETENTION_STAGE: ${{ steps.staged.outputs.stage }}
+          DESCRIPTOR_HASH: ${{ steps.staged.outputs.descriptor_hash }}
+          ARCHIVE_HASH: ${{ steps.staged.outputs.archive_hash }}
+          PAGES_ARTIFACT_ID: ${{ steps.pages.outputs.artifact_id }}
+        run: node scripts/retained-release-workflow.mjs verify-package
+      - name: Summarize non-publishing preparation
+        env:
+          FILE_COUNT: ${{ steps.package.outputs.file_count }}
+          PAYLOAD_SIZE: ${{ steps.package.outputs.payload_size }}
+          VERSION_MODE: ${{ inputs.version_mode }}
+          TAG: ${{ steps.staged.outputs.tag }}
+          SOURCE: ${{ steps.staged.outputs.source }}
+          DIGEST: ${{ steps.staged.outputs.content_digest }}
+          TREE: ${{ steps.staged.outputs.source_tree }}
+          RECORD: ${{ steps.staged.outputs.record_hash }}
+          ARCHIVE: ${{ steps.staged.outputs.archive_hash }}
+          RELEASE_ID: ${{ steps.staged.outputs.release_id }}
+          PAGES_ID: ${{ steps.pages.outputs.artifact_id }}
+          PAGES_DIGEST: ${{ steps.package.outputs.package_digest }}
+        run: |
+          printf '## Pages package verified\n\nUse **Review deployments** on this run to review the `github-pages` publication.\n\nVersion mode: `%s`\nPayload: %s files / %s bytes\n' "$VERSION_MODE" "$FILE_COUNT" "$PAYLOAD_SIZE" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Tree: `%s`\nRecord SHA-256: `%s`\nArchive SHA-256: `%s`\nRelease ID: `%s`\nPages artifact ID: `%s`\nPages transport digest: `%s`\nRun: `%s` attempt `%s`\n' "$TREE" "$RECORD" "$ARCHIVE" "$RELEASE_ID" "$PAGES_ID" "$PAGES_DIGEST" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Release: `%s`\nSource: `%s`\nPayload SHA-256: `%s`\n\nDeployment authorization: NOT_GRANTED\nDeployment: NOT_DEPLOYED\n' "$TAG" "$SOURCE" "$DIGEST" >> "$GITHUB_STEP_SUMMARY"
+      - name: Clean owned staging
+        if: always() && (steps.staged.outputs.stage != '')
+        env:
+          OWNED_STAGE: ${{ steps.staged.outputs.stage }}
+        run: >-
+          node -e 'const f=require("node:fs"),p=require("node:path");
+          const t=f.realpathSync(process.env.RUNNER_TEMP),s=f.realpathSync(process.env.OWNED_STAGE);
+          if(p.dirname(s)!==t||!p.basename(s).startsWith("vcs-retained-release-"))throw Error("invalid stage");
+          f.rmSync(s,{recursive:true,force:true});'
+
+  deploy:
+    if: ${{ inputs.operation == 'deploy' && vars.ARTIFACT_DEPLOYMENT_ENABLED == 'true' && github.repository == 'chau-hm/view-camera-simulator' && github.ref == 'refs/heads/main' && github.run_attempt == '1' && needs.prepare.outputs.pages_id != '' && needs.prepare.outputs.pages_digest != '' && needs.orchestrate.outputs.release_pin != '' }}
+    needs: [orchestrate, prepare]
+    runs-on: ubuntu-latest
+    concurrency:
+      group: production-pages-artifact
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      actions: read
+      contents: read
+      deployments: read
+      pages: write
+      id-token: write
+    name: Publish ${{ needs.prepare.outputs.tag }} / ${{ needs.prepare.outputs.content_digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate canonical checkout origin
+        shell: bash
+        run: |
+          set -euo pipefail
+          origin="$(git remote get-url origin)"
+          case "$origin" in
+            https://github.com/chau-hm/view-camera-simulator|https://github.com/chau-hm/view-camera-simulator.git)
+              git remote set-url origin https://github.com/chau-hm/view-camera-simulator.git ;;
+            *) echo 'Unexpected checkout origin' >&2; exit 1 ;;
+          esac
+          test "$(git remote get-url origin)" = 'https://github.com/chau-hm/view-camera-simulator.git'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: retained-stage-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/vcs-retained-release-${{ github.run_id }}
+      - name: Verify publication environment protections
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/retained-release-workflow.mjs verify-environment
+      - name: Recheck approved release and current invalidation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+          RELEASE_ID: ${{ needs.prepare.outputs.release_id }}
+          RELEASE_ASSET_ID: ${{ needs.prepare.outputs.asset_id }}
+          TAG_OBJECT_ID: ${{ needs.prepare.outputs.tag_object_id }}
+          RELEASE_INTENT: deploy
+          RELEASE_PIN: ${{ needs.orchestrate.outputs.release_pin }}
+          RETENTION_STAGE: ${{ runner.temp }}/vcs-retained-release-${{ github.run_id }}
+          DESCRIPTOR_HASH: ${{ needs.prepare.outputs.descriptor_hash }}
+          ARCHIVE_HASH: ${{ needs.prepare.outputs.archive_hash }}
+        run: node scripts/retained-release-workflow.mjs restore
+      - name: Recheck exact approved Pages package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RETENTION_STAGE: ${{ runner.temp }}/vcs-retained-release-${{ github.run_id }}
+          DESCRIPTOR_HASH: ${{ needs.prepare.outputs.descriptor_hash }}
+          ARCHIVE_HASH: ${{ needs.prepare.outputs.archive_hash }}
+          PAGES_ARTIFACT_ID: ${{ needs.prepare.outputs.pages_id }}
+          EXPECTED_PACKAGE_DIGEST: ${{ needs.prepare.outputs.pages_digest }}
+        run: |
+          test -n "$EXPECTED_PACKAGE_DIGEST"
+          node scripts/retained-release-workflow.mjs verify-package
+      - name: Reconcile previous Pages outcome
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+          CONTENT_DIGEST: ${{ needs.prepare.outputs.content_digest }}
+          RELEASE_ID: ${{ needs.prepare.outputs.release_id }}
+          RELEASE_ASSET_ID: ${{ needs.prepare.outputs.asset_id }}
+          TAG_OBJECT_ID: ${{ needs.prepare.outputs.tag_object_id }}
+          DESCRIPTOR_HASH: ${{ needs.prepare.outputs.descriptor_hash }}
+          ARCHIVE_HASH: ${{ needs.prepare.outputs.archive_hash }}
+        run: node scripts/retained-release-workflow.mjs reconcile
+      - name: Deploy approved Pages package
+        id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: pages-retained-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Verify public index bytes
+        env:
+          RETENTION_STAGE: ${{ runner.temp }}/vcs-retained-release-${{ github.run_id }}
+        run: node scripts/verify-published-pages.mjs "$RETENTION_STAGE/contents/candidate/manifest.json"
+      - name: Summarize verified deployment
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+          SOURCE: ${{ needs.prepare.outputs.source }}
+          DIGEST: ${{ needs.prepare.outputs.content_digest }}
+        run: |
+          printf 'DEPLOYMENT_VERIFIED\nRelease: `%s`\nSource: `%s`\nPayload SHA-256: `%s`\n' "$TAG" "$SOURCE" "$DIGEST" >> "$GITHUB_STEP_SUMMARY"
+      - name: Clean deployment staging
+        if: always()
+        run: >-
+          node -e 'const f=require("node:fs"),p=require("node:path");
+          const t=f.realpathSync(process.env.RUNNER_TEMP),s=p.join(t,"vcs-retained-release-"+process.env.GITHUB_RUN_ID);
+          if(f.existsSync(s)){if(p.dirname(f.realpathSync(s))!==t)throw Error("invalid stage");f.rmSync(s,{recursive:true,force:true});}'
+
+  deployment-result:
+    if: always() && inputs.operation == 'deploy'
+    needs: [orchestrate, prepare, deploy]
+    permissions: {}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require verified publication
+        env:
+          RESULT: ${{ needs.deploy.result }}
+        run: |
+          if test "$RESULT" != success; then
+            printf 'PRODUCTION_DEPLOYMENT_NOT_VERIFIED (%s). Inspect the publication job before retrying.\n' "$RESULT" >&2
+            exit 1
+          fi

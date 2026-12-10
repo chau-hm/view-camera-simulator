@@ -32,9 +32,45 @@ function historicalBytes(blob: string) {
 }
 function historicalManifest(blob: string) { return JSON.parse(historicalBytes(blob).toString("utf8")); }
 
-it("authenticates the exact A2 ownership edge and preserves the canonical predecessor chain", () => {
+const a2BootstrapManifestBlob = "e283a4355da5bc81a636037f8b4c1a4b126c3a38";
+const reviewedRouterBlob = "19d87bdc45e8594cbe12990358411ce34b15bc25";
+const manifestPath = "scripts/historical-evidence-manifest.json";
+const routerPath = "scripts/historical-evidence-routing.mjs";
+const impactInputs = ["qualification-impact.mjs", "qualification-impact.test.mjs", "qualification-impact-replay.mjs"]
+  .map((name) => "scripts/local-ci/" + name);
+const gitBlob = (bytes: Buffer) => createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
+
+// Independently recover the old fixture from the three declared rows and check its
+// historical Git ID. This also works in ordinary CI's depth-one checkout.
+function ciqManifestBytes() {
+  const text = readFileSync(manifestPath, "utf8");
+  const row = '    {"path": "scripts/rq1a-source-profile.mjs", "owner": "ordinary-ci:unit-tests"},\n';
+  expect(text.split(row)).toHaveLength(2);
+  const transport = '    "scripts/release-artifact-transport.mjs",\n';
+  expect(text.split(transport)).toHaveLength(2);
+  const prior = Buffer.from(text.replace(row, "").replace(transport, ""));
+  expect(gitBlob(prior)).toBe("fab6acb1750115e8c6b795948d5c5b36786687a6");
+  return prior;
+}
+function bootstrapManifestBytes() {
+  const current = ciqManifestBytes().toString("utf8");
+  const rows = current.split("\n");
+  const additions = rows.filter(line => impactInputs.some(path => line.includes(`"path": "${path}"`)));
+  expect(additions).toHaveLength(3);
+  const previous = Buffer.from(rows.filter(line => !additions.includes(line)).join("\n"));
+  expect(gitBlob(previous)).toBe(a2BootstrapManifestBlob);
+  return previous;
+}
+
+it("authenticates CIQ and A2 ordinary ownership additions and preserves every older edge", () => {
   const current = readFileSync("scripts/historical-evidence-manifest.json");
-  expect(reviewedOwnerPredecessors(current).map(({ blob }: { blob: string }) => blob)).toEqual([
+  const chain = reviewedOwnerPredecessors(current);
+  expect(gitBlob(current)).toBe("c7b216ebcba56bf4ac75d24fa8b24c6f6c1a7e3f");
+  expect(chain[0]?.bytes).toEqual(ciqManifestBytes());
+  expect(chain[1]?.bytes).toEqual(bootstrapManifestBytes());
+  expect(chain.map(({ blob }: { blob: string }) => blob)).toEqual([
+    "fab6acb1750115e8c6b795948d5c5b36786687a6",
+    a2BootstrapManifestBlob,
     "6b311c87efb0d8044a1db3cbde83dc27bdf2c483",
     "21c5bd12c047b9be6f410546fa463d8638a00c02",
     "614cc14aa0dffe17ad469f120f9b085f9467edeb",
@@ -42,6 +78,52 @@ it("authenticates the exact A2 ownership edge and preserves the canonical predec
   ]);
   expect(reviewedOwnerPredecessors(Buffer.from(current.toString().replace("scripts/ground-glass-a2/capture.mjs", "scripts/ground-glass-a2/unknown.mjs")))).toEqual([]);
   expect(reviewedOwnerPredecessors(Buffer.concat([current, Buffer.from(" ")]))).toEqual([]);
+  const text = current.toString();
+  const entry = text.split("\n").find(line => line.includes(impactInputs[0]!))!;
+  const profileRow = text.split("\n").find(line => line.includes('"scripts/rq1a-source-profile.mjs"'))!;
+  for (const altered of [
+    text.replace('    "scripts/release-artifact-transport.mjs",\n', ""),
+    text.replace(profileRow, profileRow.replace("unit-tests", "application-ci")),
+    text.replace(profileRow + "\n" + entry, entry + "\n" + profileRow),
+    // The feature-era predecessor lacks the exact CIQ rows.
+    text.replace(entry + "\n", ""),
+    text.replace(entry, entry.replace("ordinary-ci:unit-tests", "ordinary-ci:application-ci")),
+    text.replace(entry, entry + "\n" + entry),
+    text.replace('"broadFallback": "all-supported-families"', '"broadFallback": "changed"'),
+  ]) {
+    expect(altered).not.toBe(text);
+    expect(reviewedOwnerPredecessors(Buffer.from(altered))).toEqual([]);
+  }
+});
+
+it("replays the three CIQ inputs with the prior policy and keeps unknown or shared paths conservative", () => {
+  const dir = mkdtempSync(join(tmpdir(), "ciq-prior-routing-"));
+  try {
+    const router = readFileSync(routerPath);
+    expect(gitBlob(router)).toBe(reviewedRouterBlob);
+    writeFileSync(join(dir, "router.mjs"), router);
+    writeFileSync(join(dir, "historical-evidence-manifest.json"), bootstrapManifestBytes());
+    const program = `import { classifyCompleteChangedPaths as classify } from "./router.mjs";
+process.stdout.write(JSON.stringify(classify(JSON.parse(process.argv[1]))));`;
+    const prior = JSON.parse(execFileSync(process.execPath,
+      ["--input-type=module", "-e", program, JSON.stringify(impactInputs)], { cwd: dir, encoding: "utf8" })) as ReturnType<typeof classifyCompleteChangedPaths>;
+    const automatic = families.map(f => f.id).sort();
+    expect(prior.decision).toBe("UNVERIFIED");
+    expect(prior.pathOwnership.filter(x => x.unresolved).map(x => x.path).sort()).toEqual([...impactInputs].sort());
+    expect([...prior.families].sort()).toEqual(automatic);
+
+    const revised = classifyCompleteChangedPaths(impactInputs);
+    expect(revised.families).toEqual([]);
+    expect(revised.pathOwnership).toEqual(impactInputs.map(path => ({
+      path, classification: "ordinary-ci", ordinaryCiOwners: ["ordinary-ci:unit-tests"], historicalValidators: [], unresolved: false,
+    })));
+    const unknown = "scripts/local-ci/newly-renamed-qualification.mjs";
+    const mixed = classifyCompleteChangedPaths([...impactInputs, unknown, manifestPath]);
+    expect(mixed.decision).toBe("UNVERIFIED");
+    expect(mixed.pathOwnership.filter(x => x.unresolved).map(x => x.path)).toEqual([unknown]);
+    expect([...mixed.families].sort()).toEqual(automatic);
+    expect(classifyCompleteChangedPaths([manifestPath]).families.sort()).toEqual(automatic);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 it("accepts only the reviewed RQ1 ordinary-CI owner transition", () => {
@@ -129,6 +211,12 @@ describe("exact-source historical validation evidence", () => {
     expect(compatibleSourceRouter("f1e895f1db08b29a427c7500b24e4737b9800066", current)).toBe(true);
     const mirror = "c94b322e18973652dce1e6546f9ab4388ba3265b";
     for (const reviewed of ["3154067aa1e0de98b14b31ff7ccb513d607f5793", "f1e895f1db08b29a427c7500b24e4737b9800066", current]) expect(compatibleSourceRouter(reviewed, mirror)).toBe(true);
+    const dreamLoop = "19d87bdc45e8594cbe12990358411ce34b15bc25";
+    for (const reviewed of ["3154067aa1e0de98b14b31ff7ccb513d607f5793", "f1e895f1db08b29a427c7500b24e4737b9800066", current, mirror]) {
+      expect(compatibleSourceRouter(reviewed, dreamLoop)).toBe(true);
+      expect(compatibleSourceRouter(reviewed, `0${dreamLoop.slice(1)}`)).toBe(false);
+    }
+    expect(compatibleSourceRouter("0".repeat(40), dreamLoop)).toBe(false);
     expect(compatibleSourceRouter("0".repeat(40), mirror)).toBe(false);
     expect(compatibleSourceRouter(current, "0".repeat(40))).toBe(false);
     expect(compatibleSourceRouter("0".repeat(40), current)).toBe(false);
@@ -223,7 +311,7 @@ describe("exact-source historical validation evidence", () => {
     changed.families[0]!.commands[0]!.name = "changed validator";
     expect(compatibleHistoricalManifest(older, changed)).toBe(false);
   });
-  it.each(["success", "previous-manifest", "rq1-manifest", "combined-manifest", "wrong-tree", "wrong-head", "incompatible", "validator-failure", "fetch-failure", "missing-artifact", "mutated-checkout", "install-failure", "runner-failure"]) ("handles %s and cleans its own staging", (mode) => {
+  it.each(["success", "prior-package", "pre-consolidation-package", "mixed-package", "unknown-package", "previous-manifest", "rq1-manifest", "combined-manifest", "wrong-tree", "wrong-head", "incompatible", "validator-failure", "fetch-failure", "missing-artifact", "mutated-checkout", "install-failure", "runner-failure"]) ("handles %s and cleans its own staging", (mode) => {
     const root = mkdtempSync(join(tmpdir(), "vcs-source-validation-test-"));
     const originalToken = process.env.GH_TOKEN;
     process.env.GH_TOKEN = "test-secret";
@@ -242,7 +330,18 @@ describe("exact-source historical validation evidence", () => {
         else if (selectedManifest && args[0] === "show" && args[1] === `${sourceSha}:scripts/historical-evidence-manifest.json`) stdout = historicalBytes(selectedManifest).toString();
         else if (selectedManifest && args[0] === "rev-parse" && args[1] === "HEAD:scripts/historical-evidence-manifest.json") stdout = combinedManifestBlob;
         else if (selectedManifest && args[0] === "rev-parse" && args[1] === `${sourceSha}:scripts/historical-evidence-manifest.json`) stdout = selectedManifest;
-        else if (args[0] === "rev-parse") {
+        else if (mode.endsWith("-package") && args[0] === "rev-parse" && args[1]?.startsWith("HEAD:")) {
+          const refs: Record<string, string> = {
+            "package.json": "77fa4ffdc163dd2c66020b42350af128b1d90a61",
+            "scripts/local-ci/owners.json": "08ef650b35b5fa63501a6151e10e8904cc50a889",
+            "scripts/ci-local.mjs": "ce202075568c5ad01596810d5a2f5d0c6d52b5b4",
+            "scripts/local-ci/reporting.mjs": mode === "mixed-package" ? "0".repeat(40) : "17f8e55ffab2ae1da58d9cae3cf3c3174c396936",
+          };
+          stdout = refs[args[1].slice(5)] ?? "d".repeat(40);
+        } else if (mode.endsWith("-package") && args[0] === "rev-parse" && args[1] === sourceSha + ":package.json") {
+          stdout = mode === "pre-consolidation-package" ? "15c2b4d2bc0f5e97b72ac7250b6b5f5ee445b066"
+            : mode === "unknown-package" ? "f".repeat(40) : "67632e46d4929703cfea38ebb7635f2f3bed58e0";
+        } else if (args[0] === "rev-parse") {
           if (args[1] === "HEAD") { checkoutChecks++; stdout = mode === "wrong-head" ? "c".repeat(40) : sourceSha; }
           else if (args[1] === "HEAD^{tree}" || args[1] === `${sourceSha}^{tree}`) stdout = mode === "wrong-tree" ? "c".repeat(40) : sourceTreeSha;
           else stdout = mode === "incompatible" && args[1]!.startsWith("HEAD:") ? "c".repeat(40) : "d".repeat(40);
@@ -256,12 +355,60 @@ describe("exact-source historical validation evidence", () => {
       return { status: ((command === "npm" && mode === "install-failure") || (command === process.execPath && mode === "runner-failure")) ? 1 : 0, stdout, stderr: "", signal: null };
     };
     try {
-      if (mode === "success" || selectedManifest) {
+      if (["success", "prior-package", "pre-consolidation-package"].includes(mode) || selectedManifest) {
         expect(executeSourceValidators({ sourceSha, sourceTreeSha }, { repositoryRoot: root, tempRoot: root, run, pinInventory })).toMatchObject({ evidenceOnly: true, sourceSha, sourceTreeSha });
+      } else if (mode.endsWith("-package")) {
+        expect(() => executeSourceValidators({ sourceSha, sourceTreeSha }, { repositoryRoot: root, tempRoot: root, run, pinInventory })).toThrow("source-execution-incompatible-contract:package.json");
+        expect(calls.some(([command]) => command === "npm")).toBe(false);
       } else expect(() => executeSourceValidators({ sourceSha, sourceTreeSha }, { repositoryRoot: root, tempRoot: root, run, pinInventory })).toThrow();
       expect(readdirSync(root)).toEqual([]);
       expect(calls.filter(([command]) => command === "npm").every(([, action]) => action === "ci")).toBe(true);
       expect(calls.some((call) => call.includes("push") || call.includes("deploy-pages") || call.includes("build"))).toBe(false);
     } finally { if (originalToken === undefined) delete process.env.GH_TOKEN; else process.env.GH_TOKEN = originalToken; rmSync(root, { recursive: true, force: true }); }
   });
+});
+
+it.each(["A2 bootstrap", "CIQ successor", "QSP1 successor"])("requires both source-bound Mirror Shift lanes for the %s manifest", (era) => {
+  const dir = mkdtempSync(join(tmpdir(), "a2-bootstrap-release-"));
+  const git = (...args: string[]) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" }).trim();
+  try {
+    git("init", "--quiet");
+    mkdirSync(join(dir, "scripts"));
+    mkdirSync(join(dir, ".github/workflows"), { recursive: true });
+    for (const path of ["scripts/historical-evidence-manifest.json", "scripts/historical-evidence-routing.mjs", ".github/workflows/mirror-shift-qualification.yml"]) {
+      writeFileSync(join(dir, path), path !== manifestPath || era === "QSP1 successor" ? readFileSync(path) : era === "A2 bootstrap" ? bootstrapManifestBytes() : ciqManifestBytes());
+    }
+    git("add", ".");
+    git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "--quiet", "-m", "Selected source");
+    const source = git("rev-parse", "HEAD"), tree = git("rev-parse", "HEAD^{tree}");
+    const executed = { status: "MIRROR_SHIFT_SOURCE_RUN_VERIFIED", source, tree, reflection: "EXECUTED", sharedGather: "EXECUTED", runId: "42", attempt: 1 };
+    const supplemental = { ...executed, status: "MIRROR_SHIFT_SUPPLEMENT_EXECUTED" };
+    const check = (push: typeof executed | null, supplement = supplemental) => sourceEraOwnership(source, {}, {
+      repositoryRoot: dir, findMirrorEvidence: () => push, supplementMirrorEvidence: (identity: { source: string; tree: string }) => {
+        expect(identity).toEqual({ source, tree });
+        return supplement;
+      },
+    });
+    expect(check(executed)).toMatchObject({ currentOnlyOwnerStatus: "SOURCE_RUN_EXECUTED", browserEvidence: executed });
+    expect(check(null)).toMatchObject({ currentOnlyOwnerStatus: "SUPPLEMENT_EXECUTED", browserEvidence: supplemental });
+    expect(check({ ...executed, sharedGather: "NOT_APPLICABLE_TO_PUSH" })).toMatchObject({ currentOnlyOwnerStatus: "SUPPLEMENT_EXECUTED" });
+    expect(() => check({ ...executed, tree: "0".repeat(40) })).toThrow("source-era-mirror-shift-browser-evidence-unverified");
+    expect(() => check(null, { ...supplemental, sharedGather: "NOT_RUN" })).toThrow("source-era-mirror-shift-browser-evidence-unverified");
+    expect(() => check({ ...executed, source: "0".repeat(40) })).toThrow("source-era-mirror-shift-browser-evidence-unverified");
+    const manifest = readFileSync(join(dir, manifestPath));
+    const router = readFileSync(join(dir, routerPath));
+    const rejectUnknownTuple = () => {
+      git("add", "scripts");
+      git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "--quiet", "-m", "Unreviewed source policy");
+      const unavailable = () => { throw new Error("browser evidence should not be requested for an unknown policy"); };
+      expect(() => sourceEraOwnership(git("rev-parse", "HEAD"), {}, {
+        repositoryRoot: dir, findMirrorEvidence: unavailable, supplementMirrorEvidence: unavailable,
+      })).toThrow(/source-era-(?:ordinary-ci-policy|a2-router)-unverified/);
+    };
+    writeFileSync(join(dir, manifestPath), Buffer.concat([manifest, Buffer.from("\n")]));
+    rejectUnknownTuple();
+    writeFileSync(join(dir, manifestPath), manifest);
+    writeFileSync(join(dir, routerPath), Buffer.concat([router, Buffer.from("\n")]));
+    rejectUnknownTuple();
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
