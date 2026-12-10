@@ -300,13 +300,14 @@ function oneBatch(cwd, requests) {
   });
 }
 function profiles(cwd, p, head, tree, fork, up, entries, prChanges, common) {
-  const paths = [
-    ...new Set([
-      ...Object.keys(p.release.WORKFLOWS),
-      ...Object.keys(p.release.INTEGRATED_SOURCE_BLOBS),
-      ...Object.keys(p.release.RETRIEVAL_SOURCE_BLOBS),
-    ]),
-  ].sort();
+  const declared = {
+    legacyWorkflow: p.release.WORKFLOWS,
+    integrated: p.release.INTEGRATED_SOURCE_BLOBS,
+    retrieval: p.release.RETRIEVAL_SOURCE_BLOBS,
+    // Earlier release policies did not declare the RQ1-A build profile.
+    rq1aBuild: p.release.RQ1A_BUILD_SOURCE_BLOBS ?? {},
+  };
+  const paths = [...new Set(Object.values(declared).flatMap(Object.keys))].sort();
   const inputs = paths.map((path) => {
     const get = (map) => map.get(path)?.id ?? null;
     const policyBlob = get(p.entries),
@@ -317,11 +318,7 @@ function profiles(cwd, p, head, tree, fork, up, entries, prChanges, common) {
     const parentDelta =
       forkBlob !== upstreamBlob || (common !== null && commonBlob !== upstreamBlob);
     const operands = {};
-    for (const [name, values] of Object.entries({
-      legacyWorkflow: p.release.WORKFLOWS,
-      integrated: p.release.INTEGRATED_SOURCE_BLOBS,
-      retrieval: p.release.RETRIEVAL_SOURCE_BLOBS,
-    })) {
+    for (const [name, values] of Object.entries(declared)) {
       if (values[path]) operands[name] = values[path];
     }
     if (path === ".github/workflows/pages.yml")

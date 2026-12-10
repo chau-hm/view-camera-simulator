@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { RQ1A_BUILD_SOURCE_BLOBS } from "../release-candidate-eligibility.mjs";
 
 const checkout = fileURLToPath(new URL("../../", import.meta.url));
 const install = mkdtempSync(join(tmpdir(), "ciq-trusted-fixture-"));
@@ -127,6 +128,20 @@ test("identical source keeps ordinary validation and distinguishes unavailable s
   assert.ok(r.historicalSources.missingGroups.length > 0);
   assert.ok(r.historicalSources.groups.every((g) => g.availability === "missing-locally"));
   assert.ok(r.profiles.notEvaluated.length > 0);
+});
+
+test("reports each declared RQ1-A build operand independently of the candidate bytes", (t) => {
+  const { dir, base, put, commit } = repo(t);
+  put("scripts/ci-local.mjs", "// different candidate runner\n");
+  const rows = report(dir, base, commit("candidate runner differs")).profiles.inputs;
+  assert.deepEqual(Object.fromEntries(rows
+    .filter((row) => Object.hasOwn(row.declaredSourceEraOperands, "rq1aBuild"))
+    .map((row) => [row.path, row.declaredSourceEraOperands.rq1aBuild])), RQ1A_BUILD_SOURCE_BLOBS);
+  const runner = rows.find((row) => row.path === "scripts/ci-local.mjs");
+  assert.equal(runner.changedInPr, true);
+  assert.notEqual(runner.headBlob, runner.declaredSourceEraOperands.rq1aBuild);
+  const pkg = rows.find((row) => row.path === "package.json");
+  assert.notEqual(pkg.declaredSourceEraOperands.integrated, pkg.declaredSourceEraOperands.rq1aBuild);
 });
 
 test("shared definitions select broader history, shared renderer keeps its ordinary owner, unknown inputs remain visible", (t) => {
