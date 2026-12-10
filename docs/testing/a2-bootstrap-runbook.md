@@ -32,3 +32,21 @@ Watch the dispatch for that exact source, verify the completed receipt with the 
 gh run watch "$qualification_run" --exit-status --repo chau-hm/view-camera-simulator
 gh run rerun "$original_ci_run" --failed --repo chau-hm/view-camera-simulator
 ```
+
+## Rollout gates
+
+1. Review and merge the bootstrap with normal CI. The mandatory historical and application gates continue to run during this step.
+2. Enroll the verified original archive using the [retention procedure](a2-evidence-retention.md). Set the [authority registry](a2-authority-lifecycle.md) to the reviewed canonical squash source after integration.
+3. Dispatch the actual canonical main SHA. Before proceeding, verify the run, all three artifacts, the original replay and the local trusted verifier verdict from the enrolled checkout. Supply a read-only Actions token through the environment. Record the candidate source, tree, parents, dependency digest, workflow run and attempt, authority and byte digests in the enforcement handoff.
+
+   ```sh
+   export A2_AUTHORITY_REGISTRY="$(gh variable get A2_AUTHORITY_REGISTRY --repo chau-hm/view-camera-simulator)"
+   export A2_HISTORICAL_RELEASE_ASSET_ID="$(gh variable get A2_HISTORICAL_RELEASE_ASSET_ID --repo chau-hm/view-camera-simulator)"
+   export GH_TOKEN="$(gh auth token)"
+   node scripts/ground-glass-a2/hosted-candidate.mjs "$selected_source"
+   ```
+
+4. Merge the actual canonical bootstrap source into the enforcement branch. Move its PR, push and release callers to the enrolled registry and archive. Recalculate the exact workflow/preflight predecessor identities, qualify the enforcement merge candidate, then submit it for independent review. Existing releases through the explicitly reviewed pre-policy cutoff retain their source-era rules. Record the last canonical pre-enforcement commit when integrating that transition.
+5. Qualify the final canonical squash and rerun its ordinary main CI. Release selection can independently obtain fresh proof if the original 90-day receipt is unavailable.
+
+This PR introduces no production application or deployment changes. The linked enforcement PR remains a draft until a real hosted positive result and independent review establish that the new gate can be enabled.

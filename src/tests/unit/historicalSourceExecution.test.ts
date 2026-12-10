@@ -35,6 +35,7 @@ function historicalManifest(blob: string) { return JSON.parse(historicalBytes(bl
 it("authenticates the exact A2 ownership edge and preserves the canonical predecessor chain", () => {
   const current = readFileSync("scripts/historical-evidence-manifest.json");
   expect(reviewedOwnerPredecessors(current).map(({ blob }: { blob: string }) => blob)).toEqual([
+    "6b311c87efb0d8044a1db3cbde83dc27bdf2c483",
     "21c5bd12c047b9be6f410546fa463d8638a00c02",
     "614cc14aa0dffe17ad469f120f9b085f9467edeb",
     "2aec92a04f57065a0275ed6ce72a55d562e16090",
@@ -269,4 +270,33 @@ describe("exact-source historical validation evidence", () => {
       expect(calls.some((call) => call.includes("push") || call.includes("deploy-pages") || call.includes("build"))).toBe(false);
     } finally { if (originalToken === undefined) delete process.env.GH_TOKEN; else process.env.GH_TOKEN = originalToken; rmSync(root, { recursive: true, force: true }); }
   });
+});
+
+it("requires both source-bound Mirror Shift lanes for the bootstrap manifest", () => {
+  const dir = mkdtempSync(join(tmpdir(), "a2-bootstrap-release-"));
+  const git = (...args: string[]) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" }).trim();
+  try {
+    git("init", "--quiet");
+    mkdirSync(join(dir, "scripts"));
+    mkdirSync(join(dir, ".github/workflows"), { recursive: true });
+    for (const path of ["scripts/historical-evidence-manifest.json", "scripts/historical-evidence-routing.mjs", ".github/workflows/mirror-shift-qualification.yml"]) {
+      writeFileSync(join(dir, path), readFileSync(path));
+    }
+    git("add", ".");
+    git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "--quiet", "-m", "Selected source");
+    const source = git("rev-parse", "HEAD"), tree = git("rev-parse", "HEAD^{tree}");
+    const executed = { status: "MIRROR_SHIFT_SOURCE_RUN_VERIFIED", source, tree, reflection: "EXECUTED", sharedGather: "EXECUTED", runId: "42", attempt: 1 };
+    const supplemental = { ...executed, status: "MIRROR_SHIFT_SUPPLEMENT_EXECUTED" };
+    const check = (push: typeof executed | null, supplement = supplemental) => sourceEraOwnership(source, {}, {
+      repositoryRoot: dir, findMirrorEvidence: () => push, supplementMirrorEvidence: (identity: { source: string; tree: string }) => {
+        expect(identity).toEqual({ source, tree });
+        return supplement;
+      },
+    });
+    expect(check(executed)).toMatchObject({ currentOnlyOwnerStatus: "SOURCE_RUN_EXECUTED", browserEvidence: executed });
+    expect(check(null)).toMatchObject({ currentOnlyOwnerStatus: "SUPPLEMENT_EXECUTED", browserEvidence: supplemental });
+    expect(check({ ...executed, sharedGather: "NOT_APPLICABLE_TO_PUSH" })).toMatchObject({ currentOnlyOwnerStatus: "SUPPLEMENT_EXECUTED" });
+    expect(() => check({ ...executed, tree: "0".repeat(40) })).toThrow("source-era-mirror-shift-browser-evidence-unverified");
+    expect(() => check(null, { ...supplemental, sharedGather: "NOT_RUN" })).toThrow("source-era-mirror-shift-browser-evidence-unverified");
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
