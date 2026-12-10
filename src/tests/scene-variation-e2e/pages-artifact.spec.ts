@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 test("Pages payload serves assets and its fallback supports a direct deep link", async ({ page, request }) => {
+  // Allow both 60 s readiness checks plus the HTTP checks and two document navigations.
+  test.setTimeout(135_000);
   const missing: string[] = [];
   page.on("response", (response) => {
     if (response.status() >= 400 && /\/assets\//.test(response.url())) missing.push(response.url());
