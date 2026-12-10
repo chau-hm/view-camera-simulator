@@ -86,7 +86,7 @@ function capture(candidateRoot, source, evidenceRoot, scratch) {
     PATH: process.env.PATH, HOME: process.env.HOME, TMPDIR: process.env.TMPDIR, CI: "true",
     VITE_BASE_PATH: "/", PLAYWRIGHT_BROWSERS_PATH: process.env.PLAYWRIGHT_BROWSERS_PATH,
     PLAYWRIGHT_SOFTWARE_RENDERER_STANDARD: "1",
-    A2_CURRENT_SOFTWARE_WEBGL: process.platform === "linux" ? "1" : "0",
+    ...(process.platform === "linux" ? { A2_CURRENT_SOFTWARE_WEBGL: "1" } : {}),
   };
   const run = (args) => execFileSync(process.execPath, args, {
     cwd: candidateRoot, env, stdio: "inherit", timeout: 600_000,
