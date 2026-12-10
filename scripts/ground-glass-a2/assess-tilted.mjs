@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { evaluatePixelProvenance } from "../ground-glass-a1/pixel-provenance.mjs";
 import { A2_TILTED_WITNESS_SELECTION, evaluateTiltedReferencePair } from "./tilted-reference.mjs";
 
@@ -81,10 +81,11 @@ const SURVEY_RAY_TOLERANCE = 1e-8;
 
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const addIssue = (issues, message) => { if (!issues.includes(message)) issues.push(message); };
+const TRUSTED_SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const read = (root, file) => readFileSync(join(root, file));
 const readJson = (root, file) => JSON.parse(read(root, file));
 
-const assertDigestMap = (actual, expectedPaths, source, label, issues) => {
+const assertDigestMap = (actual, expectedPaths, source, label, issues, repositoryRoot = process.cwd()) => {
   const keys = Object.keys(actual ?? {}).sort();
   const expectedKeys = Object.keys(expectedPaths).sort();
   if (keys.join("\0") !== expectedKeys.join("\0")) {
@@ -98,9 +99,9 @@ const assertDigestMap = (actual, expectedPaths, source, label, issues) => {
       continue;
     }
     try {
-      const sourceBytes = execFileSync("git", ["show", `${source}:${path}`], { maxBuffer: 8 * 1024 * 1024 });
+      const sourceBytes = execFileSync("git", ["-C", repositoryRoot, "show", `${source}:${path}`], { maxBuffer: 8 * 1024 * 1024 });
       if (digest(sourceBytes) !== recorded) addIssue(issues, `${label}:capture-time-producer-mismatch:${name}`);
-      const currentBytes = readFileSync(resolve(path));
+      const currentBytes = readFileSync(resolve(repositoryRoot, path));
       if (digest(currentBytes) !== recorded && !(source === A2_TILTED_CAPTURE_SOURCE_PINS.postMainRecapture && name === "capture-tilted.mjs" && digest(currentBytes) === "bc1914ca60a33f2fef1223130fa2d14ee7d87ccff0e307419121f42f139c86dc")) addIssue(issues, `${label}:current-producer-mismatch:${name}`);
     } catch {
       addIssue(issues, `${label}:unavailable-producer-source:${name}`);
@@ -108,33 +109,36 @@ const assertDigestMap = (actual, expectedPaths, source, label, issues) => {
   }
 };
 
-const verifyCaptureSource = (observation, tag, issues) => {
+const verifyCaptureSource = (observation, tag, issues, candidateContext = {}) => {
   const source = observation?.source;
-  if (!/^[a-f0-9]{40}$/.test(source ?? "") || !isSupportedTiltedCaptureSource(source)) {
+  const candidateSha = candidateContext.candidateSha;
+  const candidateProfile = typeof candidateSha === "string";
+  if (!/^[a-f0-9]{40}$/.test(source ?? "") || (candidateProfile ? source !== candidateSha : !isSupportedTiltedCaptureSource(source))) {
     addIssue(issues, `${tag}:unexpected-capture-source`);
     return { source: source ?? null, equivalent: false };
   }
+  const repositoryRoot = resolve(candidateContext.repositoryRoot ?? process.cwd());
   try {
-    execFileSync("git", ["merge-base", "--is-ancestor", source, "HEAD"]);
+    execFileSync("git", ["-C", repositoryRoot, "merge-base", "--is-ancestor", source, "HEAD"]);
   } catch {
     addIssue(issues, `${tag}:capture-source-is-not-an-ancestor`);
     return { source, equivalent: false };
   }
-  assertDigestMap(observation.producerDigests, A1_PRODUCER_PATHS, source, `${tag}:a1`, issues);
-  assertDigestMap(observation.a2ProducerDigests, A2_PRODUCER_PATHS, source, `${tag}:a2`, issues);
+  assertDigestMap(observation.producerDigests, A1_PRODUCER_PATHS, source, `${tag}:a1`, issues, repositoryRoot);
+  assertDigestMap(observation.a2ProducerDigests, A2_PRODUCER_PATHS, source, `${tag}:a2`, issues, repositoryRoot);
   try {
-    const renderer = execFileSync("git", ["show", `${source}:src/render/GroundGlassRTT.tsx`], { maxBuffer: 8 * 1024 * 1024 });
+    const renderer = execFileSync("git", ["-C", repositoryRoot, "show", `${source}:src/render/GroundGlassRTT.tsx`], { maxBuffer: 8 * 1024 * 1024 });
     if (digest(renderer) !== observation.a2CaptureRendererSha ||
-        digest(readFileSync("src/render/GroundGlassRTT.tsx")) !== observation.a2CaptureRendererSha) {
+        digest(readFileSync(resolve(repositoryRoot, "src/render/GroundGlassRTT.tsx"))) !== observation.a2CaptureRendererSha) {
       addIssue(issues, `${tag}:renderer-source-mismatch`);
     }
   } catch {
     addIssue(issues, `${tag}:renderer-source-unavailable`);
   }
   try {
-    const diff = execFileSync("git", ["diff", "--raw", "--no-abbrev", "--no-renames", "-z", source, "HEAD", "--", ...CAPTURE_RELEVANT_PATHS], { encoding: "utf8", maxBuffer: 4 * 1024 * 1024 });
-    if (!isAuditedTiltedActivationDiff(source, diff)) throw new Error("unreviewed capture source diff");
-    execFileSync("git", ["diff", "--quiet", "HEAD", "--", ...CAPTURE_RELEVANT_PATHS]);
+    const diff = execFileSync("git", ["-C", repositoryRoot, "diff", "--raw", "--no-abbrev", "--no-renames", "-z", source, "HEAD", "--", ...CAPTURE_RELEVANT_PATHS], { encoding: "utf8", maxBuffer: 4 * 1024 * 1024 });
+    if (candidateProfile ? diff !== "" : !isAuditedTiltedActivationDiff(source, diff)) throw new Error("unreviewed capture source diff");
+    execFileSync("git", ["-C", repositoryRoot, "diff", "--quiet", "HEAD", "--", ...CAPTURE_RELEVANT_PATHS]);
   } catch {
     addIssue(issues, `${tag}:capture-relevant-source-changed-since-capture`);
   }
@@ -155,16 +159,16 @@ const verifyPixelProvenance = (observation, root, tag, issues) => {
   }
 };
 
-const loadFrame = (root, tag, issues) => {
+const loadFrame = (root, tag, issues, candidateContext = {}) => {
   try {
     const observation = readJson(root, `${tag}.json`);
-    const source = verifyCaptureSource(observation, tag, issues);
+    const source = verifyCaptureSource(observation, tag, issues, candidateContext);
     verifyPixelProvenance(observation, root, tag, issues);
     if (observation.tag !== tag || observation.a2Policy !== (tag.endsWith("-extended") ? "extended" : "legacy")) {
       addIssue(issues, `${tag}:tag-or-policy-mismatch`);
     }
     const witnessOutput = execFileSync(process.execPath,
-      [resolve("scripts/ground-glass-a2/witnesses.mjs"), root, tag], { encoding: "utf8", maxBuffer: 128 * 1024 * 1024 });
+      [resolve(TRUSTED_SCRIPT_DIR, "witnesses.mjs"), root, tag], { encoding: "utf8", maxBuffer: 128 * 1024 * 1024 });
     const survey = JSON.parse(witnessOutput);
     if (survey.rows?.length !== A2_TILTED_WITNESS_SELECTION.survey.width * A2_TILTED_WITNESS_SELECTION.survey.height) {
       addIssue(issues, `${tag}:survey-cell-count-mismatch`);
@@ -326,7 +330,7 @@ export const evaluateA2TiltedVisibilityRecovery = (legacy, extended, state) => {
 };
 
 /** Re-evaluate the four captured tilt frames and the geometry-only selected matched witnesses. */
-export const evaluateTiltedQualification = (root) => {
+export const evaluateTiltedQualification = (root, candidateContext = {}) => {
   const issues = [];
   const frames = {};
   const sourceEvidence = {};
@@ -334,7 +338,7 @@ export const evaluateTiltedQualification = (root) => {
   for (const [state, policies] of Object.entries(TAGS)) {
     for (const policy of ["legacy", "extended"]) {
       const tag = policies[policy];
-      const frame = loadFrame(root, tag, issues);
+      const frame = loadFrame(root, tag, issues, candidateContext);
       if (frame) {
         frames[tag] = frame;
         sourceEvidence[tag] = frame.source;
@@ -386,7 +390,9 @@ export const evaluateTiltedQualification = (root) => {
     accepted: issues.length === 0 && Object.keys(results).length === 6 && Object.values(results).every((result) => result.accepted),
     issues,
     captureSource: uniqueSources.length === 1 ? uniqueSources[0] : null,
-    captureSourceProfile: uniqueSources.length === 1 ? CAPTURE_SOURCE_PROFILES.get(uniqueSources[0]) ?? null : null,
+    captureSourceProfile: uniqueSources.length === 1
+      ? (candidateContext.candidateSha === uniqueSources[0] ? "current-candidate" : CAPTURE_SOURCE_PROFILES.get(uniqueSources[0]) ?? null)
+      : null,
     sourceEvidence,
     visibility,
     selection: A2_TILTED_WITNESS_SELECTION,
