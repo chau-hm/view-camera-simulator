@@ -47,10 +47,13 @@ describe('A2 integrated capture review fixes',()=>{
   const tilted=raw(tiltedSource,[...common,...a2,'scripts/ground-glass-a2/capture-tilted.mjs','scripts/ground-glass-a1/capture.mjs','scripts/ground-glass-a1/assess.mjs','scripts/ground-glass-a1/source-injection.mjs','scripts/ground-glass-a1/rtt-tap.txt','scripts/ground-glass-a1/pixel-provenance.mjs','src/tests/e2e/helpers/groundGlassA1Frame.ts']);
   expect(isAuditedCaptureSourceDiff(resetSource,reviewedLauncherDiff(reset))).toBe(true);
   expect(isAuditedTiltedActivationDiff(tiltedSource,reviewedLauncherDiff(tilted))).toBe(true);
-  expect(isAuditedCaptureSourceDiff(resetSource,reset+'x')).toBe(false);
-  expect(isAuditedTiltedActivationDiff(tiltedSource,tilted+'x')).toBe(false);
+  expect(isAuditedCaptureSourceDiff(resetSource,reviewedLauncherDiff(reset+'x'))).toBe(false);
+  expect(isAuditedTiltedActivationDiff(tiltedSource,reviewedLauncherDiff(tilted+'x'))).toBe(false);
   expect(isAuditedTiltedActivationDiff('0'.repeat(40),tilted)).toBe(false);
-  expect(isAuditedCaptureSourceDiff('0'.repeat(40),reset)).toBe(false);
+  const wrongLauncher = reset.replace('fbe7d0c5755d0ed6b7b93a17af3a9bba9ad35dc4', 'f'.repeat(40));
+  expect(wrongLauncher).not.toBe(reset);
+  expect(isAuditedCaptureSourceDiff(resetSource,reviewedLauncherDiff(wrongLauncher))).toBe(false);
+  expect(isAuditedCaptureSourceDiff('0'.repeat(40),reviewedLauncherDiff(reset))).toBe(false);
  });
 });
 
