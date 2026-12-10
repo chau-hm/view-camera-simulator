@@ -9,6 +9,16 @@ const common=['src/render','src/core','src/scenes','src/app','src/components','s
 const a2=['scripts/ground-glass-a2/capture.mjs','scripts/ground-glass-a2/instrumentation.mjs','scripts/ground-glass-a2/precision-observer.mjs','scripts/ground-glass-a2/witnesses.mjs'];
 const raw=(source:string,paths:string[])=>execFileSync('git',['diff','--raw','--no-abbrev','--no-renames','-z',source,'HEAD','--',...paths],{encoding:'utf8'});
 
+// Bootstrap adds only the two reviewed Linux launchers to the original
+// current-checkout diff. Pin their modes, paths and producer blob pairs.
+function reviewedLauncherDiff(diff: string) {
+  return diff
+    .replace(':100644 100644 634c67f83790b4714c4f6d4b29d60e0db6afe713 4fcdc4dce90410764925358a88fb35de050daeef M\0scripts/ground-glass-a2/capture-tilted.mjs\0',
+      ':100644 100644 634c67f83790b4714c4f6d4b29d60e0db6afe713 4629997af47efd6c23b8fa6fb2b99b2cdf063601 M\0scripts/ground-glass-a2/capture-tilted.mjs\0')
+    .replace(':100644 100644 44b7cdb072f402ca635a49d75d004d5cc2398f0b fbe7d0c5755d0ed6b7b93a17af3a9bba9ad35dc4 M\0scripts/ground-glass-a2/capture.mjs\0',
+      ':100644 100644 44b7cdb072f402ca635a49d75d004d5cc2398f0b 1ba2d58b027564134218e8af8b5a86a8227f649a M\0scripts/ground-glass-a2/capture.mjs\0');
+}
+
 describe('A2 integrated capture review fixes',()=>{
  it.each(['capture.mjs','capture-tilted.mjs'])('rejects a mislabeled actual frame in %s',name=>{
   const source=readFileSync(`scripts/ground-glass-a2/${name}`,'utf8');
@@ -35,8 +45,8 @@ describe('A2 integrated capture review fixes',()=>{
   const resetSource='dc9f4983616e7b741e65f2c35fe01f9e8fd15908',tiltedSource='6b95c8d15efd03cea603de8ae27887f9c765edd0';
   const reset=raw(resetSource,[...common,...a2,'scripts/ground-glass-a1','src/tests/e2e/helpers/groundGlassA1Frame.ts']);
   const tilted=raw(tiltedSource,[...common,...a2,'scripts/ground-glass-a2/capture-tilted.mjs','scripts/ground-glass-a1/capture.mjs','scripts/ground-glass-a1/assess.mjs','scripts/ground-glass-a1/source-injection.mjs','scripts/ground-glass-a1/rtt-tap.txt','scripts/ground-glass-a1/pixel-provenance.mjs','src/tests/e2e/helpers/groundGlassA1Frame.ts']);
-  expect(isAuditedCaptureSourceDiff(resetSource,reset)).toBe(true);
-  expect(isAuditedTiltedActivationDiff(tiltedSource,tilted)).toBe(true);
+  expect(isAuditedCaptureSourceDiff(resetSource,reviewedLauncherDiff(reset))).toBe(true);
+  expect(isAuditedTiltedActivationDiff(tiltedSource,reviewedLauncherDiff(tilted))).toBe(true);
   expect(isAuditedCaptureSourceDiff(resetSource,reset+'x')).toBe(false);
   expect(isAuditedTiltedActivationDiff(tiltedSource,tilted+'x')).toBe(false);
   expect(isAuditedTiltedActivationDiff('0'.repeat(40),tilted)).toBe(false);

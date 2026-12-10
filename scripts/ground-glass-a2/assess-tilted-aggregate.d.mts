@@ -12,9 +12,11 @@ export type A2TiltedAggregateResult = Readonly<{
     cachedDecisionIgnored: boolean;
   }>;
 }>;
+export type A2TiltedCandidateContext = Readonly<{repositoryRoot:string;candidateSha:string;candidateTree?:string}>;
 
-export function deriveA2TiltedAggregate(application: unknown, fixture: unknown): A2TiltedAggregateResult;
+export function deriveA2TiltedAggregate(application: unknown, fixture: unknown, candidateContext?: A2TiltedCandidateContext): A2TiltedAggregateResult;
 export function evaluateA2TiltedAggregate(
   applicationCaptureDirectory: string,
   fixtureObservationPath: string,
+  candidateContext?: A2TiltedCandidateContext,
 ): A2TiltedAggregateResult;
