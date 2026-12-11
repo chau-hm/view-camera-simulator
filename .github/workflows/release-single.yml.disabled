@@ -17,7 +17,7 @@ env:
   REQUEST: ${{ toJSON(inputs) }}
 jobs:
   admit:
-    if: github.repository == 'chau-hm/view-camera-simulator' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    if: vars.ARTIFACT_DEPLOYMENT_ENABLED == 'true' && github.repository == 'chau-hm/view-camera-simulator' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
     permissions: { actions: read, contents: read, deployments: read }
     runs-on: ubuntu-latest
     outputs:
@@ -174,7 +174,9 @@ jobs:
   deploy:
     name: Publish ${{ needs.prepare.outputs.tag }} / ${{ needs.prepare.outputs.digest }}
     needs: [prepare, qualify, retain]
-    if: "!cancelled() && needs.prepare.result == 'success'"
+    if: >-
+      !cancelled() && needs.prepare.result == 'success' && vars.ARTIFACT_DEPLOYMENT_ENABLED == 'true' &&
+      needs.prepare.outputs.pages != '' && needs.prepare.outputs.transport != '' && needs.prepare.outputs.pin != ''
     concurrency: { group: production-pages-artifact, cancel-in-progress: false }
     environment:
       name: github-pages

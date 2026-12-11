@@ -118,6 +118,7 @@ describe("publication boundary", () => {
     expect(JSON.stringify([jobs.retain, jobs.prepare, jobs.deploy])).not.toMatch(/npm |npx |build |qualifyCandidate/);
     expect(yaml + readFileSync("scripts/release-single.mjs", "utf8")).not.toMatch(/workflow run|\/dispatches|actions\/artifacts\?|--latest|--paginate|continue-on-error/);
     expect(jobs.prepare.needs).toEqual(["admit", "qualify", "retain"]);
+    for (const gate of [jobs.admit, jobs.deploy]) expect(gate.if).toContain("vars.ARTIFACT_DEPLOYMENT_ENABLED == 'true'");
     expect(jobs.deploy.if).toContain("needs.prepare.result == 'success'");
     const steps = jobs.deploy.steps.map((step: { name?: string }) => step.name);
     expect(steps.slice(-3)).toEqual(["Deploy approved Pages package", "Verify public index bytes", "Record verified deployment"]);
