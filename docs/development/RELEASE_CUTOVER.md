@@ -4,22 +4,29 @@
 
 ## Evidence and cutover checklist
 
-| Prerequisite | State | Meaning or evidence needed |
+| Gate | Status | Scope and next evidence |
 |---|---|---|
-| Exact selection contract accepted (#436) | PENDING_REVIEW | Review the allowlisted transport and negative cases. |
-| Single graph independently approved (#437) | PENDING_REVIEW | Review the exact stack base, jobs, read-back and revocation handling. |
-| Isolated exact publication | NOT_RUN | No authorized target. Exercise real hosted credentials and approvals in an independently reviewed isolated copy. |
-| Isolated retained rollback | NOT_RUN | Deploy two distinguishable payloads and return to the first by pinned ID and earlier successful run. Include approval rejection and staging expiry. |
-| Current CI and qualification compatibility | PENDING_REVIEW | Recheck PR and merged-main CI, cumulative plan, source policy, Mirror, QSP and authority pins after each merge. |
-| Trust and approval policy | PENDING_AUTHORIZATION | Owner accepts actual writer scope and self-review policy or approves changes separately. |
-| Durable deployment identity | BLOCKED | Demonstrate in-job log access and operation identity, status visibility after final success, job and approval correlation, read-back and failure containment. |
-| Historical retained readers | PASS | Read-only snapshot below with the legacy dispatchers absent in the scratch copy. Hosted workflow deletion effects remain unverified. |
-| Expiring metadata disposition | PENDING_AUTHORIZATION | Prove an equivalent trusted source or preserve every required workflow/run/job lookup. Fail closed on missing proof. |
-| Known fallback | PASS | Deployment 8439943337, run 48540496403/1, job 149131526948. Re-resolve before any operational use. |
-| Fallback eligibility | PASS | At the recorded snapshot only. Recheck current main, invalidations, both assets, deployment association and current eligibility before use. |
-| No competing writers at handover | BLOCKED | Drain pending and in-flight runs. Confirm reachability and environment controls for all old manual and production-push routes. |
-| Recovery procedure | PASS | Documented below. Hosted failure injection and reconciliation remain outstanding. |
-| Switch writers and retire fallback | PENDING_AUTHORIZATION | Explicit owner decision after review and evidence. |
+| Exact selection, review packet | PASS_LOCAL | #436 approved in the supplied independent review. GitHub merge and future main qualification remain separate. |
+| Single graph and corrections | PENDING_REVIEW | Review #437 at its corrected head, then this incremental PR. |
+| Recovery procedure | PASS_LOCAL | [Request, failure classes and stop conditions](SINGLE_RELEASE.md#reconciliation-and-rollback) documented. |
+| Recovery implementation | PASS_LOCAL | Actual retained-request consumer, operation, job steps, live-byte fixture, ambiguous recording and post-approval recheck. Unknown outcomes block. |
+| Recovery and cancellation on hosted GitHub | NOT_RUN | Exercise rejection, cancellation timing, partial writes, ambiguous Pages/status response and a newly approved recovery. |
+| Durable association writer | PASS_LOCAL | Single status POST after sampling and exact read-back. |
+| Durable association reader | PASS_LOCAL | Final job, approval, log/Pages outcome, unique earlier bot status and exact retained identity checked together. |
+| Binding visibility after completion | NOT_RUN | Confirm platform final status, inactive history, permission and step-log visibility. Previous statuses age out after 90 days. |
+| Legacy reader closure | PASS_LOCAL | Projected readers load and reject unresolved evidence without old parent, issuer workflow or discovery CLI. |
+| Original hosted evidence | PASS_READ_ONLY | Exact GETs for the deployment, legacy qualified archive and both Releases below. |
+| Hosted workflow retirement | NOT_RUN | Disable, remove entry points, rename and delete only in the disposable repository, repeating the original lookups after each operation. |
+| Retained rollback contract | PASS_LOCAL | Exact single-workflow association and original legacy publication evidence. |
+| Exact hosted publication and rollback | NOT_RUN | Distinguishable payloads A → B → A under fresh approvals. |
+| Known fallback and eligibility | PASS_READ_ONLY | 8439943337 / 48540496403 / 149131526948 at the verified snapshot. Refresh mutable state before use. |
+| Current CI, QSP and historical policy compatibility | PENDING_REVIEW | Reconcile base and #423, CI and candidate evidence after any merge. |
+| Isolated setup, review and credentials | PENDING_AUTHORIZATION | [Disposable target, bootstrap and evidence matrix](ISOLATED-HOSTED-REHEARSAL.md). |
+| Metadata lifetime and trust | CONDITIONAL | If required execution, status or archive proof disappears, stop. Owner must accept the supported retention window or commission a reviewed alternative. |
+| Single-writer cutover and fallback retirement | BLOCKED | Requires independent review, successful hosted matrix, verified fallback, drained writers and explicit owner authorization. |
+
+Until the [workflow identity retirement experiment](ISOLATED-HOSTED-REHEARSAL.md) proves otherwise, preserve original workflow identities at their original paths, disabled, and keep authenticated historical lookups. Never leave a second usable production writer. An inert identity file is a historical dependency and yields no claim of active orchestration savings.
+
 
 ## Repeat the read-only snapshot
 
@@ -49,17 +56,21 @@ The three sources share payload SHA-256 `d263b03c92a13049544e00dd5a4d3e296528a04
 
 Physical LOC includes blanks, all helpers in the original ledger and lines 267–308 of pages.yml. Tests, documentation, shared policy and the separate 570-line promotion scope are excluded. The ledger in the rehearsal counts the new helper and disabled YAML in full.
 
-| Scope | Files / LOC | Dedicated workflows | Cold children / polling | Illustrative REST | Payload transfers cold / retained | Operator actions |
+| Scope | Files / physical LOC | Dedicated workflows | Cold children / polling | REST cold / retained | Payload transfers cold / retained | Operator actions |
 |---|---|---|---|---|---|---|
-| Research and b058bb43 | 28 / 4,297 | 3 | 2 / yes | 105 | 19 + variable / 8 | 2 |
-| Draft combined footprint | 30 / 4,796 | 3 live + 1 disabled | Existing live path unchanged | Same live model | Same live model | 2 |
-| Single graph in isolation | 25 / 3,704 with candidate CLI | 1 | 0 / none | 83 | 12 / 6 | 2 |
-| After separate CLI retirement | 24 / 3,442 before further edits | 1 | 0 / none | Same | Same | 2 |
-| Final production | Unverified | Unverified | Unverified | Unmeasured | Unmeasured | Unverified |
+| Live production, unchanged | 28 / 4,297 | 3 | 2 / yes | 105 / 41 | 19 + variable / 8 | 2 |
+| Previous draft | 30 / 4,796 | 3 live + 1 disabled | Production unchanged | Previous projected 83 / 51 | 12 / 6 | 2 |
+| Corrected draft | 30 / 4,996 | 3 live + 1 disabled | Production unchanged | No operational change | No operational change | 2 |
+| Projected single graph | 25 / 3,904 | 1 | 0 / none | 105 / 76 | 14 / 8 | 2 |
+| Projected without the candidate CLI | 24 / 3,642 | 1 | 0 / none | Same | Same | 2 |
+| Actual final production | Unverified | Unverified | Unverified | Unmeasured | Unmeasured | Unverified |
 
-Zero legacy files retired here. The first projection subtracts five paths (1,092 lines). The optional CLI subtraction is another 262 lines and needs the dependency changes above. It would fit the 3,160–3,580 line range but still exceed the approximate 23-file target by one. With diagnostics retained, the projection is 124 lines above the upper bound. The separate job entry point and explicit evidence readers account for the extra surface.
+No active legacy component was retired. The extra 200 runtime lines are in four existing files. Cancellation chronology shares an issuer helper, the completed binding reader reuses retained authentication and the deployment-step parser, and the optional incident input reuses the legacy public sample and terminal-operation checks. This adds a status format and failure cases to maintain. Five removable paths represent 1,092 lines. The CLI's additional 262 lines still need a compatibility decision. Even removing it would leave 62 lines above the 3,580-line upper budget. Separate promotion remains excluded.
 
-Count explicit REST calls as in the research, excluding action/CLI internals, redirects, Git, public probes, retries and operator interactions. For one successful prior deployment and four illustrative Mirror reads, admission uses 3 calls, qualification 14, exact receipt 6, retention 16, stage 11, package 4, protected recheck 21 and recording 8. Total 83 exceeds the 40–50 estimate. Repeated checks cover changed attempts, mutable Releases and approval/deployment state, including the additional post-publication association. Child polling and global inventory disappear from this graph. The cold payload model counts two candidate reads, two qualified movements, five Release movements and three Pages movements. Warm selection opens the Release at admission, stage and deployment, then counts the same three Pages movements. Preserve these checks until equivalent evidence is demonstrated.
+**Comparable model.** Explicit repository REST operations only, one prior deployment, no retries, four illustrative Mirror reads and a distinct prior retained Release. A complete previous single-workflow association adds 14 reads per boundary (job, attempt, workflow, step log, Pages, approval and eight retained reads). Authenticate it at admission and after approval. Ordinary staging uses admitted intent and need not read the previous deployment again. Three redundant current-attempt reads and one old-predecessor status read at recording also disappear. Cold arithmetic is 83 − 2 − 3 − 1 + 28 = 105. For retained publication it is 51 − 2 − 1 + 28 = 76. When the target is also the previous Release, two within-check reuses save 16 reads and two archive downloads. A legacy predecessor requires only job and attempt identification at each boundary, giving 81 cold or 52 retained reads. Cross-approval evidence remains fresh. The corrected cold model reaches the old 105-call illustration despite eliminating cross-workflow dispatch, polling and global discovery. Timing, retries and service-internal reads remain unmeasured.
+
+**Incident path, counted separately.** For retained publication with a failed recording, one identified failed deployment, three-file public observations and no persisted binding, the model is 73 REST calls and 7 payload transfers. Admission and stage each cost 15, package checking 3, protected revalidation 33 and recording 7. A persisted binding adds three approval reads and, if the failed job targeted another Release, up to 24 more retained reads and three downloads. A retained-identity public sample in place of an observation adds two verified Release reads per boundary (48 calls, six downloads across three boundaries). Public HTTP samples are separate. Rollback adds authentication of the supplied prior run, deployment, package identity and steps. No incident costs or real deployments are included in ordinary figures.
+
 
 ## Handover and recovery
 
@@ -68,6 +79,6 @@ Count explicit REST calls as in the research, excluding action/CLI internals, re
 3. With explicit authorization, freeze new dispatches, drain the queue, recheck the known fallback and current public sample, then retire old writer entry points and enable the single route in one reviewed transition. Confirm the production-push path remains excluded by environment policy. Do not rely on queue order or the shared switch alone. Stop on overlap.
 4. A first production publication requires separate authorization. Capture the exact approved package and predecessor. Inspect the final job, Pages operation, status binding, descriptor and sampled public bytes. Only then complete deferred deletion and recheck historical readers. If reverting the route, disable and drain the new writer before restoring the old one. A route change alone does not restore content.
 5. Before submission, an expired package or changed intent requires a fresh selection and approval. A tag collision, incomplete draft or lost write response requires direct inspection of tag target, binding, Release ID, assets and originating execution. Reuse only an authenticated completed retention. Never overwrite, retry blindly or reconstruct revoked bytes.
-6. After possible submission, freeze publication. Preserve the deployment/status IDs, run/attempt/job, approval, exact step log, operation status and asset hashes. Compare public index and sampled assets against the verified archive. Treat missing proof, a timeout or a recording failure as unknown even if the job failed. Escalate for explicit incident reconciliation. A fresh request remains blocked until the previous state is established. Require a newly approved rollback to a verified prior deployment. No automatic rollback or generic success override.
+6. After possible submission, freeze publication. Preserve the deployment/status IDs, run/attempt/job, approval, exact step log, operation status and asset hashes. Compare public index and sampled assets against the verified archive. Treat missing proof, a timeout or a recording failure as unknown even if the job failed. Use the reviewed optional recovery input for an exactly identified terminal incident. An unknown operation or missing required evidence remains blocked. A fresh request remains blocked until the previous state is established. Require a newly approved rollback to a verified prior deployment. No automatic rollback or generic success override.
 
 Production branch retirement is a separate owner decision. Preserve `origin/production`, both promote commands, promote-production.mjs, the pages.yml production job, historical-production-release, historical-qualification-ci-gate and incident regression readers. First migrate every historical comparison and operator dependency, prove alternative release and recovery evidence, audit environment policy and obtain separate branch authorization.

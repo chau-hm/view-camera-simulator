@@ -2,7 +2,7 @@
 // Run in a clean, full checkout after fetching origin/main.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -64,9 +64,21 @@ try {
     writeFileSync(target, blob(head, path), { flag: 'wx' });
   }
   const load = name => import(pathToFileURL(join(scratch, 'scripts', name + '.mjs')));
-  const { request, exactArchive, selectedRelease } = await load('release-single');
+  for (const path of [...legacy, 'scripts/release-candidate.mjs']) assert.equal(existsSync(join(scratch, path)), false);
+  const { request, exactArchive, selectedRelease, reconcileSelection } = await load('release-single');
   const { releasePin } = await load('retained-release-workflow');
-  console.log('Projected readers loaded without legacy orchestration');
+  const { verifyDeploymentAssociation } = await load('retained-release');
+  const pending = { id: 12, environment: 'github-pages', sha: main };
+  const readPending = path => {
+    if (path === 'deployments?environment=github-pages&per_page=100') return [pending];
+    if (path === 'deployments/12') return pending;
+    if (path === 'deployments/12/statuses?per_page=100') return [{ state: 'in_progress', log_url: '', created_at: '2026-12-11T00:00:00Z' }];
+    throw Error(`Unexpected projection lookup ${path}`);
+  };
+  assert.throws(() => verifyDeploymentAssociation('12', { readApi: readPending }), /deployment-success-unverified/);
+  await assert.rejects(reconcileSelection({ mode: 'rollback', previous: '12' }, undefined, { runId: '13', source: main },
+    undefined, { api: readPending }), /previous-pages-deployment-unresolved/);
+  console.log('Projected readers rejected incomplete deployment and unapproved rollback without legacy orchestration');
   if (process.argv[2] === '--read-github') {
     const checkMain = () => assert.equal(git('ls-remote', 'origin', 'refs/heads/main').split(/\s+/)[0], main, 'fetch and reassess main');
     checkMain();
@@ -88,15 +100,14 @@ try {
       const read = path => JSON.parse(execFileSync('gh', ['api', '--method', 'GET', `repos/chau-hm/view-camera-simulator/${path}`]));
       const current = read('deployments?environment=github-pages&per_page=1')[0];
       assert.equal(String(current.id), expected);
-      const status = read(`deployments/${expected}/statuses?per_page=1`)[0];
-      assert.equal(status.state, 'success');
-      assert.equal(status.log_url, `https://github.com/chau-hm/view-camera-simulator/actions/runs/${fallback.run}/job/149131526948`);
+      const prior = verifyDeploymentAssociation(expected, { readApi: read, invalidations });
+      assert.equal(prior.workflow, '.github/workflows/deploy-production.yml');
+      assert.equal(prior.runId, fallback.run);
+      assert.equal(prior.attempt, fallback.attempt);
+      assert.equal(prior.jobId, '149131526948');
       assert.equal(current.sha, later.source);
-      const job = read('actions/jobs/149131526948');
-      assert.equal(String(job.run_id), fallback.run);
-      assert.equal(String(job.run_attempt), fallback.attempt);
+      const job = read(`actions/jobs/${prior.jobId}`);
       assert.equal(job.head_sha, current.sha);
-      assert.equal(job.conclusion, 'success');
       return job.name;
     };
     const jobName = checkDeployment();
