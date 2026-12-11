@@ -132,7 +132,7 @@ async function execute(job) {
   const invalidations = JSON.parse(policy);
   const issued = { id: env.ISSUED_ID, record: env.ISSUED_RECORD };
   const created = { id: env.CREATED_ID, archive: env.CREATED_ARCHIVE, record: env.CREATED_RECORD };
-  if (req.mode === 'new' && ['admit', 'qualify', 'deploy'].includes(job)) currentCI(req);
+  if (req.mode === 'new' && ['admit', 'qualify', 'retain', 'deploy'].includes(job)) currentCI(req);
   if (job === 'admit') {
     const retained = req.release ? selectedRelease(req, singleRun, invalidations) : undefined;
     const checked = await reconcileSelection(req, retained, singleRun, undefined, { invalidations });
@@ -162,11 +162,12 @@ async function execute(job) {
     const { stage } = writeRetainedStage(result);
     output('stage', stage);
     if (job === 'stage') {
-      const checked = await reconcileSelection(req, result, singleRun, undefined, { invalidations });
+      // Ordinary intent was authenticated at admission and is rechecked after approval.
       if (req.recovery) {
+        const checked = await reconcileSelection(req, result, singleRun, undefined, { invalidations });
         requireEvidence(checked.evidence === env.ADMITTED_INCIDENT, 'incident-changed-during-preparation');
         output('incident', checked.evidence);
-        appendFileSync(env.GITHUB_STEP_SUMMARY, `### Incident reconciliation awaiting fresh approval\n\n${JSON.stringify(checked.incident)}\n\nEvidence SHA-256 ${checked.evidence}\n`);
+        appendFileSync(env.GITHUB_STEP_SUMMARY, `### Incident reconciliation awaiting fresh approval\n\n${JSON.stringify(checked.incident)}\n\nOperator reason: \`${req.recovery.reason}\`\n\nEvidence SHA-256 ${checked.evidence}\n`);
       }
       output('pin', JSON.stringify(pin));
       output('tag', pin.tag);

@@ -352,12 +352,19 @@ export function verifyPreviousPagesOutcome(currentRun, { currentJob, singleRun, 
   const deployments = readApi('deployments?environment=github-pages&per_page=100');
   if (!Array.isArray(deployments) || deployments.some((entry) => !id(entry?.id) || entry.environment !== 'github-pages') || new Set(deployments.map((entry) => String(entry.id))).size !== deployments.length) fail('deployment-reconciliation-inventory-invalid');
   if (recovery && !singleRun && deployments.length === 100) fail('recovery-deployment-inventory-incomplete');
-  if (recovery && (deployments.some((entry) => !Number.isFinite(Date.parse(entry.created_at))) || deployments.some((entry, i) => i > 0 && Date.parse(deployments[i - 1].created_at) <= Date.parse(entry.created_at)))) fail('recovery-deployment-order-ambiguous');
+  if (recovery && !singleRun && (deployments.some((entry) => !Number.isFinite(Date.parse(entry.created_at))) || deployments.some((entry, i) => i > 0 && Date.parse(deployments[i - 1].created_at) <= Date.parse(entry.created_at)))) fail('recovery-deployment-order-ambiguous');
   let currentDeploymentId;
+  let lastCreated = Infinity;
   for (const entry of deployments) {
+    if (recovery && singleRun) {
+      const created = Date.parse(entry.created_at);
+      if (!Number.isFinite(created) || created >= lastCreated) fail('recovery-deployment-order-ambiguous');
+      lastCreated = created;
+    }
     const statuses = readApi(`deployments/${entry.id}/statuses?per_page=100`);
     if (!Array.isArray(statuses) || !statuses.length || statuses.some((status) => !Number.isFinite(Date.parse(status?.created_at)) || typeof status.state !== 'string' || typeof status.log_url !== 'string')) fail('deployment-reconciliation-status-unavailable');
     const newest = [...statuses].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
+    if (singleRun && statuses.filter(s => Date.parse(s.created_at) === Date.parse(newest.created_at)).length !== 1) fail('deployment-status-ambiguous');
     const current = !beforeApproval && newest.log_url === `https://github.com/${repo}/actions/runs/${currentRun}/job/${currentJob}`;
     if (singleRun && !beforeApproval && (!currentDeploymentId ? !current || entry.sha !== singleRun.source || newest.state !== 'in_progress' : current)) fail('deployment-reconciliation-current-unverified');
     if (current) { currentDeploymentId = String(entry.id); continue; }
@@ -432,7 +439,6 @@ export function verifyPreviousPagesOutcome(currentRun, { currentJob, singleRun, 
     }
     if (newest.state !== 'success') fail('previous-pages-deployment-unresolved');
     if (singleRun) {
-      if (statuses.filter(s => Date.parse(s.created_at) === Date.parse(newest.created_at)).length !== 1) fail('deployment-status-ambiguous');
       confirmDeployment(entry, statuses, { readApi, singleRun, canonical, readLog, invalidations, retained, verify });
     }
     return { status: 'PREVIOUS_DEPLOYMENT_CONFIRMED', ...(singleRun && { currentDeploymentId }), deploymentId: String(entry.id) };
