@@ -67,7 +67,8 @@ try {
   for (const path of [...legacy, 'scripts/release-candidate.mjs']) assert.equal(existsSync(join(scratch, path)), false);
   const { request, exactArchive, selectedRelease, reconcileSelection } = await load('release-single');
   const { releasePin } = await load('retained-release-workflow');
-  const { verifyDeploymentAssociation } = await load('retained-release');
+  const { readReleaseEvidence, verifyDeploymentAssociation } = await load('retained-release');
+  const { prepareQualifiedArchive } = await load('retained-qualified-archive');
   const pending = { id: 12, environment: 'github-pages', sha: main };
   const readPending = path => {
     if (path === 'deployments?environment=github-pages&per_page=100') return [pending];
@@ -124,7 +125,14 @@ try {
     assert.equal(other.contentDigest, pin.contentDigest);
     assert.notEqual(other.source, pin.source);
     console.log('Verified distinct retained release', other);
-    const { descriptor } = exactArchive(issued, undefined, invalidations);
+    // Allow a slower transport only for this pinned read-only ZIP. The normal verifier
+    // still authenticates the original run, archive, descriptor and payload.
+    const { descriptor } = exactArchive(issued, undefined, invalidations, undefined,
+      (selection, options) => prepareQualifiedArchive(selection, { ...options, download: artifact => {
+        assert.equal(String(artifact), issued.artifact);
+        return readReleaseEvidence(`actions/artifacts/${artifact}/zip`, 180_000);
+      } }));
+    assert.equal(descriptor.archiveSha256, '8c70b93344ae811002dc0604740e6cac7ca97597a32e0217e20dea48fc8e1e18');
     assert.equal(descriptor.contentDigest, pin.contentDigest);
     console.log('Verified original qualified archive', descriptor);
     checkDeployment();

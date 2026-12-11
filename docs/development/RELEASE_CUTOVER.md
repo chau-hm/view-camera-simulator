@@ -32,7 +32,7 @@ Until the [workflow identity retirement experiment](ISOLATED-HOSTED-REHEARSAL.md
 
 From a clean full checkout with the research and implementation commits available, fetch origin and run `node src/tests/release/cutover.mjs`. The offline check recounts committed files and imports the replacement readers from a temporary subset without the legacy dispatchers or candidate CLI. It retains Git object access for provenance and removes its own scratch directory.
 
-`node src/tests/release/cutover.mjs --read-github` additionally uses authenticated GETs against pinned legacy records. No workflow dispatch or release mutations. These fixed examples deliberately stop on drift, expiry or missing metadata. Re-audit inputs independently before replacing any example. Never use this snapshot as a latest selector.
+`node src/tests/release/cutover.mjs --read-github` additionally uses authenticated GETs against pinned legacy records. No workflow dispatch or release mutations. The original 10 MB qualification ZIP has a three-minute read budget in this diagnostic. The production reader is unchanged. These fixed examples deliberately stop on drift, expiry or missing metadata. Re-audit inputs independently before replacing any example. Never use this snapshot as a latest selector.
 
 | Checked object | Exact identity |
 |---|---|
