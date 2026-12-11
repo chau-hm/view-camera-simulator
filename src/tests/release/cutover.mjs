@@ -100,6 +100,10 @@ try {
       const read = path => JSON.parse(execFileSync('gh', ['api', '--method', 'GET', `repos/chau-hm/view-camera-simulator/${path}`]));
       const current = read('deployments?environment=github-pages&per_page=1')[0];
       assert.equal(String(current.id), expected);
+      // An inactive past success can prove a rollback target, but cannot establish the current fallback.
+      const [latest] = read(`deployments/${expected}/statuses?per_page=1`);
+      assert.equal(latest.state, 'success');
+      assert.equal(latest.log_url, `https://github.com/chau-hm/view-camera-simulator/actions/runs/${fallback.run}/job/149131526948`);
       const prior = verifyDeploymentAssociation(expected, { readApi: read, invalidations });
       assert.equal(prior.workflow, '.github/workflows/deploy-production.yml');
       assert.equal(prior.runId, fallback.run);
