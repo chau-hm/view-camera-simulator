@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -11,14 +11,15 @@ import { verifyQualifiedArtifact, listQualifiedArtifacts } from "../../../script
 import { candidateIdentity, contentDigest, inventory } from "../../../scripts/pages-artifact.mjs";
 const dirs: string[] = [];
 const hash = (b: Buffer) => createHash("sha256").update(b).digest("hex");
-function fixture(generation: "A" | "B" = "A") {
+const singleWorkflow = ".github/workflows/release-single.yml";
+function fixture(generation: "A" | "B" = "A", workflow = ".github/workflows/qualified-artifact.yml") {
   const temp = mkdtempSync(join(tmpdir(), "qualified-test-")); dirs.push(temp);
   const repoRoot = join(temp, "repo"), root = join(temp, "retained"); mkdirSync(repoRoot); mkdirSync(root);
   const git = (...args: string[]) => execFileSync("git", args, { cwd: repoRoot, encoding: "utf8", env: { ...process.env, GIT_AUTHOR_DATE: "2026-01-01T00:00:00Z", GIT_COMMITTER_DATE: "2026-01-01T00:00:00Z" } }).trim();
   git("init", "-q"); git("config", "user.name", "Qualification Fixture"); git("config", "user.email", "fixture@example.invalid");
   mkdirSync(join(repoRoot, ".github/workflows"), { recursive: true });
   mkdirSync(join(repoRoot, "scripts"), { recursive: true });
-  writeFileSync(join(repoRoot, ".github/workflows/qualified-artifact.yml"), "name: qualification\n");
+  writeFileSync(join(repoRoot, workflow), "name: qualification\n");
   writeFileSync(join(repoRoot, "scripts/historical-evidence-manifest.json"), JSON.stringify({ sharedQualificationPaths: [] }));
   git("add", "."); git("commit", "-qm", "source A and reviewed issuer");
   const sourceA = git("rev-parse", "HEAD");
@@ -39,12 +40,12 @@ function fixture(generation: "A" | "B" = "A") {
   const evidence = Buffer.from(JSON.stringify(qualification)); writeFileSync(join(root, "qualification.json"), evidence);
   const browser = Buffer.from(JSON.stringify({ source: sha, tree, reflectionLog: "passed", gatherLog: "passed" }));
   writeFileSync(join(root, "browser-evidence.json"), browser);
-  const record = { schemaVersion: 1, status: "ARTIFACT_QUALIFIED", repository: "chau-hm/view-camera-simulator", source: sha, tree, identity, candidate: artifact, ci: { runId: "1", attempt: 1 }, producer: { runId: "1", attempt: 1 }, sourcePolicy: { "scripts/historical-evidence-manifest.json": sha, "scripts/historical-evidence-routing.mjs": sha, ".github/workflows/mirror-shift-qualification.yml": sha }, qualifiedAt: "2026-11-29T00:00:00Z", historicalDecision: qualification.historicalDecision, historicalEvidenceSha256: hash(evidence), browserEvidence: { source: sha, tree, status: "MIRROR_SHIFT_SUPPLEMENT_EXECUTED", reflection: "EXECUTED", sharedGather: "EXECUTED", detailsSha256: hash(browser) }, issuer: { workflow: ".github/workflows/qualified-artifact.yml", source: issuer, runId: "21", attempt: "1" }, deploymentAuthorization: "NOT_GRANTED", deployment: "NOT_DEPLOYED" };
+  const record = { schemaVersion: 1, status: "ARTIFACT_QUALIFIED", repository: "chau-hm/view-camera-simulator", source: sha, tree, identity, candidate: artifact, ci: { runId: "1", attempt: 1 }, producer: { runId: "1", attempt: 1 }, sourcePolicy: { "scripts/historical-evidence-manifest.json": sha, "scripts/historical-evidence-routing.mjs": sha, ".github/workflows/mirror-shift-qualification.yml": sha }, qualifiedAt: "2026-11-29T00:00:00Z", historicalDecision: qualification.historicalDecision, historicalEvidenceSha256: hash(evidence), browserEvidence: { source: sha, tree, status: "MIRROR_SHIFT_SUPPLEMENT_EXECUTED", reflection: "EXECUTED", sharedGather: "EXECUTED", detailsSha256: hash(browser) }, issuer: { workflow, source: issuer, runId: "21", attempt: "1" }, deploymentAuthorization: "NOT_GRANTED", deployment: "NOT_DEPLOYED" };
   const recordBytes = Buffer.from(JSON.stringify(record)); writeFileSync(join(root, "qualified.json"), recordBytes);
   const zip = join(root, "archive.zip");
   execFileSync("python3", ["-c", "import os,sys,zipfile\nr,z=sys.argv[1:]\nwith zipfile.ZipFile(z,'w') as a:\n for base,dirs,files in os.walk(r):\n  for f in files:\n   p=os.path.join(base,f)\n   if p != z: a.write(p,os.path.relpath(p,r))", root, zip]);
   let archive = readFileSync(zip);
-  const run = { workflow_id: 55, id: 21, run_attempt: 1, path: ".github/workflows/qualified-artifact.yml", event: "workflow_dispatch", head_branch: "main", head_sha: issuer, status: "completed", conclusion: "success", repository: { full_name: "chau-hm/view-camera-simulator" }, head_repository: { full_name: "chau-hm/view-camera-simulator" } };
+  const run = { workflow_id: 55, id: 21, run_attempt: 1, path: workflow, event: "workflow_dispatch", head_branch: "main", head_sha: issuer, status: "completed", conclusion: "success", repository: { full_name: "chau-hm/view-camera-simulator" }, head_repository: { full_name: "chau-hm/view-camera-simulator" } };
   const stepNames = ["Require canonical manual invocation", "Validate and normalize origin", "Qualify exact candidate", "Retain qualified candidate and evidence", "Clean qualification staging"];
   const jobs = { total_count: 1, jobs: [{ id: 23, name: "qualify", run_id: 21, run_attempt: 1, head_sha: issuer, status: "completed", conclusion: "success", steps: stepNames.map((name, index) => ({ name, number: index + 1, status: "completed", conclusion: "success" })) }] };
   const retained = { id: 22, name: "qualified-pages-21-1", expired: false, expires_at: "2099-01-01T00:00:00Z", digest: `sha256:${hash(archive)}`, size_in_bytes: archive.length, workflow_run: { id: 21, head_sha: issuer, head_branch: "main", repository_id: 1283640696, head_repository_id: 1283640696 } };
@@ -53,7 +54,7 @@ function fixture(generation: "A" | "B" = "A") {
   const api = (path: string) => {
     const attempt = `actions/runs/${jobs.jobs[0].run_id}/attempts/1`;
     if (path === attempt) return run;
-    if (path === "actions/workflows/55") return { id: 55, path: ".github/workflows/qualified-artifact.yml" };
+    if (path === "actions/workflows/55") return { id: 55, path: workflow };
     if (path === `${attempt}/jobs?per_page=100`) return jobs;
     if (path === `actions/artifacts/${retained.id}`) return retained;
     throw new Error(`Unexpected qualified artifact request: ${path}`);
@@ -62,7 +63,7 @@ function fixture(generation: "A" | "B" = "A") {
     if (artifactId !== String(retained.id)) throw new Error("Unexpected qualified archive ID");
     return archive;
   };
-  const options = { api, download, sourceTree: (commit: string) => git("rev-parse", `${commit}^{tree}`), canonicalIssuer: (commit: string) => git("rev-list", "--first-parent", "HEAD").split("\n").includes(commit) && !!git("rev-parse", `${commit}:.github/workflows/qualified-artifact.yml`), invalidations: { schemaVersion: 1, invalidations: [] as { recordSha256: string; reason: string }[] } };
+  const options = { api, download, sourceTree: (commit: string) => git("rev-parse", `${commit}^{tree}`), canonicalIssuer: (commit: string, path: string) => git("rev-list", "--first-parent", "HEAD").split("\n").includes(commit) && !!git("rev-parse", `${commit}:${path}`), invalidations: { schemaVersion: 1, invalidations: [] as { recordSha256: string; reason: string }[] } };
   const repack = () => {
     rmSync(zip);
     execFileSync("python3", ["-c", "import os,sys,zipfile\nr,z=sys.argv[1:]\nwith zipfile.ZipFile(z,'w') as a:\n for base,dirs,files in os.walk(r):\n  for f in files:\n   p=os.path.join(base,f)\n   if p != z: a.write(p,os.path.relpath(p,r))", root, zip]);
@@ -80,6 +81,48 @@ describe("qualified artifact read-only verification", () => {
     // The repository has advanced to source B with an unrelated policy addition.
     // Verification reads the reviewed issuer from source A, not the new policy.
     expect(verifyQualifiedArtifact(ids, f.options).recordSha256).toBe(result.recordSha256);
+  });
+  it("accepts only authenticated single-workflow predecessors and completed prior qualifications", () => {
+    const f = fixture("A", singleWorkflow);
+    f.retained.name = "single-qualified-pages-21-1";
+    const qualify = f.jobs.jobs[0];
+    const admit = { ...qualify, name: "admit", id: 24, steps: [] };
+    f.jobs.total_count = f.jobs.jobs.push(admit);
+    Object.assign(f.run, { status: "in_progress", conclusion: null });
+    const context = { runId: "21", source: f.source };
+    const prior = { runId: "30", source: f.later };
+    const verify = (singleRun = context) => verifyQualifiedArtifact(ids, { ...f.options, singleRun });
+    expect(verify()).toMatchObject({ status: "QUALIFIED_ARTIFACT_VERIFIED", ci: { runId: "1" }, candidate: { id: "99" }, identity: { sourceCommit: f.source } });
+    expect(() => verifyQualifiedArtifact(ids, f.options)).toThrow("single-context");
+    expect(() => verify(prior)).toThrow("single-run");
+    expect(() => verify({ ...context, source: f.later })).toThrow("single-run");
+    admit.conclusion = "skipped";
+    expect(() => verify()).toThrow("single-admission");
+    admit.conclusion = "success";
+    f.jobs.total_count = f.jobs.jobs.push({ ...admit, id: 25 });
+    expect(() => verify()).toThrow("single-admission");
+    f.jobs.jobs.pop();
+    f.jobs.total_count = f.jobs.jobs.length;
+    qualify.steps[2].conclusion = "skipped";
+    expect(() => verify()).toThrow("qualified-verifier-step");
+    qualify.steps[2].conclusion = "success";
+    Object.assign(f.run, { status: "completed", conclusion: "failure" });
+    expect(verify(prior).status).toBe("QUALIFIED_ARTIFACT_VERIFIED");
+    qualify.conclusion = "failure";
+    expect(() => verify(prior)).toThrow("qualified-verifier-job");
+    qualify.conclusion = "success";
+    const path = join(f.root, "qualified.json");
+    const record = JSON.parse(readFileSync(path, "utf8"));
+    record.issuer.workflow = ".github/workflows/qualified-artifact.yml";
+    writeFileSync(path, JSON.stringify(record)); f.repack();
+    expect(() => verify(prior)).toThrow("qualified-verifier-record-invalid");
+  });
+  it("keeps the completed-success requirement on the original workflow during reuse", () => {
+    const f = fixture();
+    const verify = () => verifyQualifiedArtifact(ids, { ...f.options, singleRun: { runId: "30", source: f.later } });
+    expect(verify().ci.runId).toBe("1");
+    f.run.conclusion = "failure";
+    expect(verify).toThrow("untrusted-run");
   });
   it("issues and verifies both canonical issuer generations across policy evolution", async () => {
     const temp = mkdtempSync(join(tmpdir(), "qualified-generations-")); dirs.push(temp);
@@ -343,6 +386,15 @@ describe("qualification issuer sequencing", () => {
     };
     const reuseResult = await issueQualifiedArtifact(ids, { preflight: async () => candidate, findBrowserEvidence: () => reused, browser: () => { throw new Error("unexpected browser execution"); }, qualify: reuseQualify, download: () => bytes, tempRoot: temp });
     expect(reuseResult.record.browserEvidence.status).toBe("MIRROR_SHIFT_SOURCE_RUN_VERIFIED");
+    expect(reuseResult.record.issuer.workflow).toBe(".github/workflows/qualified-artifact.yml");
+    vi.stubEnv("GITHUB_SHA", source).stubEnv("GITHUB_RUN_ATTEMPT", "1");
+    try {
+      const options = { issuerWorkflow: singleWorkflow, preflight: async () => candidate, findBrowserEvidence: () => reused, qualify: reuseQualify, download: () => bytes, tempRoot: temp };
+      expect((await issueQualifiedArtifact(ids, options)).record.issuer.workflow).toBe(singleWorkflow);
+      await expect(issueQualifiedArtifact([source, "1", "1", "2", "1", "99"], options)).rejects.toThrow("single-selection");
+      vi.stubEnv("GITHUB_RUN_ATTEMPT", "2");
+      await expect(issueQualifiedArtifact(ids, options)).rejects.toThrow("single-selection");
+    } finally { vi.unstubAllEnvs(); }
     const partial = { ...reused, sharedGather: "NOT_APPLICABLE_TO_PUSH", details: { ...reused.details, gatherLog: "", controlsLog: "" } };
     const partialBrowser = (_input: unknown, options: { lanes: { reflection: boolean; sharedGather: boolean } }) => {
       expect(options.lanes).toEqual({ reflection: false, sharedGather: true });

@@ -8,6 +8,7 @@ import { inspectRetainedArchive } from './retained-qualified-archive.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = 'chau-hm/view-camera-simulator';
 const retentionWorkflow = '.github/workflows/retained-release.yml';
+const singleWorkflow = '.github/workflows/release-single.yml';
 const publicationWorkflows = new Set([retentionWorkflow, '.github/workflows/deploy-production.yml']);
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
 const gh = (...args) => execFileSync('gh', args, { maxBuffer: 128 * 1024 * 1024 });
@@ -16,6 +17,20 @@ const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const id = (v) => typeof v === 'number' ? Number.isSafeInteger(v) && v > 0 : typeof v === 'string' && /^[1-9][0-9]{0,15}$/.test(v);
 const sha = (v) => /^[a-f0-9]{40}$/.test(v ?? '');
 const fail = (reason) => { throw new Error(reason); };
+
+const singleContext = (current) => id(current?.runId) && typeof current.source === 'string' && sha(current.source);
+const publicationRun = (run, current) => publicationWorkflows.has(run.path) ||
+  (run.path === singleWorkflow && singleContext(current) && String(run.run_attempt) === '1' && String(run.id) !== String(current.runId));
+
+function retentionOutcome(run, current) {
+  if (run.path !== singleWorkflow) return run.status === 'completed' && run.conclusion === 'success';
+  // The same run is still staging or awaiting deployment. A different run must
+  // be terminal, but downstream failure does not undo successful retention.
+  if (String(run.id) === String(current.runId)) {
+    return run.head_sha === current.source && run.status === 'in_progress' && run.conclusion === null;
+  }
+  return run.status === 'completed' && ['success', 'failure'].includes(run.conclusion);
+}
 
 export function readReleaseEvidence(path, timeout = 30000, headers = []) {
   return execFileSync('gh', ['api', '--method', 'GET', ...headers, `repos/${repo}/${path}`], {
@@ -79,7 +94,7 @@ export async function observeReleaseRead(read, { label, waits, incomplete, retry
 
 // Shared by in-progress draft readback and completed retention verification.
 // This authenticates content and tag binding, not workflow completion.
-export function verifyReleaseContents(tag, release, { readApi, download, invalidations, draft, expectedId, expectedDescriptor, expectedArchive, expectedTagObject } = {}) {
+export function verifyReleaseContents(tag, release, { readApi, download, invalidations, draft, singleRun, expectedId, expectedDescriptor, expectedArchive, expectedTagObject } = {}) {
   if (!id(release?.id) || (expectedId && String(release.id) !== String(expectedId)) || release.tag_name !== tag || release.draft !== draft || release.prerelease !== false || release.author?.login !== 'github-actions[bot]' || !Array.isArray(release.assets)) fail('retained-release-untrusted');
   const assets = release.assets;
   if (assets.length !== 2 || new Set(assets.map((asset) => String(asset.id))).size !== 2) fail('retained-release-assets-invalid');
@@ -95,7 +110,8 @@ export function verifyReleaseContents(tag, release, { readApi, download, invalid
   const descriptorAsset = get('release.json', 64 * 1024, expectedDescriptor);
   const descriptor = JSON.parse(descriptorAsset.bytes.toString('utf8'));
   const retention = descriptor.retention;
-  if (!retention || retention.workflow !== retentionWorkflow || !id(retention.runId) || !id(retention.attempt) || !sha(retention.source) || tag !== `vcs-${descriptor.source}`) fail('retained-release-descriptor-invalid');
+  const single = retention?.workflow === singleWorkflow && singleContext(singleRun) && String(retention.attempt) === '1';
+  if (!retention || (!single && retention.workflow !== retentionWorkflow) || !id(retention.runId) || !id(retention.attempt) || !sha(retention.source) || tag !== `vcs-${descriptor.source}`) fail('retained-release-descriptor-invalid');
   const tagRef = readApi(`git/ref/tags/${tag}`);
   if (tagRef.ref !== `refs/tags/${tag}` || tagRef.object?.type !== 'tag' || !sha(tagRef.object.sha) || (expectedTagObject && tagRef.object.sha !== expectedTagObject)) fail('retained-release-tag-mismatch');
   const tagObject = readApi(`git/tags/${tagRef.object.sha}`);
@@ -112,23 +128,25 @@ export function verifyReleaseContents(tag, release, { readApi, download, invalid
 // release metadata. Authorized repository release writers remain trusted; this
 // does not turn mutable GitHub Releases into immutable or signed attestations.
 export function verifyRetainedRelease(tag, { readApi = api, download = (asset, timeout) => timeout === undefined ? gh('api', '-H', 'Accept: application/octet-stream', `repos/${repo}/releases/assets/${asset}`) : readReleaseEvidence(`releases/assets/${asset}`, timeout, ['-H', 'Accept: application/octet-stream']), invalidations,
-  freshRetention, pause, log, now = Date.now, canonical = (source) => git('rev-list', '--first-parent', 'refs/remotes/origin/main').split('\n').includes(source), sourceTree = (source) => git('rev-parse', `${source}^{tree}`) } = {}) {
+  freshRetention, singleRun, pause, log, now = Date.now, canonical = (source) => git('rev-list', '--first-parent', 'refs/remotes/origin/main').split('\n').includes(source), sourceTree = (source) => git('rev-parse', `${source}^{tree}`) } = {}) {
   if (!/^vcs-[a-f0-9]{40}$/.test(tag ?? '')) fail('retained-release-invalid-tag');
+  if (singleRun !== undefined && (freshRetention || !singleContext(singleRun))) fail('retained-release-context-invalid');
   const overallDeadline = freshRetention?.deadline ?? Infinity;
   const read = freshRetention && readApi === api ? (path) => JSON.parse(readReleaseEvidence(path, evidenceTimeout(overallDeadline, now))) : readApi;
   const getArchive = freshRetention ? (asset) => download(asset, evidenceTimeout(overallDeadline, now)) : download;
   const currentPolicy = () => typeof invalidations === 'function' ? invalidations() : invalidations;
   const endpoint = `releases/tags/${tag}`;
   const release = read(endpoint);
-  const { descriptorAsset, descriptor, retention, tagRef, archive, content } = verifyReleaseContents(tag, release, { readApi: read, download: getArchive, invalidations: currentPolicy(), draft: false });
+  const { descriptorAsset, descriptor, retention, tagRef, archive, content } = verifyReleaseContents(tag, release, { readApi: read, download: getArchive, invalidations: currentPolicy(), draft: false, singleRun });
   const readRun = (expectedWorkflow) => {
     const run = read(`actions/runs/${retention.runId}/attempts/${retention.attempt}`);
-    if (String(run.id) !== String(retention.runId) || String(run.run_attempt) !== String(retention.attempt) || run.path !== retentionWorkflow || run.event !== 'workflow_dispatch' || run.head_branch !== 'main' || run.head_sha !== retention.source || run.status !== 'completed' || run.conclusion !== 'success' || run.repository?.full_name !== repo || run.head_repository?.full_name !== repo || !id(run.workflow_id) || (expectedWorkflow && String(run.workflow_id) !== expectedWorkflow) || !canonical(run.head_sha)) fail('retained-release-run-untrusted');
+    if (String(run.id) !== String(retention.runId) || String(run.run_attempt) !== String(retention.attempt) || run.path !== retention.workflow || run.event !== 'workflow_dispatch' || run.head_branch !== 'main' || run.head_sha !== retention.source || !retentionOutcome(run, singleRun) || run.repository?.full_name !== repo || run.head_repository?.full_name !== repo || !id(run.workflow_id) || (expectedWorkflow && String(run.workflow_id) !== expectedWorkflow) || !canonical(run.head_sha)) fail('retained-release-run-untrusted');
     const workflow = read(`actions/workflows/${run.workflow_id}`);
-    if (String(workflow.id) !== String(run.workflow_id) || workflow.path !== retentionWorkflow) fail('retained-release-workflow-untrusted');
+    if (String(workflow.id) !== String(run.workflow_id) || workflow.path !== retention.workflow) fail('retained-release-workflow-untrusted');
     return run;
   };
   const run = readRun();
+  if (run.path === singleWorkflow && descriptor.source !== run.head_sha && !canonical(descriptor.source)) fail('retained-release-source-untrusted');
   if (freshRetention && (String(retention.runId) !== freshRetention.runId || String(retention.attempt) !== '1' || run.head_sha !== freshRetention.source)) fail('retained-identity-mismatch');
   let retainJobId;
   const completedSteps = new Set();
@@ -136,6 +154,10 @@ export function verifyRetainedRelease(tag, { readApi = api, download = (asset, t
     const path = `actions/runs/${retention.runId}/attempts/${retention.attempt}/jobs?per_page=100`;
     const inventory = freshRetention && readApi === api ? JSON.parse(readReleaseEvidence(path, timeout)) : readApi(path, timeout);
     if (!Array.isArray(inventory?.jobs) || inventory.total_count !== inventory.jobs.length || inventory.jobs.some((job) => !id(job?.id) || String(job.run_id) !== String(retention.runId) || String(job.run_attempt) !== String(retention.attempt) || job.head_sha !== run.head_sha) || new Set(inventory.jobs.map((job) => String(job.id))).size !== inventory.jobs.length) fail('retained-release-job-inventory-invalid');
+    if (run.path === singleWorkflow) {
+      const admission = inventory.jobs.filter((job) => job.name === 'admit');
+      if (admission.length !== 1 || admission[0].status !== 'completed' || admission[0].conclusion !== 'success') fail('retained-release-admission-untrusted');
+    }
     const jobs = inventory.jobs.filter((job) => job.name === 'retain');
     if (jobs.length !== 1 || jobs[0].status !== 'completed' || jobs[0].conclusion !== 'success' || !Array.isArray(jobs[0].steps) || (retainJobId && retainJobId !== String(jobs[0].id))) fail('retained-release-job-untrusted');
     retainJobId = String(jobs[0].id);
@@ -177,19 +199,21 @@ export function verifyRetainedRelease(tag, { readApi = api, download = (asset, t
 // A rollback is the same preparation/deployment path, with a successful prior
 // deployment run supplied as evidence. Merely preparing a release is not a
 // successful deployment. GitHub run/job metadata remains the outcome record.
-export function verifyPriorDeployment(runId, tag, contentDigest, { attempt, readApi = api,
+export function verifyPriorDeployment(runId, tag, contentDigest, { attempt, singleRun, readApi = api,
   canonical = (source) => git('rev-list', '--first-parent', 'refs/remotes/origin/main').split('\n').includes(source) } = {}) {
   if (!id(runId) || !/^vcs-[a-f0-9]{40}$/.test(tag ?? '') || !/^[a-f0-9]{64}$/.test(contentDigest ?? '')) fail('prior-deployment-identity-invalid');
   if (!id(attempt)) fail('prior-deployment-attempt-required');
   const run = readApi(`actions/runs/${runId}/attempts/${attempt}`);
-  if (String(run.id) !== String(runId) || String(run.run_attempt) !== String(attempt) || !publicationWorkflows.has(run.path) || run.event !== 'workflow_dispatch' || run.head_branch !== 'main' || !sha(run.head_sha) || run.status !== 'completed' || run.conclusion !== 'success' || run.repository?.full_name !== repo || run.head_repository?.full_name !== repo || !id(run.workflow_id) || !canonical(run.head_sha)) fail('prior-deployment-run-untrusted');
+  if (String(run.id) !== String(runId) || String(run.run_attempt) !== String(attempt) || !publicationRun(run, singleRun) || run.event !== 'workflow_dispatch' || run.head_branch !== 'main' || !sha(run.head_sha) || run.status !== 'completed' || run.conclusion !== 'success' || run.repository?.full_name !== repo || run.head_repository?.full_name !== repo || !id(run.workflow_id) || !canonical(run.head_sha)) fail('prior-deployment-run-untrusted');
   const workflow = readApi(`actions/workflows/${run.workflow_id}`);
   if (String(workflow.id) !== String(run.workflow_id) || workflow.path !== run.path) fail('prior-deployment-workflow-untrusted');
   const inventory = readApi(`actions/runs/${runId}/attempts/${run.run_attempt}/jobs?per_page=100`);
   if (!Array.isArray(inventory.jobs) || inventory.total_count !== inventory.jobs.length || inventory.jobs.some((job) => !id(job.id) || String(job.run_id) !== String(runId) || String(job.run_attempt) !== String(run.run_attempt) || job.head_sha !== run.head_sha) || new Set(inventory.jobs.map((job) => String(job.id))).size !== inventory.jobs.length) fail('prior-deployment-inventory-invalid');
   const jobs = inventory.jobs.filter((job) => job.name === `Publish ${tag} / ${contentDigest}`);
   if (jobs.length !== 1 || jobs[0].status !== 'completed' || jobs[0].conclusion !== 'success' || !Array.isArray(jobs[0].steps)) fail('prior-deployment-not-successful');
-  for (const name of ['Deploy approved Pages package', 'Verify public index bytes']) {
+  const required = ['Deploy approved Pages package', 'Verify public index bytes'];
+  if (run.path === singleWorkflow) required.push('Record verified deployment');
+  for (const name of required) {
     const steps = jobs[0].steps.filter((step) => step.name === name);
     if (steps.length !== 1 || steps[0].status !== 'completed' || steps[0].conclusion !== 'success') fail('prior-deployment-not-verified');
   }
@@ -212,18 +236,20 @@ export function validateRecoveryRequest(recovery, selectedTag, selectedDigest) {
 // The environment creates a deployment for the current job before steps run;
 // identify it by GitHub's status log URL and do not confuse it with a previous
 // unresolved publication. An operator must reconcile failures before retrying.
-export function verifyPreviousPagesOutcome(currentRun, { currentJob, readApi = api, recovery, selectedTag, selectedDigest, publicProof, readLog, canonical = (source) => git('rev-list', '--first-parent', 'refs/remotes/origin/main').split('\n').includes(source) } = {}) {
-  if (!id(currentRun) || !id(currentJob)) fail('deployment-reconciliation-run-invalid');
+export function verifyPreviousPagesOutcome(currentRun, { currentJob, singleRun, beforeApproval = false, readApi = api, recovery, selectedTag, selectedDigest, publicProof, readLog, canonical = (source) => git('rev-list', '--first-parent', 'refs/remotes/origin/main').split('\n').includes(source) } = {}) {
+  if (!id(currentRun) || (beforeApproval ? !singleRun || currentJob !== undefined || recovery : !id(currentJob)) || (singleRun !== undefined && (!singleContext(singleRun) || String(currentRun) !== String(singleRun.runId)))) fail('deployment-reconciliation-run-invalid');
   const deployments = readApi('deployments?environment=github-pages&per_page=100');
   if (!Array.isArray(deployments) || deployments.some((entry) => !id(entry?.id) || entry.environment !== 'github-pages') || new Set(deployments.map((entry) => String(entry.id))).size !== deployments.length) fail('deployment-reconciliation-inventory-invalid');
   if (recovery && deployments.length === 100) fail('recovery-deployment-inventory-incomplete');
   if (recovery && (deployments.some((entry) => !Number.isFinite(Date.parse(entry.created_at))) || deployments.some((entry, i) => i > 0 && Date.parse(deployments[i - 1].created_at) <= Date.parse(entry.created_at)))) fail('recovery-deployment-order-ambiguous');
-  let currentFound = false;
+  let currentDeploymentId;
   for (const entry of deployments) {
     const statuses = readApi(`deployments/${entry.id}/statuses?per_page=100`);
     if (!Array.isArray(statuses) || !statuses.length || statuses.some((status) => !Number.isFinite(Date.parse(status?.created_at)) || typeof status.state !== 'string' || typeof status.log_url !== 'string')) fail('deployment-reconciliation-status-unavailable');
     const newest = [...statuses].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
-    if (newest.log_url === `https://github.com/${repo}/actions/runs/${currentRun}/job/${currentJob}`) { currentFound = true; continue; }
+    const current = !beforeApproval && newest.log_url === `https://github.com/${repo}/actions/runs/${currentRun}/job/${currentJob}`;
+    if (singleRun && !beforeApproval && (!currentDeploymentId ? !current || entry.sha !== singleRun.source || newest.state !== 'in_progress' : current)) fail('deployment-reconciliation-current-unverified');
+    if (current) { currentDeploymentId = String(entry.id); continue; }
     // A failed environment job can be ignored only when GitHub identifies its
     // exact trusted workflow attempt and proves the deployment step was skipped.
     const match = newest.log_url.match(new RegExp(`^https://github\\.com/${repo}/actions/runs/([1-9][0-9]*)/job/([1-9][0-9]*)$`));
@@ -233,15 +259,20 @@ export function verifyPreviousPagesOutcome(currentRun, { currentJob, readApi = a
       if (String(job.id) !== jobId || String(job.run_id) !== runId || !id(job.run_attempt)) fail('deployment-reconciliation-job-unverified');
       const run = readApi(`actions/runs/${runId}/attempts/${job.run_attempt}`);
       const steps = Array.isArray(job.steps) ? job.steps.filter((step) => step.name === 'Deploy approved Pages package') : [];
-      if (String(run.id) !== runId || String(run.run_attempt) !== String(job.run_attempt) || !publicationWorkflows.has(run.path) || run.event !== 'workflow_dispatch' || run.head_branch !== 'main' || run.repository?.full_name !== repo || run.head_repository?.full_name !== repo) fail('deployment-reconciliation-job-unverified');
+      if (String(run.id) !== runId || String(run.run_attempt) !== String(job.run_attempt) || !publicationRun(run, singleRun) || run.event !== 'workflow_dispatch' || run.head_branch !== 'main' || run.repository?.full_name !== repo || run.head_repository?.full_name !== repo) fail('deployment-reconciliation-job-unverified');
       if (run.path !== retentionWorkflow && (!/^Publish vcs-[a-f0-9]{40} \/ [a-f0-9]{64}$/.test(job.name ?? '') ||
           String(job.run_attempt) !== '1' || !sha(run.head_sha) || run.head_sha !== job.head_sha || entry.sha !== job.head_sha ||
           !canonical(run.head_sha))) fail('deployment-reconciliation-job-unverified');
+      if (run.path === singleWorkflow) {
+        if (!id(run.workflow_id) || run.status !== 'completed' || !['failure', 'cancelled'].includes(run.conclusion)) fail('deployment-reconciliation-job-unverified');
+        const workflow = readApi(`actions/workflows/${run.workflow_id}`);
+        if (String(workflow.id) !== String(run.workflow_id) || workflow.path !== run.path) fail('deployment-reconciliation-workflow-unverified');
+      }
       if (job.status === 'completed' && ['failure', 'cancelled'].includes(job.conclusion) && steps.length === 1 && steps[0].status === 'completed' && steps[0].conclusion === 'skipped') continue;
     }
     if (recovery) {
       validateRecoveryRequest(recovery, selectedTag, selectedDigest);
-      if (!currentFound || !id(recovery.deploymentId) || !id(recovery.statusId) || statuses.length === 100 || statuses.filter((status) => status.created_at === newest.created_at).length !== 1 || String(entry.id) !== recovery.deploymentId || String(newest.id) !== recovery.statusId || newest.state !== recovery.environmentState || !['failure', 'error'].includes(newest.state)) fail('recovery-incident-changed');
+      if (!currentDeploymentId || !id(recovery.deploymentId) || !id(recovery.statusId) || statuses.length === 100 || statuses.filter((status) => status.created_at === newest.created_at).length !== 1 || String(entry.id) !== recovery.deploymentId || String(newest.id) !== recovery.statusId || newest.state !== recovery.environmentState || !['failure', 'error'].includes(newest.state)) fail('recovery-incident-changed');
       if (!id(recovery.runId) || !id(recovery.attempt) || !id(recovery.jobId) || !/^[A-Za-z0-9_-]{1,100}$/.test(recovery.pagesId ?? '') || newest.log_url !== `https://github.com/${repo}/actions/runs/${recovery.runId}/job/${recovery.jobId}` || recovery.runId === String(currentRun) && recovery.jobId === String(currentJob)) fail('recovery-association-invalid');
       if (!publicProof || publicProof.status !== 'PUBLICATION_VERIFIED') fail('recovery-public-state-unverified');
       if (recovery.observation) {
@@ -249,7 +280,7 @@ export function verifyPreviousPagesOutcome(currentRun, { currentJob, readApi = a
       } else if (publicProof.tag !== recovery.currentTag || publicProof.releaseId !== recovery.currentReleaseId || publicProof.archiveSha256 !== recovery.currentArchive || publicProof.tagObjectId !== recovery.currentTagObject || publicProof.recordSha256 !== recovery.currentRecord || publicProof.contentDigest !== recovery.currentDigest) fail('recovery-public-state-unverified');
       const job = readApi(`actions/jobs/${recovery.jobId}`);
       const run = readApi(`actions/runs/${recovery.runId}/attempts/${recovery.attempt}`);
-      if (String(job.id) !== recovery.jobId || String(job.run_id) !== recovery.runId || String(job.run_attempt) !== recovery.attempt || !/^Publish vcs-[a-f0-9]{40} \/ [a-f0-9]{64}$/.test(job.name ?? '') || job.status !== 'completed' || !['failure', 'cancelled'].includes(job.conclusion) || String(run.id) !== recovery.runId || String(run.run_attempt) !== recovery.attempt || !publicationWorkflows.has(run.path) || run.event !== 'workflow_dispatch' || run.head_branch !== 'main' || run.repository?.full_name !== repo || run.head_repository?.full_name !== repo || entry.sha !== job.head_sha || run.head_sha !== job.head_sha || !sha(run.head_sha) || !canonical(run.head_sha) || run.status !== 'completed' || !['failure', 'cancelled'].includes(run.conclusion) || !id(run.workflow_id)) fail('recovery-job-unverified');
+      if (String(job.id) !== recovery.jobId || String(job.run_id) !== recovery.runId || String(job.run_attempt) !== recovery.attempt || !/^Publish vcs-[a-f0-9]{40} \/ [a-f0-9]{64}$/.test(job.name ?? '') || job.status !== 'completed' || !['failure', 'cancelled'].includes(job.conclusion) || String(run.id) !== recovery.runId || String(run.run_attempt) !== recovery.attempt || !publicationRun(run, singleRun) || run.event !== 'workflow_dispatch' || run.head_branch !== 'main' || run.repository?.full_name !== repo || run.head_repository?.full_name !== repo || entry.sha !== job.head_sha || run.head_sha !== job.head_sha || !sha(run.head_sha) || !canonical(run.head_sha) || run.status !== 'completed' || !['failure', 'cancelled'].includes(run.conclusion) || !id(run.workflow_id)) fail('recovery-job-unverified');
       const workflow = readApi(`actions/workflows/${run.workflow_id}`);
       if (String(workflow.id) !== String(run.workflow_id) || workflow.path !== run.path) fail('recovery-workflow-unverified');
       const deploy = Array.isArray(job.steps) ? job.steps.filter((step) => step.name === 'Deploy approved Pages package') : [];
@@ -263,10 +294,10 @@ export function verifyPreviousPagesOutcome(currentRun, { currentJob, readApi = a
       const pages = readApi(`pages/deployments/${recovery.pagesId}`);
       const failures = ['deployment_failed', 'deployment_perms_error', 'deployment_content_failed'];
       if (pages.status !== recovery.pagesStatus || !(deploy[0].conclusion === 'failure' ? failures.includes(pages.status) : pages.status === 'succeed')) fail('recovery-pages-outcome-unverified');
-      return { status: 'PREVIOUS_DEPLOYMENT_RECONCILED', deploymentId: recovery.deploymentId, statusId: recovery.statusId, pagesId: recovery.pagesId, priorOutcome: pages.status, publicState: recovery.observation ? 'OBSERVED_NOT_IDENTIFIED' : recovery.currentTag };
+      return { status: 'PREVIOUS_DEPLOYMENT_RECONCILED', ...(singleRun && { currentDeploymentId }), deploymentId: recovery.deploymentId, statusId: recovery.statusId, pagesId: recovery.pagesId, priorOutcome: pages.status, publicState: recovery.observation ? 'OBSERVED_NOT_IDENTIFIED' : recovery.currentTag };
     }
     if (newest.state !== 'success') fail('previous-pages-deployment-unresolved');
-    return { status: 'PREVIOUS_DEPLOYMENT_CONFIRMED', deploymentId: String(entry.id) };
+    return { status: 'PREVIOUS_DEPLOYMENT_CONFIRMED', ...(singleRun && { currentDeploymentId }), deploymentId: String(entry.id) };
   }
   fail('previous-pages-deployment-unavailable');
 }

@@ -26,15 +26,18 @@ function output(key, value) {
   if (!process.env.GITHUB_OUTPUT || /[\r\n]/.test(String(value))) fail('invalid-workflow-output');
   appendFileSync(process.env.GITHUB_OUTPUT, `${key}=${value}\n`);
 }
-function invocation(mode) {
+export const singleWorkflow = '.github/workflows/release-single.yml';
+export function invocation(mode) {
+  const single = mode === 'single' && process.env.GITHUB_RUN_ATTEMPT === '1' && process.env.GITHUB_WORKFLOW_REF === `${repo}/${singleWorkflow}@refs/heads/main`;
+  if (mode === 'single' && !single) fail('single-workflow-invocation-invalid');
   const parent = process.env.GITHUB_WORKFLOW_REF === `${repo}/.github/workflows/deploy-production.yml@refs/heads/main`;
   if (parent && (process.env.GITHUB_RUN_ATTEMPT !== '1' || !['stage', 'recheck', 'verify-package', 'restore', 'verify-environment', 'reconcile'].includes(mode))) fail('native-publication-invocation-invalid');
-  if (resolve(process.cwd()) !== root || process.env.GITHUB_REPOSITORY !== repo || process.env.GITHUB_EVENT_NAME !== 'workflow_dispatch' || process.env.GITHUB_REF !== 'refs/heads/main' || (!parent && process.env.GITHUB_WORKFLOW_REF !== workflow) || process.env.GITHUB_WORKFLOW_SHA !== process.env.GITHUB_SHA || !sha(process.env.GITHUB_SHA) || !id(process.env.GITHUB_RUN_ID) || !id(process.env.GITHUB_RUN_ATTEMPT)) fail('retained-workflow-invocation-invalid');
+  if (resolve(process.cwd()) !== root || process.env.GITHUB_REPOSITORY !== repo || process.env.GITHUB_EVENT_NAME !== 'workflow_dispatch' || process.env.GITHUB_REF !== 'refs/heads/main' || (!parent && !single && process.env.GITHUB_WORKFLOW_REF !== workflow) || process.env.GITHUB_WORKFLOW_SHA !== process.env.GITHUB_SHA || !sha(process.env.GITHUB_SHA) || !id(process.env.GITHUB_RUN_ID) || !id(process.env.GITHUB_RUN_ATTEMPT)) fail('retained-workflow-invocation-invalid');
   if (git('remote', 'get-url', 'origin') !== `https://github.com/${repo}.git` || git('rev-parse', 'HEAD') !== process.env.GITHUB_SHA || git('rev-parse', 'refs/remotes/origin/main') !== process.env.GITHUB_SHA || git('status', '--porcelain')) fail('retained-workflow-checkout-invalid');
   const remote = git('ls-remote', '--heads', 'origin', 'refs/heads/main').split(/\s+/);
   if (remote[0] !== process.env.GITHUB_SHA || remote[1] !== 'refs/heads/main') fail('retained-workflow-main-moved');
 }
-export function verifyPublicationEnvironment({ runId, attempt, readApi = api } = {}) {
+export function verifyPublicationEnvironment({ runId, attempt, includeApprover, readApi = api } = {}) {
   if (!id(runId) || attempt !== '1') fail('deployment-requires-fresh-dispatch');
   const environment = readApi('environments/github-pages');
   if (environment.name !== 'github-pages' || environment.can_admins_bypass !== false || !Array.isArray(environment.protection_rules) || !environment.protection_rules.some((rule) => rule.type === 'required_reviewers' && rule.reviewers?.length > 0)) fail('deployment-approval-not-configured');
@@ -44,9 +47,9 @@ export function verifyPublicationEnvironment({ runId, attempt, readApi = api } =
   if (!id(String(environment.id)) || !Array.isArray(approvals)) fail('deployment-approval-evidence-unavailable');
   const relevant = approvals.filter((entry) => Array.isArray(entry.environments) && entry.environments.some((item) => String(item.id) === String(environment.id) && item.name === 'github-pages'));
   if (!relevant.length || relevant.at(-1).state !== 'approved' || !id(String(relevant.at(-1).user?.id))) fail('deployment-approval-not-demonstrated');
-  return { status: 'PUBLICATION_ENVIRONMENT_PROTECTED' };
+  return { status: 'PUBLICATION_ENVIRONMENT_PROTECTED', ...(includeApprover && { approver: String(relevant.at(-1).user.id) }) };
 }
-function stagePath(value) {
+export function stagePath(value) {
   const temp = realpathSync(process.env.RUNNER_TEMP ?? fail('runner-temp-required'));
   const stage = realpathSync(value ?? fail('stage-required'));
   if (dirname(stage) !== temp || !stage.startsWith(join(temp, 'vcs-retained-release-'))) fail('invalid-stage');
@@ -96,9 +99,12 @@ function prepare() {
   const prepared = prepareQualifiedArchive(selection, { invalidations: policy(), download: (artifact) => gh('api', `repos/${repo}/actions/artifacts/${artifact}/zip`) });
   if (prepared.descriptor.recordSha256 !== selected.recordSha256 || prepared.descriptor.contentDigest !== selected.contentDigest || prepared.descriptor.source !== selected.source) fail('qualified-selection-changed');
   if (pin) verifyQualificationPin(pin, prepared.descriptor);
+  return writeQualifiedStage(prepared);
+}
+export function writeQualifiedStage(prepared, workflow = '.github/workflows/retained-release.yml') {
   const stage = mkdtempSync(join(realpathSync(process.env.RUNNER_TEMP), 'vcs-retained-release-'));
   try {
-    const descriptor = { ...prepared.descriptor, retention: { workflow: '.github/workflows/retained-release.yml', source: process.env.GITHUB_SHA, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT } };
+    const descriptor = { ...prepared.descriptor, retention: { workflow, source: process.env.GITHUB_SHA, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT } };
     const descriptorBytes = json(descriptor);
     writeFileSync(join(stage, 'release.json'), descriptorBytes, { flag: 'wx', mode: 0o600 });
     writeFileSync(join(stage, 'qualified-pages.zip'), prepared.archive, { flag: 'wx', mode: 0o600 });
@@ -113,8 +119,11 @@ export function verifyQualificationPin(pin, descriptor) {
 export function verifyReleasePin(pin, retained) {
   const keys = ['tag', 'releaseId', 'tagObjectId', 'descriptorAssetId', 'archiveAssetId', 'descriptorSha256', 'archiveSha256', 'source', 'tree', 'recordSha256', 'contentDigest'];
   if (!pin || Object.keys(pin).sort().join(',') !== [...keys].sort().join(',') || !/^vcs-[a-f0-9]{40}$/.test(pin.tag ?? '') || !id(pin.releaseId) || !id(pin.descriptorAssetId) || !id(pin.archiveAssetId) || !sha(pin.tagObjectId) || !sha(pin.source) || !sha(pin.tree) || ![pin.descriptorSha256, pin.archiveSha256, pin.recordSha256, pin.contentDigest].every(digest)) fail('release-pin-invalid');
-  const actual = { tag: retained.tag, releaseId: retained.releaseId, tagObjectId: retained.tagObjectId, descriptorAssetId: retained.descriptorAssetId, archiveAssetId: retained.archiveAssetId, descriptorSha256: retained.descriptorSha256, archiveSha256: retained.archiveSha256, source: retained.descriptor.source, tree: retained.descriptor.tree, recordSha256: retained.descriptor.recordSha256, contentDigest: retained.descriptor.contentDigest };
+  const actual = releasePin(retained);
   for (const key of keys) if (String(pin[key]) !== String(actual[key])) fail(`release-pin-mismatch:${key}`);
+}
+export function releasePin(retained) {
+  return { tag: retained.tag, releaseId: retained.releaseId, tagObjectId: retained.tagObjectId, descriptorAssetId: retained.descriptorAssetId, archiveAssetId: retained.archiveAssetId, descriptorSha256: retained.descriptorSha256, archiveSha256: retained.archiveSha256, source: retained.descriptor.source, tree: retained.descriptor.tree, recordSha256: retained.descriptor.recordSha256, contentDigest: retained.descriptor.contentDigest };
 }
 export function assertMatchingRetainedRelease(retained, archiveHash, recordSha256) {
   if (retained?.status !== 'RETAINED_RELEASE_VERIFIED' || retained.archiveSha256 !== archiveHash || retained.descriptor?.recordSha256 !== recordSha256) fail('retained-release-conflict');
@@ -153,12 +162,12 @@ export function createRetention({ descriptor, descriptorBytes, bytes, descriptor
     releaseId = String(created.id);
     ops.uploadAssets(tag);
     const draft = ops.readRelease(releaseId);
-    const check = verifyReleaseContents(tag, draft, { readApi: ops.readApi, download: ops.download, invalidations, draft: true, expectedId: releaseId, expectedDescriptor: descriptorBytes, expectedArchive: bytes, expectedTagObject: tagObject.sha });
+    const check = verifyReleaseContents(tag, draft, { singleRun: ops.singleRun, readApi: ops.readApi, download: ops.download, invalidations, draft: true, expectedId: releaseId, expectedDescriptor: descriptorBytes, expectedArchive: bytes, expectedTagObject: tagObject.sha });
     const identities = [check.descriptorAsset.asset, check.archive.asset].map(({ id: assetId, name, size, digest: assetDigest }) => ({ id: String(assetId), name, size, digest: assetDigest }));
     publicationAttempted = true;
     ops.publishDraft(tag);
     const published = ops.readRelease(releaseId);
-    const after = verifyReleaseContents(tag, published, { readApi: ops.readApi, download: ops.download, invalidations, draft: false, expectedId: releaseId, expectedDescriptor: descriptorBytes, expectedArchive: bytes, expectedTagObject: tagObject.sha });
+    const after = verifyReleaseContents(tag, published, { singleRun: ops.singleRun, readApi: ops.readApi, download: ops.download, invalidations, draft: false, expectedId: releaseId, expectedDescriptor: descriptorBytes, expectedArchive: bytes, expectedTagObject: tagObject.sha });
     const current = [after.descriptorAsset.asset, after.archive.asset].map(({ id: assetId, name, size, digest: assetDigest }) => ({ id: String(assetId), name, size, digest: assetDigest }));
     if (JSON.stringify(identities) !== JSON.stringify(current)) fail('retained-release-assets-changed');
     return { status: 'RETENTION_PUBLISHED_PENDING_WORKFLOW', tag, releaseId, deploymentAuthorization: 'NOT_GRANTED', deployment: 'NOT_DEPLOYED' };
@@ -172,23 +181,25 @@ function optionalRead(path) {
   if (/HTTP 404/.test(result.stderr ?? '')) return null;
   fail('github-metadata-unavailable');
 }
-function publish(stage, descriptorHash, archiveHash) {
+export function publish(stage, descriptorHash, archiveHash, singleRun) {
   const { descriptor, descriptorBytes, bytes } = checkedStage(stage, descriptorHash, archiveHash);
-  if (descriptor.retention?.source !== process.env.GITHUB_SHA || descriptor.retention?.runId !== process.env.GITHUB_RUN_ID || descriptor.retention?.attempt !== process.env.GITHUB_RUN_ATTEMPT || descriptor.retention?.workflow !== '.github/workflows/retained-release.yml') fail('retention-provenance-mismatch');
+  if (descriptor.retention?.source !== process.env.GITHUB_SHA || descriptor.retention?.runId !== process.env.GITHUB_RUN_ID || descriptor.retention?.attempt !== process.env.GITHUB_RUN_ATTEMPT || descriptor.retention?.workflow !== (singleRun ? singleWorkflow : '.github/workflows/retained-release.yml')) fail('retention-provenance-mismatch');
   const invalidations = policy();
   const result = createRetention({ descriptor, descriptorBytes, bytes, descriptorHash, archiveHash, invalidations }, {
+    singleRun,
     lookupRelease: (tag) => optionalRead(`releases/tags/${tag}`),
     lookupTag: (tag) => optionalRead(`git/ref/tags/${tag}`),
-    verifyCompleted: (tag) => verifyRetainedRelease(tag, { invalidations }),
+    verifyCompleted: (tag) => verifyRetainedRelease(tag, { invalidations, singleRun }),
     createTag: (tag, source, binding) => JSON.parse(gh('api', '--method', 'POST', `repos/${repo}/git/tags`, '-f', `tag=${tag}`, '-f', `message=${binding}`, '-f', `object=${source}`, '-f', 'type=commit', '-f', 'tagger[name]=github-actions[bot]', '-f', 'tagger[email]=41898282+github-actions[bot]@users.noreply.github.com').toString('utf8')),
     createRef: (tag, object) => gh('api', '--method', 'POST', `repos/${repo}/git/refs`, '-f', `ref=refs/tags/${tag}`, '-f', `sha=${object}`),
-    createDraft: (tag, d) => JSON.parse(gh('api', '--method', 'POST', `repos/${repo}/releases`, '-f', `tag_name=${tag}`, '-f', `name=Qualified release ${d.source.slice(0, 12)}`, '-f', `body=Qualified source ${d.source}; payload ${d.contentDigest}.`, '-F', 'draft=true').toString('utf8')),
+    createDraft: (tag, d) => JSON.parse(gh('api', '--method', 'POST', `repos/${repo}/releases`, ...(singleRun ? ['-f', `target_commitish=${d.source}`] : []), '-f', `tag_name=${tag}`, '-f', `name=Qualified release ${d.source.slice(0, 12)}`, '-f', `body=Qualified source ${d.source}; payload ${d.contentDigest}.`, '-F', 'draft=true').toString('utf8')),
     uploadAssets: (tag) => gh('release', 'upload', tag, join(stage, 'qualified-pages.zip'), join(stage, 'release.json'), '--repo', repo),
     readRelease: (releaseId) => api(`releases/${releaseId}`), readApi: api,
     download: (asset) => gh('api', '-H', 'Accept: application/octet-stream', `repos/${repo}/releases/assets/${asset}`),
     publishDraft: (tag) => gh('release', 'edit', tag, '--repo', repo, '--draft=false'),
   });
   console.log(JSON.stringify(result));
+  return result;
 }
 
 function checkIntent(tag, descriptor) {
@@ -204,6 +215,10 @@ function stageRelease(tag) {
   if (process.env.GITHUB_WORKFLOW_REF?.includes("/deploy-production.yml@") && !process.env.RELEASE_PIN) fail("release-pin-required");
   if (process.env.RELEASE_PIN) verifyReleasePin(JSON.parse(process.env.RELEASE_PIN), result);
   checkIntent(tag, result.descriptor);
+  return writeRetainedStage(result);
+}
+export function writeRetainedStage(result) {
+  const { tag } = result;
   const stage = mkdtempSync(join(realpathSync(process.env.RUNNER_TEMP), 'vcs-retained-release-'));
   try {
     const descriptorBytes = json(result.descriptor);
@@ -215,7 +230,7 @@ function stageRelease(tag) {
     return { stage, tag, descriptor: result.descriptor, descriptorHash, archiveHash, releaseId: result.releaseId, assetId: result.archiveAssetId, tagObjectId: result.tagObjectId };
   } catch (error) { rmSync(stage, { recursive: true, force: true }); throw error; }
 }
-export async function verifyPackage(stage, descriptorHash, archiveHash, artifactId, { readApi = api, download = (artifact, timeout) => readReleaseEvidence(`actions/artifacts/${artifact}/zip`, timeout), job = process.env.GITHUB_JOB, now = Date.now, pause, log } = {}) {
+export async function verifyPackage(stage, descriptorHash, archiveHash, artifactId, { single, readApi = api, download = (artifact, timeout) => readReleaseEvidence(`actions/artifacts/${artifact}/zip`, timeout), job = process.env.GITHUB_JOB, now = Date.now, pause, log } = {}) {
   if (!id(artifactId)) fail('invalid-pages-artifact-id');
   const { descriptor } = checkedStage(stage, descriptorHash, archiveHash);
   const record = JSON.parse(readFileSync(join(stage, 'contents/qualified.json')));
@@ -239,14 +254,15 @@ export async function verifyPackage(stage, descriptorHash, archiveHash, artifact
   if (!/^sha256:[a-f0-9]{64}$/.test(artifact.digest ?? '') || !Number.isSafeInteger(artifact.size_in_bytes) || artifact.size_in_bytes < 1 || artifact.size_in_bytes > 128 * 1024 * 1024) fail('pages-package-transport-metadata-invalid');
   if (expectedDigest && expectedDigest !== artifact.digest) fail('pages-package-identity-changed');
   let verifyInventory;
-  if (!freshUpload || process.env.GITHUB_WORKFLOW_REF?.includes('/deploy-production.yml@')) {
-    const stageName = `retained-stage-${runId}-${attempt}`;
-    let stageId;
+  if (single || !freshUpload || process.env.GITHUB_WORKFLOW_REF?.includes('/deploy-production.yml@')) {
+    const stageName = single ? `single-qualified-pages-${runId}-${attempt}` : `retained-stage-${runId}-${attempt}`;
+    const count = single && !single.qualifiedId ? 1 : 2;
+    let stageId = single?.qualifiedId;
     const readInventory = (timeout) => {
       const inventory = readMetadata(`actions/runs/${runId}/artifacts?per_page=100`, timeout);
       const { artifacts, total_count: total } = inventory ?? {};
       const invalid = () => fail('native-publication-artifact-inventory-invalid');
-      if (!Array.isArray(artifacts) || total !== artifacts.length || total > 2) invalid();
+      if (!Array.isArray(artifacts) || total !== artifacts.length || total > count) invalid();
       const names = new Set();
       for (const entry of artifacts) {
         const entryId = String(entry?.id);
@@ -257,10 +273,10 @@ export async function verifyPackage(stage, descriptorHash, archiveHash, artifact
               (entry.size_in_bytes !== undefined && entry.size_in_bytes !== artifact.size_in_bytes)) invalid();
           continue;
         }
-        if (entry.name !== stageName || entryId === artifactId || (stageId && stageId !== entryId)) invalid();
+        if (count === 1 || entry.name !== stageName || entryId === artifactId || (stageId && stageId !== entryId)) invalid();
         stageId = entryId;
       }
-      if (total === 2) return true;
+      if (total === count) return true;
       if (!freshUpload) invalid();
       return undefined;
     };
