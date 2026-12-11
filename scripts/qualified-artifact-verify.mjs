@@ -52,6 +52,16 @@ export function listQualifiedArtifacts({ pages, history, inspect, verify, source
   return results.map((result) => result.status === 'QUALIFIED_ARTIFACT_REVOKED' ? result : verifySelected(result));
 }
 
+// A cancelled parent does not certify whether its writer finished. Require
+// positive ordering evidence in addition to the successful job and step checks.
+export function assertCancelledWriter(inventory, writer, name) {
+  const admission = inventory.jobs.find(job => job.name === 'admit');
+  const step = writer.steps.find(item => item.name === name);
+  const times = [admission.completed_at, writer.started_at, step.completed_at, writer.completed_at];
+  if (times.some((time, i) => typeof time !== 'string' || !Number.isFinite(Date.parse(time)) ||
+      (i && Date.parse(time) < Date.parse(times[i - 1])))) throw new Error('cancelled-writer-completion-unverified');
+}
+
 export function verifyIssuerEvidence({ runId, attempt }, { api = readApi, canonicalIssuer = onMain, singleRun } = {}) {
   if (![runId, attempt].every(id)) throw new Error('qualified-verifier-invalid-identifiers');
   const run = api(`actions/runs/${runId}/attempts/${attempt}`);
@@ -65,7 +75,7 @@ export function verifyIssuerEvidence({ runId, attempt }, { api = readApi, canoni
     const current = String(runId) === String(singleRun.runId);
     const allowed = current
       ? run.head_sha === singleRun.source && run.status === 'in_progress' && run.conclusion === null
-      : run.status === 'completed' && ['success', 'failure'].includes(run.conclusion);
+      : run.status === 'completed' && ['success', 'failure', 'cancelled'].includes(run.conclusion);
     if (!allowed) throw new Error('qualified-verifier-single-run');
   } else if (run.path !== workflow || run.status !== 'completed' || run.conclusion !== 'success') throw new Error('qualified-verifier-untrusted-run');
   if (!id(run.workflow_id)) throw new Error('qualified-verifier-workflow-identity');
@@ -86,6 +96,7 @@ export function verifyIssuerEvidence({ runId, attempt }, { api = readApi, canoni
     const steps = jobs[0].steps.filter((s) => s.name === name);
     if (steps.length !== 1 || steps[0].status !== 'completed' || steps[0].conclusion !== 'success') throw new Error(`qualified-verifier-step:${name}`);
   }
+  if (run.conclusion === 'cancelled') assertCancelledWriter(inventory, jobs[0], 'Retain qualified candidate and evidence');
   return run;
 }
 

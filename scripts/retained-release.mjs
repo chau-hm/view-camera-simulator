@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inspectRetainedArchive } from './retained-qualified-archive.mjs';
+import { assertCancelledWriter } from './qualified-artifact-verify.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = 'chau-hm/view-camera-simulator';
@@ -18,7 +19,9 @@ const id = (v) => typeof v === 'number' ? Number.isSafeInteger(v) && v > 0 : typ
 const sha = (v) => /^[a-f0-9]{40}$/.test(v ?? '');
 const fail = (reason) => { throw new Error(reason); };
 
-const singleContext = (current) => id(current?.runId) && typeof current.source === 'string' && sha(current.source);
+// A standalone exact deployment audit has no live workflow and cannot admit one.
+const completedOnly = Symbol('completed-single-run-audit');
+const singleContext = (current) => current === completedOnly || id(current?.runId) && typeof current.source === 'string' && sha(current.source);
 const publicationRun = (run, current) => publicationWorkflows.has(run.path) ||
   (run.path === singleWorkflow && singleContext(current) && String(run.run_attempt) === '1' && String(run.id) !== String(current.runId));
 
@@ -29,7 +32,7 @@ function retentionOutcome(run, current) {
   if (String(run.id) === String(current.runId)) {
     return run.head_sha === current.source && run.status === 'in_progress' && run.conclusion === null;
   }
-  return run.status === 'completed' && ['success', 'failure'].includes(run.conclusion);
+  return run.status === 'completed' && ['success', 'failure', 'cancelled'].includes(run.conclusion);
 }
 
 export function readReleaseEvidence(path, timeout = 30000, headers = []) {
@@ -170,6 +173,7 @@ export function verifyRetainedRelease(tag, { readApi = api, download = (asset, t
       if (allowPending && !completedSteps.has(name) && status === 'pending' && conclusion === null) pending = true;
       else fail('retained-release-step-untrusted');
     }
+    if (run.conclusion === 'cancelled') assertCancelledWriter(inventory, jobs[0], 'Publish verified release');
     return pending ? undefined : true;
   };
   if (sourceTree(descriptor.source) !== descriptor.tree) fail('retained-release-source-tree-mismatch');
@@ -196,10 +200,111 @@ export function verifyRetainedRelease(tag, { readApi = api, download = (asset, t
   return result();
 }
 
+export const readPagesLog = (job, step) => readReleaseEvidence(`actions/jobs/${job}/steps/${step}/logs`, 30000,
+  ['--allow-escape-sequences', '-H', 'X-GitHub-Api-Version: 2026-03-10']).toString('utf8');
+
+export function pagesOperation(log, source) {
+  const match = typeof log === 'string' && log.match(/Created deployment for ([a-f0-9]{40}), ID: ([A-Za-z0-9_-]{1,100})(?=\s|$)/);
+  if (!match || match[1] !== source || log.split('Created deployment for ').length !== 2) fail('pages-operation-ambiguous');
+  return match[2];
+}
+
+function publicationSteps(job, single) {
+  const names = ['Deploy approved Pages package', 'Verify public index bytes'];
+  if (single) names.push('Record verified deployment');
+  return names.map(name => {
+    const matches = job.steps?.filter(step => step.name === name);
+    if (matches?.length !== 1 || matches[0].status !== 'completed' || matches[0].conclusion !== 'success') fail('prior-deployment-not-verified');
+    return matches[0];
+  });
+}
+
+// A generic final success cannot replace the earlier custom status. An older
+// successful deployment can become inactive after a subsequent publication.
+function bindingStatus(entry, statuses, job, incident = false) {
+  const url = `https://github.com/${repo}/actions/runs/${job.run_id}/job/${job.id}`;
+  if (!id(entry?.id) || entry.environment !== 'github-pages' || entry.sha !== job.head_sha ||
+      !Array.isArray(statuses) || !statuses.length || statuses.length >= 100 ||
+      statuses.some(s => !id(s?.id) || !Number.isFinite(Date.parse(s.created_at)) || s.environment !== entry.environment) ||
+      new Set(statuses.map(s => String(s.id))).size !== statuses.length) fail('deployment-history-unverified');
+  const ordered = [...statuses].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  const final = ordered.find(s => s.state !== 'inactive');
+  const bindings = ordered.filter(s => /^verified\b/.test(s.description));
+  const bound = bindings[0];
+  if (!final || final.log_url !== url || (incident ? !['error', 'failure'].includes(final.state) : final.state !== 'success') ||
+      ordered.filter(s => Date.parse(s.created_at) === Date.parse(final.created_at)).length !== 1 ||
+      ordered.some(s => s !== final && ['success', 'failure', 'error'].includes(s.state)) ||
+      bindings.length > 1 || (!incident && !bound)) fail('deployment-binding-unverified');
+  if (!bound) return;
+  const fields = /^verified ([1-9]\d{0,15}) ([a-f0-9]{64}) ([A-Za-z0-9_-]{1,100}) ([1-9]\d{0,15})$/.exec(bound.description);
+  if (!fields || bound.creator?.login !== 'github-actions[bot]' || bound.log_url !== url || bound.state !== 'in_progress' ||
+      Date.parse(bound.created_at) >= Date.parse(final.created_at) ||
+      ordered.filter(s => Date.parse(s.created_at) === Date.parse(bound.created_at)).length !== 1) fail('deployment-binding-invalid');
+  const [, releaseId, descriptorSha256, operation, approver] = fields;
+  return { releaseId, descriptorSha256, operation, approver, statusId: String(bound.id) };
+}
+
+function checkBinding(binding, job, operation, { readApi, singleRun, invalidations, retained, verify = verifyRetainedRelease }) {
+  const target = /^Publish (vcs-[a-f0-9]{40}) \/ ([a-f0-9]{64})$/.exec(job.name);
+  if (!target || operation !== binding.operation) fail('deployment-operation-mismatch');
+  const approvals = readApi(`actions/runs/${job.run_id}/approvals`);
+  const relevant = Array.isArray(approvals) && approvals.filter(a => a.environments?.some(e => e.name === 'github-pages' && id(e.id)));
+  if (relevant?.length !== 1 || relevant[0].state !== 'approved' || String(relevant[0].user?.id) !== binding.approver) fail('deployment-approval-mismatch');
+  const result = retained?.tag === target[1] ? retained : verify(target[1], { singleRun, invalidations, readApi });
+  if (result.status !== 'RETAINED_RELEASE_VERIFIED' || result.tag !== target[1] || `vcs-${result.descriptor.source}` !== target[1] ||
+      result.descriptor.contentDigest !== target[2] || result.releaseId !== binding.releaseId ||
+      result.descriptorSha256 !== binding.descriptorSha256) fail('deployment-release-mismatch');
+  return { ...binding, tag: result.tag, source: result.descriptor.source, contentDigest: result.descriptor.contentDigest };
+}
+
+function successfulAssociation(entry, statuses, job, options) {
+  const [deploy] = publicationSteps(job, true);
+  const binding = bindingStatus(entry, statuses, job);
+  if (!id(deploy.number)) fail('deployment-step-unavailable');
+  const operation = pagesOperation((options.readLog ?? readPagesLog)(job.id, deploy.number), job.head_sha);
+  if (options.readApi(`pages/deployments/${operation}`)?.status !== 'succeed') fail('deployment-operation-unverified');
+  return checkBinding(binding, job, operation, options);
+}
+
+// The latest deployment list is needed only for the intervening-writer check.
+// A direct audit starts from a known environment deployment, never a Release list.
+export function verifyDeploymentAssociation(deploymentId, options = {}) {
+  if (!id(deploymentId)) fail('deployment-id-required');
+  const readApi = options.readApi ?? api;
+  const entry = readApi(`deployments/${deploymentId}`);
+  if (String(entry.id) !== String(deploymentId)) fail('deployment-id-mismatch');
+  return confirmDeployment(entry, readApi(`deployments/${deploymentId}/statuses?per_page=100`),
+    { ...options, readApi, singleRun: completedOnly });
+}
+
+function confirmDeployment(entry, statuses, options) {
+  const { singleRun, readApi, canonical = source => git('rev-list', '--first-parent', 'refs/remotes/origin/main').split('\n').includes(source) } = options;
+  const final = Array.isArray(statuses) && [...statuses].filter(s => s.state !== 'inactive')
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
+  const match = final && jobLink.exec(final.log_url);
+  if (!match || final.state !== 'success' || !Number.isFinite(Date.parse(final.created_at)) || statuses.filter(s => Date.parse(s.created_at) === Date.parse(final.created_at)).length !== 1 || entry.environment !== 'github-pages') fail('deployment-success-unverified');
+  const [, runId, jobId] = match;
+  const job = readApi(`actions/jobs/${jobId}`);
+  if (String(job.id) !== jobId || String(job.run_id) !== runId || !id(job.run_attempt) || job.status !== 'completed' ||
+      job.conclusion !== 'success' || job.head_sha !== entry.sha) fail('deployment-job-unverified');
+  const run = readApi(`actions/runs/${runId}/attempts/${job.run_attempt}`);
+  if (String(run.id) !== runId || String(run.run_attempt) !== String(job.run_attempt) || !publicationRun(run, singleRun) ||
+      run.status !== 'completed' || run.conclusion !== 'success' || run.event !== 'workflow_dispatch' || run.head_branch !== 'main' ||
+      run.repository?.full_name !== repo || run.head_repository?.full_name !== repo || !sha(entry.sha) || run.head_sha !== entry.sha ||
+      !canonical(entry.sha)) fail('deployment-run-unverified');
+  const result = { deploymentId: String(entry.id), runId, attempt: String(job.run_attempt), jobId, workflow: run.path };
+  if (run.path !== singleWorkflow) return result;
+  if (!id(run.workflow_id)) fail('deployment-workflow-unverified');
+  const workflow = readApi(`actions/workflows/${run.workflow_id}`);
+  if (String(workflow.id) !== String(run.workflow_id) || workflow.path !== run.path) fail('deployment-workflow-unverified');
+  return { ...result, ...successfulAssociation(entry, statuses, job, options) };
+}
+const jobLink = /^https:\/\/github\.com\/chau-hm\/view-camera-simulator\/actions\/runs\/([1-9]\d*)\/job\/([1-9]\d*)$/;
+
 // A rollback is the same preparation/deployment path, with a successful prior
 // deployment run supplied as evidence. Merely preparing a release is not a
 // successful deployment. GitHub run/job metadata remains the outcome record.
-export function verifyPriorDeployment(runId, tag, contentDigest, { attempt, singleRun, readApi = api,
+export function verifyPriorDeployment(runId, tag, contentDigest, { attempt, singleRun, deploymentId, retained, readLog, readApi = api,
   canonical = (source) => git('rev-list', '--first-parent', 'refs/remotes/origin/main').split('\n').includes(source) } = {}) {
   if (!id(runId) || !/^vcs-[a-f0-9]{40}$/.test(tag ?? '') || !/^[a-f0-9]{64}$/.test(contentDigest ?? '')) fail('prior-deployment-identity-invalid');
   if (!id(attempt)) fail('prior-deployment-attempt-required');
@@ -211,11 +316,17 @@ export function verifyPriorDeployment(runId, tag, contentDigest, { attempt, sing
   if (!Array.isArray(inventory.jobs) || inventory.total_count !== inventory.jobs.length || inventory.jobs.some((job) => !id(job.id) || String(job.run_id) !== String(runId) || String(job.run_attempt) !== String(run.run_attempt) || job.head_sha !== run.head_sha) || new Set(inventory.jobs.map((job) => String(job.id))).size !== inventory.jobs.length) fail('prior-deployment-inventory-invalid');
   const jobs = inventory.jobs.filter((job) => job.name === `Publish ${tag} / ${contentDigest}`);
   if (jobs.length !== 1 || jobs[0].status !== 'completed' || jobs[0].conclusion !== 'success' || !Array.isArray(jobs[0].steps)) fail('prior-deployment-not-successful');
-  const required = ['Deploy approved Pages package', 'Verify public index bytes'];
-  if (run.path === singleWorkflow) required.push('Record verified deployment');
-  for (const name of required) {
-    const steps = jobs[0].steps.filter((step) => step.name === name);
-    if (steps.length !== 1 || steps[0].status !== 'completed' || steps[0].conclusion !== 'success') fail('prior-deployment-not-verified');
+  if (run.path === singleWorkflow) {
+    if (!id(deploymentId)) {
+      publicationSteps(jobs[0], true);
+      fail('prior-deployment-id-required');
+    }
+    const entry = readApi(`deployments/${deploymentId}`);
+    if (String(entry.id) !== String(deploymentId) || retained?.tag !== tag || retained.descriptor?.contentDigest !== contentDigest) fail('prior-deployment-association-required');
+    successfulAssociation(entry, readApi(`deployments/${deploymentId}/statuses?per_page=100`), jobs[0], { readApi, singleRun, retained, readLog });
+  } else {
+    if (deploymentId) fail('unexpected-legacy-deployment-id');
+    publicationSteps(jobs[0], false);
   }
   return { status: 'PRIOR_DEPLOYMENT_VERIFIED', runId: String(runId), attempt: run.run_attempt, tag, contentDigest };
 }
@@ -236,24 +347,31 @@ export function validateRecoveryRequest(recovery, selectedTag, selectedDigest) {
 // The environment creates a deployment for the current job before steps run;
 // identify it by GitHub's status log URL and do not confuse it with a previous
 // unresolved publication. An operator must reconcile failures before retrying.
-export function verifyPreviousPagesOutcome(currentRun, { currentJob, singleRun, beforeApproval = false, readApi = api, recovery, selectedTag, selectedDigest, publicProof, readLog, canonical = (source) => git('rev-list', '--first-parent', 'refs/remotes/origin/main').split('\n').includes(source) } = {}) {
-  if (!id(currentRun) || (beforeApproval ? !singleRun || currentJob !== undefined || recovery : !id(currentJob)) || (singleRun !== undefined && (!singleContext(singleRun) || String(currentRun) !== String(singleRun.runId)))) fail('deployment-reconciliation-run-invalid');
+export function verifyPreviousPagesOutcome(currentRun, { currentJob, singleRun, beforeApproval = false, readApi = api, invalidations, retained, verify, recovery, selectedTag, selectedDigest, publicProof, readLog, canonical = (source) => git('rev-list', '--first-parent', 'refs/remotes/origin/main').split('\n').includes(source) } = {}) {
+  if (!id(currentRun) || (beforeApproval ? !singleRun || currentJob !== undefined : !id(currentJob)) || (singleRun !== undefined && (!singleContext(singleRun) || String(currentRun) !== String(singleRun.runId)))) fail('deployment-reconciliation-run-invalid');
   const deployments = readApi('deployments?environment=github-pages&per_page=100');
   if (!Array.isArray(deployments) || deployments.some((entry) => !id(entry?.id) || entry.environment !== 'github-pages') || new Set(deployments.map((entry) => String(entry.id))).size !== deployments.length) fail('deployment-reconciliation-inventory-invalid');
-  if (recovery && deployments.length === 100) fail('recovery-deployment-inventory-incomplete');
-  if (recovery && (deployments.some((entry) => !Number.isFinite(Date.parse(entry.created_at))) || deployments.some((entry, i) => i > 0 && Date.parse(deployments[i - 1].created_at) <= Date.parse(entry.created_at)))) fail('recovery-deployment-order-ambiguous');
+  if (recovery && !singleRun && deployments.length === 100) fail('recovery-deployment-inventory-incomplete');
+  if (recovery && !singleRun && (deployments.some((entry) => !Number.isFinite(Date.parse(entry.created_at))) || deployments.some((entry, i) => i > 0 && Date.parse(deployments[i - 1].created_at) <= Date.parse(entry.created_at)))) fail('recovery-deployment-order-ambiguous');
   let currentDeploymentId;
+  let lastCreated = Infinity;
   for (const entry of deployments) {
+    if (recovery && singleRun) {
+      const created = Date.parse(entry.created_at);
+      if (!Number.isFinite(created) || created >= lastCreated) fail('recovery-deployment-order-ambiguous');
+      lastCreated = created;
+    }
     const statuses = readApi(`deployments/${entry.id}/statuses?per_page=100`);
     if (!Array.isArray(statuses) || !statuses.length || statuses.some((status) => !Number.isFinite(Date.parse(status?.created_at)) || typeof status.state !== 'string' || typeof status.log_url !== 'string')) fail('deployment-reconciliation-status-unavailable');
     const newest = [...statuses].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
+    if (singleRun && statuses.filter(s => Date.parse(s.created_at) === Date.parse(newest.created_at)).length !== 1) fail('deployment-status-ambiguous');
     const current = !beforeApproval && newest.log_url === `https://github.com/${repo}/actions/runs/${currentRun}/job/${currentJob}`;
     if (singleRun && !beforeApproval && (!currentDeploymentId ? !current || entry.sha !== singleRun.source || newest.state !== 'in_progress' : current)) fail('deployment-reconciliation-current-unverified');
     if (current) { currentDeploymentId = String(entry.id); continue; }
     // A failed environment job can be ignored only when GitHub identifies its
     // exact trusted workflow attempt and proves the deployment step was skipped.
     const match = newest.log_url.match(new RegExp(`^https://github\\.com/${repo}/actions/runs/([1-9][0-9]*)/job/([1-9][0-9]*)$`));
-    if (match && ['failure', 'error'].includes(newest.state)) {
+    if (match && ['failure', 'error'].includes(newest.state) && !(singleRun && String(entry.id) === recovery?.deploymentId)) {
       const [, runId, jobId] = match;
       const job = readApi(`actions/jobs/${jobId}`);
       if (String(job.id) !== jobId || String(job.run_id) !== runId || !id(job.run_attempt)) fail('deployment-reconciliation-job-unverified');
@@ -272,7 +390,7 @@ export function verifyPreviousPagesOutcome(currentRun, { currentJob, singleRun, 
     }
     if (recovery) {
       validateRecoveryRequest(recovery, selectedTag, selectedDigest);
-      if (!currentDeploymentId || !id(recovery.deploymentId) || !id(recovery.statusId) || statuses.length === 100 || statuses.filter((status) => status.created_at === newest.created_at).length !== 1 || String(entry.id) !== recovery.deploymentId || String(newest.id) !== recovery.statusId || newest.state !== recovery.environmentState || !['failure', 'error'].includes(newest.state)) fail('recovery-incident-changed');
+      if ((!currentDeploymentId && !beforeApproval) || !id(recovery.deploymentId) || !id(recovery.statusId) || statuses.length === 100 || statuses.filter((status) => status.created_at === newest.created_at).length !== 1 || String(entry.id) !== recovery.deploymentId || String(newest.id) !== recovery.statusId || newest.state !== recovery.environmentState || !['failure', 'error'].includes(newest.state)) fail('recovery-incident-changed');
       if (!id(recovery.runId) || !id(recovery.attempt) || !id(recovery.jobId) || !/^[A-Za-z0-9_-]{1,100}$/.test(recovery.pagesId ?? '') || newest.log_url !== `https://github.com/${repo}/actions/runs/${recovery.runId}/job/${recovery.jobId}` || recovery.runId === String(currentRun) && recovery.jobId === String(currentJob)) fail('recovery-association-invalid');
       if (!publicProof || publicProof.status !== 'PUBLICATION_VERIFIED') fail('recovery-public-state-unverified');
       if (recovery.observation) {
@@ -285,18 +403,44 @@ export function verifyPreviousPagesOutcome(currentRun, { currentJob, singleRun, 
       if (String(workflow.id) !== String(run.workflow_id) || workflow.path !== run.path) fail('recovery-workflow-unverified');
       const deploy = Array.isArray(job.steps) ? job.steps.filter((step) => step.name === 'Deploy approved Pages package') : [];
       const publicCheck = Array.isArray(job.steps) ? job.steps.filter((step) => step.name === 'Verify public index bytes') : [];
-      if (deploy.length !== 1 || deploy[0].status !== 'completed' || !['failure', 'success'].includes(deploy[0].conclusion) || !id(deploy[0].number)) fail('recovery-deployment-step-unverified');
-      if (deploy[0].conclusion === 'success' && (publicCheck.length !== 1 || publicCheck[0].status !== 'completed' || publicCheck[0].conclusion !== 'failure')) fail('recovery-public-failure-unverified');
+      const singleIncident = run.path === singleWorkflow;
+      if (deploy.length !== 1 || deploy[0].status !== 'completed' || !(singleIncident ? ['failure', 'success', 'cancelled'] : ['failure', 'success']).includes(deploy[0].conclusion) || !id(deploy[0].number)) fail('recovery-deployment-step-unverified');
+      let incidentKind = 'terminal-deployment-failure';
+      if (singleIncident && deploy[0].conclusion === 'success') {
+        const recording = job.steps.filter(s => s.name === 'Record verified deployment');
+        if (publicCheck.length !== 1 || publicCheck[0].status !== 'completed' || recording.length !== 1 ||
+            recording[0].status !== 'completed') fail('recovery-job-incomplete');
+        if (publicCheck[0].conclusion === 'success' && ['failure', 'cancelled', 'skipped'].includes(recording[0].conclusion)) incidentKind = 'recording-unverified';
+        else if (['failure', 'cancelled', 'skipped'].includes(publicCheck[0].conclusion) && recording[0].conclusion === 'skipped') incidentKind = 'public-verification-incomplete';
+        else fail('recovery-step-outcome-unsupported');
+      } else if (deploy[0].conclusion === 'success') {
+        if (publicCheck.length !== 1 || publicCheck[0].status !== 'completed' || publicCheck[0].conclusion !== 'failure') fail('recovery-public-failure-unverified');
+        incidentKind = 'public-verification-incomplete';
+      }
       if (typeof readLog !== 'function') fail('recovery-pages-log-unavailable');
       const log = readLog(recovery.jobId, deploy[0].number);
-      const matches = typeof log === 'string' ? [...log.matchAll(/Created deployment for ([a-f0-9]{40}), ID: ([A-Za-z0-9_-]+)/g)] : [];
-      if (matches.length !== 1 || matches[0][1] !== job.head_sha || matches[0][2] !== recovery.pagesId) fail('recovery-pages-association-unverified');
+      let operation;
+      try { operation = pagesOperation(log, job.head_sha); } catch { fail('recovery-pages-association-unverified'); }
+      if (operation !== recovery.pagesId) fail('recovery-pages-association-unverified');
       const pages = readApi(`pages/deployments/${recovery.pagesId}`);
       const failures = ['deployment_failed', 'deployment_perms_error', 'deployment_content_failed'];
-      if (pages.status !== recovery.pagesStatus || !(deploy[0].conclusion === 'failure' ? failures.includes(pages.status) : pages.status === 'succeed')) fail('recovery-pages-outcome-unverified');
-      return { status: 'PREVIOUS_DEPLOYMENT_RECONCILED', ...(singleRun && { currentDeploymentId }), deploymentId: recovery.deploymentId, statusId: recovery.statusId, pagesId: recovery.pagesId, priorOutcome: pages.status, publicState: recovery.observation ? 'OBSERVED_NOT_IDENTIFIED' : recovery.currentTag };
+      if (pages.status !== recovery.pagesStatus || !(deploy[0].conclusion === 'success' ? pages.status === 'succeed' :
+          failures.includes(pages.status) || (singleIncident && pages.status === 'succeed'))) fail('recovery-pages-outcome-unverified');
+      if (singleIncident && deploy[0].conclusion !== 'success' && pages.status === 'succeed') incidentKind = 'operation-succeeded-after-interruption';
+      let binding;
+      if (singleIncident) {
+        binding = bindingStatus(entry, statuses, job, true);
+        if (binding) {
+          if (incidentKind !== 'recording-unverified') fail('recovery-unexpected-binding');
+          checkBinding(binding, job, recovery.pagesId, { readApi, singleRun, invalidations, retained, verify });
+        }
+      }
+      return { status: 'PREVIOUS_DEPLOYMENT_RECONCILED', ...(singleRun && { currentDeploymentId, incidentKind, bindingId: binding?.statusId ?? 'absent' }), deploymentId: recovery.deploymentId, statusId: recovery.statusId, pagesId: recovery.pagesId, priorOutcome: pages.status, publicState: recovery.observation ? 'OBSERVED_NOT_IDENTIFIED' : recovery.currentTag };
     }
     if (newest.state !== 'success') fail('previous-pages-deployment-unresolved');
+    if (singleRun) {
+      confirmDeployment(entry, statuses, { readApi, singleRun, canonical, readLog, invalidations, retained, verify });
+    }
     return { status: 'PREVIOUS_DEPLOYMENT_CONFIRMED', ...(singleRun && { currentDeploymentId }), deploymentId: String(entry.id) };
   }
   fail('previous-pages-deployment-unavailable');
