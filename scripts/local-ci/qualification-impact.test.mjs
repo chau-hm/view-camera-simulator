@@ -140,6 +140,8 @@ test("reports each declared RQ1-A build operand independently of the candidate b
   assert.deepEqual(Object.fromEntries(rows
     .filter((row) => Object.hasOwn(row.declaredSourceEraOperands, "rq1aReloadBudgetBuild"))
     .map((row) => [row.path, row.declaredSourceEraOperands.rq1aReloadBudgetBuild])), RQ1A_RELOAD_BUDGET_BUILD_SOURCE_BLOBS);
+  const pages = rows.find((row) => row.path === "src/tests/scene-variation-e2e/pages-artifact.spec.ts");
+  assert.equal(pages.declaredSourceEraOperands.reloadBudget, "5aeadf69264119bea346cc950b046b3e37bb367c");
   const runner = rows.find((row) => row.path === "scripts/ci-local.mjs");
   assert.equal(runner.changedInPr, true);
   assert.notEqual(runner.headBlob, runner.declaredSourceEraOperands.rq1aBuild);

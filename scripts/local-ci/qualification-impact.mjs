@@ -331,6 +331,8 @@ function profiles(cwd, p, head, tree, fork, up, entries, prChanges, common) {
       });
     if (path === p.release.SEEDED_NAVIGATION_SPEC)
       operands.splitSeeded = p.release.SPLIT_SEEDED_NAVIGATION_BLOB;
+    if (path === p.release.PAGES_ARTIFACT_SPEC && p.release.RELOAD_BUDGET_BLOB)
+      operands.reloadBudget = p.release.RELOAD_BUDGET_BLOB;
     return {
       path,
       policyBlob,

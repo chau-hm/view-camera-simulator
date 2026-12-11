@@ -118,3 +118,142 @@ All four simulations were conflict-free, retained the exact four input blobs, an
 4. **#427 remains a separate sibling.** The first observation was `1097a81c`. The refreshed head `823b7773ec1cf0bfef45ac870d676efa488edd57` adds archive verification and its own historical routing and predecessor edits. Its owner must reconcile those changes against the actual QSP1 successor and verify the resulting paths and bytes. The first simulation does not establish compatibility for that newer head. Its changes also overlap #425 in the lighting harness. Resolve ownership, source compatibility, historical routing and C2 independently before choosing a later integration order. Do not silently append it to #426.
 
 If #429 enforcement activates before a planned merge, its positive source- and attempt-bound receipt becomes a prerequisite. A final squash is a different candidate. None of these private merges, C1 results, local tests or ordinary CI authorizes that receipt, release, or production publication.
+
+## Final canonical integration for PR #423
+
+This section supersedes the earlier integration and sibling-status observations while retaining them as historical evidence. The accepted QSP1 head was `e1e197a7318ef82a2d521d9342414a83aa0ef128`, on the previously reviewed main `5e0d753b32df7c539f024a020d6801872764f230`. Current main was `b058bb43f59f6281d49c09c74a93b2dcf67e94e4`, tree `f0045511e268612e063fb4213e0512d95f01c3db`, including #430 squash `ffa46525125531cdb60de98073326e258aa80bc0` and #435 squash `b058bb43`. The ordinary merge `5f792b207f0f70ed23606e960df153f3168e8bd7`, tree `b5c40e41483188ac4f66732c472aeef6dfc71475`, has the accepted feature and current main as ordered parents. The textual conflicts in `scripts/release-candidate-eligibility.mjs` and `src/tests/unit/releaseCandidate.test.ts` were resolved together.
+
+### Reviewed complete release profiles
+
+The rows select complete inventories; they are not independent file allowlists. `P0` is Pages spec `f14aa0bcab77431e020ae2f72b6a667ee2487d3e`, `P1` is `5aeadf69264119bea346cc950b046b3e37bb367c`, `N0` is seeded navigation `667d13eb3714272f98ff9e547491e8b90f7b8e3a`, `N1` is `5cf5f9bc73340259cb599c49d178ed6e3603a854`, `K0` is package `67632e46d4929703cfea38ebb7635f2f3bed58e0`, and `K1` is `77fa4ffdc163dd2c66020b42350af128b1d90a61`.
+
+| Source era | Pages workflow | Pages / seeded / package | Retrieval | Lock and Local CI tuple | Evidence policy |
+| --- | --- | --- | --- | --- | --- |
+| Historical pilot | `37490702733b5130bd9ec125e0d41102751ed004` | No integrated build inventory imposed | No integrated retrieval inventory | Source lock SHA-256 must match the retained manifest; no new integrated lock or Local CI blob pin | Historical two-run CI plus pilot producer |
+| Original integrated | `1f2f97b115ec4baf1b18ab8f3777eabe6efaa81e` | P0 / N0 / K0 | No retrieval inventory | Manifest lock check; no additional tuple | Integrated same-run, or separately verified two-run |
+| Exact-ID retrieval | `c0fad04adc0a77d29397c5c0d3a04f012d98a743` | P0 / N0 / K0 | Exact reviewed pair | Manifest lock check; no additional tuple | Integrated same-run, or separately verified two-run |
+| Split seeded navigation | `c0fad04adc0a77d29397c5c0d3a04f012d98a743` | P0 / N1 / K0 | Exact reviewed pair | Manifest lock check; no additional tuple | Integrated same-run, or separately verified two-run |
+| #430 reload budget | `c0fad04adc0a77d29397c5c0d3a04f012d98a743` | P1 / N1 / K0 | Exact reviewed pair | Manifest lock check; no additional tuple | Integrated same-run, or separately verified two-run |
+| Previously reviewed RQ1-A | `c0fad04adc0a77d29397c5c0d3a04f012d98a743` | P0 / N1 / K1 | Exact reviewed pair | Exact lock and complete RQ1-A tuple below | Integrated same-run, or separately verified two-run |
+| RQ1-A plus #430 | `c0fad04adc0a77d29397c5c0d3a04f012d98a743` | P1 / N1 / K1 | Exact reviewed pair | Exact lock and complete RQ1-A tuple below | Integrated same-run, or separately verified two-run |
+
+All rows still require historical workflow `3a449d8f6f896c2cc38252209362daa0778dc6d6` and pilot workflow `94b7feb1e0370ac020b24103f581dbc03a2f6643`. The retrieval pair is `scripts/retrieve-ci-artifact.mjs` `905c6894b1e499be54e9025001c0308073fedd45` and `scripts/extract-pages-artifact.py` `716bdcc4e0f5ee7d74dbe68faf702672b9919914`. Every integrated row also pins `scripts/pages-artifact.mjs` `2e5268c81b9ee0cc6ed9fe2b677b82aa1770667d`, `scripts/pages-artifact-server.mjs` `6f65062056965afa7618696f1116b7fbe65b3956`, `playwright.pages-artifact.config.ts` `53ded0849a0959728febc143baac6fb0651047cc`, `vite.config.ts` `2d5bd5682141657159e6b99c31f210729e2b62c2`, and `src/tests/e2e/architecture-rise-webgpu-production.spec.ts` `19ba2813a4e259a427dd606ae7a40e402ee17d42`. The RQ1-A rows additionally pin lock `c2c2b080d313809454c394ca3f4c2271443cc988`, owners `08ef650b35b5fa63501a6151e10e8904cc50a889`, runner `ce202075568c5ad01596810d5a2f5d0c6d52b5b4`, and reporting `17f8e55ffab2ae1da58d9cae3cf3c3174c396936`. K1's actual package SHA-256 is `01b6bc12791f1d84cdc0d6cdabc7e03bbaa9fd4c3700c3c857bbed1b71c32369`.
+
+The last row is a newly proposed combination for independent review. The real #430 Pages spec differs from P0 only by the explicit 135-second test budget and its comment. The real RQ1-A package differs from K0 only by the opt-in `render-quality:rq1a:verify` script; the reviewed Local CI trio is retained as one tuple and the lock is unchanged. Neither change weakens existing build or Preview commands, renderer assertions, workflow identity, or retrieval verification. The complete combined tree and actual bytes were inspected; individually familiar blobs alone do not authorize a mix. The legacy workflow remains outside integrated profile checking, while either integrated workflow still requires its CI producer steps even when a separate pilot producer is selected.
+
+The unfiltered Git objects at `5015b7d2`, `f80555e7`, `5e0d753b`, `b058bb43`, `08111f74`, and private integration `78480299601b69cede6b3efd1641cec8c3ab1b09` respectively matched the six integrated rows. The private checkout's actual raw file bytes also hashed to the selected combined inventory. These are source-profile checks, not release authorization. Synthetic complete orchestration controls additionally cover discovery, staged extra-blob collection and preflight. Wrong workflow or retrieval helper, unknown spec or navigation, P1 without the split journey, old/new mixed combinations, an incorrect RQ1-A tuple or lock, missing inputs, modified artifact association and missing actual producer execution reject or remain unverified. Existing transport, payload, metadata, pagination, child-identity and bounded-retry controls remain in force. Source profiles, historical two-run evidence, integrated CI, actual prebuilt qualification, eligibility and release authorization remain separate.
+
+### Release B and historical evidence
+
+No static pin was advanced: current preflight `18fde0c091533f6c83bb38bdc6e2c964e0e25d7a`, transport `c3059897df7b9fe7f5f8031ac0cb2d3b46af9d88`, and RQ1-A profile `b4b28d322afab7b556445ae768cdc9a30112fe0e` retain their exact bytes. #430's new retained-inventory module had imported candidate eligibility merely for repository and archive limits. Its existing limit and identity values now remain local to the retained reader, avoiding an early transitive candidate-policy import; behavior and retry rules are unchanged. A real module-loader control covers the retained reader and release entry points. Release B continues to authenticate authoritative origin/main, tracked HEAD, static pins, Git diff, and raw unfiltered working bytes before protected imports. The real current canonical gate rejected the unpublished preflight pin as expected; a temporary Git fixture pass is not canonical eligibility.
+
+The standalone manifest remains `c7b216ebcba56bf4ac75d24fa8b24c6f6c1a7e3f`, with its existing exact predecessor `fab6acb1750115e8c6b795948d5c5b36786687a6`. No `e7101159` transition, archive exemption, or #427 owner rows were introduced. Production Reset assessor `d6d2905079a8446edcf0205f20d9ff6f736ed413` and tilted assessor `ad5f9de79294a0edc719e7cc68a3177ad3add810` match current main. Immutable A1 producer/current evaluator separation, test-only A2 compatibility, seeded Mirror evidence and the original accepted Lighting Research bytes remain intact. The trusted Local CI reader obtains policy operands from its selected trusted Git tree, and its nine frozen comparisons remain unchanged.
+
+### Isolated downstream proving
+
+The original #422 head `08111f742359f6b81a08df762929cd88151b950d` merged privately with `5f792b20` as `78480299601b69cede6b3efd1641cec8c3ab1b09`, tree `1c21ae505a4b53459b233af799194ff2f62b35a5`, with those ordered parents. The real four RQ1-A blobs, lock, split navigation, retrieval workflow and P1 are present. Thirteen focused suites passed 328 tests and the actual RQ1-A Chromium/WebGL2 measurement contract passed both tests without retries. The first fixture run used the clone's local-origin URL and eight A2 authentication controls correctly rejected it; after the disposable clone's origin was set to the canonical URL all 328 passed. No downstream branch was changed. This proof is local and supplies no current candidate receipt or release qualification.
+
+#427 is already merged into #422: current #422 `ac7645351468b0a8a2e8a0d5b1e4939cb12b9017` has tree `189513ea4d19ecb06bff824c0c1f9f01a3c42a09`, the same tree as #427 head `823b7773ec1cf0bfef45ac870d676efa488edd57`. A private merge simulation against QSP1 has conflicts only in `scripts/historical-source-execution.mjs` and `src/tests/unit/historicalSourceExecution.test.ts`. Its auto-merged manifest is `e4b127cc91a2d48c7872771b50d93e5478e802d1`: its fourteen added ordinary-CI rows must be removed exactly to reconstruct QSP1 predecessor `c7b216eb`. That edge and both conflicted consumers need independent downstream reconciliation. The rq1b checksum file is blob `6bb882d4469999bf7daf8cb7b49d44f9f09cbe8f`, archive blob `5236f105fa6e1433f43015c3e61464e310f9456f`, and its actual SHA-256 and checksum entry both equal `3bf98f20f64d5f0205a30ac8ccee156b08c1a7a8049ef50042acb7a68bf1d7e9`. The current #422 C2 classifier reports both paths unknown. V2 capture tooling also rejects the original integrated #422 package. The current #422 result is a conflict-only projection, not an integrated source, candidate digest or qualification; its owner must resolve the historical edge, archive classification, package bridge where required, exact-source testing and hosted CI separately.
+
+### Authority and validation handoff
+
+Read-only registry inspection returned active `a2-v2` at `08ca50f1f30d9c3c97debe5f4c1eb2a8e95b010a`, started `2026-12-10T15:36:07.967Z`, with `a2-v1` retired at that boundary. The raw registry response including its newline had SHA-256 `ee88be1de318f1f6f457989250b153fa417eab1f2af1b1f21e5c778e14726943`. The active source is an ancestor of current main, the enrolled v2 resolver accepted dispatch from `b058bb43`, and both recorded A2 workflow runs were complete and failed; no queued or in-flight run was visible at inspection. The v2 candidate-execution verifier compared all 27 capture inputs and accepted standalone `5f792b20`; the same actual verifier rejected the private RQ1-A integration on `package.json`. This verifies tooling compatibility only, not C3.
+
+The current main/v2 authority listing SHA-256 is `ac8ce5277b61c7ee3993d12f677a362bb3492f2a08c4a274227ec1500c5edfb9`; standalone QSP1 is `69dfba899d4fa766f8c05bba34780f2b67341ccf9e37cc7b9b98ddce57c50454`. Relative to main, required A2 subtree changes `e310cad284fedc9634f170046fcb3806110e6cb9 → 26d8af9bbd5775fe2d8f4d40e563b28fcf8b4c02`, required Mirror helper changes `ead67018416806c12de4cecf31700769613371d5 → e60b8baaebbb9c1b92c0d1537fade267d6b413ce`, and optional `scripts/rq1a-source-profile.mjs` changes absent → `b4b28d322afab7b556445ae768cdc9a30112fe0e`. This is the same authority impact assessed before #430; the new release changes alter C2 but not this A closure. A v2 resolver against a disposable simulated canonical QSP1 ref rejected with `a2-authority-closure-mismatch`.
+
+The actual standalone C2 classifier at `5f792b20`, tree `b5c40e41483188ac4f66732c472aeef6dfc71475`, returned `A2_CURRENT_QUALIFICATION_REQUIRED`, digest `1a2bc8ed7a49a77ce75950d3e9401ffe34685f5e46a22f6e3fe27e1a45d52a49`, 86 required changed paths, and zero unknowns. Four newly required paths relative to accepted `e1e197a7` are `scripts/deploy-qualified-inventory.mjs`, `src/tests/scene-variation-e2e/pages-artifact.spec.ts`, `src/tests/unit/deployQualifiedInventory.test.ts` and `src/tests/unit/releaseArtifactOrchestration.test.ts`; other changed protected bytes also contribute to the new digest. C3 remains unissued. The independent #429 hosted rejection remains unresolved.
+
+At code-bearing merge `5f792b20`, Local CI Affected against `b058bb43` passed all 11 steps: CSS, lint, typecheck, 5,387 Vitest cases in 439 files, production build, and all six selected Chromium browser suites (12 cases, no skips or flakes). Its aggregate is `INCOMPLETE` because 13 infrastructure paths have provisional ownership. Production Preview, native WebGPU and C3 were not run by this local route. The later reporting-only correction adds the canonical reload-budget operand to the trusted policy report; its 13 Local CI impact tests and all nine frozen replay comparisons passed, and an actual report using trusted canonical policy `b058bb43` showed both P0 and P1. Final-head validation and hosted CI are recorded in the PR handoff.
+
+Before any merge, the authority owner must: (1) obtain independent review of final QSP1; (2) refresh main, registry and pending runs; (3) obtain explicit maintainer authorization; (4) drain issuance; (5) integrate normally; (6) verify the actual canonical squash and tree; (7) separately review and enroll a successor; (8) preserve v1/v2 history and original issuance windows; (9) read back the registry; (10) verify new dispatch compatibility; and (11) obtain fresh candidate evidence where applicable. Issuance can be interrupted between canonical integration and verified successor enrollment. Hold if enforcement changes, an operator cannot complete the transition, or uninterrupted issuance is required and cannot be maintained. The accepted AS1 decision stands; AS2 policy versioning, package bridging, archive classification, registry writes, dispatch, merge and deployment are outside this work.
+
+<details><summary>Exact C2 required changed paths at 5f792b20</summary>
+
+- `.github/workflows/a2-qualification.yml`
+- `.github/workflows/deploy-production.yml`
+- `.github/workflows/release-preparation.yml`
+- `docs/architecture/environment-readiness/11-opt-in-courtyard-render-extent.md`
+- `playwright.scene-variation.config.ts`
+- `scripts/deploy-production.mjs`
+- `scripts/deploy-qualified-inventory.mjs`
+- `scripts/fetch-a2-test-sources.mjs`
+- `scripts/ground-glass-a2/archive-zip.py`
+- `scripts/ground-glass-a2/assess-pilot.d.mts`
+- `scripts/ground-glass-a2/assess-pilot.mjs`
+- `scripts/ground-glass-a2/assess-tilted-aggregate.d.mts`
+- `scripts/ground-glass-a2/assess-tilted-aggregate.mjs`
+- `scripts/ground-glass-a2/assess-tilted.d.mts`
+- `scripts/ground-glass-a2/assess-tilted.mjs`
+- `scripts/ground-glass-a2/authority-profile.mjs`
+- `scripts/ground-glass-a2/candidate-assessment.d.mts`
+- `scripts/ground-glass-a2/candidate-assessment.mjs`
+- `scripts/ground-glass-a2/candidate-execution.mjs`
+- `scripts/ground-glass-a2/capture-tilted.mjs`
+- `scripts/ground-glass-a2/capture.mjs`
+- `scripts/ground-glass-a2/current-dependency-profile.d.mts`
+- `scripts/ground-glass-a2/current-dependency-profile.mjs`
+- `scripts/ground-glass-a2/historical-profile.d.mts`
+- `scripts/ground-glass-a2/historical-profile.mjs`
+- `scripts/ground-glass-a2/hosted-candidate.mjs`
+- `scripts/ground-glass-a2/qualification-source.mjs`
+- `scripts/ground-glass-a2/retained-archive.mjs`
+- `scripts/historical-evidence-manifest.json`
+- `scripts/historical-evidence-routing.mjs`
+- `scripts/historical-source-execution.mjs`
+- `scripts/local-ci/qualification-impact-replay.mjs`
+- `scripts/local-ci/qualification-impact.mjs`
+- `scripts/local-ci/qualification-impact.test.mjs`
+- `scripts/mirror-shift-run-evidence.mjs`
+- `scripts/qualified-artifact-issuer.mjs`
+- `scripts/qualified-artifact-verify.mjs`
+- `scripts/release-artifact-preflight.mjs`
+- `scripts/release-artifact-qualify.mjs`
+- `scripts/release-artifact-transport.mjs`
+- `scripts/release-candidate-eligibility.mjs`
+- `scripts/release-candidate.mjs`
+- `scripts/retained-release-workflow.mjs`
+- `scripts/retained-release.mjs`
+- `scripts/rq1a-source-profile.mjs`
+- `scripts/test.mjs`
+- `scripts/validate-a1-retained-evidence.mjs`
+- `src/render/ObliqueTabletopSubjectFactory.tsx`
+- `src/render/SceneAssetSubjects.tsx`
+- `src/render/oblique-tabletop/StudioFurnishings.ts`
+- `src/render/oblique-tabletop/StudioPalette.ts`
+- `src/render/oblique-tabletop/StudioProps.ts`
+- `src/render/oblique-tabletop/StudioRoom.ts`
+- `src/render/oblique-tabletop/StudioSurfaceGroups.ts`
+- `src/render/oblique-tabletop/StudioVariationFurnishings.ts`
+- `src/render/oblique-tabletop/StudioWallDisplays.ts`
+- `src/render/sceneSubjectRegistry.tsx`
+- `src/scenes/definitions/oblique-tabletop.ts`
+- `src/scenes/obliqueTabletopStudioVariation.ts`
+- `src/tests/scene-variation-e2e/architecture-rise-seeded-materials-subpath-production.spec.ts`
+- `src/tests/scene-variation-e2e/oblique-tabletop-variation.spec.ts`
+- `src/tests/scene-variation-e2e/pages-artifact.spec.ts`
+- `src/tests/unit/a1IntegratedEvidence.test.ts`
+- `src/tests/unit/a2AuthorityProfile.test.ts`
+- `src/tests/unit/a2CurrentDependencyProfile.test.ts`
+- `src/tests/unit/a2HistoricalProfile.test.ts`
+- `src/tests/unit/a2HostedCandidate.test.ts`
+- `src/tests/unit/a2QualificationSource.test.ts`
+- `src/tests/unit/a2RetainedArchive.test.ts`
+- `src/tests/unit/deployProduction.test.ts`
+- `src/tests/unit/deployQualifiedInventory.test.ts`
+- `src/tests/unit/groundGlassA2CandidateAssessment.test.ts`
+- `src/tests/unit/groundGlassA2ReviewFix.test.ts`
+- `src/tests/unit/historicalEvidenceRouting.test.ts`
+- `src/tests/unit/historicalSourceExecution.test.ts`
+- `src/tests/unit/localCiContracts.test.ts`
+- `src/tests/unit/mirrorShiftRunEvidence.test.ts`
+- `src/tests/unit/mirrorShiftSupplement.test.ts`
+- `src/tests/unit/obliqueTabletopMountedSupport.test.ts`
+- `src/tests/unit/obliqueTabletopStudioGeometry.test.ts`
+- `src/tests/unit/obliqueTabletopStudioVariation.test.ts`
+- `src/tests/unit/obliqueTabletopVariationIntegration.test.tsx`
+- `src/tests/unit/releaseArtifactOrchestration.test.ts`
+- `src/tests/unit/releaseArtifactQualification.test.ts`
+- `src/tests/unit/releaseCandidate.test.ts`
+- `src/tests/unit/retainedQualifiedArchive.test.ts`
+
+</details>
