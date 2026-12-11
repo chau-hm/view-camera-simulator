@@ -306,6 +306,9 @@ function profiles(cwd, p, head, tree, fork, up, entries, prChanges, common) {
     retrieval: p.release.RETRIEVAL_SOURCE_BLOBS,
     // Earlier release policies did not declare the RQ1-A build profile.
     rq1aBuild: p.release.RQ1A_BUILD_SOURCE_BLOBS ?? {},
+    splitBuild: p.release.SPLIT_BUILD_SOURCE_BLOBS ?? {},
+    reloadBudgetBuild: p.release.RELOAD_BUDGET_BUILD_SOURCE_BLOBS ?? {},
+    rq1aReloadBudgetBuild: p.release.RQ1A_RELOAD_BUDGET_BUILD_SOURCE_BLOBS ?? {},
   };
   const paths = [...new Set(Object.values(declared).flatMap(Object.keys))].sort();
   const inputs = paths.map((path) => {

@@ -121,7 +121,7 @@ describe("Release B source-tree consistency", () => {
       const loaded = [];
       registerHooks({ load(url, context, next) { loaded.push(url); return next(url, context); } });
       for (const path of ['release-artifact-qualify', 'qualified-artifact-issuer', 'release-candidate',
-        'release-preparation', 'qualified-artifact-verify', 'retained-release-workflow', 'deploy-production']) {
+        'release-preparation', 'qualified-artifact-verify', 'retained-release-workflow', 'deploy-qualified-inventory', 'deploy-production']) {
         await import('./scripts/' + path + '.mjs');
       }
       console.log(JSON.stringify(loaded));

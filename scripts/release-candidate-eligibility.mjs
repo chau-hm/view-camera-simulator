@@ -15,6 +15,8 @@ export const RETRIEVAL_SOURCE_BLOBS = Object.freeze({ 'scripts/retrieve-ci-artif
 // reviewed profile independently of producer-declared manifest metadata.
 export const SEEDED_NAVIGATION_SPEC = 'src/tests/scene-variation-e2e/architecture-rise-seeded-materials-subpath-production.spec.ts';
 export const SPLIT_SEEDED_NAVIGATION_BLOB = '5cf5f9bc73340259cb599c49d178ed6e3603a854';
+export const PAGES_ARTIFACT_SPEC = 'src/tests/scene-variation-e2e/pages-artifact.spec.ts';
+export const RELOAD_BUDGET_BLOB = '5aeadf69264119bea346cc950b046b3e37bb367c';
 export const INTEGRATED_SOURCE_BLOBS = Object.freeze({
   'scripts/pages-artifact.mjs': '2e5268c81b9ee0cc6ed9fe2b677b82aa1770667d',
   'scripts/pages-artifact-server.mjs': '6f65062056965afa7618696f1116b7fbe65b3956',
@@ -22,7 +24,7 @@ export const INTEGRATED_SOURCE_BLOBS = Object.freeze({
   'package.json': '67632e46d4929703cfea38ebb7635f2f3bed58e0',
   'vite.config.ts': '2d5bd5682141657159e6b99c31f210729e2b62c2',
   'src/tests/e2e/architecture-rise-webgpu-production.spec.ts': '19ba2813a4e259a427dd606ae7a40e402ee17d42',
-  'src/tests/scene-variation-e2e/pages-artifact.spec.ts': 'f14aa0bcab77431e020ae2f72b6a667ee2487d3e',
+  [PAGES_ARTIFACT_SPEC]: 'f14aa0bcab77431e020ae2f72b6a667ee2487d3e',
   [SEEDED_NAVIGATION_SPEC]: '667d13eb3714272f98ff9e547491e8b90f7b8e3a',
 });
 export const RQ1A_BUILD_SOURCE_BLOBS = Object.freeze({
@@ -32,19 +34,47 @@ export const RQ1A_BUILD_SOURCE_BLOBS = Object.freeze({
   "package-lock.json": "c2c2b080d313809454c394ca3f4c2271443cc988",
 });
 
+// These are whole reviewed build inventories, not independent file allowlists.
+export const SPLIT_BUILD_SOURCE_BLOBS = Object.freeze({
+  ...INTEGRATED_SOURCE_BLOBS,
+  [SEEDED_NAVIGATION_SPEC]: SPLIT_SEEDED_NAVIGATION_BLOB,
+});
+export const RELOAD_BUDGET_BUILD_SOURCE_BLOBS = Object.freeze({
+  ...SPLIT_BUILD_SOURCE_BLOBS,
+  [PAGES_ARTIFACT_SPEC]: RELOAD_BUDGET_BLOB,
+});
+export const RQ1A_RELOAD_BUDGET_BUILD_SOURCE_BLOBS = Object.freeze({
+  ...RQ1A_BUILD_SOURCE_BLOBS,
+  [PAGES_ARTIFACT_SPEC]: RELOAD_BUDGET_BLOB,
+});
+
+// Callers first collect the integrated inventory, including workflow, package,
+// seeded journey and Pages spec. The selected inventory then supplies any
+// additional required inputs (the RQ1-A lock and Local CI tuple).
 export function integratedBuildProfile(blobs) {
   const pages = blobs['.github/workflows/pages.yml'];
-  if (![INTEGRATED_PAGES_BLOB, RETRIEVAL_PAGES_BLOB].includes(pages)) return null;
-  if (pages === RETRIEVAL_PAGES_BLOB && blobs['package.json'] === RQ1A_VALIDATION_BLOBS['package.json']) {
-    return RQ1A_BUILD_SOURCE_BLOBS;
+  if (pages === INTEGRATED_PAGES_BLOB) return INTEGRATED_SOURCE_BLOBS;
+  if (pages !== RETRIEVAL_PAGES_BLOB) return null;
+  if (blobs['package.json'] === RQ1A_VALIDATION_BLOBS['package.json']) {
+    return blobs[PAGES_ARTIFACT_SPEC] === RELOAD_BUDGET_BLOB
+      ? RQ1A_RELOAD_BUDGET_BUILD_SOURCE_BLOBS : RQ1A_BUILD_SOURCE_BLOBS;
   }
-  return pages === RETRIEVAL_PAGES_BLOB && blobs[SEEDED_NAVIGATION_SPEC] === SPLIT_SEEDED_NAVIGATION_BLOB
-    ? { ...INTEGRATED_SOURCE_BLOBS, [SEEDED_NAVIGATION_SPEC]: SPLIT_SEEDED_NAVIGATION_BLOB }
-    : INTEGRATED_SOURCE_BLOBS;
+  if (blobs[SEEDED_NAVIGATION_SPEC] === SPLIT_SEEDED_NAVIGATION_BLOB) {
+    return blobs[PAGES_ARTIFACT_SPEC] === RELOAD_BUDGET_BLOB
+      ? RELOAD_BUDGET_BUILD_SOURCE_BLOBS : SPLIT_BUILD_SOURCE_BLOBS;
+  }
+  return INTEGRATED_SOURCE_BLOBS;
 }
 
 export function verifyIntegratedBuildProfile(blobs) {
-  for (const [path, expected] of Object.entries(integratedBuildProfile(blobs) ?? {})) {
+  const profile = integratedBuildProfile(blobs);
+  if (!profile) {
+    const pages = blobs['.github/workflows/pages.yml'];
+    if (pages === WORKFLOWS['.github/workflows/pages.yml']) return;
+    if (typeof pages !== 'string') throw new Error('UNVERIFIED:source workflow unavailable');
+    fail('unreviewed pages workflow');
+  }
+  for (const [path, expected] of Object.entries(profile)) {
     if (typeof blobs[path] !== 'string') throw new Error('UNVERIFIED:source build profile unavailable');
     if (blobs[path] !== expected) fail(`unreviewed integrated build profile: ${path}`);
   }
@@ -99,7 +129,9 @@ export function assessCandidateMetadata({ source, ciId, ciAttempt, producerId, p
       if (typeof blobs[path] !== 'string') throw new Error('UNVERIFIED:retrieval profile unavailable');
       if (blobs[path] !== expected) fail(`unreviewed retrieval profile: ${path}`);
     }
-    verifyIntegratedBuildProfile(blobs);
+    // The old Pages workflow used the separately verified two-run producer and
+    // did not impose the integrated source build inventory.
+    if (integratedCI) verifyIntegratedBuildProfile(blobs);
     for (const [path, expected] of Object.entries(WORKFLOWS)) if (path !== '.github/workflows/pages.yml' && blobs[path] !== expected) fail(`unreviewed workflow: ${path}`);
     const policy = integratedCI && ciId === producerId && ciAttempt === producerAttempt ? 'main-ci-integrated-v1' : 'historical-two-run-v1';
     if (!artifact.workflow_run || artifact.workflow_run.id == null || !artifact.workflow_run.head_sha || !artifact.workflow_run.head_branch || artifact.workflow_run.repository_id == null || artifact.workflow_run.head_repository_id == null || artifact.id == null || !artifact.name || artifact.expired == null || !artifact.digest || artifact.size_in_bytes == null || !artifact.created_at || !artifact.expires_at) throw new Error('UNVERIFIED:incomplete artifact metadata');

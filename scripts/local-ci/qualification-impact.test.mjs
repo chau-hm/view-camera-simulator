@@ -15,7 +15,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { RQ1A_BUILD_SOURCE_BLOBS } from "../release-candidate-eligibility.mjs";
+import { RQ1A_BUILD_SOURCE_BLOBS, RQ1A_RELOAD_BUDGET_BUILD_SOURCE_BLOBS } from "../release-candidate-eligibility.mjs";
 
 const checkout = fileURLToPath(new URL("../../", import.meta.url));
 const install = mkdtempSync(join(tmpdir(), "ciq-trusted-fixture-"));
@@ -137,6 +137,9 @@ test("reports each declared RQ1-A build operand independently of the candidate b
   assert.deepEqual(Object.fromEntries(rows
     .filter((row) => Object.hasOwn(row.declaredSourceEraOperands, "rq1aBuild"))
     .map((row) => [row.path, row.declaredSourceEraOperands.rq1aBuild])), RQ1A_BUILD_SOURCE_BLOBS);
+  assert.deepEqual(Object.fromEntries(rows
+    .filter((row) => Object.hasOwn(row.declaredSourceEraOperands, "rq1aReloadBudgetBuild"))
+    .map((row) => [row.path, row.declaredSourceEraOperands.rq1aReloadBudgetBuild])), RQ1A_RELOAD_BUDGET_BUILD_SOURCE_BLOBS);
   const runner = rows.find((row) => row.path === "scripts/ci-local.mjs");
   assert.equal(runner.changedInPr, true);
   assert.notEqual(runner.headBlob, runner.declaredSourceEraOperands.rq1aBuild);
