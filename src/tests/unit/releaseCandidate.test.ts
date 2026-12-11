@@ -375,3 +375,80 @@ describe('shared eligibility and actual selector orchestration', () => {
     } finally { f.cleanup(); }
   });
 });
+
+describe('exact integrated Main selection', () => {
+  function exact() {
+    const f = preflightFixture({ integrated: true });
+    Object.assign(f.blobs, INTEGRATED_SOURCE_BLOBS, {
+      '.github/workflows/pages.yml': INTEGRATED_PAGES_BLOB,
+    });
+    const allowed = new Set([
+      'actions/runs/123/attempts/2', 'actions/runs/123/attempts/2/jobs?per_page=100',
+      'actions/artifacts/789', 'actions/artifacts/789/zip',
+    ]);
+    const seen: string[] = [];
+    const command = (bin: string, args: string[], options: object) => {
+      if (bin === 'gh') {
+        const path = args.at(-1)?.replace(/^repos\/chau-hm\/view-camera-simulator\//, '') ?? '';
+        const step = /^actions\/jobs\/882\/steps\/(11|14|15|16)\/logs$/.test(path);
+        const expected = step ? ['api', '--allow-escape-sequences', '-H', 'X-GitHub-Api-Version: 2026-03-10'] : ['api'];
+        if ((!allowed.has(path) && !step) || args.join(' ') !== [...expected, `repos/chau-hm/view-camera-simulator/${path}`].join(' ')) {
+          throw Error(`forbidden request: ${path}`);
+        }
+        seen.push(path);
+      }
+      return f.command(bin, args, options);
+    };
+    return { f, seen, command, verify: () => runPreflight(f.args, { runCommand: command, tempRoot: f.root }) };
+  }
+
+  it('checks only one attempt, four numbered logs and one real archive, unlike legacy discovery', async () => {
+    const { f, seen, verify, command } = exact();
+    try {
+      expect(verify()).toMatchObject({
+        status: 'RELEASE_PREFLIGHT_VERIFIED', qualification: 'RELEASE_QUALIFICATION_PENDING',
+        source: f.source, policy: 'main-ci-integrated-v1', identity: f.pin,
+        producer: { runId: '123', attempt: 2 }, artifact: { id: '789', transportDigest: f.artifact.digest },
+      });
+      expect(new Set(seen).size).toBe(8);
+      for (const path of ['actions/artifacts?per_page=100', 'actions/workflows/qualified-artifact.yml/dispatches']) {
+        expect(() => command('gh', ['api', `repos/chau-hm/view-camera-simulator/${path}`], {})).toThrow('forbidden request');
+      }
+      await expect(candidateMain(['request', '--source', f.source], {
+        git: (op: string) => op === 'ls-remote' ? `${f.main}\trefs/heads/main` : op === 'rev-list' ? `${f.main}\n${f.source}` : f.main,
+        pages: (path: string) => command('gh', ['api', `repos/chau-hm/view-camera-simulator/${path}`], {}),
+      })).rejects.toThrow('forbidden request: actions/runs?');
+    } finally { f.cleanup(); }
+  });
+
+  it.each([
+    ['wrong source', 'source commit unavailable'], ['equal payload, different manifest source', 'identity mismatch'],
+    ['different artifact with same name', 'Untrusted'], ['different run', 'Untrusted'], ['different attempt', 'Untrusted'],
+    ['mixed jobs', 'mismatched attempt'], ['partial attempt', 'mismatched attempt'],
+    ['failed CI', 'failed'], ['skipped preview', 'failed'], ['expired', 'Untrusted'],
+    ['no external pin', 'missing or inconsistent'], ['wrong digest', 'digest mismatch'],
+    ['unreviewed profile', 'unreviewed integrated'], ['advanced main', 'changed during preflight'],
+  ])('blocks %s without fallback', (failure, reason) => {
+    const { f, verify } = exact();
+    try {
+      switch (failure) {
+        case 'wrong source': f.args[0] = old; break;
+        case 'equal payload, different manifest source':
+          f.manifest.sourceCommit = old; f.saveManifest(); f.pack(); break;
+        case 'different artifact with same name': f.artifact.id++; break;
+        case 'different run': f.ciRun.id++; break;
+        case 'different attempt': f.ciRun.run_attempt++; break;
+        case 'mixed jobs': f.ciJobs[2].run_id++; break;
+        case 'partial attempt': f.incompleteJobs = true; break;
+        case 'failed CI': f.ciJobs[2].conclusion = 'failure'; break;
+        case 'skipped preview': f.ciJobs[2].steps[11].conclusion = 'skipped'; break;
+        case 'expired': f.artifact.expired = true; break;
+        case 'no external pin': f.log = f.log.slice(f.log.indexOf('\n') + 1); break;
+        case 'wrong digest': f.artifact.digest = `sha256:${'0'.repeat(64)}`; break;
+        case 'unreviewed profile': f.blobs['package.json'] = old; break;
+        case 'advanced main': f.finalMain = 'd'.repeat(40); break;
+      }
+      expect(verify).toThrow(reason);
+    } finally { f.cleanup(); }
+  });
+});
