@@ -56,7 +56,8 @@ const scratch = mkdtempSync(join(root, '.release-reader-check-'));
 try {
   const operands = ['historical-evidence-routing.mjs', 'historical-evidence-manifest.json',
     'historical-qualification-baseline.mjs', 'historical-qualification-baseline.json'];
-  for (const path of [...projected, ...operands.map(name => `scripts/${name}`)]) {
+  // The artifact verifier derives its canonical Pages base from the pinned package name.
+  for (const path of ['package.json', ...projected, ...operands.map(name => `scripts/${name}`)]) {
     if (path === 'scripts/release-candidate.mjs') continue;
     const target = join(scratch, path);
     mkdirSync(dirname(target), { recursive: true });
