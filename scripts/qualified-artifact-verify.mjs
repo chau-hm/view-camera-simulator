@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { verifyPinned } from './pages-artifact.mjs';
-import { checkArchive } from './release-artifact-preflight.mjs';
+import { checkArchive } from './release-artifact-transport.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = 'chau-hm/view-camera-simulator';

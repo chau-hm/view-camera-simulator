@@ -1,9 +1,12 @@
 // Parent-only acquisition. The reviewed qualification verifier still authenticates
 // and orders artifacts after one whole repository inventory has passed.
 import { isDeepStrictEqual } from 'node:util';
-import { MAX_ARCHIVE, REPO, REPO_ID } from './release-candidate-eligibility.mjs';
 import { evidenceTimeout, githubReadStatus, observeReleaseRead, readReleaseEvidence } from './retained-release.mjs';
 
+// Retained inventory is independent of candidate source policy.
+const REPO = 'chau-hm/view-camera-simulator';
+const REPO_ID = 1283640696;
+const MAX_ARCHIVE = 128 * 1024 * 1024;
 const waits = [2000, 5000, 10000];
 const id = (v) => typeof v === 'number' ? Number.isSafeInteger(v) && v > 0 : typeof v === 'string' && /^[1-9][0-9]{0,15}$/.test(v);
 const invalid = (reason) => { throw Error(`qualified-list-inventory-invalid:${reason}`); };

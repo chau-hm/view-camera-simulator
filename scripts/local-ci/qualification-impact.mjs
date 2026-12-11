@@ -138,7 +138,12 @@ async function withTrustedPolicy(sha, fn) {
   const dir = mkdtempSync(join(tmpdir(), "ciq-policy-"));
   try {
     const files = {};
-    for (const name of policyFiles) {
+    // Earlier canonical policies are self-contained. QSP1's Mirror and Release B
+    // modules import this additional file from the same trusted Git tree.
+    const names = entries.has("scripts/rq1a-source-profile.mjs")
+      ? [...policyFiles, "rq1a-source-profile.mjs"]
+      : policyFiles;
+    for (const name of names) {
       const path = "scripts/" + name,
         dest = join(dir, name);
       mkdirSync(dirname(dest), { recursive: true });
@@ -295,13 +300,17 @@ function oneBatch(cwd, requests) {
   });
 }
 function profiles(cwd, p, head, tree, fork, up, entries, prChanges, common) {
-  const paths = [
-    ...new Set([
-      ...Object.keys(p.release.WORKFLOWS),
-      ...Object.keys(p.release.INTEGRATED_SOURCE_BLOBS),
-      ...Object.keys(p.release.RETRIEVAL_SOURCE_BLOBS),
-    ]),
-  ].sort();
+  const declared = {
+    legacyWorkflow: p.release.WORKFLOWS,
+    integrated: p.release.INTEGRATED_SOURCE_BLOBS,
+    retrieval: p.release.RETRIEVAL_SOURCE_BLOBS,
+    // Earlier release policies did not declare the RQ1-A build profile.
+    rq1aBuild: p.release.RQ1A_BUILD_SOURCE_BLOBS ?? {},
+    splitBuild: p.release.SPLIT_BUILD_SOURCE_BLOBS ?? {},
+    reloadBudgetBuild: p.release.RELOAD_BUDGET_BUILD_SOURCE_BLOBS ?? {},
+    rq1aReloadBudgetBuild: p.release.RQ1A_RELOAD_BUDGET_BUILD_SOURCE_BLOBS ?? {},
+  };
+  const paths = [...new Set(Object.values(declared).flatMap(Object.keys))].sort();
   const inputs = paths.map((path) => {
     const get = (map) => map.get(path)?.id ?? null;
     const policyBlob = get(p.entries),
@@ -312,11 +321,7 @@ function profiles(cwd, p, head, tree, fork, up, entries, prChanges, common) {
     const parentDelta =
       forkBlob !== upstreamBlob || (common !== null && commonBlob !== upstreamBlob);
     const operands = {};
-    for (const [name, values] of Object.entries({
-      legacyWorkflow: p.release.WORKFLOWS,
-      integrated: p.release.INTEGRATED_SOURCE_BLOBS,
-      retrieval: p.release.RETRIEVAL_SOURCE_BLOBS,
-    })) {
+    for (const [name, values] of Object.entries(declared)) {
       if (values[path]) operands[name] = values[path];
     }
     if (path === ".github/workflows/pages.yml")
@@ -326,6 +331,8 @@ function profiles(cwd, p, head, tree, fork, up, entries, prChanges, common) {
       });
     if (path === p.release.SEEDED_NAVIGATION_SPEC)
       operands.splitSeeded = p.release.SPLIT_SEEDED_NAVIGATION_BLOB;
+    if (path === p.release.PAGES_ARTIFACT_SPEC && p.release.RELOAD_BUDGET_BLOB)
+      operands.reloadBudget = p.release.RELOAD_BUDGET_BLOB;
     return {
       path,
       policyBlob,

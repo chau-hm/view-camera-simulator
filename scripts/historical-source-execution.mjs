@@ -1,3 +1,4 @@
+import { RQ1A_VALIDATION_BLOBS } from "./rq1a-source-profile.mjs";
 import { expectedSourcePins, verifySourcePins } from "./historical-source-pins.mjs";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -29,7 +30,15 @@ export function compatibleSourceRouter(sourceBlob, trustedBlob) {
     ([...originalRouters, auditedRouter].includes(sourceBlob) && checkedRouter === mirrorRouter);
 }
 
+// These two registrations entered together on an exact byte edge. Neither
+// may participate in the older structural compatibility fallbacks.
+function hasQsp1Registration(manifest) {
+  return (Array.isArray(manifest?.sharedQualificationPaths) && manifest.sharedQualificationPaths.includes("scripts/release-artifact-transport.mjs")) ||
+    (Array.isArray(manifest?.ordinaryCiPaths) && manifest.ordinaryCiPaths.some(entry => entry?.path === "scripts/rq1a-source-profile.mjs"));
+}
+
 export function compatibleHistoricalManifest(source, trusted) {
+  if (hasQsp1Registration(source) || hasQsp1Registration(trusted)) return false;
   if (!Array.isArray(source?.sharedQualificationPaths) || !Array.isArray(trusted?.sharedQualificationPaths)) return false;
   const { sharedQualificationPaths: sourcePaths, ordinaryCiPaths: sourceCi, ...sourcePolicy } = source;
   const { sharedQualificationPaths: trustedPaths, ordinaryCiPaths: trustedCi, ...trustedPolicy } = trusted;
@@ -218,6 +227,7 @@ const QUALIFIED_ARTIFACT_PATHS = new Set([
 ]);
 const MIRROR_STUDIO_OWNER = { path: "src/render/MirrorShiftStudioRoom.ts", owner: "ordinary-ci:mirror-shift-reflection" };
 export function compatibleQualifiedArtifactPaths(source, trusted) {
+  if (hasQsp1Registration(source) || hasQsp1Registration(trusted)) return false;
   if (!Array.isArray(source?.sharedQualificationPaths) || !Array.isArray(trusted?.sharedQualificationPaths) || !Array.isArray(source?.ordinaryCiPaths) || !Array.isArray(trusted?.ordinaryCiPaths)) return false;
   const rq1 = { path: "src/tests/unit/renderQualityRq1CaptureProvenance.test.ts", owner: "ordinary-ci:unit-tests" };
   const rq1Path = rq1.path;
@@ -244,7 +254,11 @@ export function compatibleQualifiedArtifactPaths(source, trusted) {
 // Each edge authenticates exact bytes in both directions of reconstruction.
 const ciqOwnerManifest = "fab6acb1750115e8c6b795948d5c5b36786687a6";
 const a2BootstrapManifest = "e283a4355da5bc81a636037f8b4c1a4b126c3a38";
+const qsp1OwnerManifest = "c7b216ebcba56bf4ac75d24fa8b24c6f6c1a7e3f";
 const ownerTransitions = [
+  [qsp1OwnerManifest, ciqOwnerManifest,
+    '    "scripts/release-artifact-transport.mjs",\n',
+    '    {"path": "scripts/rq1a-source-profile.mjs", "owner": "ordinary-ci:unit-tests"},\n'],
   [ciqOwnerManifest, a2BootstrapManifest, `    {"path": "scripts/local-ci/qualification-impact.mjs", "owner": "ordinary-ci:unit-tests"},
     {"path": "scripts/local-ci/qualification-impact.test.mjs", "owner": "ordinary-ci:unit-tests"},
     {"path": "scripts/local-ci/qualification-impact-replay.mjs", "owner": "ordinary-ci:unit-tests"},
@@ -410,10 +424,13 @@ export function reviewedOwnerPredecessors(input) {
   for (;;) {
     const edge = ownerTransitions.find(([successor]) => successor === manifestBlob(bytes));
     if (!edge) return predecessors;
-    const [, blob, line] = edge;
-    const text = bytes.toString();
-    if (text.split(line).length !== 2) return [];
-    bytes = Buffer.from(text.replace(line, ""));
+    const [, blob, ...insertions] = edge;
+    let text = bytes.toString();
+    for (const insertion of insertions) {
+      if (text.split(insertion).length !== 2) return [];
+      text = text.replace(insertion, "");
+    }
+    bytes = Buffer.from(text);
     if (manifestBlob(bytes) !== blob) return [];
     predecessors.push({ blob, bytes, manifest: JSON.parse(bytes.toString()) });
   }
@@ -448,7 +465,7 @@ export function sourceEraOwnership(sourceSha, coverage, { repositoryRoot = proce
   };
   const sourceManifest = git("rev-parse", `${sourceSha}:scripts/historical-evidence-manifest.json`).toString().trim();
   const sourceRouter = git("rev-parse", `${sourceSha}:scripts/historical-evidence-routing.mjs`).toString().trim();
-  if (sourceManifest === a2BootstrapManifest || sourceManifest === ciqOwnerManifest) {
+  if ([a2BootstrapManifest, ciqOwnerManifest, qsp1OwnerManifest].includes(sourceManifest)) {
     if (sourceRouter !== "19d87bdc45e8594cbe12990358411ce34b15bc25") throw new Error("source-era-a2-router-unverified");
     const tree = git("rev-parse", `${sourceSha}^{tree}`).toString().trim();
     const workflowBlob = git("rev-parse", `${sourceSha}:.github/workflows/mirror-shift-qualification.yml`).toString().trim();
@@ -540,6 +557,14 @@ export function executeSourceValidators({ sourceSha, sourceTreeSha }, { reposito
         "package.json": ["15c2b4d2bc0f5e97b72ac7250b6b5f5ee445b066", "67632e46d4929703cfea38ebb7635f2f3bed58e0"],
         "scripts/historical-evidence-manifest.json": ["93eefe0eb920838ee74cf9ee655c514b3761750d", "f34f261ff0dd04fa821316df1151e40174dfae90"],
       };
+      // Replay executes the selected source's original package. Authenticate
+      // the complete newer validation tuple before comparing the two older eras.
+      if (path === "package.json" && trustedBlob === RQ1A_VALIDATION_BLOBS[path] &&
+          consolidatedPairs[path].includes(sourceBlob) &&
+          Object.entries(RQ1A_VALIDATION_BLOBS).every(([file, blob]) => git(["rev-parse", `HEAD:${file}`]) === blob)) {
+        contract[path] = sourceBlob;
+        continue;
+      }
       if (consolidatedPairs[path]?.[0] === sourceBlob && consolidatedPairs[path]?.[1] === trustedBlob) { contract[path] = sourceBlob; continue; }
       if (path === "scripts/historical-evidence-manifest.json" && trustedBlob === "c93d370d3a35af868f38976dc50347f8d8b2cf3d" && ["f34f261ff0dd04fa821316df1151e40174dfae90", "93eefe0eb920838ee74cf9ee655c514b3761750d"].includes(sourceBlob) && compatibleA1Manifest(sourceBlob, trustedBlob,
         JSON.parse(call("git", ["cat-file", "blob", "f34f261ff0dd04fa821316df1151e40174dfae90"], root)),

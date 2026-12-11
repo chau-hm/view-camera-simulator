@@ -19,7 +19,9 @@ const authorityInputs = [
   "tsconfig.json", "tsconfig.app.json", "tsconfig.node.json",
 ];
 // Include optional config files even when absent at enrollment.
-const optionalInputs = [".npmrc", ".node-version", ".nvmrc", ".env", ".env.production", ".env.development", ".env.local", ".env.test",
+// Older enrollments predate this Mirror Shift policy import. Bind its exact
+// presence and blob whenever it exists in the enrolled execution source.
+const optionalInputs = ["scripts/rq1a-source-profile.mjs", ".npmrc", ".node-version", ".nvmrc", ".env", ".env.production", ".env.development", ".env.local", ".env.test",
   ".env.development.local", ".env.production.local", ".env.test.local", "npm-shrinkwrap.json",
   "playwright.config.js", "playwright.config.cjs", "playwright.config.mjs",
   "vite.config.js", "vite.config.mjs", "vite.config.cjs", "vite.config.mts", "vite.config.cts",
