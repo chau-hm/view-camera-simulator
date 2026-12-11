@@ -120,6 +120,35 @@ describe("retained qualified archive content", () => {
     expect(() => verifyRetainedRelease(legacy.tag, { ...legacy.options, singleRun: { runId: run, source: legacy.issuerSource } })).toThrow("run-untrusted");
   });
 
+  it("keeps a completed retention through approval cancellation and rejects unfinished or revoked bytes", () => {
+    const { f, tag, release, workflowRun, jobs, options } = retainedFixture(singleWorkflow);
+    const later = { ...options, singleRun: { runId: "82", source: "d".repeat(40) } };
+    workflowRun.conclusion = "cancelled";
+    const retain = Object.assign(jobs.jobs[0], { started_at: "2026-11-29T00:00:02Z", completed_at: "2026-11-29T00:00:30Z" });
+    const admit = { ...retain, name: "admit", id: 5, steps: [], completed_at: "2026-11-29T00:00:01Z" };
+    const publish = Object.assign(retain.steps[1], { completed_at: "2026-11-29T00:00:29Z" });
+    const prepare = { ...retain, id: 6, name: "prepare", steps: [] };
+    jobs.total_count = jobs.jobs.push(admit, prepare, { ...prepare, id: 7, name: `Publish ${tag} / ${f.descriptor.contentDigest}`, conclusion: "cancelled" });
+    const verify = () => verifyRetainedRelease(tag, later);
+    expect(verify()).toMatchObject({ archiveSha256: f.descriptor.archiveSha256, deploymentAuthorization: "NOT_GRANTED", deployment: "NOT_DEPLOYED" });
+    prepare.conclusion = "cancelled";
+    expect(verify().archive).toEqual(f.bytes);
+    for (const interrupted of [admit, retain, publish]) {
+      interrupted.conclusion = "cancelled";
+      expect(verify).toThrow("untrusted");
+      interrupted.conclusion = "success";
+    }
+    retain.completed_at = "2026-11-29T00:00:28Z";
+    expect(verify).toThrow("cancelled-writer-completion-unverified");
+    retain.completed_at = "2026-11-29T00:00:30Z";
+    expect(() => verifyRetainedRelease(tag, { ...later, invalidations: { schemaVersion: 1, invalidations: [{ recordSha256: f.descriptor.recordSha256, reason: "revoked" }] } })).toThrow("invalidated");
+    release.draft = true;
+    expect(verify).toThrow("untrusted");
+    release.draft = false;
+    release.assets.pop();
+    expect(verify).toThrow("assets-invalid");
+  });
+
   it("authenticates retained release provenance without accessing the original Actions artifact", async () => {
     const { f, issuerSource, run, tag, release, workflowRun, workflow, jobs, tagObject, tagRef, requests, readApi, options } = retainedFixture();
     const result = verifyRetainedRelease(tag, options);
@@ -278,7 +307,7 @@ describe("retained qualified archive content", () => {
     const record = { name: "Record verified deployment", status: "completed", conclusion: "success" };
     job.steps.push(record);
     expect(() => verifyPriorDeployment("81", tag, payload, { ...options, readApi: singleRead })).toThrow("run-untrusted");
-    expect(verifyPriorDeployment("81", tag, payload, single).status).toBe("PRIOR_DEPLOYMENT_VERIFIED");
+    expect(() => verifyPriorDeployment("81", tag, payload, single)).toThrow("prior-deployment-id-required");
     record.conclusion = "failure";
     expect(() => verifyPriorDeployment("81", tag, payload, single)).toThrow("not-verified");
     job.steps.pop();
@@ -346,7 +375,9 @@ describe("retained qualified archive content", () => {
     const source = "a".repeat(40), singleRun = { runId: "81", source };
     const priorRun = { ...failedRun, path: singleWorkflow, status: "completed", conclusion: "failure", head_sha: source, workflow_id: 3 };
     const failedSingle = (path: string) => {
-      if (path.startsWith("deployments?")) return [{ ...deployments[0], sha: source }, { ...deployments[1], sha: source }, ...earlier];
+      if (path.startsWith("deployments?")) return [{ ...deployments[0], sha: source }, { ...deployments[1], sha: source }, { ...earlier[0], sha: source }];
+      if (path === "actions/jobs/3") return { id: 3, run_id: 79, run_attempt: 1, head_sha: source, status: "completed", conclusion: "success" };
+      if (path === "actions/runs/79/attempts/1") return { ...failedRun, id: 79, status: "completed", conclusion: "success", head_sha: source, workflow_id: 3 };
       if (path.startsWith("actions/jobs/")) return { ...failedJob, name: `Publish vcs-${source} / ${"b".repeat(64)}`, head_sha: source };
       if (path.startsWith("actions/runs/")) return priorRun;
       if (path.startsWith("actions/workflows/")) return { id: 3, path: singleWorkflow };

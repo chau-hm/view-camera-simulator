@@ -9,9 +9,9 @@ import { verifyReleaseBContract } from './release-artifact-qualify.mjs';
 import { issueQualifiedArtifact } from './qualified-artifact-issuer.mjs';
 import { verifyQualifiedArtifact } from './qualified-artifact-verify.mjs';
 import { prepareQualifiedArchive } from './retained-qualified-archive.mjs';
-import { readReleaseEvidence, verifyRetainedRelease, verifyPriorDeployment, verifyPreviousPagesOutcome } from './retained-release.mjs';
+import { readReleaseEvidence, verifyRetainedRelease, verifyPriorDeployment, verifyPreviousPagesOutcome, validateRecoveryRequest, pagesOperation, readPagesLog } from './retained-release.mjs';
 import { invocation, singleWorkflow, publish, stagePath, writeQualifiedStage, writeRetainedStage,
-  releasePin, verifyReleasePin, verifyPublicationEnvironment, verifyPackage } from './retained-release-workflow.mjs';
+  releasePin, verifyReleasePin, verifyPublicationEnvironment, verifyRecoveryPublicState, verifyPackage } from './retained-release-workflow.mjs';
 
 const env = process.env;
 const read = path => JSON.parse(readReleaseEvidence(path));
@@ -29,10 +29,20 @@ export function request(input, main) {
     retained: ['release', 'proof'], rollback: ['release', 'proof', 'run', 'attempt'] };
   requireEvidence(Object.hasOwn(fields, mode) && id(previous) && /^[a-f0-9]{40}$/.test(source) && typeof source === 'string', 'invalid-request');
   const allowed = ['mode', 'source', 'previous', ...fields[mode]];
+  if (mode === 'rollback') allowed.push('prior_deployment');
+  if (mode === 'retained' || mode === 'rollback') allowed.push('recovery');
+  if (input.prior_deployment) requireEvidence(id(input.prior_deployment), 'invalid-prior-deployment');
+  let recovery;
+  if (input.recovery) {
+    requireEvidence(typeof input.recovery === 'string' && input.recovery.length <= 3000, 'invalid-recovery-input');
+    recovery = JSON.parse(input.recovery);
+    requireEvidence(recovery?.deploymentId === previous, 'recovery-incident-changed');
+    validateRecoveryRequest(recovery, `vcs-${source}`, recovery.selectedDigest);
+  }
   for (const key of Object.keys(input)) requireEvidence(allowed.includes(key) || input[key] === '', 'unexpected-input');
   for (const key of fields[mode]) requireEvidence(key === 'proof' ? digest(input[key]) : id(input[key]), 'missing-or-invalid-input');
   if (mode === 'new') requireEvidence(source === main, 'main-advanced');
-  return { mode, source, previous, run, attempt, artifact, proof, release };
+  return { mode, source, previous, run, attempt, artifact, proof, release, recovery, prior_deployment: input.prior_deployment };
 }
 export function currentCI(req, api = read) {
   verifyRun(api(`actions/runs/${req.run}`), { id: req.run, attempt: req.attempt, source: req.source,
@@ -59,13 +69,29 @@ export function selectedRelease(req, singleRun, invalidations, created, verify =
   requireEvidence(pin.source === req.source && (req.release
     ? pin.releaseId === req.release && pin.descriptorSha256 === req.proof
     : pin.releaseId === created.id && pin.archiveSha256 === created.archive && pin.recordSha256 === created.record), 'retained-selection-changed');
-  if (req.mode === 'rollback') prior(req.run, pin.tag, pin.contentDigest, { attempt: req.attempt, singleRun });
+  if (req.mode === 'rollback') prior(req.run, pin.tag, pin.contentDigest,
+    { attempt: req.attempt, singleRun, retained: result, deploymentId: req.prior_deployment });
   return result;
 }
-export function previous(req, singleRun, currentJob, api = read) {
-  const result = verifyPreviousPagesOutcome(singleRun.runId, { singleRun, currentJob, beforeApproval: !currentJob, readApi: api });
+export function previous(req, singleRun, currentJob, api = read, options = {}) {
+  requireEvidence(!req.recovery || options.recovery === req.recovery, 'recovery-proof-required');
+  const result = verifyPreviousPagesOutcome(singleRun.runId, { singleRun, currentJob, beforeApproval: !currentJob, readApi: api, ...options });
   requireEvidence(result.deploymentId === req.previous, 'intervening-deployment');
-  return result.currentDeploymentId;
+  return options.recovery ? result : result.currentDeploymentId;
+}
+// Reconcile a pinned incident at admission, before review, and again after approval.
+export async function reconcileSelection(req, retained, singleRun, currentJob, {
+  api = read, invalidations, prove = verifyRecoveryPublicState, verify = verifyRetainedRelease, readLog = readPagesLog, canonical,
+} = {}) {
+  if (!req.recovery) return { deployment: previous(req, singleRun, currentJob, api, { invalidations, retained, readLog, canonical, verify }) };
+  requireEvidence(['retained', 'rollback'].includes(req.mode) && retained?.releaseId === req.release &&
+    retained.descriptorSha256 === req.proof && retained.descriptor.source === req.source, 'recovery-selected-release-mismatch');
+  const recovery = validateRecoveryRequest(req.recovery, retained.tag, retained.descriptor.contentDigest);
+  const publicProof = await prove(recovery, { invalidations, verifyRetained: (tag, opts) => verify(tag, { ...opts, singleRun, readApi: api }) });
+  const outcome = previous(req, singleRun, currentJob, api, { recovery, selectedTag: retained.tag,
+    selectedDigest: retained.descriptor.contentDigest, publicProof, invalidations, retained, verify, canonical, readLog });
+  const { currentDeploymentId: deployment, ...incident } = outcome;
+  return { deployment, incident, evidence: hash(JSON.stringify([recovery, incident])) };
 }
 function currentJob(singleRun, pin) {
   const inventory = read(`actions/runs/${singleRun.runId}/attempts/1/jobs?per_page=100`);
@@ -83,9 +109,7 @@ function post(path, body) {
 // The environment status owns run/job identity. The descriptor commits to the archive,
 // record, source and payload. Leave the final job conclusion to GitHub.
 export function recordOutcome({ job, deployment, approver, pin, log }, api = read, write = post) {
-  const matches = [...log.matchAll(/Created deployment for ([a-f0-9]{40}), ID: ([A-Za-z0-9_-]+)(?=\s|$)/g)];
-  requireEvidence(log.split('Created deployment for ').length === 2 && matches.length === 1 && matches[0][1] === job.head_sha, 'pages-operation-ambiguous');
-  const operation = matches[0][2];
+  const operation = pagesOperation(log, job.head_sha);
   requireEvidence(api(`pages/deployments/${operation}`).status === 'succeed', 'pages-operation-unverified');
   const description = `verified ${pin.releaseId} ${pin.descriptorSha256} ${operation} ${approver}`;
   requireEvidence(id(deployment) && id(approver) && id(pin.releaseId) && digest(pin.descriptorSha256) && description.length <= 140, 'invalid-binding');
@@ -108,10 +132,11 @@ async function execute(job) {
   const invalidations = JSON.parse(policy);
   const issued = { id: env.ISSUED_ID, record: env.ISSUED_RECORD };
   const created = { id: env.CREATED_ID, archive: env.CREATED_ARCHIVE, record: env.CREATED_RECORD };
-  if (req.mode === 'new' && job !== 'record') currentCI(req);
+  if (req.mode === 'new' && ['admit', 'qualify', 'deploy'].includes(job)) currentCI(req);
   if (job === 'admit') {
-    previous(req, singleRun);
-    if (req.release) selectedRelease(req, singleRun, invalidations);
+    const retained = req.release ? selectedRelease(req, singleRun, invalidations) : undefined;
+    const checked = await reconcileSelection(req, retained, singleRun, undefined, { invalidations });
+    if (checked.evidence) output('incident', checked.evidence);
     if (req.mode === 'qualified') exactArchive(req, singleRun, invalidations);
     output('mode', req.mode);
   } else if (job === 'qualify' && req.mode === 'new') {
@@ -137,14 +162,23 @@ async function execute(job) {
     const { stage } = writeRetainedStage(result);
     output('stage', stage);
     if (job === 'stage') {
-      previous(req, singleRun);
+      const checked = await reconcileSelection(req, result, singleRun, undefined, { invalidations });
+      if (req.recovery) {
+        requireEvidence(checked.evidence === env.ADMITTED_INCIDENT, 'incident-changed-during-preparation');
+        output('incident', checked.evidence);
+        appendFileSync(env.GITHUB_STEP_SUMMARY, `### Incident reconciliation awaiting fresh approval\n\n${JSON.stringify(checked.incident)}\n\nEvidence SHA-256 ${checked.evidence}\n`);
+      }
       output('pin', JSON.stringify(pin));
       output('tag', pin.tag);
       output('digest', pin.contentDigest);
     } else {
       verifyReleasePin(JSON.parse(env.PIN), result);
       const current = currentJob(singleRun, pin);
-      const deployment = previous(req, singleRun, String(current.id));
+      const { deployment, evidence } = await reconcileSelection(req, result, singleRun, String(current.id), { invalidations });
+      if (req.recovery) {
+        requireEvidence(evidence === env.REVIEWED_INCIDENT, 'incident-changed-after-approval');
+        verifyReleasePin(pin, selectedRelease(req, singleRun, invalidations, created));
+      }
       const { approver } = verifyPublicationEnvironment({ runId: singleRun.runId, attempt: '1', includeApprover: true });
       await checkPackage(stage, pin, req);
       invocation('single');
@@ -169,11 +203,15 @@ async function execute(job) {
     const pin = JSON.parse(env.PIN);
     const current = currentJob(singleRun, pin);
     const approval = JSON.parse(env.APPROVAL);
-    requireEvidence(current.id === approval.jobId && previous(req, singleRun, String(current.id)) === approval.deployment, 'deployment-changed');
+    // Publication may have changed public bytes. Do not compare against the pre-deploy sample here.
+    const [latest] = read('deployments?environment=github-pages&per_page=1');
+    const [status] = read(`deployments/${approval.deployment}/statuses?per_page=1`);
+    requireEvidence(current.id === approval.jobId && String(latest?.id) === approval.deployment && latest.sha === singleRun.source &&
+      latest.environment === 'github-pages' && status?.state === 'in_progress' &&
+      status.log_url === `https://github.com/${REPO}/actions/runs/${singleRun.runId}/job/${current.id}`, 'deployment-changed');
     const steps = current.steps.filter(step => step.name === 'Deploy approved Pages package');
     requireEvidence(steps.length === 1 && steps[0].conclusion === 'success' && Number.isSafeInteger(steps[0].number), 'pages-step-unverified');
-    const log = execFileSync('gh', ['api', '--allow-escape-sequences', '-H', 'X-GitHub-Api-Version: 2026-03-10',
-      `repos/${REPO}/actions/jobs/${current.id}/steps/${steps[0].number}/logs`], { encoding: 'utf8', timeout: 30000 });
+    const log = readPagesLog(current.id, steps[0].number);
     const binding = recordOutcome({ ...approval, job: current, pin, log });
     appendFileSync(env.GITHUB_STEP_SUMMARY, `Public sample verified and recorded\n\n${JSON.stringify(binding)}\n`);
   } else throw Error('invalid-release-operation');

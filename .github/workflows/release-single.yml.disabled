@@ -5,11 +5,13 @@ on:
     inputs:
       mode: { description: Release intent, required: true, type: choice, options: [new, qualified, retained, rollback] }
       source: { description: Full application commit, required: true, type: string }
-      previous: { description: Expected previous verified environment deployment ID, required: true, type: string }
+      previous: { description: Expected previous deployment or exact incident ID, required: true, type: string }
       run: { description: Main CI / qualification / prior deployment run ID, type: string }
       attempt: { description: Exact attempt of that run, type: string }
       artifact: { description: Main CI or qualified artifact ID, type: string }
       proof: { description: SHA-256 of qualified.json or retained release.json, type: string }
+      recovery: { description: Optional exact incident reconciliation JSON for retained publication or rollback, type: string }
+      prior_deployment: { description: Environment deployment ID for prior single-workflow rollback, type: string }
       release: { description: Retained Release ID, type: string }
 permissions: {}
 concurrency: { group: single-release, cancel-in-progress: false }
@@ -18,10 +20,11 @@ env:
 jobs:
   admit:
     if: vars.ARTIFACT_DEPLOYMENT_ENABLED == 'true' && github.repository == 'chau-hm/view-camera-simulator' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
-    permissions: { actions: read, contents: read, deployments: read }
+    permissions: { actions: read, contents: read, deployments: read, pages: read }
     runs-on: ubuntu-latest
     outputs:
       mode: ${{ steps.check.outputs.mode }}
+      incident: ${{ steps.check.outputs.incident }}
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0, persist-credentials: false }
@@ -129,14 +132,16 @@ jobs:
        (needs.admit.outputs.mode == 'qualified' && needs.qualify.result == 'skipped' && needs.retain.result == 'success') ||
        ((needs.admit.outputs.mode == 'retained' || needs.admit.outputs.mode == 'rollback') &&
         needs.qualify.result == 'skipped' && needs.retain.result == 'skipped'))
-    permissions: { actions: read, contents: read, deployments: read }
+    permissions: { actions: read, contents: read, deployments: read, pages: read }
     runs-on: ubuntu-latest
     env:
+      ADMITTED_INCIDENT: ${{ needs.admit.outputs.incident }}
       CREATED_ID: ${{ needs.retain.outputs.release }}
       CREATED_ARCHIVE: ${{ needs.retain.outputs.archive }}
       CREATED_RECORD: ${{ needs.retain.outputs.record }}
       ISSUED_ID: ${{ needs.qualify.outputs.id }}
     outputs:
+      incident: ${{ steps.stage.outputs.incident }}
       tag: ${{ steps.stage.outputs.tag }}
       digest: ${{ steps.stage.outputs.digest }}
       pin: ${{ steps.stage.outputs.pin }}
@@ -188,6 +193,7 @@ jobs:
       CREATED_ARCHIVE: ${{ needs.retain.outputs.archive }}
       CREATED_RECORD: ${{ needs.retain.outputs.record }}
       ISSUED_ID: ${{ needs.qualify.outputs.id }}
+      REVIEWED_INCIDENT: ${{ needs.prepare.outputs.incident }}
       PIN: ${{ needs.prepare.outputs.pin }}
     steps:
       - uses: actions/checkout@v4

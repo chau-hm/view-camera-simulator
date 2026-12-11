@@ -2,7 +2,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { describe, expect, it, vi } from "vitest";
 // @ts-expect-error JavaScript helper has no declaration
-import { request, currentCI, exactArchive, previous, selectedRelease, recordOutcome } from "../../../scripts/release-single.mjs";
+import { request, currentCI, exactArchive, reconcileSelection, previous, selectedRelease, recordOutcome } from "../../../scripts/release-single.mjs";
 // @ts-expect-error js-yaml ships without type declarations
 import { load } from "js-yaml";
 
@@ -57,7 +57,7 @@ describe("single release request", () => {
       descriptorSha256: proof, archiveSha256: archive, descriptor: { source, tree: source, recordSha256: proof, contentDigest: archive } };
     const prior = vi.fn(), verify = () => result;
     selectedRelease(rollback, context, {}, undefined, verify, prior);
-    expect(prior).toHaveBeenCalledWith("7", tag, archive, { attempt: "1", singleRun: context });
+    expect(prior).toHaveBeenCalledWith("7", tag, archive, { attempt: "1", singleRun: context, retained: result, deploymentId: undefined });
     expect(() => selectedRelease(rollback, context, {}, undefined, verify, () => { throw Error("missing metadata"); })).toThrow("metadata");
     selectedRelease(fresh, context, {}, { id: "6", archive, record: proof }, verify);
     expect(() => selectedRelease(fresh, context, {}, { id: "6", archive: proof, record: proof }, verify)).toThrow("changed");
@@ -71,17 +71,21 @@ describe("publication boundary", () => {
   it("rejects intervening success, competing writers and uncertain outcomes", () => {
     const deployment = { environment: "github-pages", sha: source, id: 12 };
     const entries = [deployment];
-    const api = (path: string) => path.startsWith("deployments?") ? entries :
+    const repoRef = { full_name: repo };
+    const api = (path: string) => path === "actions/jobs/6" ? { id: 6, run_id: 5, run_attempt: 1, status: "completed", conclusion: "success", head_sha: source }
+      : path === "actions/runs/5/attempts/1" ? { id: 5, run_attempt: 1, status: "completed", conclusion: "success", head_sha: source,
+        path: ".github/workflows/deploy-production.yml", event: "workflow_dispatch", head_branch: "main", repository: repoRef, head_repository: repoRef }
+      : path.startsWith("deployments?") ? entries :
       [{ created_at: "2026-07-20T01:20:30Z", state: path.startsWith("deployments/13/") ? "in_progress" : "success",
-        log_url: path.startsWith("deployments/13/") ? url : "previous" }];
-    previous(fresh, context, undefined, api);
+        log_url: path.startsWith("deployments/13/") ? url : `https://github.com/${repo}/actions/runs/5/job/6` }];
+    previous(fresh, context, undefined, api, { canonical: (s: string) => s === source });
     entries.unshift({ ...deployment, id: 13 });
-    expect(previous(fresh, context, "73", api)).toBe("13");
-    expect(() => previous(fresh, context, undefined, api)).toThrow("unresolved");
+    expect(previous(fresh, context, "73", api, { canonical: (s: string) => s === source })).toBe("13");
+    expect(() => previous(fresh, context, undefined, api, { canonical: (s: string) => s === source })).toThrow("unresolved");
     deployment.id = 14;
-    expect(() => previous(fresh, context, "73", api)).toThrow("intervening");
+    expect(() => previous(fresh, context, "73", api, { canonical: (s: string) => s === source })).toThrow("intervening");
     entries.unshift({ ...deployment, id: 15 });
-    expect(() => previous(fresh, context, "73", api)).toThrow("current-unverified");
+    expect(() => previous(fresh, context, "73", api, { canonical: (s: string) => s === source })).toThrow("current-unverified");
   });
   it("associates one successful Pages operation with the deployment and reads the status back once", () => {
     const args = { job: { head_sha: source, run_id: 81, id: 73 }, deployment: "13", approver: "9",
@@ -125,5 +129,76 @@ describe("publication boundary", () => {
     expect(jobs.result.if).toBe("always()");
     for (const RESULT of ["success", "failure", "cancelled", "skipped", ""])
       expect(spawnSync("bash", ["-c", jobs.result.steps[0].run], { env: { RESULT } }).status).toBe(RESULT === "success" ? 0 : 1);
+  });
+});
+
+describe("recovery through the retained release request", () => {
+  it("checks the exact incident, terminal operation and current public sample on both sides of approval", async () => {
+    const repoRef = { full_name: repo };
+    const state = { state: "failure", id: 34, created_at: "2026-10-03T00:00:02Z", environment: "github-pages", log_url: `https://github.com/${repo}/actions/runs/28/job/29` };
+    const failed = { id: 12, sha: source, environment: state.environment, created_at: "2026-10-03T00:00:00Z" };
+    const current = { ...failed, id: 13, created_at: "2026-10-04T00:00:00Z" };
+    const own = { ...state, id: 35, created_at: current.created_at, state: "in_progress", log_url: `https://github.com/${repo}/actions/runs/81/job/73` };
+    const steps = ["Deploy approved Pages package", "Verify public index bytes", "Record verified deployment"]
+      .map((name, i) => ({ name, number: i + 4, status: "completed", conclusion: i === 2 ? "failure" : "success" }));
+    const job = { id: 29, run_id: 28, run_attempt: 1, head_sha: source, status: "completed", conclusion: "failure", name: `Publish ${tag} / ${archive}`, steps };
+    const run = { id: 28, run_attempt: 1, workflow_id: 20, event: "workflow_dispatch", head_sha: source, head_branch: "main",
+      repository: repoRef, head_repository: repoRef, path: ".github/workflows/release-single.yml", status: "completed", conclusion: "failure" };
+    const index = '<link href="assets/b-abcdef.css"><script src="assets/a-abcdef.js"></script>';
+    const { createHash } = await import("node:crypto");
+    const bytes = (path: string) => path.endsWith(".js") ? "a" : path.endsWith(".css") ? "b" : index;
+    const observation = { files: ["index.html", "assets/a-abcdef.js", "assets/b-abcdef.css"].map(path =>
+      ({ path, size: bytes(path).length, sha256: createHash("sha256").update(bytes(path)).digest("hex") })) };
+    const incident = { schemaVersion: 1, deploymentId: "12", statusId: "34", environmentState: "failure", runId: "28", attempt: "1",
+      jobId: "29", pagesId: "77", pagesStatus: "succeed", selectedTag: tag, selectedDigest: archive, reason: "Investigated failed recording", observation };
+    const req = request({ ...retained, recovery: JSON.stringify(incident) }, source);
+    const release = { status: "RETAINED_RELEASE_VERIFIED", tag, releaseId: "6", descriptorSha256: proof, descriptor: { source, contentDigest: archive } };
+    const statuses = [{ ...state, description: "", creator: { login: "github-actions[bot]" } }];
+    const entries = [failed];
+    const page = { status: "succeed" };
+    const api = (path: string) => {
+      if (path === "deployments?environment=github-pages&per_page=100") return entries;
+      if (path === "deployments/12/statuses?per_page=100") return statuses;
+      if (path === "deployments/13/statuses?per_page=100") return [own];
+      if (path === "actions/jobs/29") return job;
+      if (path === "actions/runs/28/attempts/1") return run;
+      if (path === "actions/workflows/20") return { id: 20, path: run.path };
+      if (path === "pages/deployments/77") return page;
+      if (path === "actions/runs/28/approvals") return [{ state: "approved", user: { id: 9 }, environments: [{ id: 42, name: "github-pages" }] }];
+      throw Error(`Unexpected endpoint ${path}`);
+    };
+    // @ts-expect-error JavaScript module has no declaration
+    const { verifyRecoveryPublicState } = await import("../../../scripts/retained-release-workflow.mjs");
+    // @ts-expect-error JavaScript module has no declaration
+    const { verifyPublishedPages } = await import("../../../scripts/verify-published-pages.mjs");
+    let stalePublic = false;
+    const opts = { api, verify: () => release, readLog: () => `Created deployment for ${source}, ID: 77`,
+      canonical: (s: string) => s === source, prove: (r: unknown) => verifyRecoveryPublicState(r, {
+        checkPublic: (manifest: unknown, options: object) => verifyPublishedPages(manifest, { ...options, attempts: 1,
+          request: (url: URL) => new Response(stalePublic ? "changed" : bytes(url.pathname)) }),
+      }) };
+    const check = (jobId?: string) => reconcileSelection(req, release, context, jobId, opts);
+    for (const plain of [retained, rollback]) await expect(reconcileSelection(plain, release, context, undefined, opts)).rejects.toThrow("unresolved");
+    const before = await check();
+    expect(before.incident).toMatchObject({ incidentKind: "recording-unverified", bindingId: "absent", statusId: "34" });
+    expect(before.deployment).toBeUndefined();
+    entries.unshift(current);
+    expect(await check("73")).toMatchObject({ deployment: "13", evidence: before.evidence });
+    stalePublic = true; await expect(check("73")).rejects.toThrow("public-content-mismatch"); stalePublic = false;
+    state.id = 36; statuses[0].id = 36; await expect(check("73")).rejects.toThrow("incident-changed"); statuses[0].id = 34;
+    await expect(reconcileSelection(req, { ...release, descriptorSha256: archive }, context, "73", opts)).rejects.toThrow("release-mismatch");
+    const saved = { ...statuses[0], id: 32, state: "in_progress", description: `verified 6 ${proof} 77 9`, created_at: "2026-10-03T00:00:01Z" };
+    statuses.push(saved);
+    const found = await check("73");
+    expect(found.incident.bindingId).toBe("32"); expect(found.evidence).not.toBe(before.evidence);
+    saved.description = `verified 6 ${archive} 77 9`; await expect(check("73")).rejects.toThrow("release-mismatch");
+    statuses.pop(); steps[1].conclusion = "failure"; steps[2].conclusion = "skipped";
+    expect((await check("73")).incident.incidentKind).toBe("public-verification-incomplete");
+    steps[0].conclusion = "cancelled"; steps[1].conclusion = "skipped"; job.conclusion = "cancelled"; run.conclusion = "cancelled";
+    page.status = "deploying"; await expect(check("73")).rejects.toThrow("pages-outcome-unverified");
+    page.status = "succeed"; expect((await check("73")).incident.incidentKind).toBe("operation-succeeded-after-interruption");
+    page.status = "deployment_failed"; req.recovery.pagesStatus = page.status;
+    expect((await check("73")).incident.incidentKind).toBe("terminal-deployment-failure");
+    await expect(reconcileSelection(req, release, context, "73", { ...opts, readLog: () => "" })).rejects.toThrow("association-unverified");
   });
 });

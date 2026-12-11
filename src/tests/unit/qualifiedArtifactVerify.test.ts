@@ -117,12 +117,38 @@ describe("qualified artifact read-only verification", () => {
     writeFileSync(path, JSON.stringify(record)); f.repack();
     expect(() => verify(prior)).toThrow("qualified-verifier-record-invalid");
   });
+  it("reuses only a completed upload and qualification after downstream cancellation", () => {
+    const f = fixture("A", singleWorkflow);
+    f.retained.name = "single-qualified-pages-21-1";
+    f.run.conclusion = "cancelled";
+    const options = { ...f.options, singleRun: { runId: "30", source: f.later } };
+    const verify = () => verifyQualifiedArtifact(ids, options);
+    const qualify = Object.assign(f.jobs.jobs[0], { started_at: "2026-11-29T00:00:01Z", completed_at: "2026-11-29T00:00:30Z" });
+    const admit = { ...qualify, name: "admit", id: 24, steps: [], completed_at: "2026-11-29T00:00:01Z" };
+    const upload = Object.assign(qualify.steps[3], { completed_at: "2026-11-29T00:00:29Z" });
+    f.jobs.total_count = f.jobs.jobs.push(admit, { ...admit, id: 25, name: "retain", conclusion: "cancelled" });
+    expect(verify()).toMatchObject({ recordSha256: f.recordSha256, deploymentAuthorization: "NOT_GRANTED", deployment: "NOT_DEPLOYED" });
+    for (const interrupted of [admit, qualify, qualify.steps[2], upload, qualify.steps[4]]) {
+      interrupted.conclusion = "cancelled";
+      expect(verify).toThrow("qualified-verifier");
+      interrupted.conclusion = "success";
+    }
+    for (const completed_at of [null, "2026-11-29T00:00:31Z"]) {
+      Object.assign(upload, { completed_at });
+      expect(verify).toThrow("cancelled-writer-completion-unverified");
+    }
+    upload.completed_at = "2026-11-29T00:00:29Z";
+    options.invalidations.invalidations.push({ recordSha256: f.recordSha256, reason: "revoked after cancellation" });
+    expect(verify).toThrow("record-invalidated");
+  });
   it("keeps the completed-success requirement on the original workflow during reuse", () => {
     const f = fixture();
     const verify = () => verifyQualifiedArtifact(ids, { ...f.options, singleRun: { runId: "30", source: f.later } });
     expect(verify().ci.runId).toBe("1");
-    f.run.conclusion = "failure";
-    expect(verify).toThrow("untrusted-run");
+    for (const conclusion of ["failure", "cancelled"]) {
+      f.run.conclusion = conclusion;
+      expect(verify).toThrow("untrusted-run");
+    }
   });
   it("issues and verifies both canonical issuer generations across policy evolution", async () => {
     const temp = mkdtempSync(join(tmpdir(), "qualified-generations-")); dirs.push(temp);
