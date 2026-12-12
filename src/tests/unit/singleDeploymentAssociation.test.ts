@@ -91,6 +91,53 @@ describe("completed Pages deployment association", () => {
     expect(() => f.admit()).toThrow();
   });
 
+  // R2 deployment 8499002475 retained its binding and success after B became current.
+  it.each(["succeed", "purging_cdn", "", "unknown", "absent", "unavailable"])(
+    "authenticates recorded success without polling a mutable operation (%s)", status => {
+      const f = fixture();
+      const read = f.options.readApi;
+      const calls: string[] = [];
+      f.options.readApi = path => {
+        if (path.startsWith("pages/deployments/")) {
+          calls.push(path);
+          if (status === "unavailable") throw Error("unavailable");
+          if (status === "absent") return Object.create(null);
+          return { status };
+        }
+        return read(path);
+      };
+      expect(f.admit().deploymentId).toBe("80");
+      f.statuses.unshift({ ...f.final, id: 93, created_at: created(20), state: "inactive" });
+      expect(f.audit()).toMatchObject({ source, operation, releaseId: "85", contentDigest: digest });
+      expect(f.rollback()).toBe(f.retained);
+      expect(calls).toEqual([]);
+    },
+  );
+
+  it("distinguishes two publications sharing a workflow SHA and operation identifier", () => {
+    const f = fixture();
+    const url = logUrl.replace("82/job/83", "182/job/183");
+    const second = { ...f.options, readLog: (id: number, step: number) => {
+      expect([id, step]).toEqual([183, 5]);
+      return f.evidence.log;
+    }, readApi: (path: string) => {
+      switch (path) {
+        case "deployments/180": return { ...f.deployment, id: 180 };
+        case "deployments/180/statuses?per_page=100":
+          return f.statuses.map(s => ({ ...s, id: s.id + 100, log_url: url }));
+        case "actions/jobs/183": return { ...f.job, id: 183, run_id: 182 };
+        case "actions/runs/182/attempts/1": return { ...f.run, id: 182 };
+        case "actions/runs/182/approvals": return f.approvals;
+        default: return f.options.readApi(path);
+      }
+    } };
+    expect(f.audit()).toMatchObject({ jobId: "83", operation, source });
+    expect(verifyDeploymentAssociation("180", second)).toMatchObject({
+      deploymentId: "180", runId: "182", jobId: "183", statusId: "191", operation, source,
+    });
+    expect(() => verifyDeploymentAssociation("180", f.options)).toThrow();
+  });
+
   it.each<[string, (f: Fixture) => void]>([
     ["a different Release with identical payload", f => { f.retained.releaseId = "185"; }],
     ["a different source with identical payload", f => { f.retained.descriptor.source = workflowSource; }],
@@ -112,7 +159,14 @@ describe("completed Pages deployment association", () => {
     ["an unsuccessful recording step", f => { f.job.steps[2].conclusion = "failure"; }],
     ["a missing operation log", f => { f.evidence.log = ""; }],
     ["an inconsistent Pages operation", f => { f.binding.description = f.binding.description.replace(operation, "123"); }],
-    ["an unavailable Pages operation", f => { f.pages.status = "unknown"; }],
+    ["a substituted operation log", f => { f.evidence.log = f.evidence.log.replace(operation, "123"); }],
+    ["an incomplete run", f => { f.run.status = "in_progress"; }],
+    ["an incomplete job", f => { f.job.status = "in_progress"; }],
+    ["a different attempt", f => { f.job.run_attempt++; }],
+    ["a failed deployment", f => { f.job.steps[0].conclusion = "failure"; }],
+    ["a failed public sample", f => { f.job.steps[1].conclusion = "failure"; }],
+    ["an absent final success", f => { f.statuses.shift(); }],
+    ["a late binding", f => { f.binding.created_at = created(16); }],
     ["missing approvals", f => { f.approvals.length = 0; }],
     ["a different approval identity", f => { f.approvals[0].user.id++; }],
   ])("rejects %s in the reader and at release admission", (_name, change) => {

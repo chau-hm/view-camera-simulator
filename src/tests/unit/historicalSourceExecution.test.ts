@@ -42,8 +42,16 @@ const gitBlob = (bytes: Buffer) => createHash("sha1").update(`blob ${bytes.lengt
 
 // Independently recover the old fixture from the three declared rows and check its
 // historical Git ID. This also works in ordinary CI's depth-one checkout.
-function ciqManifestBytes() {
+function qsp1ManifestBytes() {
   const text = readFileSync(manifestPath, "utf8");
+  const row = '    "scripts/ground-glass-a2/authority-policy.json",\n';
+  expect(text.split(row)).toHaveLength(2);
+  const prior = Buffer.from(text.replace(row, ""));
+  expect(gitBlob(prior)).toBe("c7b216ebcba56bf4ac75d24fa8b24c6f6c1a7e3f");
+  return prior;
+}
+function ciqManifestBytes() {
+  const text = qsp1ManifestBytes().toString("utf8");
   const row = '    {"path": "scripts/rq1a-source-profile.mjs", "owner": "ordinary-ci:unit-tests"},\n';
   expect(text.split(row)).toHaveLength(2);
   const transport = '    "scripts/release-artifact-transport.mjs",\n';
@@ -65,10 +73,12 @@ function bootstrapManifestBytes() {
 it("authenticates CIQ and A2 ordinary ownership additions and preserves every older edge", () => {
   const current = readFileSync("scripts/historical-evidence-manifest.json");
   const chain = reviewedOwnerPredecessors(current);
-  expect(gitBlob(current)).toBe("c7b216ebcba56bf4ac75d24fa8b24c6f6c1a7e3f");
-  expect(chain[0]?.bytes).toEqual(ciqManifestBytes());
-  expect(chain[1]?.bytes).toEqual(bootstrapManifestBytes());
+  expect(gitBlob(current)).toBe("708c150573968ee52db7cf44ba203f2603a999eb");
+  expect(chain[0]?.bytes).toEqual(qsp1ManifestBytes());
+  expect(chain[1]?.bytes).toEqual(ciqManifestBytes());
+  expect(chain[2]?.bytes).toEqual(bootstrapManifestBytes());
   expect(chain.map(({ blob }: { blob: string }) => blob)).toEqual([
+    "c7b216ebcba56bf4ac75d24fa8b24c6f6c1a7e3f",
     "fab6acb1750115e8c6b795948d5c5b36786687a6",
     a2BootstrapManifestBlob,
     "6b311c87efb0d8044a1db3cbde83dc27bdf2c483",
@@ -374,7 +384,7 @@ describe("exact-source historical validation evidence", () => {
   });
 });
 
-it.each(["A2 bootstrap", "CIQ successor", "QSP1 successor"])("requires both source-bound Mirror Shift lanes for the %s manifest", (era) => {
+it.each(["A2 bootstrap", "CIQ successor", "QSP1 successor", "AS2 successor"])("requires both source-bound Mirror Shift lanes for the %s manifest", (era) => {
   const dir = mkdtempSync(join(tmpdir(), "a2-bootstrap-release-"));
   const git = (...args: string[]) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" }).trim();
   try {
@@ -382,7 +392,7 @@ it.each(["A2 bootstrap", "CIQ successor", "QSP1 successor"])("requires both sour
     mkdirSync(join(dir, "scripts"));
     mkdirSync(join(dir, ".github/workflows"), { recursive: true });
     for (const path of ["scripts/historical-evidence-manifest.json", "scripts/historical-evidence-routing.mjs", ".github/workflows/mirror-shift-qualification.yml"]) {
-      writeFileSync(join(dir, path), path !== manifestPath || era === "QSP1 successor" ? readFileSync(path) : era === "A2 bootstrap" ? bootstrapManifestBytes() : ciqManifestBytes());
+      writeFileSync(join(dir, path), path !== manifestPath || era === "AS2 successor" ? readFileSync(path) : era === "QSP1 successor" ? qsp1ManifestBytes() : era === "A2 bootstrap" ? bootstrapManifestBytes() : ciqManifestBytes());
     }
     git("add", ".");
     git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "--quiet", "-m", "Selected source");
