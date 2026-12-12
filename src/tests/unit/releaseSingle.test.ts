@@ -95,7 +95,10 @@ describe("publication boundary", () => {
     const write = vi.fn(() => ({ id: 72 }));
     for (const log of ["", args.log + args.log, args.log.replace(source, "d".repeat(40))])
       expect(() => recordOutcome({ ...args, log }, read, write)).toThrow("ambiguous");
-    expect(() => recordOutcome(args, () => ({ status: "deployment_failed" }), write)).toThrow("unverified");
+    for (const status of ["purging_cdn", "", "unknown", "deployment_failed", undefined]) {
+      expect(() => recordOutcome(args, () => ({ status }), write)).toThrow("unverified");
+      expect(write).not.toHaveBeenCalled();
+    }
     expect(() => recordOutcome(args, () => { throw Error("Pages timeout"); }, write)).toThrow("timeout");
     expect(write).not.toHaveBeenCalled();
     expect(recordOutcome(args, read, write)).toMatchObject({ deployment: "13", statusId: 72 });
@@ -189,6 +192,11 @@ describe("recovery through the retained release request", () => {
     await expect(reconcileSelection(req, { ...release, descriptorSha256: archive }, context, "73", opts)).rejects.toThrow("release-mismatch");
     const saved = { ...statuses[0], id: 32, state: "in_progress", description: `verified 6 ${proof} 77 9`, created_at: "2026-10-03T00:00:01Z" };
     statuses.push(saved);
+    for (const status of ["purging_cdn", "", "unknown"]) {
+      page.status = status;
+      await expect(check("73")).rejects.toThrow("pages-outcome-unverified");
+    }
+    page.status = "succeed";
     const found = await check("73");
     expect(found.incident.bindingId).toBe("32"); expect(found.evidence).not.toBe(before.evidence);
     saved.description = `verified 6 ${archive} 77 9`; await expect(check("73")).rejects.toThrow("release-mismatch");
