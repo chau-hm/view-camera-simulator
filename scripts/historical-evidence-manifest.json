@@ -25,6 +25,7 @@
     "scripts/historical-source-execution.mjs",
     "scripts/historical-source-pins.mjs",
     "src/tests/unit/historicalSourcePins.test.ts",
+    "scripts/release-artifact-transport.mjs",
     "scripts/release-artifact-qualify.mjs",
     "scripts/release-candidate.mjs",
     "scripts/release-candidate-eligibility.mjs",
@@ -76,6 +77,7 @@
   ],
   "broadFallback": "all-supported-families",
   "ordinaryCiPaths": [
+    {"path": "scripts/rq1a-source-profile.mjs", "owner": "ordinary-ci:unit-tests"},
     {"path": "scripts/local-ci/qualification-impact.mjs", "owner": "ordinary-ci:unit-tests"},
     {"path": "scripts/local-ci/qualification-impact.test.mjs", "owner": "ordinary-ci:unit-tests"},
     {"path": "scripts/local-ci/qualification-impact-replay.mjs", "owner": "ordinary-ci:unit-tests"},

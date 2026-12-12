@@ -135,4 +135,35 @@ describe("A2 exact seeded source profile", () => {
       expect(() => verifyBrowserSource({ source, tree }, workflow, { runCommand })).toThrow(/dependency:/);
     }
   });
+  it("accepts the exact RQ1-A extension and rejects a mixed route, changed test helper, or wrong tree", () => {
+    const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" }).trim();
+    const source = git("rev-parse", "HEAD"), tree = git("rev-parse", "HEAD^{tree}");
+    const workflow = "28cdb0cd1ba372f3ddb357851374fa2dfe610ac2";
+    const candidates: Record<string, string> = {
+      "package.json": "77fa4ffdc163dd2c66020b42350af128b1d90a61",
+      "scripts/local-ci/owners.json": "08ef650b35b5fa63501a6151e10e8904cc50a889",
+      "scripts/ci-local.mjs": "ce202075568c5ad01596810d5a2f5d0c6d52b5b4",
+      "scripts/local-ci/reporting.mjs": "17f8e55ffab2ae1da58d9cae3cf3c3174c396936",
+    };
+    const resolver = (overrides: Record<string, string> = {}) => (_command: string, args: string[]) => {
+      const ref = args.at(-1)!;
+      const path = ref.slice(source.length + 1);
+      return overrides[path] ?? candidates[path] ?? git(...args);
+    };
+    expect(() => verifyBrowserSource({ source, tree }, workflow, { runCommand: resolver() })).not.toThrow();
+    for (const [path, blob] of Object.entries({
+      "scripts/local-ci/owners.json": "f67d3f8ed08756771e4226d7acd7be3d11a6852f",
+      "src/tests/e2e/helpers/groundGlassStabilityTap.ts": "0".repeat(40),
+    })) {
+      expect(() => verifyBrowserSource({ source, tree }, workflow, { runCommand: resolver({ [path]: blob }) }))
+        .toThrow(new RegExp(`dependency:${path.replaceAll(".", "\\.")}`));
+    }
+    expect(() => verifyBrowserSource({ source, tree }, workflow, { runCommand: resolver({ "package.json": "f".repeat(40) }) }))
+      .toThrow(/dependency:/);
+    expect(() => verifyBrowserSource({ source, tree: "0".repeat(40) }, workflow, { runCommand: resolver() }))
+      .toThrow(/source-profile/);
+    expect(() => verifyBrowserSource({ source, tree }, "0".repeat(40), { runCommand: resolver() }))
+      .toThrow(/source-profile/);
+  });
+
 });

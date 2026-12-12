@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -7,24 +7,27 @@ import { tmpdir } from "node:os";
 // @ts-expect-error JavaScript module has no declaration
 import { inspectRetainedArchive, prepareQualifiedArchive } from "../../../scripts/retained-qualified-archive.mjs";
 // @ts-expect-error JavaScript module has no declaration
-import { verifyPreviousPagesOutcome, verifyPriorDeployment, verifyRetainedRelease } from "../../../scripts/retained-release.mjs";
+import { observeHistoricalRelease, verifyDeploymentAssociation, verifyPreviousPagesOutcome, verifyPriorDeployment, verifyRetainedRelease } from "../../../scripts/retained-release.mjs";
 // @ts-expect-error JavaScript module has no declaration
-import { assertMatchingRetainedRelease, createRetention, verifyPackage, verifyPublicationEnvironment, verifyRecoveryPublicState } from "../../../scripts/retained-release-workflow.mjs";
+import { assertMatchingRetainedRelease, createRetention, releasePin, verifyReleasePin, writeRetainedStage, verifyPackage, verifyPublicationEnvironment, verifyRecoveryPublicState } from "../../../scripts/retained-release-workflow.mjs";
 // @ts-expect-error JavaScript module has no declaration
 import { verifyPublishedPages } from "../../../scripts/verify-published-pages.mjs";
 // @ts-expect-error Existing JavaScript helper has no declaration
 import { candidateIdentity, contentDigest, inventory } from "../../../scripts/pages-artifact.mjs";
 
+// @ts-expect-error Existing JavaScript release consumer
+import { selectedRelease, reconcileSelection } from "../../../scripts/release-single.mjs";
+
 const dirs: string[] = [];
 const hash = (value: Buffer) => createHash("sha256").update(value).digest("hex");
 const invalidations = { schemaVersion: 1, invalidations: [] };
-function fixture() {
+function fixture(source = "a".repeat(40)) {
   const root = mkdtempSync(join(tmpdir(), "retained-archive-test-")); dirs.push(root);
   const candidate = join(root, "candidate"), payload = join(candidate, "payload"); mkdirSync(payload, { recursive: true });
   writeFileSync(join(payload, "index.html"), "site"); writeFileSync(join(payload, "404.html"), "site");
   mkdirSync(join(payload, "assets")); writeFileSync(join(payload, "assets/main-abcdef.js"), "asset");
   writeFileSync(join(payload, ".nojekyll"), ""); mkdirSync(join(payload, ".well-known")); writeFileSync(join(payload, ".well-known", "proof"), "public");
-  const source = "a".repeat(40), tree = "b".repeat(40), files = inventory(payload);
+  const tree = "b".repeat(40), files = inventory(payload);
   writeFileSync(join(candidate, "manifest.json"), JSON.stringify({ schemaVersion: 1, repository: "chau-hm/view-camera-simulator", sourceCommit: source, sourceTree: tree, buildConfiguration: "vite-pages-v1", basePath: "/view-camera-simulator/", mode: "production", nodeVersion: "v24.3.0", packageLockSha256: "d".repeat(64), buildCommand: "npm run build -- --base=<basePath>", files, contentDigest: contentDigest(files) }));
   const identity = candidateIdentity(candidate, { sourceCommit: source, sourceTree: tree });
   writeFileSync(join(candidate, "validation.json"), JSON.stringify({ ...identity, status: "ARTIFACT_VALIDATED", qualification: "RELEASE_QUALIFICATION_PENDING", deployment: "NOT_DEPLOYED" }));
@@ -47,6 +50,25 @@ describe("retained qualified archive content", () => {
     expect(() => inspectRetainedArchive(f.bytes, { ...f.descriptor, source: "c".repeat(40) }, invalidations)).toThrow("identity-mismatch");
     expect(() => inspectRetainedArchive(f.bytes, { ...f.descriptor, recordSha256: "e".repeat(64) }, invalidations)).toThrow("record-mismatch");
   });
+  it("authenticates a retained archive in the single-workflow reader without candidate source policy", () => {
+    const f = fixture();
+    const output = execFileSync(process.execPath, ["--input-type=module", "-e", `
+      import { registerHooks } from "node:module";
+      import { readFileSync } from "node:fs";
+      registerHooks({ load(url, ctx, next) {
+        if (["rq1a-source-profile", "release-candidate-eligibility", "release-artifact-preflight",
+          "qualified-artifact-issuer", "historical-source-execution"].some(name => url.endsWith("/" + name + ".mjs")))
+          throw Error("unexpected qualification dependency " + url);
+        return next(url, ctx);
+      } });
+      await import("./scripts/release-single.mjs");
+      const { inspectRetainedArchive } = await import("./scripts/retained-qualified-archive.mjs");
+      const { archive, descriptor, invalidations } = JSON.parse(readFileSync(0, "utf8"));
+      const result = inspectRetainedArchive(Buffer.from(archive, "base64"), descriptor, invalidations);
+      console.log(JSON.stringify([result.status, result.identity.contentDigest]));
+    `], { encoding: "utf8", input: JSON.stringify({ archive: f.bytes.toString("base64"), descriptor: f.descriptor, invalidations }) });
+    expect(JSON.parse(output)).toEqual(["RETAINED_CONTENT_VERIFIED", f.identity.contentDigest]);
+  });
   it("rejects a missing or unexpected payload file even if the transport is rehashed", () => {
     const f = fixture();
     const pack = () => {
@@ -66,8 +88,8 @@ describe("retained qualified archive content", () => {
     expect(() => prepareQualifiedArchive({ runId: "21", attempt: "1", artifactId: "22" }, { invalidations, download: () => f.bytes, verify: () => ({ status: "UNTRUSTED" }) })).toThrow("not-verified");
   });
   const singleWorkflow = ".github/workflows/release-single.yml";
-  function retainedFixture(workflowPath = ".github/workflows/retained-release.yml", attempt = "1") {
-    const f = fixture(), issuerSource = workflowPath === singleWorkflow ? f.descriptor.source : "c".repeat(40), run = "81", tag = `vcs-${f.descriptor.source}`;
+  function retainedFixture(workflowPath = ".github/workflows/retained-release.yml", attempt = "1", source?: string) {
+    const f = fixture(source), issuerSource = workflowPath === singleWorkflow ? f.descriptor.source : "c".repeat(40), run = "81", tag = `vcs-${f.descriptor.source}`;
     const descriptor = { ...f.descriptor, retention: { workflow: workflowPath, source: issuerSource, runId: run, attempt } };
     const descriptorBytes = Buffer.from(JSON.stringify(descriptor));
     const asset = (id: number, name: string, bytes: Buffer) => ({ id, name, state: "uploaded", uploader: { login: "github-actions[bot]" }, size: bytes.length, digest: `sha256:${hash(bytes)}` });
@@ -84,6 +106,100 @@ describe("retained qualified archive content", () => {
     return { f, issuerSource, run, tag, release, workflowRun, workflow, jobs, tagObject, tagRef, requests, readApi, options };
   }
 
+  it("authenticates a revoked predecessor at admission and protected revalidation while requiring an eligible selection", async () => {
+    const a = retainedFixture();
+    const b = retainedFixture(undefined, "1", "e".repeat(40));
+    b.release.id = 2;
+    const policy = { schemaVersion: 1, invalidations: [] as { recordSha256: string; reason: string }[] };
+    const singleRun = { runId: "99", source: a.issuerSource };
+    const repo = { full_name: "chau-hm/view-camera-simulator" }, environment = "github-pages";
+    const previous = { id: 80, environment, sha: singleRun.source, created_at: "2026-12-09T00:00:00Z" };
+    const own = { ...previous, id: 90, created_at: "2026-12-10T00:00:00Z" };
+    const job = { id: 83, run_id: 82, run_attempt: 1, head_sha: previous.sha, status: "completed", conclusion: "success",
+      name: `Publish ${a.tag} / ${a.f.descriptor.contentDigest}`, steps: ["Deploy approved Pages package", "Verify public index bytes", "Record verified deployment"]
+        .map((name, i) => ({ name, number: i + 4, status: "completed", conclusion: "success" })) };
+    const run = { id: 82, run_attempt: 1, workflow_id: 88, path: singleWorkflow, head_sha: previous.sha, head_branch: "main", event: "workflow_dispatch",
+      repository: repo, head_repository: repo, status: "completed", conclusion: "success" };
+    const record = { id: 72, state: "success", created_at: "2026-12-09T00:00:02Z", environment,
+      log_url: `https://github.com/${repo.full_name}/actions/runs/82/job/83` };
+    const binding = { ...record, id: 71, state: "in_progress", created_at: "2026-12-09T00:00:01Z", creator: { login: "github-actions[bot]" },
+      description: `verified 1 ${hash(a.options.download("11"))} operation 84` };
+    let protectedJob = false;
+    const api = (path: string) => {
+      switch (path) {
+        case "deployments?environment=github-pages&per_page=100": return protectedJob ? [own, previous] : [previous];
+        case "deployments/80": return previous;
+        case "deployments/80/statuses?per_page=100": return [record, binding];
+        case "deployments/90/statuses?per_page=100": return [{ ...record, state: "in_progress", log_url: `https://github.com/${repo.full_name}/actions/runs/99/job/93` }];
+        case "actions/jobs/83": return job;
+        case "actions/runs/82/attempts/1": return run;
+        case "actions/workflows/88": return { id: 88, path: singleWorkflow };
+        case "actions/runs/82/approvals": return [{ state: "approved", environments: [{ id: 5, name: environment }], user: { id: 84 } }];
+        case "pages/deployments/operation": return { status: "succeed" };
+        default: return a.readApi(path);
+      }
+    };
+    const readLog = () => `Created deployment for ${previous.sha}, ID: operation`;
+    // Exercise the real default historical reader. Only its binary asset transport and Git objects are fixtures.
+    const bin = mkdtempSync(join(tmpdir(), "vcs-history-reader-"));
+    dirs.push(bin);
+    writeFileSync(join(bin, "11"), a.options.download("11"));
+    writeFileSync(join(bin, "12"), a.f.bytes);
+    writeFileSync(join(bin, "gh"), '#!/bin/sh\ncase "$*" in */assets/11) cat "$VCS_HISTORY_FIXTURE/11";; */assets/12) cat "$VCS_HISTORY_FIXTURE/12";; *) exit 1;; esac\n', { mode: 0o700 });
+    writeFileSync(join(bin, "git"), `#!/bin/sh\ncase "$*" in "rev-list --first-parent refs/remotes/origin/main") echo ${previous.sha};; "rev-parse ${a.f.descriptor.source}^{tree}") echo ${a.f.descriptor.tree};; *) exit 1;; esac\n`, { mode: 0o700 });
+    vi.stubEnv("PATH", bin + ":" + process.env.PATH);
+    vi.stubEnv("VCS_HISTORY_FIXTURE", bin);
+    const requestFor = (f: typeof a, mode = "retained") => ({
+      mode, source: f.f.descriptor.source, previous: "80", release: String(f.release.id), proof: hash(f.options.download("11")),
+    });
+    const select = (f: typeof a, mode = "retained") => selectedRelease(requestFor(f, mode), singleRun, policy, undefined,
+      (tag: string) => verifyRetainedRelease(tag, { ...f.options, invalidations: policy, singleRun }));
+    const boundary = (selected: ReturnType<typeof select>) => reconcileSelection(requestFor(b), selected, singleRun, protectedJob ? "93" : undefined,
+      { api, readLog, invalidations: policy });
+    const audit = () => verifyDeploymentAssociation("80", { readApi: api, readLog, invalidations: policy });
+    try {
+      expect(a.f.descriptor.contentDigest).toBe(b.f.descriptor.contentDigest);
+      const admitted = select(b), pin = releasePin(admitted);
+      expect(audit()).toMatchObject({ source: a.f.descriptor.source, qualificationRevoked: false });
+      await boundary(admitted);
+      policy.invalidations.push({ recordSha256: a.f.descriptor.recordSha256, reason: "incident A" });
+      expect(audit()).toMatchObject({ releaseId: "1", source: a.f.descriptor.source, qualificationRevoked: true });
+      await boundary(select(b));
+      protectedJob = true;
+      const current = select(b);
+      verifyReleasePin(pin, current);
+      expect(await boundary(current)).toEqual({ deployment: "90" });
+      expect(() => select(a)).toThrow("invalidated");
+      expect(() => select(a, "rollback")).toThrow("invalidated");
+      const observed = observeHistoricalRelease(a.tag, { ...a.options, invalidations: policy });
+      expect(() => releasePin(observed)).toThrow("ineligible");
+      expect(() => writeRetainedStage(observed)).toThrow("ineligible");
+      const claimed = { currentTag: a.tag, currentReleaseId: "1", currentTagObject: observed.tagObjectId,
+        currentArchive: observed.archiveSha256, currentRecord: observed.descriptor.recordSha256, currentDigest: observed.descriptor.contentDigest };
+      // A failed recording after a successful Pages operation needs the original incident
+      // and public-state proof, even when the content being replaced has been revoked.
+      record.state = "failure";
+      run.conclusion = job.conclusion = job.steps[2].conclusion = "failure";
+      const req = { ...requestFor(b), recovery: { schemaVersion: 1, deploymentId: "80", statusId: "72", environmentState: "failure",
+        runId: "82", attempt: "1", jobId: "83", pagesId: "operation", pagesStatus: "succeed", reason: "Replace the withdrawn release",
+        selectedTag: b.tag, selectedDigest: b.f.descriptor.contentDigest, ...claimed } };
+      const recovery = await reconcileSelection(req, current, singleRun, "93", { api, invalidations: policy, readLog,
+        prove: (incident: object, options: object) => verifyRecoveryPublicState(incident, { ...options, tempRoot: tmpdir(),
+          checkPublic: (manifest: object, opts: object) => verifyPublishedPages(manifest, { ...opts, attempts: 1,
+            request: async (url: URL) => new Response(readFileSync(join(a.f.root, "candidate/payload", url.pathname.endsWith(".js") ? "assets/main-abcdef.js" : "index.html"), "utf8")) }) }) });
+      expect(recovery).toMatchObject({ deployment: "90", incident: {
+        status: "PREVIOUS_DEPLOYMENT_RECONCILED", publicState: a.tag, publicQualificationRevoked: true, bindingId: "71" } });
+      record.state = run.conclusion = job.conclusion = job.steps[2].conclusion = "success";
+      policy.invalidations.push({ recordSha256: b.f.descriptor.recordSha256, reason: "incident B" });
+      expect(() => select(b)).toThrow("invalidated");
+      binding.description = binding.description.replace(hash(a.options.download("11")), hash(b.options.download("11")));
+      await expect(boundary(current)).rejects.toThrow("deployment-release-mismatch");
+      binding.description = binding.description.replace(hash(b.options.download("11")), hash(a.options.download("11")));
+      writeFileSync(join(bin, "12"), Buffer.from("corrupt"));
+      await expect(boundary(current)).rejects.toThrow("asset-corrupt");
+    } finally { vi.unstubAllEnvs(); }
+  });
+
   it("trusts only successful retention and admission in the exact active single workflow or a completed prior run", () => {
     const { f, tag, issuerSource, run, workflowRun, workflow, jobs, options } = retainedFixture(singleWorkflow);
     const singleRun = { runId: run, source: issuerSource };
@@ -96,6 +212,7 @@ describe("retained qualified archive content", () => {
     const retain = jobs.jobs[0], admit = { ...retain, id: 5, name: "admit", steps: [] };
     jobs.total_count = jobs.jobs.push(admit);
     expect(verifyRetainedRelease(tag, active)).toMatchObject({ status: "RETAINED_RELEASE_VERIFIED", deploymentAuthorization: "NOT_GRANTED" });
+    expect(() => observeHistoricalRelease(tag, active)).toThrow("run-untrusted");
     expect(() => verifyRetainedRelease(tag, later)).toThrow("run-untrusted");
     expect(() => verifyRetainedRelease(tag, { ...active, singleRun: { runId: run, source: "d".repeat(40) } })).toThrow("run-untrusted");
     expect(() => verifyRetainedRelease(tag, { ...active, canonical: () => false })).toThrow("run-untrusted");

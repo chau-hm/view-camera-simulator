@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { inspectRetainedArchive } from './retained-qualified-archive.mjs';
+import { authenticateRetainedArchive, inspectRetainedArchive } from './retained-qualified-archive.mjs';
 import { assertCancelledWriter } from './qualified-artifact-verify.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -97,7 +97,11 @@ export async function observeReleaseRead(read, { label, waits, incomplete, retry
 
 // Shared by in-progress draft readback and completed retention verification.
 // This authenticates content and tag binding, not workflow completion.
-export function verifyReleaseContents(tag, release, { readApi, download, invalidations, draft, singleRun, expectedId, expectedDescriptor, expectedArchive, expectedTagObject } = {}) {
+export function verifyReleaseContents(tag, release, options) {
+  return readReleaseContents(tag, release, options, inspectRetainedArchive);
+}
+
+function readReleaseContents(tag, release, { readApi, download, invalidations, draft, singleRun, expectedId, expectedDescriptor, expectedArchive, expectedTagObject }, inspectArchive) {
   if (!id(release?.id) || (expectedId && String(release.id) !== String(expectedId)) || release.tag_name !== tag || release.draft !== draft || release.prerelease !== false || release.author?.login !== 'github-actions[bot]' || !Array.isArray(release.assets)) fail('retained-release-untrusted');
   const assets = release.assets;
   if (assets.length !== 2 || new Set(assets.map((asset) => String(asset.id))).size !== 2) fail('retained-release-assets-invalid');
@@ -123,15 +127,26 @@ export function verifyReleaseContents(tag, release, { readApi, download, invalid
   try { binding = JSON.parse(tagObject.message); } catch { fail('retained-release-tag-binding-invalid'); }
   if (binding.schemaVersion !== 1 || binding.descriptorSha256 !== hash(descriptorAsset.bytes) || binding.archiveSha256 !== descriptor.archiveSha256 || binding.recordSha256 !== descriptor.recordSha256 || String(binding.retentionRun) !== String(retention.runId) || String(binding.retentionAttempt) !== String(retention.attempt)) fail('retained-release-tag-binding-invalid');
   const archive = get('qualified-pages.zip', 128 * 1024 * 1024, expectedArchive);
-  const content = inspectRetainedArchive(archive.bytes, descriptor, invalidations);
+  const content = inspectArchive(archive.bytes, descriptor, invalidations);
   return { descriptorAsset, descriptor, retention, tagRef, archive, content };
 }
 
 // Authentication uses GitHub's repository-controlled retention execution and
 // release metadata. Authorized repository release writers remain trusted; this
 // does not turn mutable GitHub Releases into immutable or signed attestations.
-export function verifyRetainedRelease(tag, { readApi = api, download = (asset, timeout) => timeout === undefined ? gh('api', '-H', 'Accept: application/octet-stream', `repos/${repo}/releases/assets/${asset}`) : readReleaseEvidence(`releases/assets/${asset}`, timeout, ['-H', 'Accept: application/octet-stream']), invalidations,
-  freshRetention, singleRun, pause, log, now = Date.now, canonical = (source) => git('rev-list', '--first-parent', 'refs/remotes/origin/main').split('\n').includes(source), sourceTree = (source) => git('rev-parse', `${source}^{tree}`) } = {}) {
+export function verifyRetainedRelease(tag, options = {}) {
+  return readRetainedRelease(tag, options, inspectRetainedArchive);
+}
+
+// This observation has no eligible-release status. Historical callers still
+// authenticate the archive, retention execution and tag before using its identity.
+export function observeHistoricalRelease(tag, options = {}) {
+  if (options.freshRetention) fail('historical-release-requires-completed-retention');
+  return readRetainedRelease(tag, { ...options, singleRun: completedOnly }, authenticateRetainedArchive);
+}
+
+function readRetainedRelease(tag, { readApi = api, download = (asset, timeout) => timeout === undefined ? gh('api', '-H', 'Accept: application/octet-stream', `repos/${repo}/releases/assets/${asset}`) : readReleaseEvidence(`releases/assets/${asset}`, timeout, ['-H', 'Accept: application/octet-stream']), invalidations,
+  freshRetention, singleRun, pause, log, now = Date.now, canonical = (source) => git('rev-list', '--first-parent', 'refs/remotes/origin/main').split('\n').includes(source), sourceTree = (source) => git('rev-parse', `${source}^{tree}`) }, inspectArchive) {
   if (!/^vcs-[a-f0-9]{40}$/.test(tag ?? '')) fail('retained-release-invalid-tag');
   if (singleRun !== undefined && (freshRetention || !singleContext(singleRun))) fail('retained-release-context-invalid');
   const overallDeadline = freshRetention?.deadline ?? Infinity;
@@ -140,7 +155,7 @@ export function verifyRetainedRelease(tag, { readApi = api, download = (asset, t
   const currentPolicy = () => typeof invalidations === 'function' ? invalidations() : invalidations;
   const endpoint = `releases/tags/${tag}`;
   const release = read(endpoint);
-  const { descriptorAsset, descriptor, retention, tagRef, archive, content } = verifyReleaseContents(tag, release, { readApi: read, download: getArchive, invalidations: currentPolicy(), draft: false, singleRun });
+  const { descriptorAsset, descriptor, retention, tagRef, archive, content } = readReleaseContents(tag, release, { readApi: read, download: getArchive, invalidations: currentPolicy(), draft: false, singleRun }, inspectArchive);
   const readRun = (expectedWorkflow) => {
     const run = read(`actions/runs/${retention.runId}/attempts/${retention.attempt}`);
     if (String(run.id) !== String(retention.runId) || String(run.run_attempt) !== String(retention.attempt) || run.path !== retention.workflow || run.event !== 'workflow_dispatch' || run.head_branch !== 'main' || run.head_sha !== retention.source || !retentionOutcome(run, singleRun) || run.repository?.full_name !== repo || run.head_repository?.full_name !== repo || !id(run.workflow_id) || (expectedWorkflow && String(run.workflow_id) !== expectedWorkflow) || !canonical(run.head_sha)) fail('retained-release-run-untrusted');
@@ -177,18 +192,19 @@ export function verifyRetainedRelease(tag, { readApi = api, download = (asset, t
     return pending ? undefined : true;
   };
   if (sourceTree(descriptor.source) !== descriptor.tree) fail('retained-release-source-tree-mismatch');
-  const result = () => ({ status: 'RETAINED_RELEASE_VERIFIED', tag, releaseId: String(release.id), descriptorAssetId: String(descriptorAsset.asset.id), descriptorSha256: hash(descriptorAsset.bytes), archiveAssetId: String(archive.asset.id), tagObjectId: tagRef.object.sha, archiveSha256: hash(archive.bytes), descriptor, content, archive: archive.bytes, deploymentAuthorization: 'NOT_GRANTED', deployment: 'NOT_DEPLOYED' });
+  const result = () => ({ status: content.status === 'RETAINED_CONTENT_VERIFIED' ? 'RETAINED_RELEASE_VERIFIED' : 'HISTORICAL_RELEASE_AUTHENTICATED',
+    qualificationRevoked: content.qualificationRevoked, tag, releaseId: String(release.id), descriptorAssetId: String(descriptorAsset.asset.id), descriptorSha256: hash(descriptorAsset.bytes), archiveAssetId: String(archive.asset.id), tagObjectId: tagRef.object.sha, archiveSha256: hash(archive.bytes), descriptor, content, archive: archive.bytes, deploymentAuthorization: 'NOT_GRANTED', deployment: 'NOT_DEPLOYED' });
   if (freshRetention) {
     return observeReleaseRead((timeout) => readSteps(true, timeout), {
       label: `retention/${retention.runId}/attempt/1/job-steps`, waits: RETENTION_CONSISTENCY_WAITS,
       incomplete: 'required-step-pending', pause, log, now, deadline: Math.min(now() + 240000, overallDeadline - 30000),
     }).then(() => {
       const assets = new Map([[String(descriptorAsset.asset.id), descriptorAsset.bytes], [String(archive.asset.id), archive.bytes]]);
-      const current = verifyReleaseContents(tag, read(endpoint), {
+      const current = readReleaseContents(tag, read(endpoint), {
         readApi: read, download: (asset) => assets.get(asset), invalidations: currentPolicy(), draft: false,
         expectedId: String(release.id), expectedTagObject: tagRef.object.sha,
         expectedDescriptor: descriptorAsset.bytes, expectedArchive: archive.bytes,
-      });
+      }, inspectArchive);
       if (sourceTree(current.descriptor.source) !== current.descriptor.tree) fail('retained-release-source-tree-mismatch');
       readRun(String(run.workflow_id));
       readSteps(false, evidenceTimeout(overallDeadline, now));
@@ -244,17 +260,18 @@ function bindingStatus(entry, statuses, job, incident = false) {
   return { releaseId, descriptorSha256, operation, approver, statusId: String(bound.id) };
 }
 
-function checkBinding(binding, job, operation, { readApi, singleRun, invalidations, retained, verify = verifyRetainedRelease }) {
+function checkBinding(binding, job, operation, { readApi, singleRun, invalidations, retained, verify = observeHistoricalRelease }) {
   const target = /^Publish (vcs-[a-f0-9]{40}) \/ ([a-f0-9]{64})$/.exec(job.name);
   if (!target || operation !== binding.operation) fail('deployment-operation-mismatch');
   const approvals = readApi(`actions/runs/${job.run_id}/approvals`);
   const relevant = Array.isArray(approvals) && approvals.filter(a => a.environments?.some(e => e.name === 'github-pages' && id(e.id)));
   if (relevant?.length !== 1 || relevant[0].state !== 'approved' || String(relevant[0].user?.id) !== binding.approver) fail('deployment-approval-mismatch');
   const result = retained?.tag === target[1] ? retained : verify(target[1], { singleRun, invalidations, readApi });
-  if (result.status !== 'RETAINED_RELEASE_VERIFIED' || result.tag !== target[1] || `vcs-${result.descriptor.source}` !== target[1] ||
+  const authenticatedHistory = result.status === 'HISTORICAL_RELEASE_AUTHENTICATED' && typeof result.qualificationRevoked === 'boolean';
+  if ((!authenticatedHistory && result.status !== 'RETAINED_RELEASE_VERIFIED') || result.tag !== target[1] || `vcs-${result.descriptor.source}` !== target[1] ||
       result.descriptor.contentDigest !== target[2] || result.releaseId !== binding.releaseId ||
       result.descriptorSha256 !== binding.descriptorSha256) fail('deployment-release-mismatch');
-  return { ...binding, tag: result.tag, source: result.descriptor.source, contentDigest: result.descriptor.contentDigest };
+  return { ...binding, qualificationRevoked: authenticatedHistory && result.qualificationRevoked, tag: result.tag, source: result.descriptor.source, contentDigest: result.descriptor.contentDigest };
 }
 
 function successfulAssociation(entry, statuses, job, options) {
@@ -322,7 +339,7 @@ export function verifyPriorDeployment(runId, tag, contentDigest, { attempt, sing
       fail('prior-deployment-id-required');
     }
     const entry = readApi(`deployments/${deploymentId}`);
-    if (String(entry.id) !== String(deploymentId) || retained?.tag !== tag || retained.descriptor?.contentDigest !== contentDigest) fail('prior-deployment-association-required');
+    if (String(entry.id) !== String(deploymentId) || retained?.status !== 'RETAINED_RELEASE_VERIFIED' || retained.tag !== tag || retained.descriptor?.contentDigest !== contentDigest) fail('prior-deployment-association-required');
     successfulAssociation(entry, readApi(`deployments/${deploymentId}/statuses?per_page=100`), jobs[0], { readApi, singleRun, retained, readLog });
   } else {
     if (deploymentId) fail('unexpected-legacy-deployment-id');
@@ -435,7 +452,8 @@ export function verifyPreviousPagesOutcome(currentRun, { currentJob, singleRun, 
           checkBinding(binding, job, recovery.pagesId, { readApi, singleRun, invalidations, retained, verify });
         }
       }
-      return { status: 'PREVIOUS_DEPLOYMENT_RECONCILED', ...(singleRun && { currentDeploymentId, incidentKind, bindingId: binding?.statusId ?? 'absent' }), deploymentId: recovery.deploymentId, statusId: recovery.statusId, pagesId: recovery.pagesId, priorOutcome: pages.status, publicState: recovery.observation ? 'OBSERVED_NOT_IDENTIFIED' : recovery.currentTag };
+      return { status: 'PREVIOUS_DEPLOYMENT_RECONCILED', ...(singleRun && { currentDeploymentId, incidentKind, bindingId: binding?.statusId ?? 'absent' }),
+        ...(singleRun && !recovery.observation && { publicQualificationRevoked: publicProof.qualificationRevoked }), deploymentId: recovery.deploymentId, statusId: recovery.statusId, pagesId: recovery.pagesId, priorOutcome: pages.status, publicState: recovery.observation ? 'OBSERVED_NOT_IDENTIFIED' : recovery.currentTag };
     }
     if (newest.state !== 'success') fail('previous-pages-deployment-unresolved');
     if (singleRun) {

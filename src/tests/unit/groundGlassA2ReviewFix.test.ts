@@ -12,7 +12,11 @@ const raw=(source:string,paths:string[])=>execFileSync('git',['diff','--raw','--
 
 // This capture revision changes only the two Linux launchers in the original
 // current-checkout diff. Pin their modes, paths and producer blob pairs.
-function reviewedLauncherDiff(diff: string) {
+const rq1aPackageEntry = ':100644 100644 67632e46d4929703cfea38ebb7635f2f3bed58e0 77fa4ffdc163dd2c66020b42350af128b1d90a61 M\0package.json\0';
+// This legacy CI assertion compares the remaining records against the original
+// assessor. Only the exact, ordered research-package tuple can be removed.
+function reviewedTestDiff(raw: string) {
+  const diff = raw.startsWith(rq1aPackageEntry) ? raw.slice(rq1aPackageEntry.length) : raw;
   return diff
     .replace(':100644 100644 634c67f83790b4714c4f6d4b29d60e0db6afe713 714551e2577744b8b96aec2012116e9e731942e8 M\0scripts/ground-glass-a2/capture-tilted.mjs\0',
       ':100644 100644 634c67f83790b4714c4f6d4b29d60e0db6afe713 4629997af47efd6c23b8fa6fb2b99b2cdf063601 M\0scripts/ground-glass-a2/capture-tilted.mjs\0')
@@ -59,15 +63,28 @@ describe('A2 integrated capture review fixes',()=>{
   const resetSource='dc9f4983616e7b741e65f2c35fe01f9e8fd15908',tiltedSource='6b95c8d15efd03cea603de8ae27887f9c765edd0';
   const reset=raw(resetSource,[...common,...a2,'scripts/ground-glass-a1','src/tests/e2e/helpers/groundGlassA1Frame.ts']);
   const tilted=raw(tiltedSource,[...common,...a2,'scripts/ground-glass-a2/capture-tilted.mjs','scripts/ground-glass-a1/capture.mjs','scripts/ground-glass-a1/assess.mjs','scripts/ground-glass-a1/source-injection.mjs','scripts/ground-glass-a1/rtt-tap.txt','scripts/ground-glass-a1/pixel-provenance.mjs','src/tests/e2e/helpers/groundGlassA1Frame.ts']);
-  expect(isAuditedCaptureSourceDiff(resetSource,reviewedLauncherDiff(reset))).toBe(true);
-  expect(isAuditedTiltedActivationDiff(tiltedSource,reviewedLauncherDiff(tilted))).toBe(true);
-  expect(isAuditedCaptureSourceDiff(resetSource,reviewedLauncherDiff(reset+'x'))).toBe(false);
-  expect(isAuditedTiltedActivationDiff(tiltedSource,reviewedLauncherDiff(tilted+'x'))).toBe(false);
+  expect(isAuditedCaptureSourceDiff(resetSource,reviewedTestDiff(reset))).toBe(true);
+  expect(isAuditedTiltedActivationDiff(tiltedSource,reviewedTestDiff(tilted))).toBe(true);
+  expect(isAuditedCaptureSourceDiff(resetSource,reviewedTestDiff(reset+'x'))).toBe(false);
+  expect(isAuditedTiltedActivationDiff(tiltedSource,reviewedTestDiff(tilted+'x'))).toBe(false);
   expect(isAuditedTiltedActivationDiff('0'.repeat(40),tilted)).toBe(false);
+  for (const [diff, assess, source] of [
+    [reset, isAuditedCaptureSourceDiff, resetSource],
+    [tilted, isAuditedTiltedActivationDiff, tiltedSource],
+  ] as const) {
+    const original = diff.startsWith(rq1aPackageEntry) ? diff.slice(rq1aPackageEntry.length) : diff;
+    expect(assess(source, reviewedTestDiff(rq1aPackageEntry + original))).toBe(true);
+    for (const invalid of [original + rq1aPackageEntry, rq1aPackageEntry + rq1aPackageEntry + original,
+      rq1aPackageEntry.replace('77fa4ffd', 'ffffffff') + original]) {
+      expect(assess(source, reviewedTestDiff(invalid))).toBe(false);
+    }
+    // Production assessors have no research compatibility exception.
+    expect(assess(source, rq1aPackageEntry + reviewedTestDiff(original))).toBe(false);
+  }
   const wrongLauncher = reset.replace('c2bef5634185b2258f4a742cc225e7eead718848', 'f'.repeat(40));
   expect(wrongLauncher).not.toBe(reset);
-  expect(isAuditedCaptureSourceDiff(resetSource,reviewedLauncherDiff(wrongLauncher))).toBe(false);
-  expect(isAuditedCaptureSourceDiff('0'.repeat(40),reviewedLauncherDiff(reset))).toBe(false);
+  expect(isAuditedCaptureSourceDiff(resetSource,reviewedTestDiff(wrongLauncher))).toBe(false);
+  expect(isAuditedCaptureSourceDiff('0'.repeat(40),reviewedTestDiff(reset))).toBe(false);
  });
 });
 
