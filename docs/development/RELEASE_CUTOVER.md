@@ -72,13 +72,13 @@ The ledger counts complete physical files (including blanks) and the 42-line Mai
 | Scope | Files / physical LOC | Dedicated workflows | Child dispatches / polling | REST cold / retained | Payload transfers cold / retained |
 |---|---|---|---|---|---|
 | Original implementation baseline | 28 / 4,297 | 3 | 2 / yes | 105 / 41 | 19 + variable / 8 |
-| Current canonical legacy path | 29 / 4,393 | 3 | 2 / yes | 105 / 41 | 19 + variable / 8 |
+| Current canonical legacy path | 29 / 4,396 | 3 | 2 / yes | 105 / 41 | 19 + variable / 8 |
 | Previous review-fix stack on original baseline | 30 / 4,996 | 3 active + 1 disabled | Existing production path | Previously projected 105 / 76 | Previously projected 14 / 8 |
-| Reconciled dormant stack | 32 / 5,125 | 3 active + 1 disabled | Existing production path | Existing production path | Existing production path |
-| Projected single workflow | 27 / 4,030 | 1 | 0 / none | 103 / 74 | 14 / 8 |
-| Later removal of candidate CLI, if approved | 26 / 3,766 | 1 | 0 / none | Same | Same |
+| Reconciled dormant stack | 32 / 5,128 | 3 active + 1 disabled | Existing production path | Existing production path | Existing production path |
+| Projected single workflow | 27 / 4,033 | 1 | 0 / none | 103 / 74 | 14 / 8 |
+| Later removal of candidate CLI, if approved | 26 / 3,769 | 1 | 0 / none | Same | Same |
 
-**Projection assumptions.** The five proposed retirements total 1,095 lines. The CLI accounts for a further 264 lines. The original-slot count on QSP1 main is 28 files and 4,386 lines. A required inert workflow identity would add its actual files and lines at cutover. Until the metadata experiment succeeds, all five legacy paths remain in the production ledger.
+**Projection assumptions.** The three additional lines since QSP1 come from #439 in historical-source-execution.mjs. The five proposed retirements total 1,095 lines. The CLI accounts for a further 264 lines. The original-slot count on QSP1 main is 28 files and 4,386 lines. A required inert workflow identity would add its actual files and lines at cutover. Until the metadata experiment succeeds, all five legacy paths remain in the production ledger.
 
 **Modeled costs.** Counts describe one previous deployment, distinct prior and target Releases, four illustrative Mirror reads and zero retries. They exclude Git operations, public HTTP samples and service-internal requests. Each full single-workflow association costs 13 repository REST reads at admission and again after approval. The cold estimate is 103 reads and 14 transfers. A retained path uses 74 and 8, respectively. Reusing an already authenticated target Release within each check saves 16 reads and two downloads when it is the same Release as the predecessor. The two operator actions are dispatch and protected approval. At cold qualification the Release B gate makes one Git `ls-remote` read of main, as in the preceding draft. Compared with canonical QSP1, the single issuer checks three additional paths, each with four local Git operations (canonical blob, tracked blob, diff and unfiltered file hash). Retained publication omits this first-issue gate. The existing job entry and protected publication checks also read remote main. These Git operations are outside the REST estimate. Historical revocation classification uses the same authenticated descriptor and archive.
 
