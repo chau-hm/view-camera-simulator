@@ -21,6 +21,8 @@ const captureInputs = [
   "scripts/ground-glass-a1/source-injection.mjs",
   "scripts/ground-glass-a2/capture.mjs",
   "scripts/ground-glass-a2/capture-tilted.mjs",
+  "scripts/ground-glass-a2/raster-tap.mjs",
+  "scripts/ground-glass-a2/raster-observer.mjs",
   "scripts/ground-glass-a2/instrumentation.mjs",
   "scripts/ground-glass-a2/precision-observer.mjs",
   "scripts/ground-glass-a2/witnesses.mjs",

@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { evaluateRasterVisibility } from "./raster-visibility.mjs";
 import { evaluatePixelProvenance } from "../ground-glass-a1/pixel-provenance.mjs";
 import { A2_TILTED_WITNESS_SELECTION, evaluateTiltedReferencePair } from "./tilted-reference.mjs";
 
@@ -33,9 +34,16 @@ const A2_PRODUCER_PATHS = Object.freeze({
   "instrumentation.mjs": "scripts/ground-glass-a2/instrumentation.mjs",
   "precision-observer.mjs": "scripts/ground-glass-a2/precision-observer.mjs",
 });
+const RASTER_PRODUCERS = Object.freeze({
+  ...A2_PRODUCER_PATHS,
+  "raster-tap.mjs": "scripts/ground-glass-a2/raster-tap.mjs",
+  "raster-observer.mjs": "scripts/ground-glass-a2/raster-observer.mjs",
+});
 const CAPTURE_RELEVANT_PATHS = Object.freeze([
   "src/render", "src/core", "src/scenes", "src/app", "src/components", "src/config", "src/hooks", "src/i18n", "src/state", "src/styles", "src/types", "src/ui", "src/utils", "src/index.css", "src/main.tsx", "public", "index.html", "tsconfig.json", "tsconfig.app.json", "tsconfig.node.json",
   ...Object.values(A1_PRODUCER_PATHS),
+  "scripts/ground-glass-a2/raster-tap.mjs",
+  "scripts/ground-glass-a2/raster-observer.mjs",
   "scripts/ground-glass-a2/capture-tilted.mjs",
   "scripts/ground-glass-a2/capture.mjs",
   "scripts/ground-glass-a2/instrumentation.mjs",
@@ -125,7 +133,7 @@ const verifyCaptureSource = (observation, tag, issues, candidateContext = {}) =>
     return { source, equivalent: false };
   }
   assertDigestMap(observation.producerDigests, A1_PRODUCER_PATHS, source, `${tag}:a1`, issues, repositoryRoot);
-  assertDigestMap(observation.a2ProducerDigests, A2_PRODUCER_PATHS, source, `${tag}:a2`, issues, repositoryRoot);
+  assertDigestMap(observation.a2ProducerDigests, candidateProfile ? RASTER_PRODUCERS : A2_PRODUCER_PATHS, source, `${tag}:a2`, issues, repositoryRoot);
   try {
     const renderer = execFileSync("git", ["-C", repositoryRoot, "show", `${source}:src/render/GroundGlassRTT.tsx`], { maxBuffer: 8 * 1024 * 1024 });
     if (digest(renderer) !== observation.a2CaptureRendererSha ||
@@ -345,9 +353,10 @@ export const evaluateTiltedQualification = (root, candidateContext = {}) => {
       }
     }
     verifyMatchedPair(frames[policies.legacy], frames[policies.extended], state, issues);
-    const visibilityResult = evaluateA2TiltedVisibilityRecovery(
-      frames[policies.legacy], frames[policies.extended], state,
-    );
+    const pair = [frames[policies.legacy], frames[policies.extended], state];
+    const visibilityResult = typeof candidateContext.candidateSha === "string"
+      ? evaluateRasterVisibility(...pair, () => read(root, "raster-geometry.json"))
+      : evaluateA2TiltedVisibilityRecovery(...pair);
     visibility[state] = visibilityResult.ledger;
     for (const issue of visibilityResult.issues) addIssue(issues, issue);
   }
