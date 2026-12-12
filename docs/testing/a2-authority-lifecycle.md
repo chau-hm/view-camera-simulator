@@ -73,24 +73,35 @@ regular Git blob of the enrolled resolver must match `resolverBlob`. These
 identities are supplied by an independently reviewed registry entry after the
 actual canonical source exists, avoiding a commit containing its own hash.
 
-The trusted verifier pins `a2-as2-v1` to one reviewed descriptor digest and
-uses the authenticated descriptor's frozen arrays, rather than later current
-inventory constants. Its supported `git-ls-tree-v1` comparator remains a
-separate frozen implementation. A later policy must add a new reviewed identity
-and comparator version when semantics change. The descriptor declares exactly
-the v3 required and optional inventories, in the reviewed order. The existing
-required A2 subtree covers the
-new descriptor and resolver. For the successor, required directory operands
-must be Git trees, file operands must be regular blobs, and the four protected
-trees must not contain symlinks or gitlinks that could resolve outside the
-closure. Historical comparators retain their original behavior. Missing,
-ambiguous, malformed, substituted, wrong-mode or unknown descriptors,
-unsupported versions, extra paths and
-unbound or mixed profile/source identities reject. Descriptor bytes come from
-the enrolled Git source, not a working tree, candidate or receipt. It is data;
-the trusted verifier never executes descriptor or historical source code. A new
-inventory or comparator requires separately reviewed verifier support and
-registry enrollment; parsing a descriptor does not enroll an authority.
+The immutable descriptor policy table currently admits only `a2-as2-v1`.
+Each entry fixes the schema and field order, digest, comparator, inventory
+counts, protected tree roots and validation function. The enrolled Git blob
+supplies the frozen arrays. Its digest binds every path and its order. The
+descriptor and resolver are covered by the required A2 subtree. Add a new
+reviewed entry for a changed inventory or validation rule and version any
+changed comparator separately. Keep all earlier entries and implementations.
+An active successor cannot change which rules apply to a retired authority.
+
+Before first enrollment, AS2-v1 gained a completeness check. After comparing
+listings, the verifier traverses all four protected trees, rejects symlinks and
+gitlinks, and reads each distinct protected blob and tree via Git's binary
+batch protocol. It recomputes each Git object ID from its type, size and
+content. This includes present optional files, nested trees, workflow,
+resolver and descriptor. The descriptor also has its own SHA-256 check.
+The v1/v2/v3 comparison rules remain unchanged.
+
+Missing objects, traversal failures, malformed or incomplete responses,
+unsupported policy bindings and mismatched bytes block resolution. The
+verifier disables lazy fetching. Restore the complete authenticated Git
+history explicitly before retrying. A batch exceeding 8 MiB or a Git call
+exceeding 10 seconds also blocks descriptor-based resolution. Review any
+limit change before enrollment. Never switch to another policy to recover
+from an unavailable object.
+
+See the [AS2 review correction](a2-authority-scope/07-source-bound-policy-versioning.md#independent-review-corrections)
+for exact proposed identities, coexistence and synthetic admission evidence.
+Enrollment still requires a separately reviewed registry entry. No policy
+comes from a working tree, candidate or receipt.
 
 Retirement, revocation, original upload time, half-open issuance windows,
 artifact expiry and all admission checks still apply. The receipt's claimed

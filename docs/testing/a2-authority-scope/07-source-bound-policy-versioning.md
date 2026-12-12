@@ -91,7 +91,7 @@ QSP1 manifest `c7b216ebcba56bf4ac75d24fa8b24c6f6c1a7e3f`; the prior QSP1 to
 CIQ edge `fab6acb1750115e8c6b795948d5c5b36786687a6` is retained. Reformatting,
 substitution or unknown ownership is not a compatible transition.
 
-## Evidence and limitations
+## Initial evidence and limitations
 
 A fresh local replay of the authenticated retained archive
 `fb5a82c01abd6d7115165211732d2a9eeaf020d0325537bdeba49c179f2b1758`
@@ -152,3 +152,79 @@ classification, candidate/tooling filesystem separation, optical calibration,
 or downstream #422/#425/#426 reconciliation. C2 applicability and fresh C3
 admission remain independent. No live registry update, rotation, hosted A2
 qualification, receipt, release or deployment is authorized by this PR.
+
+## Independent review corrections
+
+At reviewed head `6d6e76abe82600ed17962557c661cdb2a60d9cdc`, resolver
+`f7c51296e93308267705459e485dd30bc22b1f85` used one successor pin. Its
+proposed closure was
+`1afb30d9e2df8cb6ed5f7bcd1335b80c9e0015c9661f5f3e3a73d87bac559e20`.
+The initial narrowed-policy test replaced that pin. The tree listing
+authenticated object names but could succeed without readable blob bodies.
+This was a completeness gap. No forged operational receipt was observed.
+
+### P2-01 — additive selection
+
+The verifier now looks up an immutable entry by exact policy ID. Each entry
+binds descriptor schema, ordered fields, digest, counts, comparator, frozen
+tree roots and inventory validation. Production supports only `a2-as2-v1`
+as a descriptor policy. Its schema, 21 required and 26 optional paths, and
+`git-ls-tree-v1` are unchanged. A future change must preserve this entry
+and add a separately reviewed policy or comparator as appropriate.
+
+A disposable later verifier adds a 20-required-path policy beside AS2-v1.
+A single five-epoch registry retains v1/v2/v3, retires the AS2-v1 fixture
+and activates the test policy. The same verifier accepts earlier in-window
+evidence and later dispatch, rejects retired issuance, revocation, mixed
+bindings and the exclusive end time, and still rejects changes to the Mirror
+Shift helper under AS2-v1. Fixed-source comparisons isolate that helper from
+the descriptor and resolver changes between epochs. The later test policy
+ignores the helper. Production rejects that policy.
+
+### P2-02 — protected Git objects
+
+AS2-v1 has never been enrolled. Its corrected pre-enrollment contract now
+requires complete local objects. After listing equality, the verifier walks
+the four selected roots with recursive tree entries, checks modes and types,
+deduplicates OIDs and reads one `git cat-file --batch` response. It checks
+the exact order, ID, type, size, binary framing and end of output, then
+checks each object's Git SHA-1 over the typed header and raw body. The
+descriptor remains independently pinned by SHA-256. Existing legacy epochs
+retain their original listing comparator without this additional check.
+
+Git has an 8 MiB output limit per call and a 10-second timeout for a
+descriptor enrollment. Disabled replacement objects, grafts, lazy fetching
+and transport protocols keep the operation local. Failures and oversized
+responses reject. This checks only the selected closure. It does not audit
+unrelated objects or guarantee later availability.
+
+In a disposable repository disconnected from alternates, the controls
+withheld a required blob, present optional helper, nested file, resolver,
+protected root, nested tree, descriptor, workflow and shared blob in turn.
+Parent listings stayed identical. Every removal rejected and restoration
+recovered eligibility. Other controls cover body substitution, truncation,
+extra records, inconsistent headers, symlinks, gitlinks and type changes.
+
+### Corrected proposal and admission
+
+| Proposed input | Identity |
+| --- | --- |
+| Resolver | `5a2b6e02a50df31d19ca837c72a0875645d63448` |
+| Descriptor | `92e9ae831cdcc7c9f9b8973c9162364ef6addcbc` |
+| Protected A2 subtree | `ffd3146f820a6a03ff81a5d4466f6686f6196de7` |
+| Full listing SHA-256 | `c44df610defbf713967dd1860053e4ca12abd03a89d77805ed9af5bf6c2179fe` |
+
+The local fixture on this protected tree covered 126 distinct blobs and
+seven trees in a 2,263,605-byte batch. Five complete resolver calls took
+163–180 ms each. These timings describe one local checkout. The registry,
+descriptor digest, workflow, hosted verifier and AS2 manifest transition
+remain as reviewed. The PR handoff records the final source and CI.
+
+The hosted-admission regression uses the real selector with a synthetic
+schema-v2 receipt and independent assessment across three artifacts. It
+checks active and retired in-window admission, the authenticated upload
+boundary, revocation, wrong policies and sources, missing protected bytes,
+artifact integrity and assessment failure. These fixtures confer no C3
+admission. Current main still resolves under v3. The corrected protected
+tree requires a drained issuance window and independent review of the
+actual canonical squash and successor binding before any enrollment.

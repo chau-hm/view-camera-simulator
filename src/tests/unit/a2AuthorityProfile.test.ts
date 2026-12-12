@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -214,17 +214,20 @@ function replaceExactlyOnce(source: string, search: string, replacement: string)
 }
 
 function syntheticNarrowedResolver(source: string, policyId: string, descriptor: Buffer): Buffer {
-  let transformed = replaceExactlyOnce(
-    source,
-    'const successorPolicyId = "a2-as2-v1";',
-    `const successorPolicyId = "${policyId}";`,
-  );
-  const pinnedDigest = /const successorDescriptorSha256 = "[a-f0-9]{64}";/g;
-  const matches = [...transformed.matchAll(pinnedDigest)];
-  if (matches.length !== 1) throw new Error(`expected one successor descriptor digest pin, found ${matches.length}`);
-  transformed = transformed.replace(matches[0]![0],
-    `const successorDescriptorSha256 = "${createHash("sha256").update(descriptor).digest("hex")}";`);
-  return Buffer.from(transformed);
+  // Add one reviewed entry to a disposable verifier. Preserve the production
+  // entry verbatim, including its digest, counts and validation function.
+  const anchor = "const descriptorPolicies = Object.freeze({";
+  const extra = [
+    '  "' + policyId + '": Object.freeze({',
+    '    schemaVersion: 1, comparatorVersion: "git-ls-tree-v1",',
+    '    descriptorSha256: "' + createHash("sha256").update(descriptor).digest("hex") + '",',
+    '    fields: Object.freeze(["schemaVersion", "comparatorVersion", "policyId", "requiredPaths", "optionalPaths"]),',
+    '    requiredCount: 20, optionalCount: 26,',
+    '    protectedTrees: Object.freeze(["scripts/ground-glass-a1", "scripts/ground-glass-a2", "src/tests/render-quality", "src/tests/e2e/fixtures"]),',
+    '    verifyInventory: verifyProtectedObjectsV1,',
+    '  }),',
+  ].join("\n");
+  return Buffer.from(replaceExactlyOnce(source, anchor, anchor + "\n" + extra));
 }
 
 beforeAll(() => {
@@ -646,7 +649,7 @@ describe("source-bound A2 authority comparison", () => {
     }, /policy-inventory-unverified/);
   });
 
-  it("shows why a narrowed synthetic inventory stays test-only and rejects it at enrollment", () => {
+  it("keeps both descriptor policies in one verifier while production rejects the synthetic policy", () => {
     const required = inventoryFromOriginal(originalV3SourceText, "authorityInputs");
     const optional = inventoryFromOriginal(originalV3SourceText, "optionalInputs");
     const changed = commitFrom(v3Source, [{
@@ -676,39 +679,169 @@ describe("source-bound A2 authority comparison", () => {
     };
     narrowedDescriptor.policyId = "a2-as2-test-narrowed";
     narrowedDescriptor.requiredPaths = narrowedDescriptor.requiredPaths.filter((path) => path !== "scripts/mirror-shift-run-evidence.mjs");
-    // Keep the descriptor's reviewed array cardinality while excluding the
-    // protected dependency: this test-only copy substitutes a harmless tracked
-    // path so the synthetic comparator can run through the real selector.
-    narrowedDescriptor.requiredPaths.push("README.md");
-    const narrowedDescriptorBytes = Buffer.from(`${JSON.stringify(narrowedDescriptor, null, 2)}\n`);
+    const first = createFutureSuccessor();
+    const earlyDispatch = commitFrom(first.source, [
+      { kind: "put", path: "unprotected.md", bytes: "early dispatch" },
+    ], "eligible first descriptor dispatch");
+    const dependency = "scripts/mirror-shift-run-evidence.mjs";
+    const earlyChanged = commitFrom(earlyDispatch, [
+      { kind: "put", path: dependency, bytes: "changed\n" },
+    ], "change only the earlier protected dependency");
+    const narrowedDescriptorBytes = Buffer.from(JSON.stringify(narrowedDescriptor, null, 2) + "\n");
     const transformedResolver = syntheticNarrowedResolver(
-      readFileSync(join(process.cwd(), resolverPath), "utf8"),
-      narrowedDescriptor.policyId,
-      narrowedDescriptorBytes,
+      readFileSync(join(process.cwd(), resolverPath), "utf8"), narrowedDescriptor.policyId, narrowedDescriptorBytes,
     );
-    const narrowed = createFutureSuccessor({
-      descriptor: narrowedDescriptorBytes,
-      resolverBytes: transformedResolver,
-      binding: { policyId: narrowedDescriptor.policyId },
+    const later = commitFrom(earlyChanged, [
+      { kind: "put", path: resolverPath, bytes: transformedResolver },
+      { kind: "put", path: descriptorPath, bytes: narrowedDescriptorBytes },
+      { kind: "put", path: dependency, bytes: gitBytes("show", first.source + ":" + dependency) },
+    ], "enroll the additive test-only policy");
+    const laterDispatch = commitFrom(later, [
+      { kind: "put", path: dependency, bytes: "changed\n" },
+    ], "change only the dependency excluded by the later policy");
+    const cutoff = "2027-02-01T00:00:00.000Z";
+    const registry = first.registry;
+    registry.activeSource = later;
+    Object.assign(registry.profiles[3]!, { status: "retired", endsAt: cutoff });
+    registry.profiles.push({
+      profileId: "a2-later-test", source: later, status: "active", startsAt: cutoff,
+      comparisonPolicy: { ...first.binding, policyId: narrowedDescriptor.policyId,
+        descriptorSha256: createHash("sha256").update(narrowedDescriptorBytes).digest("hex"),
+        resolverBlob: hashBlob(transformedResolver) },
     });
-    const narrowedDispatch = commitFrom(narrowed.source, [{
-      kind: "put", path: "scripts/mirror-shift-run-evidence.mjs",
-      bytes: Buffer.concat([gitBytes("show", `${narrowed.source}:scripts/mirror-shift-run-evidence.mjs`), Buffer.from("\nchanged\n")]),
-    }], "change path excluded only by test-only comparator");
-    const input = {
-      repositoryRoot: worktree, registry: narrowed.registry, dispatchSha: narrowedDispatch,
-      issuedAt: "2027-01-01T00:00:00.000Z", issuing: true, profileId: "a2-future-test",
-    };
-    const transformedModulePath = join(fixtureRoot, "authority-profile-test-only-narrowed.mjs");
-    writeFileSync(transformedModulePath, transformedResolver);
-    expect(invokeResolverModule(transformedModulePath, input)).toMatchObject({
-      profileId: "a2-future-test", source: narrowed.source, dispatchSha: narrowedDispatch,
-    });
+    const early = { repositoryRoot: worktree, registry, dispatchSha: earlyDispatch, profileId: "a2-future-test",
+      issuedAt: "2027-01-10T00:00:00.000Z", issuing: false };
+    const active = { ...early, dispatchSha: laterDispatch, issuedAt: cutoff, issuing: true, profileId: "a2-later-test" };
+    const modulePath = join(fixtureRoot, "additive-verifier.mjs");
+    writeFileSync(modulePath, transformedResolver);
+    const verify = (input: typeof early) => invokeResolverModule(modulePath, input);
+    const historical = verify(early);
+    expect(historical).toEqual(resolveA2Authority(early));
+    expect(historical).toMatchObject({ source: first.source, dispatchSha: earlyDispatch });
+    expect(verify(active)).toMatchObject({ source: later, dispatchSha: laterDispatch });
+    expect(() => verify({ ...early, issuing: true })).toThrow("version-ineligible");
+    expect(() => verify({ ...early, issuedAt: cutoff })).toThrow("outside-issuance-window");
+    expect(() => verify({ ...early, dispatchSha: earlyChanged })).toThrow("closure-mismatch");
+    expect(() => verify({ ...early, dispatchSha: laterDispatch })).toThrow("closure-mismatch");
+    // Hold source and dispatch fixed to rule out a rejection explained only
+    // by changes to the verifier and descriptor between enrollments.
+    expect(inventoryListing(laterDispatch, required, optional)).not.toEqual(inventoryListing(later, required, optional));
+    expect(inventoryListing(laterDispatch, syntheticNarrowedRequired, optional))
+      .toEqual(inventoryListing(later, syntheticNarrowedRequired, optional));
+    expect(inventoryListing(earlyChanged, syntheticNarrowedRequired, optional))
+      .toEqual(inventoryListing(first.source, syntheticNarrowedRequired, optional));
+    expect(() => invokeResolverModule(originalV3Path, active)).toThrow("closure-mismatch");
+    expectResolveFailure(active, /policy-version-unsupported/);
+    for (const change of [
+      { status: "revoked" }, { source: later }, { comparisonPolicy: registry.profiles[4]!.comparisonPolicy },
+      { comparisonPolicy: { ...first.binding, comparatorVersion: "git-ls-tree-v2" } },
+      { comparisonPolicy: { ...first.binding, descriptorSha256: registry.profiles[4]!.comparisonPolicy!.descriptorSha256 } },
+    ]) {
+      const mixed = structuredClone(registry);
+      Object.assign(mixed.profiles[3]!, change);
+      expect(() => verify({ ...early, registry: mixed })).toThrow(/a2-authority-/);
+    }
+  }, 15_000);
 
-    // The actual enrolled v3 resolver rejects this same altered dispatch, and
-    // the unchanged production selector refuses the synthetic profile ID.
-    expect(() => invokeResolverModule(originalV3Path, input)).toThrow("closure-mismatch");
-    expectResolveFailure(input, /policy-version-unsupported/);
+  it("requires readable protected objects even when every parent still lists the expected OID", () => {
+    // Disconnect the empty fixture from ALL shared objects before writing
+    // anything. Only loose objects in this disposable Git directory are moved.
+    renameSync(join(gitDir, "objects/info/alternates"), join(fixtureRoot, "disabled-alternates"));
+    expect(git("count-objects", "-v")).not.toContain("alternate:");
+    git("read-tree", "--empty");
+    const { requiredPaths } = JSON.parse(descriptorBytes.toString()) as { requiredPaths: string[] };
+    const nested = "src/tests/render-quality/probe";
+    const trees = ["scripts/ground-glass-a1", "scripts/ground-glass-a2", "src/tests/render-quality", "src/tests/e2e/fixtures"];
+    const resolverBlob = hashBlob(readFileSync(join(process.cwd(), resolverPath)));
+    const shared = hashBlob("repeated file content\n");
+    const files = new Map(requiredPaths.filter(path => !trees.includes(path)).map(path => [path, shared]));
+    files.set("package.json", hashBlob("required"));
+    files.set(workflow, hashBlob("workflow"));
+    files.set(rq1Path, hashBlob("present optional"));
+    files.set(resolverPath, resolverBlob);
+    files.set(descriptorPath, hashBlob(descriptorBytes));
+    files.set("scripts/ground-glass-a1/shared", shared);
+    files.set("src/tests/e2e/fixtures/shared", shared);
+    files.set(nested + "/file", hashBlob("nested file"));
+    gitWithInput(["update-index", "--index-info"], [...files].map(([path, oid]) => "100644 " + oid + "\t" + path + "\n").join(""));
+    const source = git("commit-tree", git("write-tree"), "-m", "isolated complete inventory");
+    git("update-ref", "refs/remotes/origin/main", source);
+    const input = {
+      repositoryRoot: worktree, dispatchSha: source, issuing: true, issuedAt: "2027-01-01T00:00:00Z",
+      registry: { activeSource: source, profiles: [{
+        profileId: "isolated", source, startsAt: "2027-01-01T00:00:00Z", status: "active",
+        comparisonPolicy: { schemaVersion: 1, policyId: "a2-as2-v1", comparatorVersion: "git-ls-tree-v1",
+          resolverBlob, descriptorSha256: createHash("sha256").update(descriptorBytes).digest("hex") },
+      }] },
+    };
+    expect(resolveA2Authority(input).source).toBe(source);
+    const loose = (oid: string) => join(gitDir, "objects", oid.slice(0, 2), oid.slice(2));
+    for (const path of ["package.json", rq1Path, nested + "/file", resolverPath, "src/tests/render-quality",
+      nested, descriptorPath, workflow, "scripts/ground-glass-a1/shared"]) {
+      const oid = git("rev-parse", source + ":" + path);
+      const listed = inventoryListing(source, [path], []);
+      expect(listed.toString()).toContain(oid);
+      const saved = join(fixtureRoot, "withheld");
+      renameSync(loose(oid), saved);
+      try {
+        expect(spawnSync("git", ["-C", worktree, "cat-file", "-e", oid]).status).not.toBe(0);
+        expect(inventoryListing(source, [path], [])).toEqual(listed);
+        expect(() => resolveA2Authority(input), path).toThrow(/protected-object-unavailable/);
+      } finally {
+        renameSync(saved, loose(oid));
+      }
+    }
+    expect(resolveA2Authority(input).source).toBe(source);
+    // A valid loose blob stored under another blob's name can pass a size
+    // or type check. The verifier must hash the body, too.
+    const substitute = hashBlob("forgery!");
+    const required = files.get("package.json")!;
+    renameSync(loose(required), join(fixtureRoot, "original"));
+    renameSync(loose(substitute), loose(required));
+    expect(git("cat-file", "-t", required)).toBe("blob");
+    expectResolveFailure(input, /protected-object-(corrupt|unavailable)/);
+  }, 15_000);
+
+  it("rejects a nested gitlink and a directory in place of a required file", () => {
+    const future = createFutureSuccessor();
+    const input = { repositoryRoot: worktree, registry: future.registry, issuing: true, issuedAt: "2027-01-01T00:00:00Z" };
+    for (const kind of ["gitlink", "directory"]) {
+      git("read-tree", future.source);
+      if (kind === "gitlink") {
+        git("update-index", "--add", "--cacheinfo", "160000," + v3Source + ",scripts/ground-glass-a1/link");
+      } else {
+        git("update-index", "--force-remove", "package.json");
+        git("update-index", "--add", "--cacheinfo", "100644," + hashBlob("child") + ",package.json/child");
+      }
+      const source = git("commit-tree", git("write-tree"), "-p", future.source, "-m", kind);
+      git("update-ref", "refs/remotes/origin/main", source);
+      future.registry.activeSource = future.registry.profiles[3]!.source = source;
+      expectResolveFailure({ ...input, dispatchSha: source }, /policy-inventory-unverified/);
+    }
+  });
+
+  it("rejects truncated, additional, malformed and inconsistent binary batch records", () => {
+    // Expose the parser only inside this disposable module and feed it real
+    // binary Git output before altering the framing, identity and payload.
+    const modulePath = join(fixtureRoot, "batch-probe.mjs");
+    writeFileSync(modulePath, readFileSync(resolverPath, "utf8") + "\nexport { verifyBatch };\n");
+    const probe = [
+      'import { pathToFileURL } from "node:url";',
+      'import assert from "node:assert/strict";',
+      'import { execFileSync } from "node:child_process";',
+      'const { verifyBatch } = await import(pathToFileURL(process.argv[1]).href);',
+      'const oid = process.argv[2];',
+      'const objects = new Map([[oid, "blob"]]);',
+      'const bytes = execFileSync("git", ["cat-file", "--batch"], {input: oid + "\\n"});',
+      'verifyBatch(objects, bytes);',
+      'const corrupt = Buffer.from(bytes); corrupt[corrupt.length - 2] ^= 1;',
+      'for (const bad of [Buffer.alloc(0), bytes.subarray(0, -1), bytes.subarray(0, 4), corrupt,',
+      '  Buffer.concat([bytes, bytes]), Buffer.from("bad header\\n"),',
+      '  Buffer.from(bytes.toString().replace(oid, "0".repeat(40))), Buffer.from(bytes.toString().replace("blob", "tree"))]) {',
+      '  assert.throws(() => verifyBatch(objects, bad), /protected-object-/);',
+      '}',
+    ].join("\n");
+    execFileSync(process.execPath, ["--input-type=module", "-e", probe, modulePath, hashBlob("binary\0body\n")], { cwd: worktree });
   });
 
   it("rejects noncanonical origins, unrelated history, and missing source objects", () => {

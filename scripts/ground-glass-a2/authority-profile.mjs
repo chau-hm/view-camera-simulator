@@ -41,9 +41,22 @@ const legacyEpochs = Object.freeze({
 });
 const legacySources = new Set(Object.values(legacyEpochs).map((entry) => entry.source));
 const legacyResolverBlobs = new Set(Object.values(legacyEpochs).map((entry) => entry.resolverBlob));
-const comparatorVersion = "git-ls-tree-v1";
-const successorPolicyId = "a2-as2-v1";
-const successorDescriptorSha256 = "e8f66c4dd1d02e05307deebe176c88e589a30f3be502fb21a266d3c7875437d1";
+// Extend this table additively. Each reviewed digest fixes the exact arrays,
+// including order. The registry can select an entry but cannot define one.
+const descriptorPolicies = Object.freeze({
+  "a2-as2-v1": Object.freeze({
+    schemaVersion: 1,
+    comparatorVersion: "git-ls-tree-v1",
+    descriptorSha256: "e8f66c4dd1d02e05307deebe176c88e589a30f3be502fb21a266d3c7875437d1",
+    fields: Object.freeze(["schemaVersion", "comparatorVersion", "policyId", "requiredPaths", "optionalPaths"]),
+    requiredCount: 21, optionalCount: 26,
+    protectedTrees: Object.freeze([
+      "scripts/ground-glass-a1", "scripts/ground-glass-a2",
+      "src/tests/render-quality", "src/tests/e2e/fixtures",
+    ]),
+    verifyInventory: verifyProtectedObjectsV1,
+  }),
+});
 const fail = (reason) => { throw new Error("a2-authority-" + reason); };
 const timestamp = (value) => {
   const ms = Date.parse(value);
@@ -138,9 +151,11 @@ function selectedPolicy(entry, git, gitBytes) {
   const binding = entry.comparisonPolicy;
   if (!binding || typeof binding !== "object" || Array.isArray(binding) ||
       !same(Object.keys(binding).sort(), ["comparatorVersion", "descriptorSha256", "policyId", "resolverBlob", "schemaVersion"])) fail("policy-binding-unverified");
-  if (binding.schemaVersion !== 1 || binding.comparatorVersion !== comparatorVersion || binding.policyId !== successorPolicyId) fail("policy-version-unsupported");
+  if (typeof binding.policyId !== "string" || !Object.hasOwn(descriptorPolicies, binding.policyId)) fail("policy-version-unsupported");
+  const reviewed = descriptorPolicies[binding.policyId];
+  if (binding.schemaVersion !== reviewed.schemaVersion || binding.comparatorVersion !== reviewed.comparatorVersion) fail("policy-version-unsupported");
   if (!sha256.test(binding.descriptorSha256 ?? "") || !sha.test(binding.resolverBlob ?? "") || legacyResolverBlobs.has(binding.resolverBlob)) fail("policy-binding-unverified");
-  if (binding.descriptorSha256 !== successorDescriptorSha256) fail("policy-descriptor-unverified");
+  if (binding.descriptorSha256 !== reviewed.descriptorSha256) fail("policy-descriptor-unverified");
   if (regularBlob(git, entry.source, resolverPath) !== binding.resolverBlob) fail("policy-resolver-unverified");
   const descriptorBlob = regularBlob(git, entry.source, descriptorPath);
   let size, bytes;
@@ -148,60 +163,100 @@ function selectedPolicy(entry, git, gitBytes) {
     size = git("cat-file", "-s", descriptorBlob);
     if (!/^[0-9]+$/.test(size) || Number(size) > 32768) fail("policy-descriptor-unverified");
     bytes = gitBytes("cat-file", "blob", descriptorBlob);
-  } catch { fail("policy-descriptor-unverified"); }
+  } catch { fail("protected-object-unavailable:descriptor:" + descriptorBlob); }
   if (createHash("sha256").update(bytes).digest("hex") !== binding.descriptorSha256) fail("policy-descriptor-unverified");
   let descriptor;
   try { descriptor = JSON.parse(bytes.toString("utf8")); } catch { fail("policy-descriptor-unverified"); }
   if (!descriptor || typeof descriptor !== "object" || Array.isArray(descriptor) ||
-      !same(Object.keys(descriptor), ["schemaVersion", "comparatorVersion", "policyId", "requiredPaths", "optionalPaths"]) ||
+      !same(Object.keys(descriptor), reviewed.fields) ||
       !Buffer.from(JSON.stringify(descriptor, null, 2) + "\n").equals(bytes) ||
-      descriptor.schemaVersion !== 1 || descriptor.comparatorVersion !== comparatorVersion || descriptor.policyId !== successorPolicyId ||
+      descriptor.schemaVersion !== reviewed.schemaVersion || descriptor.comparatorVersion !== reviewed.comparatorVersion ||
+      descriptor.policyId !== binding.policyId ||
       !Array.isArray(descriptor.requiredPaths) || !Array.isArray(descriptor.optionalPaths) ||
-      descriptor.requiredPaths.length !== 21 || descriptor.optionalPaths.length !== 26) fail("policy-descriptor-unverified");
+      descriptor.requiredPaths.length !== reviewed.requiredCount || descriptor.optionalPaths.length !== reviewed.optionalCount) fail("policy-descriptor-unverified");
   const paths = [...descriptor.requiredPaths, ...descriptor.optionalPaths];
   if (new Set(paths).size !== paths.length || paths.some((path) => typeof path !== "string" ||
       !/^(?:[A-Za-z0-9._-]+\/)*[A-Za-z0-9._-]+$/.test(path) || path.split("/").some((part) => part === "." || part === ".."))) fail("policy-descriptor-unverified");
   // This policy ID pins exact reviewed descriptor bytes. Its immutable arrays
   // come from the enrolled source, not a later verifier's current inventory.
   // New policies require separately reviewed verifier support and enrollment.
-  return Object.freeze({ id: successorPolicyId, comparator: comparatorVersion,
+  return Object.freeze({ id: binding.policyId, comparator: reviewed.comparatorVersion, reviewed,
     required: Object.freeze([...descriptor.requiredPaths]), optional: Object.freeze([...descriptor.optionalPaths]) });
 }
 
-// A newly enrolled policy may not bind a link whose target falls outside its
-// inventory. Historical policies retain their original comparison semantics.
-const protectedTrees = Object.freeze([
-  "scripts/ground-glass-a1", "scripts/ground-glass-a2",
-  "src/tests/render-quality", "src/tests/e2e/fixtures",
-]);
-function verifySuccessorInventory(source, listing, comparator, git) {
-  const allowed = new Set([...comparator.required, ...comparator.optional]);
-  if (protectedTrees.some((path) => !comparator.required.includes(path))) fail("policy-inventory-unverified");
-  const directories = new Set(protectedTrees);
+// --batch emits raw binary content after each header. A listing or a
+// --batch-check alone cannot establish readability or detect a substituted body.
+function verifyBatch(objects, bytes) {
+  let offset = 0;
+  for (const [oid, type] of objects) {
+    const end = bytes.indexOf(10, offset);
+    if (end < offset || end - offset > 80) fail("protected-object-response-invalid:" + oid);
+    const header = bytes.toString("latin1", offset, end);
+    if (header === oid + " missing") fail("protected-object-unavailable:" + type + ":" + oid);
+    const match = /^([a-f0-9]{40}) (blob|tree) (0|[1-9][0-9]*)$/.exec(header);
+    if (!match || match[1] !== oid || match[2] !== type) fail("protected-object-response-invalid:" + oid);
+    const start = end + 1;
+    const next = start + Number(match[3]);
+    if (!Number.isSafeInteger(next) || next >= bytes.length || bytes[next] !== 10) fail("protected-object-response-invalid:" + oid);
+    const actual = createHash("sha1").update(type + " " + match[3] + "\0").update(bytes.subarray(start, next)).digest("hex");
+    if (actual !== oid) fail("protected-object-corrupt:" + oid);
+    offset = next + 1;
+  }
+  if (offset !== bytes.length) fail("protected-object-response-invalid:trailing-data");
+}
+
+function verifyProtectedObjectsV1(listing, policy, git, readBatch) {
+  const { protectedTrees } = policy.reviewed;
+  const allowed = new Set([...policy.required, ...policy.optional]);
+  if (protectedTrees.some((path) => !policy.required.includes(path))) fail("policy-inventory-unverified");
+  const objects = new Map();
+  const roots = new Set();
   const seen = new Set();
-  for (const row of listing.split("\0").filter(Boolean)) {
-    const match = /^([0-7]{6}) (blob|tree|commit) ([a-f0-9]{40})\t([^\0]+)$/.exec(row);
-    if (!match || !allowed.has(match[4]) || seen.has(match[4])) fail("policy-inventory-unverified");
-    const [, mode, type, , path] = match;
-    seen.add(path);
-    if (directories.has(path) ? mode !== "040000" || type !== "tree" :
-      !["100644", "100755"].includes(mode) || type !== "blob") fail("policy-inventory-unverified");
+  function collect(rows, nested) {
+    if (rows && !rows.endsWith("\0")) fail("policy-inventory-unverified");
+    for (const row of rows.split("\0").slice(0, -1)) {
+      const match = /^(040000 tree|100(?:644|755) blob) ([a-f0-9]{40})\t([^\0]+)$/.exec(row);
+      if (!match) fail("policy-inventory-unverified");
+      const [, modeType, oid, path] = match;
+      const type = modeType.split(" ")[1];
+      if (!nested) {
+        if (!allowed.has(path) || seen.has(path) || protectedTrees.includes(path) !== (type === "tree")) fail("policy-inventory-unverified");
+        seen.add(path);
+        if (type === "tree") roots.add(oid);
+      }
+      if (objects.has(oid) && objects.get(oid) !== type) fail("policy-inventory-unverified");
+      objects.set(oid, type);
+    }
   }
-  let nested;
-  try { nested = git("ls-tree", "-r", "-z", source, "--", ...protectedTrees); } catch { fail("policy-inventory-unverified"); }
-  for (const row of nested.split("\0").filter(Boolean)) {
-    if (!/^100(?:644|755) blob [a-f0-9]{40}\t[^\0]+$/.test(row)) fail("policy-inventory-unverified");
+  collect(listing, false);
+  for (const root of roots) {
+    let nested;
+    // Start at the protected tree itself. -t includes intermediate trees,
+    // without adding unrelated ancestors such as the entire scripts tree.
+    try { nested = git("ls-tree", "-r", "-t", "-z", root); }
+    catch { fail("protected-object-unavailable:tree-traversal:" + root); }
+    collect(nested, true);
   }
+  let bytes;
+  try { bytes = readBatch([...objects.keys()].join("\n") + "\n"); }
+  catch { fail("protected-object-unavailable:batch-read"); }
+  verifyBatch(objects, bytes);
 }
 
 // Preserve this comparator's original NUL-delimited Git listing behavior.
 // A later semantic change must add a separately reviewed comparator version.
-function compareGitLsTreeV1(git, source, dispatch, policy) {
-  const listing = (rev) => git("ls-tree", "-z", rev, "--", ...policy.required, ...policy.optional);
+function compareGitLsTreeV1(git, source, dispatch, policy, readBatch) {
+  const listing = (rev) => {
+    try { return git("ls-tree", "-z", rev, "--", ...policy.required, ...policy.optional); }
+    catch (error) {
+      if (policy.reviewed) fail("protected-object-unavailable:inventory:" + rev);
+      throw error;
+    }
+  };
   const enrolled = listing(source);
-  if (policy.id === successorPolicyId) verifySuccessorInventory(source, enrolled, policy, git);
   const present = new Set(enrolled.split("\0").filter(Boolean).map((entry) => entry.split("\t")[1]));
   if (policy.required.some((path) => !present.has(path)) || listing(dispatch) !== enrolled) fail("closure-mismatch");
+  if (policy.reviewed) policy.reviewed.verifyInventory(enrolled, policy, git, readBatch);
 }
 const comparators = Object.freeze({ "git-ls-tree-v1": compareGitLsTreeV1 });
 
@@ -218,6 +273,11 @@ export function resolveA2Authority({ repositoryRoot, dispatchSha, registry, issu
   const options = { cwd: repositoryRoot, maxBuffer: 8 * 1024 * 1024,
     env: { PATH: process.env.PATH, GIT_GRAFT_FILE: devNull, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: devNull, GIT_NO_LAZY_FETCH: "1" },
     stdio: ["ignore", "pipe", "pipe"] };
+  if (Object.hasOwn(selected, "comparisonPolicy")) {
+    options.timeout = 10_000;
+    options.killSignal = "SIGKILL";
+    options.env.GIT_ALLOW_PROTOCOL = "";
+  }
   const gitBytes = (...args) => execFileSync("git", ["--no-replace-objects", ...args], options);
   const git = (...args) => gitBytes(...args).toString("utf8").trimEnd();
   if (!canonicalOrigins.has(git("remote", "get-url", "origin"))) fail("origin-unverified");
@@ -231,7 +291,10 @@ export function resolveA2Authority({ repositoryRoot, dispatchSha, registry, issu
   } catch { fail("canonical-history-unverified"); }
   const policyForSource = selectedPolicy(selected, git, gitBytes);
   if (!Object.hasOwn(comparators, policyForSource.comparator)) fail("policy-version-unsupported");
-  comparators[policyForSource.comparator](git, selected.source, dispatchSha, policyForSource);
+  const readBatch = (input) => execFileSync("git", ["--no-replace-objects", "cat-file", "--batch"], {
+    ...options, stdio: ["pipe", "pipe", "pipe"], input,
+  });
+  comparators[policyForSource.comparator](git, selected.source, dispatchSha, policyForSource, readBatch);
   const workflowBlob = git("rev-parse", "--verify", selected.source + ":" + workflow);
   return { profileId: selected.profileId, source: selected.source, dispatchSha, executionSha: selected.source, workflowBlob };
 }

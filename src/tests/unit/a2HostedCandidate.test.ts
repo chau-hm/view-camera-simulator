@@ -1,6 +1,6 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -22,6 +22,36 @@ const execution = { repository: A2_REPOSITORY, authority, runId: 208, attempt: 2
 const canonicalRoot = process.cwd();
 let canonicalTestRoot = "";
 let cleanupCanonicalTestRoot = () => {};
+const AS2_ENROLLMENT_START = "2026-12-13T03:00:00.000Z";
+const AS2_ROTATION_BOUNDARY = "2026-12-14T03:00:00.000Z";
+const AS2_ISSUANCE_TIME = "2026-12-13T12:00:00.000Z";
+const AS2_PROFILE_ID = "as2-admission-test";
+const AS2_POLICY_ID = "a2-as2-v1";
+const CANONICAL_QSP1_SOURCE = "d7e1a29660792ce00fd158d284da249365df6512";
+type ComparisonPolicy = {
+  schemaVersion: number;
+  comparatorVersion: string;
+  policyId: string;
+  descriptorSha256: string;
+  resolverBlob: string;
+};
+type AuthorityProfile = {
+  profileId: string;
+  source: string;
+  startsAt: string;
+  endsAt?: string;
+  status: "active" | "retired" | "revoked";
+  comparisonPolicy?: ComparisonPolicy;
+};
+type AuthorityRegistry = { activeSource: string; profiles: AuthorityProfile[] };
+type DescriptorHistory = {
+  repositoryRoot: string;
+  source: string;
+  rotatedSource: string;
+  comparisonPolicy: ComparisonPolicy;
+  cleanup: () => void;
+};
+let descriptorHistory: DescriptorHistory | undefined;
 const enrolledRegistry = {
   activeSource: "d7e1a29660792ce00fd158d284da249365df6512",
   profiles: [
@@ -153,8 +183,86 @@ function canonicalHistoryFixture() {
   const repositoryRoot = join(directory, "repository");
   execFileSync("git", ["clone", "--shared", "--quiet", "--no-checkout", canonicalRoot, repositoryRoot]);
   execFileSync("git", ["-C", repositoryRoot, "remote", "set-url", "origin", "https://github.com/chau-hm/view-camera-simulator.git"]);
-  execFileSync("git", ["-C", repositoryRoot, "update-ref", "refs/remotes/origin/main", "d7e1a29660792ce00fd158d284da249365df6512"]);
+  execFileSync("git", ["-C", repositoryRoot, "update-ref", "refs/remotes/origin/main", CANONICAL_QSP1_SOURCE]);
   return { repositoryRoot, cleanup: () => rmSync(directory, { recursive: true, force: true }) };
+}
+
+function descriptorSuccessorHistoryFixture(extraProtectedFile?: [string, string]) {
+  const directory = mkdtempSync(join(tmpdir(), "a2-hosted-descriptor-history-"));
+  const repositoryRoot = join(directory, "repository");
+  execFileSync("git", ["clone", "--shared", "--quiet", "--no-checkout", canonicalRoot, repositoryRoot]);
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: repositoryRoot, encoding: "utf8" }).trim();
+  const gitWithInput = (args: string[], input: Buffer | string) => execFileSync("git", args, {
+    cwd: repositoryRoot, input, encoding: "utf8",
+  }).trim();
+  git("remote", "set-url", "origin", "https://github.com/chau-hm/view-camera-simulator.git");
+  git("config", "user.name", "A2 hosted descriptor test");
+  git("config", "user.email", "a2-hosted-descriptor-test@example.invalid");
+  const resolverBytes = readFileSync(join(canonicalRoot, "scripts/ground-glass-a2/authority-profile.mjs"));
+  const descriptorBytes = readFileSync(join(canonicalRoot, "scripts/ground-glass-a2/authority-policy.json"));
+  const resolverBlob = gitWithInput(["hash-object", "-w", "--stdin"], resolverBytes);
+  const descriptorSha256 = hash(descriptorBytes);
+  const commitFiles = (base: string, files: Array<[string, Buffer | string]>, message: string) => {
+    git("read-tree", base);
+    for (const [path, bytes] of files) {
+      const blob = gitWithInput(["hash-object", "-w", "--stdin"], bytes);
+      git("update-index", "--add", "--cacheinfo", `100644,${blob},${path}`);
+    }
+    const tree = git("write-tree");
+    return git("commit-tree", tree, "-p", base, "-m", message);
+  };
+  const initialFiles: Array<[string, Buffer | string]> = [
+    ["scripts/ground-glass-a2/authority-profile.mjs", resolverBytes],
+    ["scripts/ground-glass-a2/authority-policy.json", descriptorBytes],
+  ];
+  if (extraProtectedFile) initialFiles.push(extraProtectedFile);
+  const initial = commitFiles(CANONICAL_QSP1_SOURCE, initialFiles,
+    "Synthetic canonical descriptor-policy enrollment");
+  const later = commitFiles(initial, [["README.md", `Synthetic successor rotation ${randomUUID()}\n`]],
+    "Synthetic later canonical authority source");
+  git("update-ref", "refs/remotes/origin/main", later);
+  return {
+    repositoryRoot,
+    source: initial,
+    rotatedSource: later,
+    comparisonPolicy: { schemaVersion: 1, comparatorVersion: "git-ls-tree-v1", policyId: AS2_POLICY_ID,
+      descriptorSha256, resolverBlob },
+    cleanup: () => rmSync(directory, { recursive: true, force: true }),
+  };
+}
+
+function descriptorRegistry(source?: string, history = descriptorHistory): AuthorityRegistry {
+  if (!history) throw new Error("descriptor test history not initialized");
+  const enrolledSource = source ?? history.source;
+  const registry = structuredClone(enrolledRegistry) as AuthorityRegistry;
+  const v3 = registry.profiles.find((profile) => profile.profileId === "a2-v3")!;
+  Object.assign(v3, { status: "retired", endsAt: AS2_ENROLLMENT_START });
+  registry.activeSource = enrolledSource;
+  registry.profiles.push({ profileId: AS2_PROFILE_ID, source: enrolledSource, startsAt: AS2_ENROLLMENT_START,
+    status: "active", comparisonPolicy: structuredClone(history.comparisonPolicy) });
+  return registry;
+}
+
+function rotatedDescriptorRegistry(): AuthorityRegistry {
+  const history = descriptorHistory;
+  if (!history) throw new Error("descriptor test history not initialized");
+  const registry = descriptorRegistry();
+  const original = registry.profiles.find((profile) => profile.profileId === AS2_PROFILE_ID)!;
+  Object.assign(original, { status: "retired", endsAt: AS2_ROTATION_BOUNDARY });
+  registry.profiles.push({ profileId: "as2-rotated-test", source: history.rotatedSource,
+    startsAt: AS2_ROTATION_BOUNDARY, status: "active", comparisonPolicy: structuredClone(history.comparisonPolicy) });
+  registry.activeSource = history.rotatedSource;
+  return registry;
+}
+
+function descriptorEnrolledFixture(registry = descriptorRegistry(), issuedAt = AS2_ISSUANCE_TIME,
+  history = descriptorHistory) {
+  if (!history) throw new Error("descriptor test history not initialized");
+  const dispatchSha = history.source;
+  const expectedAuthority = resolveA2Authority({ repositoryRoot: history.repositoryRoot, dispatchSha,
+    registry, issuedAt, issuing: false, profileId: AS2_PROFILE_ID });
+  return fixture({ authority: expectedAuthority, dispatchSha, issuedAt, registry, realResolver: true,
+    repositoryRoot: history.repositoryRoot });
 }
 
 describe("A2 hosted artifact admission", () => {
@@ -162,8 +270,12 @@ describe("A2 hosted artifact admission", () => {
     const history = canonicalHistoryFixture();
     canonicalTestRoot = history.repositoryRoot;
     cleanupCanonicalTestRoot = history.cleanup;
+    descriptorHistory = descriptorSuccessorHistoryFixture();
   });
-  afterAll(() => cleanupCanonicalTestRoot());
+  afterAll(() => {
+    cleanupCanonicalTestRoot();
+    descriptorHistory?.cleanup();
+  });
 
   it("authenticates three distinct transports and binds the independently retained assessment to the raw inventory", async () => {
     await expect(fixture().verify()).resolves.toMatchObject({ candidate, authority, runId: 208, attempt: 2,
@@ -187,6 +299,148 @@ describe("A2 hosted artifact admission", () => {
       receiptArtifactId: 73,
     });
   });
+  it("admits the descriptor-bound successor through hosted evidence and preserves its issued receipt after rotation", async () => {
+    const history = descriptorHistory!;
+    const registry = descriptorRegistry();
+    const f = descriptorEnrolledFixture(registry);
+    const admitted = await f.verify();
+    expect(f.receipt.schemaVersion).toBe(2);
+    expect(Object.keys(f.receipt.authority).sort()).toEqual([
+      "dispatchSha", "executionSha", "profileId", "source", "workflowBlob",
+    ]);
+    expect(admitted.authority).toEqual(f.receipt.authority);
+    expect(new Set([admitted.rawArtifactId, admitted.assessmentArtifactId, admitted.receiptArtifactId]).size).toBe(3);
+    expect(f.report.assessment.accepted).toBe(true);
+    expect(f.jobs[1]!.steps[6]!.completed_at).toBe(AS2_ISSUANCE_TIME);
+
+    const rotated = rotatedDescriptorRegistry();
+    registry.activeSource = rotated.activeSource;
+    registry.profiles = rotated.profiles;
+    await expect(f.verify()).resolves.toMatchObject({
+      authority: f.receipt.authority,
+      runId: 208,
+      attempt: 2,
+      rawArtifactId: 71,
+      assessmentArtifactId: 72,
+      receiptArtifactId: 73,
+    });
+    expect(history.source).toBe(f.receipt.authority.source);
+  }, 15_000);
+  it.each([
+    ["wrong descriptor digest", (registry: AuthorityRegistry) => {
+      registry.profiles.find((profile) => profile.profileId === AS2_PROFILE_ID)!.comparisonPolicy!.descriptorSha256 = hash("wrong descriptor");
+    }, "a2-authority-policy-descriptor-unverified"],
+    ["wrong enrollment source", (registry: AuthorityRegistry) => {
+      registry.profiles = registry.profiles.filter((profile) => profile.profileId !== "a2-v3");
+      registry.profiles.find((profile) => profile.profileId === AS2_PROFILE_ID)!.source = CANONICAL_QSP1_SOURCE;
+      registry.activeSource = CANONICAL_QSP1_SOURCE;
+    }, "a2-authority-policy-binding-unverified"],
+    ["wrong resolver blob", (registry: AuthorityRegistry) => {
+      registry.profiles.find((profile) => profile.profileId === AS2_PROFILE_ID)!.comparisonPolicy!.resolverBlob = "1".repeat(40);
+    }, "a2-authority-policy-resolver-unverified"],
+    ["unknown policy", (registry: AuthorityRegistry) => {
+      registry.profiles.find((profile) => profile.profileId === AS2_PROFILE_ID)!.comparisonPolicy!.policyId = "a2-as2-unknown";
+    }, "a2-authority-policy-version-unsupported"],
+    ["unsupported comparator", (registry: AuthorityRegistry) => {
+      registry.profiles.find((profile) => profile.profileId === AS2_PROFILE_ID)!.comparisonPolicy!.comparatorVersion = "git-ls-tree-v2-unsupported";
+    }, "a2-authority-policy-version-unsupported"],
+  ] as Array<[string, (registry: AuthorityRegistry) => void, string]>)
+  ("rejects hosted admission with %s under the real descriptor resolver", async (_label, mutate, reason) => {
+    const registry = descriptorRegistry();
+    const f = descriptorEnrolledFixture(registry);
+    mutate(registry);
+    await expect(f.verify()).rejects.toThrow(reason);
+  }, 15_000);
+  it("rejects a receipt-provided policy override against the resolver-derived five-field identity", async () => {
+    const f = descriptorEnrolledFixture();
+    (f.receipt.authority as typeof authority & { comparisonPolicy?: unknown }).comparisonPolicy = {
+      schemaVersion: 1,
+      comparatorVersion: "git-ls-tree-v1",
+      policyId: AS2_POLICY_ID,
+      descriptorSha256: descriptorHistory!.comparisonPolicy.descriptorSha256,
+      resolverBlob: descriptorHistory!.comparisonPolicy.resolverBlob,
+    };
+    f.retainReceipt();
+    await expect(f.verify()).rejects.toThrow("a2-hosted-receipt-mismatch");
+  });
+  it("rejects a receipt that mixes the enrolled descriptor successor with historical v3 authority", async () => {
+    const f = descriptorEnrolledFixture();
+    f.receipt.authority = {
+      profileId: AS2_PROFILE_ID,
+      source: historicalEpochs[2]!.source,
+      dispatchSha: f.run.head_sha,
+      executionSha: historicalEpochs[2]!.source,
+      workflowBlob: f.receipt.authority.workflowBlob,
+    };
+    f.retainReceipt();
+    await expect(f.verify()).rejects.toThrow("a2-hosted-receipt-mismatch");
+  });
+  it("uses authenticated receipt-upload completion time at the exclusive retirement boundary", async () => {
+    const registry = rotatedDescriptorRegistry();
+    const f = descriptorEnrolledFixture(registry);
+    f.jobs[1]!.steps[6]!.completed_at = AS2_ROTATION_BOUNDARY;
+    await expect(f.verify()).rejects.toThrow("a2-authority-outside-issuance-window");
+  });
+  it("allows in-window historical verification after retirement but rejects new issuance from that profile", async () => {
+    const history = descriptorHistory!;
+    const registry = rotatedDescriptorRegistry();
+    const f = descriptorEnrolledFixture(registry);
+    await expect(f.verify()).resolves.toMatchObject({ authority: { profileId: AS2_PROFILE_ID } });
+    expect(() => resolveA2Authority({ repositoryRoot: history.repositoryRoot, dispatchSha: history.source,
+      registry, issuedAt: "2026-12-13T20:00:00.000Z", issuing: true, profileId: AS2_PROFILE_ID }))
+      .toThrow("a2-authority-version-ineligible");
+  });
+  it("rejects an already issued descriptor-policy receipt after registry revocation", async () => {
+    const registry = descriptorRegistry();
+    const f = descriptorEnrolledFixture(registry);
+    await expect(f.verify()).resolves.toMatchObject({ authority: { profileId: AS2_PROFILE_ID } });
+    const revoked = rotatedDescriptorRegistry();
+    const old = revoked.profiles.find((profile) => profile.profileId === AS2_PROFILE_ID)!;
+    old.status = "revoked";
+    registry.activeSource = revoked.activeSource;
+    registry.profiles = revoked.profiles;
+    await expect(f.verify()).rejects.toThrow("a2-authority-version-ineligible");
+  }, 15_000);
+  it.each([
+    ["missing receipt artifact", (f: ReturnType<typeof fixture>) => { f.artifacts.splice(2, 1); }, "a2-receipt-artifact-unverified"],
+    ["substituted raw artifact bytes", (f: ReturnType<typeof fixture>) => {
+      f.archives.set(71, Buffer.concat([f.archives.get(71)!, Buffer.from("substituted protected transport")]));
+    }, "a2-raw-archive-digest-mismatch"],
+    ["expired assessment artifact", (f: ReturnType<typeof fixture>) => { f.artifacts[1]!.expired = true; }, "a2-assessment-artifact-unverified"],
+  ] as Array<[string, (f: ReturnType<typeof fixture>) => void, string]>)
+  ("rejects descriptor-policy hosted evidence with %s", async (_label, mutate, reason) => {
+    const f = descriptorEnrolledFixture();
+    mutate(f);
+    await expect(f.verify()).rejects.toThrow(reason);
+  }, 15_000);
+  it("rejects a descriptor-policy match without successful independent assessment", async () => {
+    const f = descriptorEnrolledFixture();
+    f.report.assessment.tilted.accepted = false;
+    f.retainReport();
+    await expect(f.verify()).rejects.toThrow("a2-independent-assessment-unverified");
+  });
+  it("rejects hosted admission when a unique protected blob is unavailable in the enrolled Git object store", async () => {
+    const markerPath = `scripts/ground-glass-a1/as2-hosted-disposable-${randomUUID()}.txt`;
+    const history = descriptorSuccessorHistoryFixture([markerPath, `unique fixture-owned protected blob ${randomUUID()}\n`]);
+    try {
+      const blob = execFileSync("git", ["rev-parse", history.source + ":" + markerPath],
+        { cwd: history.repositoryRoot, encoding: "utf8" }).trim();
+      expect(blob).toMatch(/^[a-f0-9]{40}$/);
+      const readObject = (cwd: string) => execFileSync("git", ["cat-file", "-e", blob], { cwd, stdio: "ignore" });
+      expect(() => readObject(canonicalRoot)).toThrow();
+      readObject(history.repositoryRoot);
+      const registry = descriptorRegistry(history.source, history);
+      const f = descriptorEnrolledFixture(registry, AS2_ISSUANCE_TIME, history);
+      await expect(f.verify()).resolves.toMatchObject({ authority: { profileId: AS2_PROFILE_ID } });
+      // Move only a unique loose object under this private clone's own .git.
+      renameSync(join(history.repositoryRoot, ".git", "objects", blob.slice(0, 2), blob.slice(2)),
+        join(history.repositoryRoot, "withheld"));
+      expect(() => readObject(history.repositoryRoot)).toThrow();
+      await expect(f.verify()).rejects.toThrow("protected-object-unavailable:blob:" + blob);
+    } finally {
+      history.cleanup();
+    }
+  }, 15_000);
   it("rejects the active v3 receipt when it claims a retired comparator after the v2 boundary", async () => {
     const f = enrolledFixture(historicalEpochs[2]!);
     f.receipt.authority.profileId = "a2-v2";
