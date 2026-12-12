@@ -1,5 +1,7 @@
 # Environment architecture and Ground Glass readiness
 
+> Historical audit: see the [roadmap reconciliation](12-architecture-roadmap-reconciliation.md) and [reconciled roadmap](13-reconciled-implementation-roadmap.md) for the current baseline and decisions.
+
 A0 audits the three outdoor environments and Table Tilt studio at `35212892d5a359213f68f984bc68ad47c4520886`. The delivery is documentation only. Zero Dream Loop cycles were run.
 
 ## Decisions

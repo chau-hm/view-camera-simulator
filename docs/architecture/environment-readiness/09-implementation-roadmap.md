@@ -1,5 +1,7 @@
 # Environment architecture implementation roadmap
 
+> Historical roadmap: the [2026-12-06 reconciliation](12-architecture-roadmap-reconciliation.md) and [revised roadmap](13-reconciled-implementation-roadmap.md) supersede its sequencing and current-state recommendations. Original content is retained as evidence.
+
 Each slice must remain independently releasable. A0 supplies design decisions and evidence. All rows below require separate implementation authorization.
 
 ```mermaid
