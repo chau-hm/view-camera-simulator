@@ -27,6 +27,8 @@ const A1_PRODUCERS = Object.freeze({
 });
 const A2_PRODUCERS = Object.freeze({
   "capture.mjs": "scripts/ground-glass-a2/capture.mjs",
+  "raster-tap.mjs": "scripts/ground-glass-a2/raster-tap.mjs",
+  "raster-observer.mjs": "scripts/ground-glass-a2/raster-observer.mjs",
   "capture-tilted.mjs": "scripts/ground-glass-a2/capture-tilted.mjs",
   "instrumentation.mjs": "scripts/ground-glass-a2/instrumentation.mjs",
   "precision-observer.mjs": "scripts/ground-glass-a2/precision-observer.mjs",
@@ -136,7 +138,7 @@ const verifyProducerDigests = (directory, tags, candidateSha, repositoryRoot, is
           }
         }
       }
-      const a2Names = captureKind === "tilted" ? ["capture-tilted.mjs", "instrumentation.mjs", "precision-observer.mjs"] : ["capture.mjs", "instrumentation.mjs", "precision-observer.mjs"];
+      const a2Names = captureKind === "tilted" ? ["capture-tilted.mjs", "raster-tap.mjs", "raster-observer.mjs", "instrumentation.mjs", "precision-observer.mjs"] : ["capture.mjs", "instrumentation.mjs", "precision-observer.mjs"];
       const a2Map = observation.a2ProducerDigests;
       if (!a2Map || Object.keys(a2Map).sort().join("\0") !== [...a2Names].sort().join("\0")) {
         addIssue(issues, `${tag}:a2-producer-inventory`);
@@ -185,6 +187,8 @@ const assessorIdentity = () => {
     "scripts/ground-glass-a2/assess-pilot.mjs",
     "scripts/ground-glass-a2/assess-reset.mjs",
     "scripts/ground-glass-a2/assess-tilted.mjs",
+    "scripts/ground-glass-a2/raster-coverage.mjs",
+    "scripts/ground-glass-a2/raster-visibility.mjs",
     "scripts/ground-glass-a2/assess-tilted-aggregate.mjs",
     "scripts/ground-glass-a2/tilted-reference.mjs",
     "scripts/ground-glass-a2/clip-fixture-assessment.ts",

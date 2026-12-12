@@ -143,6 +143,26 @@ const f32MultiplyAccumulate = (accumulator, a, b) => {
   return union([separate, fused]);
 };
 
+// The full raster survey also intersects sloping surfaces. Project the
+// clipped vertices independently, then interpolate their window depths at
+// the covered centre. Use the same highp operation bounds as unprojection.
+// The strict optical witnesses never use this interval.
+export function rasterSurfaceDepthRange(raster, projection) {
+  const { vertexDepthsM, weights, depth01 } = raster;
+  if (Math.max(...vertexDepthsM) - Math.min(...vertexDepthsM) <= CONSTANT_DEPTH_TRIANGLE_TOLERANCE_MM / 1000) {
+    return interval(depth01, depth01);
+  }
+  const uniform = x => interval(Math.fround(x), Math.fround(x));
+  let result = uniform(0);
+  for (const [index, w] of vertexDepthsM.entries()) {
+    const clipZ = f32MultiplyAccumulate(uniform(projection[14]), uniform(-projection[10]), uniform(w));
+    const ndc = f32Divide(clipZ, uniform(w));
+    const windowZ = f32MultiplyAccumulate(uniform(0.5), ndc, uniform(0.5));
+    result = f32MultiplyAccumulate(result, windowZ, uniform(weights[index]));
+  }
+  return result;
+}
+
 /** Conservative highp binary32 enclosure for the complete mat4 × vec4 shader path. */
 const f32MatrixVector = (matrix, vector) => {
   if (!Array.isArray(matrix) || matrix.length !== 16 || !matrix.every(finite)) fail("reconstruction matrix must have 16 finite elements");
@@ -286,7 +306,7 @@ const expectedState = (tag) => {
   fail("unsupported or missing tilted capture tag");
 };
 
-const verifyFrame = (observation) => {
+export const verifyFrame = (observation) => {
   const state = expectedState(observation?.tag);
   const ui = observation?.acceptedUi;
   const policy = observation?.a2Policy;
@@ -628,7 +648,7 @@ const pointReference = ({ pointWorldMm, lensCenterWorldMm, lensNormalWorldUnit, 
 /** Independent physical reference; does not call the production CoC/footprint implementation. */
 export const deriveTiltedOpticalReference = (input) => pointReference(input);
 
-const depth01IntervalFromBits = (bits, nearMm, farMm) => {
+export const depth01IntervalFromBits = (bits, nearMm, farMm) => {
   const depth01 = decodeFloat32DepthBits(bits);
   if (depth01 === 1) fail("clear depth is not a visible surface witness");
   const spacing = Math.max(Math.abs(nextFloat32(depth01, 1) - depth01), Math.abs(depth01 - nextFloat32(depth01, -1)));
