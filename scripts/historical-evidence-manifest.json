@@ -54,6 +54,7 @@
     "src/tests/unit/m7kCaptureWorkflow.test.ts",
     ".github/workflows/a2-qualification.yml",
     "scripts/ground-glass-a2/archive-zip.py",
+    "scripts/ground-glass-a2/authority-policy.json",
     "scripts/ground-glass-a2/authority-profile.mjs",
     "scripts/ground-glass-a2/candidate-assessment.d.mts",
     "scripts/ground-glass-a2/candidate-assessment.mjs",
