@@ -9,9 +9,13 @@ half-open windows, authenticated receipt-upload time, artifact expiry and C3
 assessment are separate checks. Candidate data and receipts cannot authorize a
 comparator. This change versions Contract A only.
 
-The baseline is canonical QSP1 squash
+AS2 began at canonical QSP1 squash
 `d7e1a29660792ce00fd158d284da249365df6512`, tree
-`56dcb7423585d0cfd403290c2897ee06c3b81eaa`. The actual enrolled bindings are:
+`56dcb7423585d0cfd403290c2897ee06c3b81eaa`. Canonical main subsequently
+advanced to `3278e90d94a4f8e8415c05a3ee0be0f966faa57f` (PR #436), tree
+`abbec3ab6af315d8e1439d61cc479562e9d7e20c`; it was integrated into the feature
+branch without conflicts. Its release-selection tests and README do not change
+the authority resolver or active v3 dispatch closure. The enrolled bindings are:
 
 | Profile / source | Policy | Original resolver blob | Required / optional paths |
 | --- | --- | --- | --- |
@@ -137,10 +141,11 @@ PR #429 has a materially older hosted verifier and conflicts with current
 canonical A2 and release paths. Its reconciliation must retain this selector,
 trusted registry, schema-v2 three-artifact admission, authenticated upload
 completion time, independent assessment and Release B import boundary. Do not
-substitute its older authority-SHA admission path. #436 and #437 change release
-selection and transitive release consumers; #438's standalone history remains
-based on the older #437/QSP1 parent and needs parent reconciliation. No release
-workflow change or #429 enforcement is part of AS2.
+substitute its older authority-SHA admission path. #436 is now canonical and
+adds release-selection tests and documentation. #437 remains separate and
+changes transitive release consumers; #438 remains a stacked descendant and
+requires parent reconciliation with the current #437 and canonical histories.
+No release workflow change or #429 enforcement is part of AS2.
 
 AS2 does not address RQ1-A package bridging, research archive/checksum
 classification, candidate/tooling filesystem separation, optical calibration,
