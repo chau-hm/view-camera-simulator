@@ -48,8 +48,21 @@ function fixture(generation: "A" | "B" = "A") {
   const stepNames = ["Require canonical manual invocation", "Validate and normalize origin", "Qualify exact candidate", "Retain qualified candidate and evidence", "Clean qualification staging"];
   const jobs = { total_count: 1, jobs: [{ id: 23, name: "qualify", run_id: 21, run_attempt: 1, head_sha: issuer, status: "completed", conclusion: "success", steps: stepNames.map((name, index) => ({ name, number: index + 1, status: "completed", conclusion: "success" })) }] };
   const retained = { id: 22, name: "qualified-pages-21-1", expired: false, expires_at: "2099-01-01T00:00:00Z", digest: `sha256:${hash(archive)}`, size_in_bytes: archive.length, workflow_run: { id: 21, head_sha: issuer, head_branch: "main", repository_id: 1283640696, head_repository_id: 1283640696 } };
-  const api = (path: string) => path.includes("/jobs?") ? jobs : path.includes("/artifacts/") ? retained : path.startsWith("actions/workflows/") ? { id: 55, path: ".github/workflows/qualified-artifact.yml" } : run;
-  const options = { api, download: () => archive, sourceTree: (commit: string) => git("rev-parse", `${commit}^{tree}`), canonicalIssuer: (commit: string) => git("rev-list", "--first-parent", "HEAD").split("\n").includes(commit) && !!git("rev-parse", `${commit}:.github/workflows/qualified-artifact.yml`), invalidations: { schemaVersion: 1, invalidations: [] as { recordSha256: string; reason: string }[] } };
+  // This fixture permits only direct reads. The inventory test below assigns
+  // separate run and artifact IDs to each archived generation.
+  const api = (path: string) => {
+    const attempt = `actions/runs/${jobs.jobs[0].run_id}/attempts/1`;
+    if (path === attempt) return run;
+    if (path === "actions/workflows/55") return { id: 55, path: ".github/workflows/qualified-artifact.yml" };
+    if (path === `${attempt}/jobs?per_page=100`) return jobs;
+    if (path === `actions/artifacts/${retained.id}`) return retained;
+    throw new Error(`Unexpected qualified artifact request: ${path}`);
+  };
+  const download = (artifactId: string) => {
+    if (artifactId !== String(retained.id)) throw new Error("Unexpected qualified archive ID");
+    return archive;
+  };
+  const options = { api, download, sourceTree: (commit: string) => git("rev-parse", `${commit}^{tree}`), canonicalIssuer: (commit: string) => git("rev-list", "--first-parent", "HEAD").split("\n").includes(commit) && !!git("rev-parse", `${commit}:.github/workflows/qualified-artifact.yml`), invalidations: { schemaVersion: 1, invalidations: [] as { recordSha256: string; reason: string }[] } };
   const repack = () => {
     rmSync(zip);
     execFileSync("python3", ["-c", "import os,sys,zipfile\nr,z=sys.argv[1:]\nwith zipfile.ZipFile(z,'w') as a:\n for base,dirs,files in os.walk(r):\n  for f in files:\n   p=os.path.join(base,f)\n   if p != z: a.write(p,os.path.relpath(p,r))", root, zip]);
@@ -152,6 +165,32 @@ describe("qualified artifact read-only verification", () => {
     const f = fixture(); f.options.invalidations.invalidations.push({ recordSha256: f.recordSha256, reason: "incorrect issuance" });
     expect(() => verifyQualifiedArtifact(ids, f.options)).toThrow("invalidated");
   });
+  it.each([
+    ["different CI run", "qualified-verifier-provenance-mismatch"],
+    ["different producer attempt", "qualified-verifier-provenance-mismatch"],
+    ["skipped gather", "qualified-verifier-record-invalid"],
+    ["missing reflection log", "qualified-verifier-browser-evidence-invalid"],
+    ["missing historical report", "qualified-verifier-unexpected-entries"],
+  ])("rejects %s even with a valid archive digest", (change, reason) => {
+    const f = fixture();
+    const path = join(f.root, "qualified.json");
+    const record = JSON.parse(readFileSync(path, "utf8"));
+    if (change === "different CI run") record.ci.runId = "2";
+    if (change === "different producer attempt") record.producer.attempt = 2;
+    if (change === "skipped gather") record.browserEvidence.sharedGather = "SKIPPED";
+    if (change === "missing reflection log") {
+      const browserPath = join(f.root, "browser-evidence.json");
+      const browser = JSON.parse(readFileSync(browserPath, "utf8"));
+      delete browser.reflectionLog;
+      const bytes = Buffer.from(JSON.stringify(browser));
+      record.browserEvidence.detailsSha256 = hash(bytes);
+      writeFileSync(browserPath, bytes);
+    }
+    if (change === "missing historical report") rmSync(join(f.root, "qualification.json"));
+    writeFileSync(path, JSON.stringify(record));
+    f.repack();
+    expect(() => verifyQualifiedArtifact(ids, f.options)).toThrow(reason);
+  });
   it("rejects unsupported contracts and mismatched issuer provenance", () => {
     for (const change of ["repository", "workflow", "workflow-id", "run", "attempt", "failed", "step", "tree", "schema", "evidence", "association"]) {
       const f = fixture();
@@ -239,7 +278,7 @@ describe("qualified-only selection", () => {
     let downloads = 0;
     const run = (selection: { artifactId: string; runId: string; attempt: string }, inspectionOnly: boolean) => {
       const item = f[Number(selection.artifactId) - 41];
-      return verifyQualifiedArtifact(selection, { ...item.options, download: () => { downloads++; return item.options.download(); }, inspectionOnly });
+      return verifyQualifiedArtifact(selection, { ...item.options, download: (id: string) => { downloads++; return item.options.download(id); }, inspectionOnly });
     };
     const options = { pages: [{ total_count: 3, artifacts }], history, inspect: (selection: { artifactId: string; runId: string; attempt: string }) => run(selection, true), verify: (selection: { artifactId: string; runId: string; attempt: string }) => run(selection, false) };
     const result = listQualifiedArtifacts({ ...options, latest: true });
