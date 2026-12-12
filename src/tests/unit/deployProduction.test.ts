@@ -10,7 +10,7 @@ const main = 'a'.repeat(40), old = 'b'.repeat(40), tree = 'c'.repeat(40), digest
 function fixture(source = main) {
   const tag = `vcs-${source}`;
   const descriptor = { source, tree, recordSha256: record, contentDigest: digest, archiveSha256: archive, issuerRun: '11', issuerAttempt: '1', qualifiedArtifactId: '22', retention: { runId: '32', attempt: '1' } };
-  const retained = { tag, releaseId: '33', tagObjectId: '1'.repeat(40), descriptorAssetId: '34', archiveAssetId: '35', descriptorSha256: '2'.repeat(64), archiveSha256: archive, descriptor };
+  const retained = { status: 'RETAINED_RELEASE_VERIFIED', tag, releaseId: '33', tagObjectId: '1'.repeat(40), descriptorAssetId: '34', archiveAssetId: '35', descriptorSha256: '2'.repeat(64), archiveSha256: archive, descriptor };
   const qualified = { issuerRun: '11', issuerAttempt: 1, artifactId: '22', recordSha256: record, contentDigest: digest, tree };
   const calls: string[] = [];
   const notes: string[] = [];
