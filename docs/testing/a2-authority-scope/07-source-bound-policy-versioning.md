@@ -114,9 +114,11 @@ targets are rejected at successor enrollment.
 The hosted-admission suite exercises the real selector and the unchanged
 schema-v2 wire identity against synthetic API and artifact fixtures, including
 all three epochs, retirement, revocation, expiry, mixed identities and failed
-capture or assessment. The integrated focused run passed 310 tests in 13 files;
-qualification-impact's frozen-source suite passed 13 tests. Lint, typecheck and
-production build passed. Exact-source prospective successor and current-head
+capture or assessment. The integrated focused run passed 312 tests in 13 files;
+qualification-impact's frozen-source suite passed 13 tests. The first full
+Affected run exposed a five-second timeout in a grouped Git parity fixture; the
+same controls were split by epoch with bounded per-test timeouts before the
+focused rerun. Lint, typecheck and production build passed. Exact-source prospective successor and current-head
 hosted evidence are recorded in the PR implementation handoff. A synthetic
 admission fixture is not hosted evidence.
 An AS2 canonical squash changes the protected A2 tree, so current v3 cannot

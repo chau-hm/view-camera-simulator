@@ -381,42 +381,39 @@ describe("source-bound A2 authority comparison", () => {
     expectResolveFailure({ ...changedInput, dispatchSha: missing }, /closure-mismatch/);
   });
 
-  it("preserves each epoch's failure on protected, optional, required, and mode/type changes", () => {
-    const epochs = [
-      { profileId: "a2-v1" as const, source: v1Source, resolver: originalV1Path },
-      { profileId: "a2-v2" as const, source: v2Source, resolver: originalV2Path },
-      { profileId: "a2-v3" as const, source: v3Source, resolver: originalV3Path },
+  it.each([
+    { profileId: "a2-v1" as const, source: v1Source, resolverEpoch: "v1" as const },
+    { profileId: "a2-v2" as const, source: v2Source, resolverEpoch: "v2" as const },
+    { profileId: "a2-v3" as const, source: v3Source, resolverEpoch: "v3" as const },
+  ])("preserves $profileId failure on protected, optional, required, and mode/type changes", ({ profileId, source, resolverEpoch }) => {
+    const originalResolver = resolverEpoch === "v1" ? originalV1Path
+      : resolverEpoch === "v2" ? originalV2Path : originalV3Path;
+    const originalSourceText = resolverEpoch === "v3" ? originalV3SourceText : originalV1SourceText;
+    const sourceOptional = inventoryFromOriginal(originalSourceText, "optionalInputs");
+    const absentOptional = sourceOptional.find((path) => git("ls-tree", source, "--", path) === "");
+    if (!absentOptional) throw new Error(`no absent optional path in ${profileId} source`);
+    const variants = [
+      commitFrom(source, [{
+        kind: "put", path: "scripts/mirror-shift-run-evidence.mjs",
+        bytes: Buffer.concat([gitBytes("show", `${source}:scripts/mirror-shift-run-evidence.mjs`), Buffer.from("\nchanged\n")]),
+      }], `${profileId} changed protected transitive helper`),
+      commitFrom(source, [{ kind: "put", path: absentOptional, bytes: "# added optional input\n" }], `${profileId} added optional input`),
+      commitFrom(source, [{ kind: "remove", path: workflow }], `${profileId} missing required workflow`),
+      commitFrom(source, [{ kind: "executable", path: workflow }], `${profileId} executable workflow substitution`),
+      commitFrom(source, [{ kind: "symlink", path: workflow, target: "../outside-workflow.yml" }], `${profileId} workflow symlink substitution`),
     ];
-    for (const epoch of epochs) {
-      const sourceOptional = inventoryFromOriginal(
-        epoch.profileId === "a2-v3" ? originalV3SourceText : originalV1SourceText,
-        "optionalInputs",
-      );
-      const absentOptional = sourceOptional.find((path) => git("ls-tree", epoch.source, "--", path) === "");
-      if (!absentOptional) throw new Error(`no absent optional path in ${epoch.profileId} source`);
-      const variants = [
-        commitFrom(epoch.source, [{
-          kind: "put", path: "scripts/mirror-shift-run-evidence.mjs",
-          bytes: Buffer.concat([gitBytes("show", `${epoch.source}:scripts/mirror-shift-run-evidence.mjs`), Buffer.from("\nchanged\n")]),
-        }], `${epoch.profileId} changed protected transitive helper`),
-        commitFrom(epoch.source, [{ kind: "put", path: absentOptional, bytes: "# added optional input\n" }], `${epoch.profileId} added optional input`),
-        commitFrom(epoch.source, [{ kind: "remove", path: workflow }], `${epoch.profileId} missing required workflow`),
-        commitFrom(epoch.source, [{ kind: "executable", path: workflow }], `${epoch.profileId} executable workflow substitution`),
-        commitFrom(epoch.source, [{ kind: "symlink", path: workflow, target: "../outside-workflow.yml" }], `${epoch.profileId} workflow symlink substitution`),
-      ];
-      for (const dispatchSha of variants) {
-        const input = {
-          repositoryRoot: worktree, registry: onlyProfileRegistry(epoch.profileId), dispatchSha,
-          issuedAt: issueAt[epoch.profileId], issuing: false, profileId: epoch.profileId,
-        };
-        // Run each actual enrolled resolver blob and the production selector
-        // against exactly the same source/dispatch pair.
-        git("update-ref", "refs/remotes/origin/main", dispatchSha);
-        expect(() => invokeResolverModule(epoch.resolver, input)).toThrow("closure-mismatch");
-        expectResolveFailure(input, /closure-mismatch/);
-      }
+    for (const dispatchSha of variants) {
+      const input = {
+        repositoryRoot: worktree, registry: onlyProfileRegistry(profileId), dispatchSha,
+        issuedAt: issueAt[profileId], issuing: false, profileId,
+      };
+      // Run the actual enrolled resolver and production selector against the
+      // same source/dispatch pair for each protected-input negative.
+      git("update-ref", "refs/remotes/origin/main", dispatchSha);
+      expect(() => invokeResolverModule(originalResolver, input)).toThrow("closure-mismatch");
+      expectResolveFailure(input, /closure-mismatch/);
     }
-  });
+  }, 15_000);
 
   it("rejects swapped legacy profile/source pairs, added legacy comparators, and unknown profiles", () => {
     const wrongV1Source = onlyProfileRegistry("a2-v1", v2Source);
@@ -614,7 +611,7 @@ describe("source-bound A2 authority comparison", () => {
       repositoryRoot: worktree, registry: symlinkDescriptor.registry, dispatchSha: symlinkDescriptor.source,
       issuedAt: "2027-01-01T00:00:00.000Z", issuing: true,
     }, /policy-source-unverified/);
-  });
+  }, 15_000);
 
   it("rejects successor enrollments with root or nested symlinks even when outside targets change", () => {
     const rootTarget = "as2-unprotected-package-target.json";
