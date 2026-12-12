@@ -1,11 +1,11 @@
 import { Buffer } from "node:buffer";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, relative, resolve, sep } from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { getSceneById } from "../../scenes/definitions";
 import type { SceneCapacitySnapshot } from "../../render/sceneCapacityProfiling";
 import type { CameraMovementField } from "../../types/scene";
-import { isDreamLoopSubjectCaptureReady } from "../helpers/dreamLoopCaptureReadiness";
+import { getDreamLoopCaptureIdentityMismatch, isDreamLoopSubjectCaptureReady, type DreamLoopCaptureIdentity } from "../helpers/dreamLoopCaptureReadiness";
 
 const defaultPublicMovementFields: readonly CameraMovementField[] = [
   "frontRiseMm",
@@ -18,7 +18,6 @@ const publicMovementLabels: Partial<Record<CameraMovementField, string>> = {
   frontTiltDeg: "Tilt",
   frontSwingDeg: "Swing",
 };
-
 type DreamLoopManifest = {
   pilotId: string;
   sceneId: string;
@@ -30,6 +29,7 @@ type DreamLoopManifest = {
     canvasSelector: string;
   };
   capture: {
+    canonicalSearch?: string;
     viewport: { width: number; height: number };
     deviceScaleFactor: number;
     renderQuality: string;
@@ -62,6 +62,25 @@ test("Dream Loop pilot captures teaching and clean observer views", async ({ pag
   expect(manifest.capture.viewport.height).toBeGreaterThan(0);
   expect(manifest.capture.deviceScaleFactor).toBeGreaterThan(0);
 
+  const seed = process.env.DREAM_LOOP_CAPTURE_SEED;
+  const schema = process.env.DREAM_LOOP_CAPTURE_SCHEMA;
+  const requestedIdentity: DreamLoopCaptureIdentity | null = manifest.capture.canonicalSearch
+    ? seed && schema
+      ? {
+          sceneId: manifest.sceneId,
+          mode: "seeded",
+          seed: Number(seed),
+          schemaVersion: Number(schema),
+          previewEnabled: process.env.VITE_INTERIOR_CORNER_BLOCKOUT === "true",
+        }
+      : {
+          sceneId: manifest.sceneId,
+          mode: "canonical",
+          previewEnabled: process.env.VITE_INTERIOR_CORNER_BLOCKOUT === "true",
+        }
+    : null;
+  const canonicalObserveCapture = requestedIdentity?.mode === "canonical";
+  const explicitCaptureIdentity = requestedIdentity !== null;
   const outputPaths = [outputPath as string, teachingOutputPath as string];
   expect(new Set(outputPaths).size).toBe(2);
   for (const output of outputPaths) {
@@ -70,12 +89,26 @@ test("Dream Loop pilot captures teaching and clean observer views", async ({ pag
     expect(outputRelative.startsWith(".dream-loop" + sep)).toBe(true);
     await mkdir(dirname(output), { recursive: true });
   }
-  expect(resolve(outputPath as string)).toBe(resolve(process.cwd(), manifest.capture.outputPath));
-  expect(resolve(teachingOutputPath as string)).toBe(
-    resolve(process.cwd(), manifest.capture.teachingOutputPath),
-  );
+  if (requestedIdentity?.mode !== "seeded") {
+    expect(resolve(outputPath as string)).toBe(resolve(process.cwd(), manifest.capture.outputPath));
+    expect(resolve(teachingOutputPath as string)).toBe(
+      resolve(process.cwd(), manifest.capture.teachingOutputPath),
+    );
+  }
 
-  const captureUrl = manifest.optimizationSurface.route + "?sceneCapacityProfiling=1";
+  if (requestedIdentity) {
+    await test.step("Reject a deliberately different mounted numbered variant", async () => {
+      await verifyDifferentMountedVariant(page, manifest.optimizationSurface.route, requestedIdentity);
+    });
+  }
+
+  const captureQuery = new URLSearchParams(canonicalObserveCapture ? manifest.capture.canonicalSearch : "");
+  if (requestedIdentity?.mode === "seeded") {
+    captureQuery.set("seed", String(requestedIdentity.seed));
+    captureQuery.set("sv", String(requestedIdentity.schemaVersion));
+  }
+  captureQuery.set("sceneCapacityProfiling", "1");
+  const captureUrl = manifest.optimizationSurface.route + "?" + captureQuery;
   await page.goto(captureUrl);
   expect(new URL(page.url()).pathname).toBe(manifest.optimizationSurface.route);
   expect(new URL(page.url()).searchParams.get("sceneCapacityProfiling")).toBe("1");
@@ -105,8 +138,20 @@ test("Dream Loop pilot captures teaching and clean observer views", async ({ pag
   const focusMaximum = await focus.getAttribute("max");
   expect(focusMinimum).not.toBeNull();
   expect(focusMaximum).not.toBeNull();
-  await page.getByRole("button", { name: "Reset movements", exact: true }).click();
-  await page.getByRole("button", { name: "Reset 3D view", exact: true }).click();
+  if (canonicalObserveCapture) {
+    await expect(page.locator('[data-guided-lesson-stage="observe"]')).toHaveAttribute(
+      "data-guided-lesson-id",
+      manifest.sceneId,
+    );
+    await expect(focus).toBeDisabled();
+  } else {
+    const resetMovements = page.getByRole("button", { name: "Reset movements", exact: true });
+    if (explicitCaptureIdentity) await resetMovements.press("Enter");
+    else await resetMovements.click();
+  }
+  const resetView = page.getByRole("button", { name: "Reset 3D view", exact: true });
+  if (explicitCaptureIdentity) await resetView.press("Enter");
+  else await resetView.click();
   await expect(scene).toHaveAttribute("data-view-focus", "scene");
   const movementFields =
     sceneDefinition.movementCapabilities?.available ?? defaultPublicMovementFields;
@@ -154,31 +199,31 @@ test("Dream Loop pilot captures teaching and clean observer views", async ({ pag
 
   const capacitySnapshotElement = page.getByTestId("scene-capacity-snapshot");
   await expect(capacitySnapshotElement).toHaveCount(1);
-  const readCapacitySnapshot = async (): Promise<SceneCapacitySnapshot | null> => {
-    const text = await capacitySnapshotElement.textContent();
-    if (!text || text.trim() === "null") return null;
-    try {
-      return JSON.parse(text) as SceneCapacitySnapshot;
-    } catch {
-      return null;
-    }
-  };
+  const readCapacitySnapshot = () => readSceneCapacitySnapshot(capacitySnapshotElement);
+  const diagnosticUrl = () => new URL(page.url()).searchParams;
   await expect.poll(
-    async () => isDreamLoopSubjectCaptureReady(
-      await readCapacitySnapshot(),
-      manifest.sceneId,
-    ),
+    async () => {
+      const snapshot = await readCapacitySnapshot();
+      return requestedIdentity
+        ? getDreamLoopCaptureIdentityMismatch(snapshot, requestedIdentity, diagnosticUrl())
+        : isDreamLoopSubjectCaptureReady(snapshot, manifest.sceneId)
+          ? null
+          : "No renderable viewport subject for " + manifest.sceneId;
+    },
     {
       timeout: 20_000,
-      message: "Expected renderable viewport subject metrics from the selected mounted registered-subject root",
+      message: "Expected renderable viewport subject and exact mounted capture identity",
     },
-  ).toBe(true);
+  ).toBeNull();
   const subjectSnapshot = await readCapacitySnapshot();
-  if (!isDreamLoopSubjectCaptureReady(subjectSnapshot, manifest.sceneId)) {
+  if (!subjectSnapshot || !isDreamLoopSubjectCaptureReady(subjectSnapshot, manifest.sceneId)) {
     throw new Error(
       "The mounted " + manifest.sceneId + " subject did not provide renderable capacity evidence: " +
         JSON.stringify(subjectSnapshot),
     );
+  }
+  if (requestedIdentity) {
+    expect(getDreamLoopCaptureIdentityMismatch(subjectSnapshot, requestedIdentity, diagnosticUrl())).toBeNull();
   }
   const viewportSubject = subjectSnapshot.viewportSubject;
   const subjectSnapshotIsInsideCanvas = await capacitySnapshotElement.evaluate((element) =>
@@ -234,17 +279,15 @@ test("Dream Loop pilot captures teaching and clean observer views", async ({ pag
     renderableEffectiveTriangleCount: viewportSubject.renderableEffectiveTriangleCount,
   };
 
-  const overlayGroup = await getOverlayGroup(page);
-  const overlayButtons = overlayGroup.locator("button[aria-pressed]");
-  const overlayButtonCount = await overlayButtons.count();
-  expect(overlayButtonCount).toBeGreaterThanOrEqual(4);
-  const readOverlayState = async () => overlayButtons.evaluateAll((buttons) =>
-    buttons.map((button) => ({
+  const overlayGroup = await getOverlayGroup(page, explicitCaptureIdentity);
+  const readOverlayState = (group: Locator) => group.locator("button[aria-pressed]").evaluateAll(
+    (buttons) => buttons.map((button) => ({
       label: button.getAttribute("aria-label") ?? button.textContent?.trim() ?? button.tagName,
       visible: button.getAttribute("aria-pressed") === "true",
     })),
   );
-  const teachingOverlays = await readOverlayState();
+  const teachingOverlays = await readOverlayState(overlayGroup);
+  expect(teachingOverlays.length).toBeGreaterThanOrEqual(4);
   expect(teachingOverlays.some((overlay) => overlay.visible)).toBe(true);
   const teachingOverlayLabels = teachingOverlays.map((overlay) => overlay.label.toLowerCase());
   for (const expectedOverlay of ["focus plane", "dof region", "legends", "optical geometry"]) {
@@ -261,11 +304,12 @@ test("Dream Loop pilot captures teaching and clean observer views", async ({ pag
     // Locator screenshots include positioned DOM siblings. Temporarily hide
     // overlapping controls, never scene geometry, then restore them before
     // the next public-UI interaction.
-    const hiddenDomControls = await canvas.evaluate((canvasElement) => {
+    const hiddenDomControls = await canvas.evaluate((canvasElement, hideLessonPanel) => {
       const canvasBounds = canvasElement.getBoundingClientRect();
+      const selectors = 'button, a[href], [role="button"], .scene-overlay-responsive';
       const candidates = Array.from(
         document.querySelectorAll<HTMLElement>(
-          'button, a[href], [role="button"], .scene-overlay-responsive',
+          hideLessonPanel ? selectors + ", .learning-overlay-panel" : selectors,
         ),
       );
       const hidden: string[] = [];
@@ -296,11 +340,12 @@ test("Dream Loop pilot captures teaching and clean observer views", async ({ pag
       }
       const style = document.createElement("style");
       style.dataset.dreamLoopCaptureStyles = "true";
+      // Opacity also suppresses descendants with an explicit visibility declaration.
       style.textContent =
-        '[data-dream-loop-capture-hidden="true"] { visibility: hidden !important; pointer-events: none !important; }';
+        '[data-dream-loop-capture-hidden="true"] { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }';
       document.head.append(style);
       return hidden;
-    });
+    }, explicitCaptureIdentity);
 
     try {
       await page.evaluate(
@@ -398,6 +443,17 @@ test("Dream Loop pilot captures teaching and clean observer views", async ({ pag
           captureRole: view === "observer-clean" ? "optimization-target" : "regression-only",
           view,
           route: manifest.optimizationSurface.route,
+          ...(requestedIdentity ? {
+            captureIdentity: {
+              requested: requestedIdentity,
+              requestedRoute: captureUrl,
+              resolvedRoute: new URL(page.url()).pathname + new URL(page.url()).search,
+              routeResolution: subjectSnapshot.variationRoute,
+              mountedAppearance: viewportSubject.mountedAppearance,
+              rttMountedAppearance: subjectSnapshot.rttSubject?.mountedAppearance ?? null,
+              sourceDirty: process.env.DREAM_LOOP_SOURCE_DIRTY === "true",
+            },
+          } : {}),
           viewport,
           renderQuality: manifest.capture.renderQuality,
           sourceCommit: process.env.DREAM_LOOP_SOURCE_COMMIT ?? null,
@@ -431,6 +487,33 @@ test("Dream Loop pilot captures teaching and clean observer views", async ({ pag
   };
 
   const teachingCapture = await captureCanvas();
+  const cleanOverlayGroup = await getOverlayGroup(page, explicitCaptureIdentity);
+  const activeOverlayButtons = cleanOverlayGroup.locator('button[aria-pressed="true"]');
+  while (await activeOverlayButtons.count() > 0) {
+    const previousCount = await activeOverlayButtons.count();
+    if (explicitCaptureIdentity) await activeOverlayButtons.first().press("Enter");
+    else await activeOverlayButtons.first().click();
+    await expect(activeOverlayButtons).toHaveCount(previousCount - 1);
+  }
+  await expect(activeOverlayButtons).toHaveCount(0);
+  const cleanOverlays = await readOverlayState(cleanOverlayGroup);
+  expect(cleanOverlays.length).toBe(teachingOverlays.length);
+  expect(cleanOverlays.every((overlay) => !overlay.visible)).toBe(true);
+
+  const stateAfterOverlayToggles = await readDeterministicState();
+  expect(stateAfterOverlayToggles).toEqual(deterministicState);
+  const subjectAfterOverlayToggles = await readCapacitySnapshot();
+  expect(isDreamLoopSubjectCaptureReady(subjectAfterOverlayToggles, manifest.sceneId)).toBe(true);
+  expect(subjectAfterOverlayToggles?.viewportSubject).toEqual(subjectSnapshot.viewportSubject);
+  if (requestedIdentity) {
+    expect(getDreamLoopCaptureIdentityMismatch(
+      subjectAfterOverlayToggles,
+      requestedIdentity,
+      diagnosticUrl(),
+    )).toBeNull();
+  }
+
+  const cleanCapture = await captureCanvas();
   await writeCapture(
     teachingOutputPath as string,
     "observer-teaching",
@@ -439,24 +522,6 @@ test("Dream Loop pilot captures teaching and clean observer views", async ({ pag
     teachingCapture.content,
     teachingCapture.hiddenDomControls,
   );
-
-  const activeOverlayButtons = overlayGroup.locator('button[aria-pressed="true"]');
-  while (await activeOverlayButtons.count() > 0) {
-    const previousCount = await activeOverlayButtons.count();
-    await activeOverlayButtons.first().click();
-    await expect(activeOverlayButtons).toHaveCount(previousCount - 1);
-  }
-  await expect(activeOverlayButtons).toHaveCount(0);
-  const cleanOverlays = await readOverlayState();
-  expect(cleanOverlays.every((overlay) => !overlay.visible)).toBe(true);
-
-  const stateAfterOverlayToggles = await readDeterministicState();
-  expect(stateAfterOverlayToggles).toEqual(deterministicState);
-  const subjectAfterOverlayToggles = await readCapacitySnapshot();
-  expect(isDreamLoopSubjectCaptureReady(subjectAfterOverlayToggles, manifest.sceneId)).toBe(true);
-  expect(subjectAfterOverlayToggles?.viewportSubject).toEqual(subjectSnapshot.viewportSubject);
-
-  const cleanCapture = await captureCanvas();
   await writeCapture(
     outputPath as string,
     "observer-clean",
@@ -467,7 +532,52 @@ test("Dream Loop pilot captures teaching and clean observer views", async ({ pag
   );
 });
 
-async function getOverlayGroup(page: import("@playwright/test").Page) {
+async function verifyDifferentMountedVariant(
+  page: Page,
+  route: string,
+  capture: DreamLoopCaptureIdentity,
+) {
+  const mountedRequest: DreamLoopCaptureIdentity = {
+    sceneId: capture.sceneId,
+    mode: "seeded",
+    seed: 1,
+    schemaVersion: 2,
+    previewEnabled: capture.previewEnabled,
+  };
+  await page.goto(route + "?seed=1&sv=2&sceneCapacityProfiling=1");
+  const capacity = page.getByTestId("scene-capacity-snapshot");
+  await expect(capacity).toHaveCount(1, { timeout: 60_000 });
+  const readSnapshot = () => readSceneCapacitySnapshot(capacity);
+  const routeQuery = () => new URL(page.url()).searchParams;
+  await expect.poll(
+    async () => getDreamLoopCaptureIdentityMismatch(await readSnapshot(), mountedRequest, routeQuery()),
+    { timeout: 20_000 },
+  ).toBeNull();
+
+  const mounted = await readSnapshot();
+  expect(getDreamLoopCaptureIdentityMismatch(
+    mounted,
+    { ...mountedRequest, mode: "canonical" },
+    routeQuery(),
+  )).toBe("Unexpected variation route status resolved");
+  expect(getDreamLoopCaptureIdentityMismatch(
+    mounted,
+    { ...mountedRequest, seed: 0 },
+    routeQuery(),
+  )).toBe("Resolved route variant differs");
+}
+
+async function readSceneCapacitySnapshot(locator: Locator): Promise<SceneCapacitySnapshot | null> {
+  const content = await locator.textContent();
+  if (!content) return null;
+  try {
+    return JSON.parse(content) as SceneCapacitySnapshot | null;
+  } catch {
+    return null;
+  }
+}
+
+async function getOverlayGroup(page: Page, keyboard: boolean) {
   const inlineGroup = page.getByTestId("scene-overlay-inline");
   if (await inlineGroup.count() === 1) {
     await expect(inlineGroup).toBeVisible();
@@ -478,7 +588,8 @@ async function getOverlayGroup(page: import("@playwright/test").Page) {
   if (await collapsedGroup.count() === 0) {
     const openOverlays = page.getByRole("button", { name: /View overlays/i });
     await expect(openOverlays).toBeVisible();
-    await openOverlays.click();
+    if (keyboard) await openOverlays.press("Enter");
+    else await openOverlays.click();
   }
   await expect(collapsedGroup).toBeVisible();
   return collapsedGroup;

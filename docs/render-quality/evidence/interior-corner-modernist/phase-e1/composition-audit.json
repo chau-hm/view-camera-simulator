@@ -1,0 +1,399 @@
+{
+  "core": {
+    "count": 4098,
+    "profiles": {
+      "ceramic": {
+        "count": 663,
+        "compositions": {
+          "cluster-and-basin": 323,
+          "vessel-gallery": 340
+        },
+        "strategies": {
+          "rear-display/clustered-vessels": 323,
+          "coffee-table/broad-basin": 323,
+          "daybed/open-seat": 663,
+          "rear-display/isolated-feature-and-paired-counterweight": 340,
+          "coffee-table/clear-table": 340
+        },
+        "structuralSignatures": 2
+      },
+      "bibliophile": {
+        "count": 677,
+        "compositions": {
+          "reading-room": 365,
+          "rear-library": 312
+        },
+        "strategies": {
+          "rear-display/one-rear-reference-stack": 365,
+          "coffee-table/paired-reading-stacks": 365,
+          "daybed/reading-cushion": 365,
+          "rear-display/four-stacks-in-a-height-rhythm": 312,
+          "coffee-table/clear-table": 312,
+          "daybed/open-seat": 312
+        },
+        "structuralSignatures": 2
+      },
+      "eclectic": {
+        "count": 698,
+        "compositions": {
+          "table-spray": 359,
+          "rear-salon": 339
+        },
+        "strategies": {
+          "rear-display/low-rear-counterweights": 359,
+          "coffee-table/branches-with-two-low-companions": 359,
+          "daybed/single-textile-accent": 359,
+          "rear-display/two-groups-mixing-bronze-books-and-ceramics": 339,
+          "coffee-table/single-small-counterweight": 339,
+          "daybed/open-seat": 339
+        },
+        "structuralSignatures": 2
+      },
+      "modernist": {
+        "count": 655,
+        "compositions": {
+          "collected-credenza": 346,
+          "balanced-display": 309
+        },
+        "strategies": {
+          "rear-display/one-tall-vessel-and-an-offset-reading-group": 346,
+          "coffee-table/clear-table": 346,
+          "daybed/near-wool-accent": 346,
+          "rear-display/evenly-spaced-mixed-display": 309,
+          "coffee-table/vessel-and-reading-pair": 309,
+          "daybed/open-seat": 309
+        },
+        "structuralSignatures": 2
+      },
+      "nordic": {
+        "count": 693,
+        "compositions": {
+          "textile-and-space": 337,
+          "quiet-table": 356
+        },
+        "strategies": {
+          "rear-display/two-widely-spaced-ceramics": 337,
+          "coffee-table/clear-table": 337,
+          "daybed/two-soft-accents": 337,
+          "rear-display/one-simple-rear-vessel": 356,
+          "coffee-table/single-low-stoneware-form": 356,
+          "daybed/middle-wool-accent": 356
+        },
+        "structuralSignatures": 2
+      },
+      "sculpture": {
+        "count": 712,
+        "compositions": {
+          "isolated-bronze": 364,
+          "paired-forms": 348
+        },
+        "strategies": {
+          "rear-display/one-freestanding-form": 364,
+          "coffee-table/small-counterweight": 364,
+          "daybed/open-seat": 712,
+          "rear-display/unequal-bronzes-separated-by-open-space": 348,
+          "coffee-table/clear-table": 348
+        },
+        "structuralSignatures": 2
+      }
+    },
+    "objects": {
+      "2": 712,
+      "3": 696,
+      "4": 1360,
+      "5": 971,
+      "7": 359
+    },
+    "bounds": {
+      "urn": {
+        "width": 403,
+        "height": 561,
+        "depth": 370
+      },
+      "bottle": {
+        "width": 256,
+        "height": 385,
+        "depth": 243
+      },
+      "bowl": {
+        "width": 450,
+        "height": 171,
+        "depth": 450
+      },
+      "books": {
+        "width": 474,
+        "height": 221,
+        "depth": 308
+      },
+      "cushion": {
+        "width": 308,
+        "height": 117,
+        "depth": 298
+      },
+      "branch-vessel": {
+        "width": 456,
+        "height": 615,
+        "depth": 256
+      },
+      "sculpture": {
+        "width": 430,
+        "height": 650,
+        "depth": 290
+      }
+    },
+    "extreme": {
+      "sparse": {
+        "seed": 2,
+        "profileId": "ceramic",
+        "compositionId": "vessel-gallery",
+        "value": 3
+      },
+      "dense": {
+        "seed": 3535,
+        "profileId": "bibliophile",
+        "compositionId": "rear-library",
+        "value": 72
+      },
+      "maxProps": {
+        "seed": 4,
+        "profileId": "eclectic",
+        "compositionId": "table-spray",
+        "value": 7
+      },
+      "tall": {
+        "seed": 598,
+        "profileId": "sculpture",
+        "compositionId": "isolated-bronze",
+        "value": 650
+      },
+      "rear": {
+        "seed": 3467,
+        "profileId": "bibliophile",
+        "compositionId": "rear-library",
+        "value": 0.3459258964143426
+      },
+      "table": {
+        "seed": 1015,
+        "profileId": "bibliophile",
+        "compositionId": "reading-room",
+        "value": 0.21522919719561057
+      }
+    },
+    "totalObjects": 16320,
+    "fallbackSeeds": 273,
+    "fallbackRegions": 273,
+    "fallbackObjects": 319,
+    "fallbackReasons": {
+      "support": 273
+    },
+    "invalid": 0,
+    "invalidSamples": [],
+    "changedProfiles": 0,
+    "fullPlanSignatures": 4098,
+    "generationAndAuditMs": 71.83074999999997
+  },
+  "stress": {
+    "count": 200000,
+    "profiles": {
+      "sculpture": {
+        "count": 33552,
+        "compositions": {
+          "paired-forms": 16636,
+          "isolated-bronze": 16916
+        },
+        "strategies": {
+          "rear-display/unequal-bronzes-separated-by-open-space": 16636,
+          "coffee-table/clear-table": 16636,
+          "daybed/open-seat": 33552,
+          "rear-display/one-freestanding-form": 16916,
+          "coffee-table/small-counterweight": 16916
+        },
+        "structuralSignatures": 2
+      },
+      "modernist": {
+        "count": 33333,
+        "compositions": {
+          "collected-credenza": 16663,
+          "balanced-display": 16670
+        },
+        "strategies": {
+          "rear-display/one-tall-vessel-and-an-offset-reading-group": 16663,
+          "coffee-table/clear-table": 16663,
+          "daybed/near-wool-accent": 16663,
+          "rear-display/evenly-spaced-mixed-display": 16670,
+          "coffee-table/vessel-and-reading-pair": 16670,
+          "daybed/open-seat": 16670
+        },
+        "structuralSignatures": 2
+      },
+      "bibliophile": {
+        "count": 33274,
+        "compositions": {
+          "rear-library": 16562,
+          "reading-room": 16712
+        },
+        "strategies": {
+          "rear-display/four-stacks-in-a-height-rhythm": 16562,
+          "coffee-table/clear-table": 16562,
+          "daybed/open-seat": 16562,
+          "rear-display/one-rear-reference-stack": 16712,
+          "coffee-table/paired-reading-stacks": 16712,
+          "daybed/reading-cushion": 16712
+        },
+        "structuralSignatures": 2
+      },
+      "ceramic": {
+        "count": 33176,
+        "compositions": {
+          "cluster-and-basin": 16612,
+          "vessel-gallery": 16564
+        },
+        "strategies": {
+          "rear-display/clustered-vessels": 16612,
+          "coffee-table/broad-basin": 16612,
+          "daybed/open-seat": 33176,
+          "rear-display/isolated-feature-and-paired-counterweight": 16564,
+          "coffee-table/clear-table": 16564
+        },
+        "structuralSignatures": 2
+      },
+      "eclectic": {
+        "count": 33185,
+        "compositions": {
+          "rear-salon": 16518,
+          "table-spray": 16667
+        },
+        "strategies": {
+          "rear-display/two-groups-mixing-bronze-books-and-ceramics": 16518,
+          "coffee-table/single-small-counterweight": 16518,
+          "daybed/open-seat": 16518,
+          "rear-display/low-rear-counterweights": 16667,
+          "coffee-table/branches-with-two-low-companions": 16667,
+          "daybed/single-textile-accent": 16667
+        },
+        "structuralSignatures": 2
+      },
+      "nordic": {
+        "count": 33480,
+        "compositions": {
+          "textile-and-space": 16885,
+          "quiet-table": 16595
+        },
+        "strategies": {
+          "rear-display/two-widely-spaced-ceramics": 16885,
+          "coffee-table/clear-table": 16885,
+          "daybed/two-soft-accents": 16885,
+          "rear-display/one-simple-rear-vessel": 16595,
+          "coffee-table/single-low-stoneware-form": 16595,
+          "daybed/middle-wool-accent": 16595
+        },
+        "structuralSignatures": 2
+      }
+    },
+    "objects": {
+      "2": 33552,
+      "3": 33159,
+      "4": 66822,
+      "5": 49800,
+      "7": 16667
+    },
+    "bounds": {
+      "sculpture": {
+        "width": 430,
+        "height": 650,
+        "depth": 290
+      },
+      "books": {
+        "width": 474,
+        "height": 221,
+        "depth": 308
+      },
+      "bowl": {
+        "width": 450,
+        "height": 171,
+        "depth": 450
+      },
+      "urn": {
+        "width": 403,
+        "height": 561,
+        "depth": 370
+      },
+      "cushion": {
+        "width": 308,
+        "height": 117,
+        "depth": 298
+      },
+      "bottle": {
+        "width": 256,
+        "height": 385,
+        "depth": 243
+      },
+      "branch-vessel": {
+        "width": 456,
+        "height": 615,
+        "depth": 256
+      }
+    },
+    "extreme": {
+      "sparse": {
+        "seed": 72331671,
+        "profileId": "ceramic",
+        "compositionId": "vessel-gallery",
+        "value": 3
+      },
+      "dense": {
+        "seed": 3620977022,
+        "profileId": "bibliophile",
+        "compositionId": "rear-library",
+        "value": 72
+      },
+      "maxProps": {
+        "seed": 501106089,
+        "profileId": "eclectic",
+        "compositionId": "table-spray",
+        "value": 7
+      },
+      "tall": {
+        "seed": 3814259321,
+        "profileId": "sculpture",
+        "compositionId": "isolated-bronze",
+        "value": 650
+      },
+      "rear": {
+        "seed": 1589739578,
+        "profileId": "bibliophile",
+        "compositionId": "rear-library",
+        "value": 0.351000796812749
+      },
+      "table": {
+        "seed": 2331496504,
+        "profileId": "bibliophile",
+        "compositionId": "reading-room",
+        "value": 0.21688025054617108
+      }
+    },
+    "totalObjects": 799538,
+    "fallbackSeeds": 13768,
+    "fallbackRegions": 13768,
+    "fallbackObjects": 16343,
+    "fallbackReasons": {
+      "support": 13762,
+      "collision": 6
+    },
+    "invalid": 0,
+    "invalidSamples": [],
+    "changedProfiles": 0,
+    "fullPlanSignatures": null,
+    "generationAndAuditMs": 2316.9885830000003,
+    "pairs": {
+      "pairCount": 100000,
+      "sameProfile": 16551,
+      "sameProfileDifferent": 8263
+    }
+  },
+  "timing": {
+    "batchSize": 4096,
+    "meanPlanUs": 9.234893798828123,
+    "warmupMs": 24.983208999999988
+  }
+}

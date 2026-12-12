@@ -12,6 +12,19 @@
   "writeScope": {
     "allowedPaths": [
       "src/render/InteriorCornerSubjectFactory.tsx",
+      "src/render/interior-corner/ModernistParts.ts",
+      "src/render/interior-corner/ModernistCredenza.ts",
+      "src/render/interior-corner/ModernistLounge.ts",
+      "src/render/interior-corner/ModernistAccents.ts",
+      "src/render/interior-corner/ModernistCollection.ts",
+      "src/render/interior-corner/ModernistDaylight.ts",
+      "src/render/interior-corner/ModernistGarden.ts",
+      "src/render/interior-corner/ModernistArtwork.ts",
+      "src/render/interior-corner/ModernistSurfaces.ts",
+      "src/render/interior-corner/artwork/near.rgba.b64",
+      "src/render/interior-corner/artwork/middle.rgba.b64",
+      "src/render/interior-corner/artwork/far.rgba.b64",
+      "src/render/interior-corner/artwork/rear.rgba.b64",
       ".dream-loop/**"
     ],
     "protectedPaths": [
@@ -45,6 +58,7 @@
     { "id": "ground-glass-upright", "role": "regression-only" }
   ],
   "capture": {
+    "canonicalSearch": "?lesson=1",
     "viewport": { "width": 1440, "height": 1000 },
     "deviceScaleFactor": 1,
     "renderQuality": "standard",

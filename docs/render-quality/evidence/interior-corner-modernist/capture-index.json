@@ -1,0 +1,4012 @@
+{
+  "target": {
+    "filename": "Warm Modernist Gallery Living Room.png",
+    "sizePx": [
+      1448,
+      1086
+    ],
+    "sha256": "00dc6d77b99ac1e47411e8e365890f7a675d77b71c1f7487fb6857f1445e4069"
+  },
+  "renderEnvironment": {
+    "browser": "Chromium",
+    "backend": "WebGL2",
+    "gpu": "SwiftShader software",
+    "worldLight": "interior-corner-local-light",
+    "presentationLighting": "teaching-default"
+  },
+  "source": {
+    "baseline": "ce8946a6fafe34657c432ddaf636e5d0c8530b20",
+    "blockout": "acaaaddc48024859e9faa281fdd1471fe51fa7b6"
+  },
+  "baseline": {
+    "warnings": [
+      "warning: [WebGL]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+      "warning: [WebGL]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+    ],
+    "observations": [],
+    "captures": [
+      {
+        "name": "observer-default",
+        "revision": "ce8946a6fafe34657c432ddaf636e5d0c8530b20",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": {
+          "observer": {
+            "objectCount": 82,
+            "meshCount": 72,
+            "renderableMeshCount": 72,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 61,
+            "uniqueMaterialCount": 10,
+            "uniqueTextureCount": 22,
+            "triangleCount": 952,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 952,
+            "renderableEffectiveTriangleCount": 952
+          },
+          "groundGlass": {
+            "objectCount": 81,
+            "meshCount": 72,
+            "renderableMeshCount": 72,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 61,
+            "uniqueMaterialCount": 10,
+            "uniqueTextureCount": 22,
+            "triangleCount": 952,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 952,
+            "renderableEffectiveTriangleCount": 952
+          },
+          "renderer": {
+            "geometries": 62,
+            "textures": 33
+          }
+        },
+        "pngSha256": "576d7aeb003f942450a7b889c3ea6914c41696f0ab0f85f72de78f0a4b0edc59",
+        "sizePx": [
+          514,
+          411
+        ]
+      },
+      {
+        "name": "observer-clean",
+        "revision": "ce8946a6fafe34657c432ddaf636e5d0c8530b20",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": {
+          "observer": {
+            "objectCount": 82,
+            "meshCount": 72,
+            "renderableMeshCount": 72,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 61,
+            "uniqueMaterialCount": 10,
+            "uniqueTextureCount": 22,
+            "triangleCount": 952,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 952,
+            "renderableEffectiveTriangleCount": 952
+          },
+          "groundGlass": {
+            "objectCount": 81,
+            "meshCount": 72,
+            "renderableMeshCount": 72,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 61,
+            "uniqueMaterialCount": 10,
+            "uniqueTextureCount": 22,
+            "triangleCount": 952,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 952,
+            "renderableEffectiveTriangleCount": 952
+          },
+          "renderer": {
+            "geometries": 62,
+            "textures": 33
+          }
+        },
+        "pngSha256": "ee0ad9a908845cf48fbcfe7cc13f6696393a38cbc2e75a89fd0dec260a4fae47",
+        "sizePx": [
+          514,
+          411
+        ]
+      },
+      {
+        "name": "observer-expanded",
+        "revision": "ce8946a6fafe34657c432ddaf636e5d0c8530b20",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": null,
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": null,
+        "previewMode": null,
+        "logicalFilmSize": [
+          null,
+          null
+        ],
+        "frameStatus": null,
+        "capacity": null,
+        "pngSha256": "4b4b22235111c63231eb99fc741b38535023cc3e12cc285aa627058be99ae3c6",
+        "sizePx": [
+          1074,
+          763
+        ]
+      },
+      {
+        "name": "observer-orbit",
+        "revision": "ce8946a6fafe34657c432ddaf636e5d0c8530b20",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&rttDiagnostics=1&sceneCapacityProfiling=1&dofProfiling=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": null,
+        "observerPose": "-10.297589,2.131900,-0.974515",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": null,
+        "previewMode": null,
+        "logicalFilmSize": [
+          null,
+          null
+        ],
+        "frameStatus": null,
+        "capacity": null,
+        "pngSha256": "eeddefe96b8fd6a873b5baf5cd10ef4b58d92894e513ea83903fb53415ca63cd",
+        "sizePx": [
+          1074,
+          763
+        ]
+      },
+      {
+        "name": "observer-camera-focus",
+        "revision": "ce8946a6fafe34657c432ddaf636e5d0c8530b20",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "observerPose": "-0.354355,0.103039,-0.693236",
+        "observerTarget": "0.000000,0.000000,-0.075000",
+        "observerView": "camera",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": {
+          "observer": {
+            "objectCount": 82,
+            "meshCount": 72,
+            "renderableMeshCount": 72,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 61,
+            "uniqueMaterialCount": 10,
+            "uniqueTextureCount": 22,
+            "triangleCount": 952,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 952,
+            "renderableEffectiveTriangleCount": 952
+          },
+          "groundGlass": {
+            "objectCount": 81,
+            "meshCount": 72,
+            "renderableMeshCount": 72,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 61,
+            "uniqueMaterialCount": 10,
+            "uniqueTextureCount": 22,
+            "triangleCount": 952,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 952,
+            "renderableEffectiveTriangleCount": 952
+          },
+          "renderer": {
+            "geometries": 62,
+            "textures": 33
+          }
+        },
+        "pngSha256": "8d0a9c867b95864f2537dc173cb804745e0477139f8235600ac6bfd7a60db301",
+        "sizePx": [
+          514,
+          411
+        ]
+      },
+      {
+        "name": "glass-raw",
+        "revision": "ce8946a6fafe34657c432ddaf636e5d0c8530b20",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "observerPose": "-0.354355,0.103039,-0.693236",
+        "observerTarget": "0.000000,0.000000,-0.075000",
+        "observerView": "camera",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": {
+          "observer": {
+            "objectCount": 82,
+            "meshCount": 72,
+            "renderableMeshCount": 72,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 61,
+            "uniqueMaterialCount": 10,
+            "uniqueTextureCount": 22,
+            "triangleCount": 952,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 952,
+            "renderableEffectiveTriangleCount": 952
+          },
+          "groundGlass": {
+            "objectCount": 81,
+            "meshCount": 72,
+            "renderableMeshCount": 72,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 61,
+            "uniqueMaterialCount": 10,
+            "uniqueTextureCount": 22,
+            "triangleCount": 952,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 952,
+            "renderableEffectiveTriangleCount": 952
+          },
+          "renderer": {
+            "geometries": 62,
+            "textures": 33
+          }
+        },
+        "pngSha256": "9d6e33a9408f25cc34dedd9fc80ee5ea58ad01d96a7822b117b3766e7e29e89c",
+        "sizePx": [
+          514,
+          412
+        ]
+      },
+      {
+        "name": "glass-upright",
+        "revision": "ce8946a6fafe34657c432ddaf636e5d0c8530b20",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "observerPose": "-0.354355,0.103039,-0.693236",
+        "observerTarget": "0.000000,0.000000,-0.075000",
+        "observerView": "camera",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "upright",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": {
+          "observer": {
+            "objectCount": 82,
+            "meshCount": 72,
+            "renderableMeshCount": 72,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 61,
+            "uniqueMaterialCount": 10,
+            "uniqueTextureCount": 22,
+            "triangleCount": 952,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 952,
+            "renderableEffectiveTriangleCount": 952
+          },
+          "groundGlass": {
+            "objectCount": 81,
+            "meshCount": 72,
+            "renderableMeshCount": 72,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 61,
+            "uniqueMaterialCount": 10,
+            "uniqueTextureCount": 22,
+            "triangleCount": 952,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 952,
+            "renderableEffectiveTriangleCount": 952
+          },
+          "renderer": {
+            "geometries": 62,
+            "textures": 33
+          }
+        },
+        "pngSha256": "32436490fa13ff18a46f27b80fe2cf475a6c4b309418b13b69ff771f2682e22d",
+        "sizePx": [
+          514,
+          412
+        ]
+      },
+      {
+        "name": "glass-upright-expanded",
+        "revision": "ce8946a6fafe34657c432ddaf636e5d0c8530b20",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": null,
+        "observerPose": null,
+        "observerTarget": null,
+        "observerView": null,
+        "observerBackend": null,
+        "groundGlassBackend": "webgl2",
+        "previewMode": "upright",
+        "logicalFilmSize": [
+          "961",
+          "769"
+        ],
+        "frameStatus": "completed",
+        "capacity": null,
+        "pngSha256": "118b7cc27daa0531bce83be74a4f89a38ae1bb85a7b8e518bc24781290b81d4b",
+        "sizePx": [
+          962,
+          770
+        ]
+      },
+      {
+        "name": "guided-observe",
+        "revision": "ce8946a6fafe34657c432ddaf636e5d0c8530b20",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?lesson=1&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": {
+          "observer": {
+            "objectCount": 82,
+            "meshCount": 72,
+            "renderableMeshCount": 72,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 61,
+            "uniqueMaterialCount": 10,
+            "uniqueTextureCount": 22,
+            "triangleCount": 952,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 952,
+            "renderableEffectiveTriangleCount": 952
+          },
+          "groundGlass": {
+            "objectCount": 81,
+            "meshCount": 72,
+            "renderableMeshCount": 72,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 61,
+            "uniqueMaterialCount": 10,
+            "uniqueTextureCount": 22,
+            "triangleCount": 952,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 952,
+            "renderableEffectiveTriangleCount": 952
+          },
+          "renderer": {
+            "geometries": 62,
+            "textures": 33
+          }
+        },
+        "pngSha256": "7d54fbd5dbbf8d8137b9263742cd3b7d81dd84cfbb5ade184436c09d54627369",
+        "sizePx": [
+          1440,
+          1000
+        ]
+      },
+      {
+        "name": "guided-rise",
+        "revision": "ce8946a6fafe34657c432ddaf636e5d0c8530b20",
+        "route": "/view-camera-simulator/simulator/guided/interior-corner/interior-corner-compose-01?lesson=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "33",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": null,
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": null,
+        "pngSha256": "e4b10340e60d9820a80d9a03ae5caa621e5cc2c26e875e15dd095efa854f5b21",
+        "sizePx": [
+          514,
+          412
+        ]
+      },
+      {
+        "name": "guided-aligned",
+        "revision": "ce8946a6fafe34657c432ddaf636e5d0c8530b20",
+        "route": "/view-camera-simulator/simulator/guided/interior-corner/interior-corner-refine-01?lesson=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "33",
+          "Swing": "3.6",
+          "Focus distance": "38140"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": null,
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": null,
+        "pngSha256": "76aa2ffaf11fcab9435265a69808b53430ad050a4ed9580b80ee6ed8b30150b6",
+        "sizePx": [
+          514,
+          412
+        ]
+      },
+      {
+        "name": "guided-focus-distribution",
+        "revision": "ce8946a6fafe34657c432ddaf636e5d0c8530b20",
+        "route": "/view-camera-simulator/simulator/guided/interior-corner/interior-corner-refine-01?lesson=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "33",
+          "Swing": "3.6",
+          "Focus distance": "38140"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": null,
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": null,
+        "pngSha256": "a1edfb1ba47248fb5dfc5a9f48a0c854b8a47354e858e41d98fde641e231f2fe",
+        "sizePx": [
+          544,
+          220
+        ]
+      },
+      {
+        "name": "guided-complete",
+        "revision": "ce8946a6fafe34657c432ddaf636e5d0c8530b20",
+        "route": "/view-camera-simulator/simulator/guided/interior-corner/interior-corner-aperture-01?lesson=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "33",
+          "Swing": "3.6",
+          "Focus distance": "38140"
+        },
+        "aperture": "11",
+        "renderQuality": "standard",
+        "lighting": null,
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": null,
+        "pngSha256": "52ae5ff20d1533690ae368ca4864707722c8fbe792a88824a6b769a00e775aec",
+        "sizePx": [
+          1440,
+          1000
+        ]
+      },
+      {
+        "name": "seed-v1-0",
+        "revision": "ce8946a6fafe34657c432ddaf636e5d0c8530b20",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=0&sv=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": {
+          "observer": {
+            "objectCount": 82,
+            "meshCount": 72,
+            "renderableMeshCount": 72,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 61,
+            "uniqueMaterialCount": 10,
+            "uniqueTextureCount": 22,
+            "triangleCount": 952,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 952,
+            "renderableEffectiveTriangleCount": 952
+          },
+          "groundGlass": {
+            "objectCount": 81,
+            "meshCount": 72,
+            "renderableMeshCount": 72,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 61,
+            "uniqueMaterialCount": 10,
+            "uniqueTextureCount": 22,
+            "triangleCount": 952,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 952,
+            "renderableEffectiveTriangleCount": 952
+          },
+          "renderer": {
+            "geometries": 62,
+            "textures": 33
+          }
+        },
+        "pngSha256": "6dc6a99aaf617759342ee556a1a97b9b9913b6f1326d91a39a69520f77c1ac4a",
+        "sizePx": [
+          514,
+          411
+        ]
+      },
+      {
+        "name": "seed-v1-1",
+        "revision": "ce8946a6fafe34657c432ddaf636e5d0c8530b20",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=1&sv=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": {
+          "observer": {
+            "objectCount": 82,
+            "meshCount": 72,
+            "renderableMeshCount": 72,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 61,
+            "uniqueMaterialCount": 10,
+            "uniqueTextureCount": 22,
+            "triangleCount": 952,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 952,
+            "renderableEffectiveTriangleCount": 952
+          },
+          "groundGlass": {
+            "objectCount": 81,
+            "meshCount": 72,
+            "renderableMeshCount": 72,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 61,
+            "uniqueMaterialCount": 10,
+            "uniqueTextureCount": 22,
+            "triangleCount": 952,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 952,
+            "renderableEffectiveTriangleCount": 952
+          },
+          "renderer": {
+            "geometries": 62,
+            "textures": 33
+          }
+        },
+        "pngSha256": "ce1fea3ce84bf85692b3a5b767a59c4cc6da408e43a23d4bae57a7507162b860",
+        "sizePx": [
+          514,
+          411
+        ]
+      },
+      {
+        "name": "seed-v1-284719",
+        "revision": "ce8946a6fafe34657c432ddaf636e5d0c8530b20",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=284719&sv=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": {
+          "observer": {
+            "objectCount": 82,
+            "meshCount": 72,
+            "renderableMeshCount": 72,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 61,
+            "uniqueMaterialCount": 10,
+            "uniqueTextureCount": 22,
+            "triangleCount": 952,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 952,
+            "renderableEffectiveTriangleCount": 952
+          },
+          "groundGlass": {
+            "objectCount": 81,
+            "meshCount": 72,
+            "renderableMeshCount": 72,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 61,
+            "uniqueMaterialCount": 10,
+            "uniqueTextureCount": 22,
+            "triangleCount": 952,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 952,
+            "renderableEffectiveTriangleCount": 952
+          },
+          "renderer": {
+            "geometries": 62,
+            "textures": 33
+          }
+        },
+        "pngSha256": "469119af9ef81e7893af53d013d752a578bfe5537dbcb6b9ad00fe00b959009c",
+        "sizePx": [
+          514,
+          411
+        ]
+      },
+      {
+        "name": "seed-glass-v1-284719",
+        "revision": "ce8946a6fafe34657c432ddaf636e5d0c8530b20",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=284719&sv=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": {
+          "observer": {
+            "objectCount": 82,
+            "meshCount": 72,
+            "renderableMeshCount": 72,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 61,
+            "uniqueMaterialCount": 10,
+            "uniqueTextureCount": 22,
+            "triangleCount": 952,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 952,
+            "renderableEffectiveTriangleCount": 952
+          },
+          "groundGlass": {
+            "objectCount": 81,
+            "meshCount": 72,
+            "renderableMeshCount": 72,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 61,
+            "uniqueMaterialCount": 10,
+            "uniqueTextureCount": 22,
+            "triangleCount": 952,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 952,
+            "renderableEffectiveTriangleCount": 952
+          },
+          "renderer": {
+            "geometries": 62,
+            "textures": 33
+          }
+        },
+        "pngSha256": "729f5f8ed6a43ed3ab3be3e80f8330f93e4c7b4ccc7cf116aa220a3d6ed37a2e",
+        "sizePx": [
+          514,
+          412
+        ]
+      },
+      {
+        "name": "seed-v1-4294967295",
+        "revision": "ce8946a6fafe34657c432ddaf636e5d0c8530b20",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=4294967295&sv=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": {
+          "observer": {
+            "objectCount": 82,
+            "meshCount": 72,
+            "renderableMeshCount": 72,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 61,
+            "uniqueMaterialCount": 10,
+            "uniqueTextureCount": 22,
+            "triangleCount": 952,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 952,
+            "renderableEffectiveTriangleCount": 952
+          },
+          "groundGlass": {
+            "objectCount": 81,
+            "meshCount": 72,
+            "renderableMeshCount": 72,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 61,
+            "uniqueMaterialCount": 10,
+            "uniqueTextureCount": 22,
+            "triangleCount": 952,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 952,
+            "renderableEffectiveTriangleCount": 952
+          },
+          "renderer": {
+            "geometries": 62,
+            "textures": 33
+          }
+        },
+        "pngSha256": "33964484440aadacd92275866826511db06edc30e0482fa2c64b1d96b3bc040e",
+        "sizePx": [
+          514,
+          411
+        ]
+      },
+      {
+        "name": "seed-v2-0",
+        "revision": "ce8946a6fafe34657c432ddaf636e5d0c8530b20",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=0&sv=2",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": {
+          "observer": {
+            "objectCount": 89,
+            "meshCount": 77,
+            "renderableMeshCount": 77,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 66,
+            "uniqueMaterialCount": 14,
+            "uniqueTextureCount": 22,
+            "triangleCount": 1936,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 1936,
+            "renderableEffectiveTriangleCount": 1936
+          },
+          "groundGlass": {
+            "objectCount": 88,
+            "meshCount": 77,
+            "renderableMeshCount": 77,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 66,
+            "uniqueMaterialCount": 14,
+            "uniqueTextureCount": 22,
+            "triangleCount": 1936,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 1936,
+            "renderableEffectiveTriangleCount": 1936
+          },
+          "renderer": {
+            "geometries": 67,
+            "textures": 33
+          }
+        },
+        "pngSha256": "65c3731c11a5b0bcb5fa58dccecb633493ce3acdfab72fb08c6dd7eac21c7976",
+        "sizePx": [
+          514,
+          411
+        ]
+      },
+      {
+        "name": "seed-v2-1",
+        "revision": "ce8946a6fafe34657c432ddaf636e5d0c8530b20",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=1&sv=2",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": {
+          "observer": {
+            "objectCount": 91,
+            "meshCount": 79,
+            "renderableMeshCount": 79,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 68,
+            "uniqueMaterialCount": 16,
+            "uniqueTextureCount": 22,
+            "triangleCount": 2196,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 2196,
+            "renderableEffectiveTriangleCount": 2196
+          },
+          "groundGlass": {
+            "objectCount": 90,
+            "meshCount": 79,
+            "renderableMeshCount": 79,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 68,
+            "uniqueMaterialCount": 16,
+            "uniqueTextureCount": 22,
+            "triangleCount": 2196,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 2196,
+            "renderableEffectiveTriangleCount": 2196
+          },
+          "renderer": {
+            "geometries": 69,
+            "textures": 33
+          }
+        },
+        "pngSha256": "83df49bf5552e6c096eaf57926e7a112dc1bfedcb06717a06c516e36a33b61c5",
+        "sizePx": [
+          514,
+          411
+        ]
+      },
+      {
+        "name": "seed-v2-284719",
+        "revision": "ce8946a6fafe34657c432ddaf636e5d0c8530b20",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=284719&sv=2",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": {
+          "observer": {
+            "objectCount": 88,
+            "meshCount": 76,
+            "renderableMeshCount": 76,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 65,
+            "uniqueMaterialCount": 13,
+            "uniqueTextureCount": 22,
+            "triangleCount": 1584,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 1584,
+            "renderableEffectiveTriangleCount": 1584
+          },
+          "groundGlass": {
+            "objectCount": 87,
+            "meshCount": 76,
+            "renderableMeshCount": 76,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 65,
+            "uniqueMaterialCount": 13,
+            "uniqueTextureCount": 22,
+            "triangleCount": 1584,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 1584,
+            "renderableEffectiveTriangleCount": 1584
+          },
+          "renderer": {
+            "geometries": 66,
+            "textures": 33
+          }
+        },
+        "pngSha256": "47f19a45e74bf7a6771a44689fa3a25bc52cad63ce03f3a4b7bb693002acb606",
+        "sizePx": [
+          514,
+          411
+        ]
+      },
+      {
+        "name": "seed-glass-v2-284719",
+        "revision": "ce8946a6fafe34657c432ddaf636e5d0c8530b20",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=284719&sv=2",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": {
+          "observer": {
+            "objectCount": 88,
+            "meshCount": 76,
+            "renderableMeshCount": 76,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 65,
+            "uniqueMaterialCount": 13,
+            "uniqueTextureCount": 22,
+            "triangleCount": 1584,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 1584,
+            "renderableEffectiveTriangleCount": 1584
+          },
+          "groundGlass": {
+            "objectCount": 87,
+            "meshCount": 76,
+            "renderableMeshCount": 76,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 65,
+            "uniqueMaterialCount": 13,
+            "uniqueTextureCount": 22,
+            "triangleCount": 1584,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 1584,
+            "renderableEffectiveTriangleCount": 1584
+          },
+          "renderer": {
+            "geometries": 66,
+            "textures": 33
+          }
+        },
+        "pngSha256": "94eef4bec88da90927f59b4497482e306acb18946ec298dc704a92f61e33d71a",
+        "sizePx": [
+          514,
+          412
+        ]
+      },
+      {
+        "name": "seed-v2-4294967295",
+        "revision": "ce8946a6fafe34657c432ddaf636e5d0c8530b20",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=4294967295&sv=2",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": {
+          "observer": {
+            "objectCount": 91,
+            "meshCount": 79,
+            "renderableMeshCount": 79,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 68,
+            "uniqueMaterialCount": 15,
+            "uniqueTextureCount": 22,
+            "triangleCount": 2536,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 2536,
+            "renderableEffectiveTriangleCount": 2536
+          },
+          "groundGlass": {
+            "objectCount": 90,
+            "meshCount": 79,
+            "renderableMeshCount": 79,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 68,
+            "uniqueMaterialCount": 15,
+            "uniqueTextureCount": 22,
+            "triangleCount": 2536,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 2536,
+            "renderableEffectiveTriangleCount": 2536
+          },
+          "renderer": {
+            "geometries": 69,
+            "textures": 33
+          }
+        },
+        "pngSha256": "7d1c9fc5eb3ffe8df44961ad781437e4f74d89004e4490b3e0c84fcc227ce698",
+        "sizePx": [
+          514,
+          411
+        ]
+      }
+    ]
+  },
+  "blockout": {
+    "warnings": [
+      "warning: [WebGL]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "warning: THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+      "warning: [WebGL]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+    ],
+    "observations": [],
+    "captures": [
+      {
+        "name": "observer-default",
+        "revision": "acaaaddc48024859e9faa281fdd1471fe51fa7b6",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": {
+          "observer": {
+            "objectCount": 88,
+            "meshCount": 80,
+            "renderableMeshCount": 80,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 80,
+            "uniqueMaterialCount": 13,
+            "uniqueTextureCount": 9,
+            "triangleCount": 1504,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 1504,
+            "renderableEffectiveTriangleCount": 1504
+          },
+          "groundGlass": {
+            "objectCount": 87,
+            "meshCount": 80,
+            "renderableMeshCount": 80,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 80,
+            "uniqueMaterialCount": 13,
+            "uniqueTextureCount": 9,
+            "triangleCount": 1504,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 1504,
+            "renderableEffectiveTriangleCount": 1504
+          },
+          "renderer": {
+            "geometries": 81,
+            "textures": 20
+          }
+        },
+        "pngSha256": "19343a68bfb5af28a6fcb85cb09efd9ef4513651a3d25a8b7ecc880f8daa185e",
+        "sizePx": [
+          514,
+          411
+        ]
+      },
+      {
+        "name": "observer-clean",
+        "revision": "acaaaddc48024859e9faa281fdd1471fe51fa7b6",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": {
+          "observer": {
+            "objectCount": 88,
+            "meshCount": 80,
+            "renderableMeshCount": 80,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 80,
+            "uniqueMaterialCount": 13,
+            "uniqueTextureCount": 9,
+            "triangleCount": 1504,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 1504,
+            "renderableEffectiveTriangleCount": 1504
+          },
+          "groundGlass": {
+            "objectCount": 87,
+            "meshCount": 80,
+            "renderableMeshCount": 80,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 80,
+            "uniqueMaterialCount": 13,
+            "uniqueTextureCount": 9,
+            "triangleCount": 1504,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 1504,
+            "renderableEffectiveTriangleCount": 1504
+          },
+          "renderer": {
+            "geometries": 81,
+            "textures": 20
+          }
+        },
+        "pngSha256": "c7946c7676764e5a3a3ee4be9c248e13f817cc6c82bdd7545d52502a28e7ecbe",
+        "sizePx": [
+          514,
+          411
+        ]
+      },
+      {
+        "name": "observer-expanded",
+        "revision": "acaaaddc48024859e9faa281fdd1471fe51fa7b6",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": null,
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": null,
+        "previewMode": null,
+        "logicalFilmSize": [
+          null,
+          null
+        ],
+        "frameStatus": null,
+        "capacity": null,
+        "pngSha256": "d1e1cf5a06760fb006c1b6ad02770f3626af31abe36fb877cc4e75e93a8c4b61",
+        "sizePx": [
+          1074,
+          763
+        ]
+      },
+      {
+        "name": "observer-orbit",
+        "revision": "acaaaddc48024859e9faa281fdd1471fe51fa7b6",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&rttDiagnostics=1&sceneCapacityProfiling=1&dofProfiling=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": null,
+        "observerPose": "-10.297589,2.131900,-0.974515",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": null,
+        "previewMode": null,
+        "logicalFilmSize": [
+          null,
+          null
+        ],
+        "frameStatus": null,
+        "capacity": null,
+        "pngSha256": "11eabeae0da7f92d1dc36cafdc3627023af132ebf69e0fbdb30b3927625fb615",
+        "sizePx": [
+          1074,
+          763
+        ]
+      },
+      {
+        "name": "observer-camera-focus",
+        "revision": "acaaaddc48024859e9faa281fdd1471fe51fa7b6",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "observerPose": "-0.354355,0.103039,-0.693236",
+        "observerTarget": "0.000000,0.000000,-0.075000",
+        "observerView": "camera",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": {
+          "observer": {
+            "objectCount": 88,
+            "meshCount": 80,
+            "renderableMeshCount": 80,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 80,
+            "uniqueMaterialCount": 13,
+            "uniqueTextureCount": 9,
+            "triangleCount": 1504,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 1504,
+            "renderableEffectiveTriangleCount": 1504
+          },
+          "groundGlass": {
+            "objectCount": 87,
+            "meshCount": 80,
+            "renderableMeshCount": 80,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 80,
+            "uniqueMaterialCount": 13,
+            "uniqueTextureCount": 9,
+            "triangleCount": 1504,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 1504,
+            "renderableEffectiveTriangleCount": 1504
+          },
+          "renderer": {
+            "geometries": 81,
+            "textures": 20
+          }
+        },
+        "pngSha256": "84ae6aba87299f5e6cbd6ef694d7dd798e73dc8f11793e6bca7db255cecd2fc3",
+        "sizePx": [
+          514,
+          411
+        ]
+      },
+      {
+        "name": "glass-raw",
+        "revision": "acaaaddc48024859e9faa281fdd1471fe51fa7b6",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "observerPose": "-0.354355,0.103039,-0.693236",
+        "observerTarget": "0.000000,0.000000,-0.075000",
+        "observerView": "camera",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": {
+          "observer": {
+            "objectCount": 88,
+            "meshCount": 80,
+            "renderableMeshCount": 80,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 80,
+            "uniqueMaterialCount": 13,
+            "uniqueTextureCount": 9,
+            "triangleCount": 1504,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 1504,
+            "renderableEffectiveTriangleCount": 1504
+          },
+          "groundGlass": {
+            "objectCount": 87,
+            "meshCount": 80,
+            "renderableMeshCount": 80,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 80,
+            "uniqueMaterialCount": 13,
+            "uniqueTextureCount": 9,
+            "triangleCount": 1504,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 1504,
+            "renderableEffectiveTriangleCount": 1504
+          },
+          "renderer": {
+            "geometries": 81,
+            "textures": 20
+          }
+        },
+        "pngSha256": "fcd0206ce20021799787906afb43480de81b0fe5f19711ffb8feaa9d0033789a",
+        "sizePx": [
+          514,
+          412
+        ]
+      },
+      {
+        "name": "glass-upright",
+        "revision": "acaaaddc48024859e9faa281fdd1471fe51fa7b6",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "observerPose": "-0.354355,0.103039,-0.693236",
+        "observerTarget": "0.000000,0.000000,-0.075000",
+        "observerView": "camera",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "upright",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": {
+          "observer": {
+            "objectCount": 88,
+            "meshCount": 80,
+            "renderableMeshCount": 80,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 80,
+            "uniqueMaterialCount": 13,
+            "uniqueTextureCount": 9,
+            "triangleCount": 1504,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 1504,
+            "renderableEffectiveTriangleCount": 1504
+          },
+          "groundGlass": {
+            "objectCount": 87,
+            "meshCount": 80,
+            "renderableMeshCount": 80,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 80,
+            "uniqueMaterialCount": 13,
+            "uniqueTextureCount": 9,
+            "triangleCount": 1504,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 1504,
+            "renderableEffectiveTriangleCount": 1504
+          },
+          "renderer": {
+            "geometries": 81,
+            "textures": 20
+          }
+        },
+        "pngSha256": "5ebcc9d89c176c9245451fcee2f24906f061cd3b51e6aa1f18c3f215860334f7",
+        "sizePx": [
+          514,
+          412
+        ]
+      },
+      {
+        "name": "glass-upright-expanded",
+        "revision": "acaaaddc48024859e9faa281fdd1471fe51fa7b6",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": null,
+        "observerPose": null,
+        "observerTarget": null,
+        "observerView": null,
+        "observerBackend": null,
+        "groundGlassBackend": "webgl2",
+        "previewMode": "upright",
+        "logicalFilmSize": [
+          "961",
+          "769"
+        ],
+        "frameStatus": "completed",
+        "capacity": null,
+        "pngSha256": "eb52248477990c289eed756906b8210796aa75c113c49db656a2d170de75f5ca",
+        "sizePx": [
+          962,
+          770
+        ]
+      },
+      {
+        "name": "guided-observe",
+        "revision": "acaaaddc48024859e9faa281fdd1471fe51fa7b6",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?lesson=1&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": {
+          "observer": {
+            "objectCount": 88,
+            "meshCount": 80,
+            "renderableMeshCount": 80,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 80,
+            "uniqueMaterialCount": 13,
+            "uniqueTextureCount": 9,
+            "triangleCount": 1504,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 1504,
+            "renderableEffectiveTriangleCount": 1504
+          },
+          "groundGlass": {
+            "objectCount": 87,
+            "meshCount": 80,
+            "renderableMeshCount": 80,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 80,
+            "uniqueMaterialCount": 13,
+            "uniqueTextureCount": 9,
+            "triangleCount": 1504,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 1504,
+            "renderableEffectiveTriangleCount": 1504
+          },
+          "renderer": {
+            "geometries": 81,
+            "textures": 20
+          }
+        },
+        "pngSha256": "1afab4aad11a25fc206e5a223141cff2ff2adb527de77463595646ababb1c8a6",
+        "sizePx": [
+          1440,
+          1000
+        ]
+      },
+      {
+        "name": "guided-rise",
+        "revision": "acaaaddc48024859e9faa281fdd1471fe51fa7b6",
+        "route": "/view-camera-simulator/simulator/guided/interior-corner/interior-corner-compose-01?lesson=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "33",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": null,
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": null,
+        "pngSha256": "dbc3c681c819dbd011a2ae4c37dcc98efcdc0c1756de835b1a6c442def520c30",
+        "sizePx": [
+          514,
+          412
+        ]
+      },
+      {
+        "name": "guided-opposite-swing",
+        "revision": "acaaaddc48024859e9faa281fdd1471fe51fa7b6",
+        "route": "/view-camera-simulator/simulator/guided/interior-corner/interior-corner-swing-01?lesson=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "33",
+          "Swing": "-3.6",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": null,
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": null,
+        "pngSha256": "85a2aeb8f6c88b7684a62fe5545f1627f2fa34bb1112c7d18f8160a8378e8cf4",
+        "sizePx": [
+          514,
+          412
+        ]
+      },
+      {
+        "name": "guided-aligned",
+        "revision": "acaaaddc48024859e9faa281fdd1471fe51fa7b6",
+        "route": "/view-camera-simulator/simulator/guided/interior-corner/interior-corner-refine-01?lesson=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "33",
+          "Swing": "3.6",
+          "Focus distance": "38140"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": null,
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": null,
+        "pngSha256": "19bca402604d65986863cda40d7b9e19ad7ed99d96cd5cca6592da7b700e104c",
+        "sizePx": [
+          514,
+          412
+        ]
+      },
+      {
+        "name": "guided-focus-distribution",
+        "revision": "acaaaddc48024859e9faa281fdd1471fe51fa7b6",
+        "route": "/view-camera-simulator/simulator/guided/interior-corner/interior-corner-refine-01?lesson=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "33",
+          "Swing": "3.6",
+          "Focus distance": "38140"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": null,
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": null,
+        "pngSha256": "a1edfb1ba47248fb5dfc5a9f48a0c854b8a47354e858e41d98fde641e231f2fe",
+        "sizePx": [
+          544,
+          220
+        ]
+      },
+      {
+        "name": "guided-complete",
+        "revision": "acaaaddc48024859e9faa281fdd1471fe51fa7b6",
+        "route": "/view-camera-simulator/simulator/guided/interior-corner/interior-corner-aperture-01?lesson=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "33",
+          "Swing": "3.6",
+          "Focus distance": "38140"
+        },
+        "aperture": "11",
+        "renderQuality": "standard",
+        "lighting": null,
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": null,
+        "pngSha256": "4d07bc0b87d30c9c2d4520493142c5688627f7527df84210957f34adca60713c",
+        "sizePx": [
+          1440,
+          1000
+        ]
+      },
+      {
+        "name": "seed-v1-0",
+        "revision": "acaaaddc48024859e9faa281fdd1471fe51fa7b6",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=0&sv=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": {
+          "observer": {
+            "objectCount": 82,
+            "meshCount": 72,
+            "renderableMeshCount": 72,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 61,
+            "uniqueMaterialCount": 10,
+            "uniqueTextureCount": 22,
+            "triangleCount": 952,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 952,
+            "renderableEffectiveTriangleCount": 952
+          },
+          "groundGlass": {
+            "objectCount": 81,
+            "meshCount": 72,
+            "renderableMeshCount": 72,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 61,
+            "uniqueMaterialCount": 10,
+            "uniqueTextureCount": 22,
+            "triangleCount": 952,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 952,
+            "renderableEffectiveTriangleCount": 952
+          },
+          "renderer": {
+            "geometries": 62,
+            "textures": 33
+          }
+        },
+        "pngSha256": "6dc6a99aaf617759342ee556a1a97b9b9913b6f1326d91a39a69520f77c1ac4a",
+        "sizePx": [
+          514,
+          411
+        ]
+      },
+      {
+        "name": "seed-v1-1",
+        "revision": "acaaaddc48024859e9faa281fdd1471fe51fa7b6",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=1&sv=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": {
+          "observer": {
+            "objectCount": 82,
+            "meshCount": 72,
+            "renderableMeshCount": 72,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 61,
+            "uniqueMaterialCount": 10,
+            "uniqueTextureCount": 22,
+            "triangleCount": 952,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 952,
+            "renderableEffectiveTriangleCount": 952
+          },
+          "groundGlass": {
+            "objectCount": 81,
+            "meshCount": 72,
+            "renderableMeshCount": 72,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 61,
+            "uniqueMaterialCount": 10,
+            "uniqueTextureCount": 22,
+            "triangleCount": 952,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 952,
+            "renderableEffectiveTriangleCount": 952
+          },
+          "renderer": {
+            "geometries": 62,
+            "textures": 33
+          }
+        },
+        "pngSha256": "ce1fea3ce84bf85692b3a5b767a59c4cc6da408e43a23d4bae57a7507162b860",
+        "sizePx": [
+          514,
+          411
+        ]
+      },
+      {
+        "name": "seed-v1-284719",
+        "revision": "acaaaddc48024859e9faa281fdd1471fe51fa7b6",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=284719&sv=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": {
+          "observer": {
+            "objectCount": 82,
+            "meshCount": 72,
+            "renderableMeshCount": 72,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 61,
+            "uniqueMaterialCount": 10,
+            "uniqueTextureCount": 22,
+            "triangleCount": 952,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 952,
+            "renderableEffectiveTriangleCount": 952
+          },
+          "groundGlass": {
+            "objectCount": 81,
+            "meshCount": 72,
+            "renderableMeshCount": 72,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 61,
+            "uniqueMaterialCount": 10,
+            "uniqueTextureCount": 22,
+            "triangleCount": 952,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 952,
+            "renderableEffectiveTriangleCount": 952
+          },
+          "renderer": {
+            "geometries": 62,
+            "textures": 33
+          }
+        },
+        "pngSha256": "469119af9ef81e7893af53d013d752a578bfe5537dbcb6b9ad00fe00b959009c",
+        "sizePx": [
+          514,
+          411
+        ]
+      },
+      {
+        "name": "seed-glass-v1-284719",
+        "revision": "acaaaddc48024859e9faa281fdd1471fe51fa7b6",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=284719&sv=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": {
+          "observer": {
+            "objectCount": 82,
+            "meshCount": 72,
+            "renderableMeshCount": 72,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 61,
+            "uniqueMaterialCount": 10,
+            "uniqueTextureCount": 22,
+            "triangleCount": 952,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 952,
+            "renderableEffectiveTriangleCount": 952
+          },
+          "groundGlass": {
+            "objectCount": 81,
+            "meshCount": 72,
+            "renderableMeshCount": 72,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 61,
+            "uniqueMaterialCount": 10,
+            "uniqueTextureCount": 22,
+            "triangleCount": 952,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 952,
+            "renderableEffectiveTriangleCount": 952
+          },
+          "renderer": {
+            "geometries": 62,
+            "textures": 33
+          }
+        },
+        "pngSha256": "729f5f8ed6a43ed3ab3be3e80f8330f93e4c7b4ccc7cf116aa220a3d6ed37a2e",
+        "sizePx": [
+          514,
+          412
+        ]
+      },
+      {
+        "name": "seed-v1-4294967295",
+        "revision": "acaaaddc48024859e9faa281fdd1471fe51fa7b6",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=4294967295&sv=1",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": {
+          "observer": {
+            "objectCount": 82,
+            "meshCount": 72,
+            "renderableMeshCount": 72,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 61,
+            "uniqueMaterialCount": 10,
+            "uniqueTextureCount": 22,
+            "triangleCount": 952,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 952,
+            "renderableEffectiveTriangleCount": 952
+          },
+          "groundGlass": {
+            "objectCount": 81,
+            "meshCount": 72,
+            "renderableMeshCount": 72,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 61,
+            "uniqueMaterialCount": 10,
+            "uniqueTextureCount": 22,
+            "triangleCount": 952,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 952,
+            "renderableEffectiveTriangleCount": 952
+          },
+          "renderer": {
+            "geometries": 62,
+            "textures": 33
+          }
+        },
+        "pngSha256": "33964484440aadacd92275866826511db06edc30e0482fa2c64b1d96b3bc040e",
+        "sizePx": [
+          514,
+          411
+        ]
+      },
+      {
+        "name": "seed-v2-0",
+        "revision": "acaaaddc48024859e9faa281fdd1471fe51fa7b6",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=0&sv=2",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": {
+          "observer": {
+            "objectCount": 89,
+            "meshCount": 77,
+            "renderableMeshCount": 77,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 66,
+            "uniqueMaterialCount": 14,
+            "uniqueTextureCount": 22,
+            "triangleCount": 1936,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 1936,
+            "renderableEffectiveTriangleCount": 1936
+          },
+          "groundGlass": {
+            "objectCount": 88,
+            "meshCount": 77,
+            "renderableMeshCount": 77,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 66,
+            "uniqueMaterialCount": 14,
+            "uniqueTextureCount": 22,
+            "triangleCount": 1936,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 1936,
+            "renderableEffectiveTriangleCount": 1936
+          },
+          "renderer": {
+            "geometries": 67,
+            "textures": 33
+          }
+        },
+        "pngSha256": "65c3731c11a5b0bcb5fa58dccecb633493ce3acdfab72fb08c6dd7eac21c7976",
+        "sizePx": [
+          514,
+          411
+        ]
+      },
+      {
+        "name": "seed-v2-1",
+        "revision": "acaaaddc48024859e9faa281fdd1471fe51fa7b6",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=1&sv=2",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": {
+          "observer": {
+            "objectCount": 91,
+            "meshCount": 79,
+            "renderableMeshCount": 79,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 68,
+            "uniqueMaterialCount": 16,
+            "uniqueTextureCount": 22,
+            "triangleCount": 2196,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 2196,
+            "renderableEffectiveTriangleCount": 2196
+          },
+          "groundGlass": {
+            "objectCount": 90,
+            "meshCount": 79,
+            "renderableMeshCount": 79,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 68,
+            "uniqueMaterialCount": 16,
+            "uniqueTextureCount": 22,
+            "triangleCount": 2196,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 2196,
+            "renderableEffectiveTriangleCount": 2196
+          },
+          "renderer": {
+            "geometries": 69,
+            "textures": 33
+          }
+        },
+        "pngSha256": "83df49bf5552e6c096eaf57926e7a112dc1bfedcb06717a06c516e36a33b61c5",
+        "sizePx": [
+          514,
+          411
+        ]
+      },
+      {
+        "name": "seed-v2-284719",
+        "revision": "acaaaddc48024859e9faa281fdd1471fe51fa7b6",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=284719&sv=2",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": {
+          "observer": {
+            "objectCount": 88,
+            "meshCount": 76,
+            "renderableMeshCount": 76,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 65,
+            "uniqueMaterialCount": 13,
+            "uniqueTextureCount": 22,
+            "triangleCount": 1584,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 1584,
+            "renderableEffectiveTriangleCount": 1584
+          },
+          "groundGlass": {
+            "objectCount": 87,
+            "meshCount": 76,
+            "renderableMeshCount": 76,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 65,
+            "uniqueMaterialCount": 13,
+            "uniqueTextureCount": 22,
+            "triangleCount": 1584,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 1584,
+            "renderableEffectiveTriangleCount": 1584
+          },
+          "renderer": {
+            "geometries": 66,
+            "textures": 33
+          }
+        },
+        "pngSha256": "47f19a45e74bf7a6771a44689fa3a25bc52cad63ce03f3a4b7bb693002acb606",
+        "sizePx": [
+          514,
+          411
+        ]
+      },
+      {
+        "name": "seed-glass-v2-284719",
+        "revision": "acaaaddc48024859e9faa281fdd1471fe51fa7b6",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=284719&sv=2",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": {
+          "observer": {
+            "objectCount": 88,
+            "meshCount": 76,
+            "renderableMeshCount": 76,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 65,
+            "uniqueMaterialCount": 13,
+            "uniqueTextureCount": 22,
+            "triangleCount": 1584,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 1584,
+            "renderableEffectiveTriangleCount": 1584
+          },
+          "groundGlass": {
+            "objectCount": 87,
+            "meshCount": 76,
+            "renderableMeshCount": 76,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 65,
+            "uniqueMaterialCount": 13,
+            "uniqueTextureCount": 22,
+            "triangleCount": 1584,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 1584,
+            "renderableEffectiveTriangleCount": 1584
+          },
+          "renderer": {
+            "geometries": 66,
+            "textures": 33
+          }
+        },
+        "pngSha256": "94eef4bec88da90927f59b4497482e306acb18946ec298dc704a92f61e33d71a",
+        "sizePx": [
+          514,
+          412
+        ]
+      },
+      {
+        "name": "seed-v2-4294967295",
+        "revision": "acaaaddc48024859e9faa281fdd1471fe51fa7b6",
+        "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=4294967295&sv=2",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "dpr": 1,
+        "camera": {
+          "Rise": "0",
+          "Swing": "0",
+          "Focus distance": "8000"
+        },
+        "aperture": "5.6",
+        "renderQuality": "standard",
+        "lighting": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "observerPose": "-6.600000,2.900000,-5.600000",
+        "observerTarget": "0.450000,0.850000,6.700000",
+        "observerView": "scene",
+        "observerBackend": "webgl2",
+        "groundGlassBackend": "webgl2",
+        "previewMode": "raw",
+        "logicalFilmSize": [
+          "514",
+          "411"
+        ],
+        "frameStatus": "completed",
+        "capacity": {
+          "observer": {
+            "objectCount": 91,
+            "meshCount": 79,
+            "renderableMeshCount": 79,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 68,
+            "uniqueMaterialCount": 15,
+            "uniqueTextureCount": 22,
+            "triangleCount": 2536,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 2536,
+            "renderableEffectiveTriangleCount": 2536
+          },
+          "groundGlass": {
+            "objectCount": 90,
+            "meshCount": 79,
+            "renderableMeshCount": 79,
+            "instancedMeshCount": 0,
+            "lightCount": 0,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 68,
+            "uniqueMaterialCount": 15,
+            "uniqueTextureCount": 22,
+            "triangleCount": 2536,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 2536,
+            "renderableEffectiveTriangleCount": 2536
+          },
+          "renderer": {
+            "geometries": 69,
+            "textures": 33
+          }
+        },
+        "pngSha256": "7d1c9fc5eb3ffe8df44961ad781437e4f74d89004e4490b3e0c84fcc227ce698",
+        "sizePx": [
+          514,
+          411
+        ]
+      }
+    ]
+  },
+  "seededReplay": [
+    {
+      "name": "seed-v1-0",
+      "matchesBlockoutServerPng": true
+    },
+    {
+      "name": "seed-v1-1",
+      "matchesBlockoutServerPng": true
+    },
+    {
+      "name": "seed-v1-284719",
+      "matchesBlockoutServerPng": true
+    },
+    {
+      "name": "seed-glass-v1-284719",
+      "matchesBlockoutServerPng": true
+    },
+    {
+      "name": "seed-v1-4294967295",
+      "matchesBlockoutServerPng": true
+    },
+    {
+      "name": "seed-v2-0",
+      "matchesBlockoutServerPng": true
+    },
+    {
+      "name": "seed-v2-1",
+      "matchesBlockoutServerPng": true
+    },
+    {
+      "name": "seed-v2-284719",
+      "matchesBlockoutServerPng": true
+    },
+    {
+      "name": "seed-glass-v2-284719",
+      "matchesBlockoutServerPng": true
+    },
+    {
+      "name": "seed-v2-4294967295",
+      "matchesBlockoutServerPng": true
+    }
+  ],
+  "validation": {
+    "affectedStatus": "INCOMPLETE",
+    "fullVitest": {
+      "status": "PASS",
+      "testFiles": 420,
+      "tests": 5119
+    },
+    "typecheck": "PASS",
+    "lint": "PASS",
+    "css": "PASS",
+    "build": "PASS",
+    "appearanceGuard": "PASS",
+    "sameDocumentLifecycle": {
+      "oldGeneration": 1,
+      "newGeneration": 2,
+      "renderer": "gg-mxbskw0x-qlekydj7yld-default-generation-1",
+      "oldRequest": "gg-mxbskw0x-qlekydj7yld-default-request-2",
+      "newRequest": "gg-mxbskw0x-qlekydj7yld-default-request-3",
+      "backRequest": "gg-mxbskw0x-qlekydj7yld-default-request-4",
+      "forwardRequest": "gg-mxbskw0x-qlekydj7yld-default-request-5",
+      "oldOwner": "ground-glass-rtt-owner-_r_0_",
+      "reenteredOwner": "ground-glass-rtt-owner-_r_2_",
+      "newSeed": "2860724015",
+      "warnings": [
+        "[WebGL]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+        "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+        "[WebGL]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+      ]
+    }
+  },
+  "sheets": [
+    {
+      "name": "observer.jpg",
+      "sha256": "f39376a8ee1cfb10f3a4cf570ee7d4ecf8c5b2fb0f03aae832671d73a7916326"
+    },
+    {
+      "name": "ground-glass.jpg",
+      "sha256": "667793ee77f5fbf5c51ea8e4fd7dd948641f05424b70bd36223c83db5fcd060a"
+    },
+    {
+      "name": "seeded-compatibility.jpg",
+      "sha256": "2b1cdd8dd272bcbc9ca677d2a44e050bb46d3bd89a57faa8b8722315ee24eb9c"
+    }
+  ]
+}

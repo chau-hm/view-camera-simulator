@@ -1,0 +1,1550 @@
+{
+  "sources": {
+    "reviewedE1": "fe31ee52f39b3880941ca960d09260a0384b89b4",
+    "main": "e582eb023498b9bdc4b9cf396d1a2f572cdd2774",
+    "realIntegration": "fe587dc57bd0135973e9d5e208d756e6efcaf7f0",
+    "routingPrerequisite": "f266e1080a870994a5f1b418d20efb0c39efcf14",
+    "combinedDiagnostic": "0798baf2f756bddb186ce71454d9c6fbc8cd68fa",
+    "combinedTree": "872e86c0cc42dcabfc386e87caa6aad2788a741b",
+    "a2RetainedReplayCheckout": "7d781fc9592dc976c7c6185ca4228167abfda0f4"
+  },
+  "historicalRouting": {
+    "reviewedHead": "fe31ee52f39b3880941ca960d09260a0384b89b4",
+    "originalHostedDecision": "UNVERIFIED",
+    "originalHostedRouteFile": {
+      "artifactId": 16310408197,
+      "sha256": "0b4b5c51c760543b6be45503a8118821f1ba5e6d730f28ae23492d9766f45144"
+    },
+    "unresolvedReasons": [
+      "unmapped-evidence-verification-dependency:scripts/dream-loop/capture.mjs",
+      "unmapped-evidence-verification-dependency:src/tests/e2e/dream-loop-capture.spec.ts",
+      "unmapped-evidence-verification-dependency:src/tests/helpers/dreamLoopCaptureReadiness.ts",
+      "unmapped-evidence-verification-dependency:src/tests/unit/dreamLoopCaptureReadiness.test.ts"
+    ],
+    "classificationWithProposedPolicy": "NOT_APPLICABLE",
+    "changedPaths": {
+      "docs/DREAM_LOOP_VISUAL_WORKFLOW.md": "non-evidence",
+      "docs/SCENE_VARIATION_FOUNDATION.md": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/README.md": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/capture-index.json": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/contract-map.md": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/design.md": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/ground-glass.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/observer.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-b1-c/README.md": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-b1-c/anatomy-comparison.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-b1-c/anatomy.md": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-b1-c/architecture.md": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-b1-c/asset-details.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-b1-c/capture-index.json": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-b1-c/ground-glass.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-b1-c/shadow-comparison.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-d1/README.md": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-d1/architectural-comparison.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-d1/capture-index.json": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-d1/construction-details.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-d1/daylight-comparison.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-d1/ground-glass-and-lesson.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-d1/preflight.md": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-d1/runtime-measurements.json": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-d2/README.md": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-d2/artwork-manifest.json": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-d2/capture-index.json": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-d2/film-and-lesson.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-d2/glass-comparison.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-d2/glass-feasibility.json": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-d2/material-details.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-d2/mounted-artwork.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-d2/runtime-measurements.json": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-d2/scene-comparison.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-d3/README.md": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-d3/candidate-decisions.md": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-d3/capture-index.json": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-d3/daylight-and-shadows.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-d3/ground-glass-and-lesson.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-d3/ground-glass-aperture-comparison.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-d3/lantern-comparison.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-d3/lighting-audit.md": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-d3/lighting-measurements.json": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-d3/material-response.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-d3/observer-comparison.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-d3/runtime-measurements.json": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-e/README.md": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-e/canonical-lesson.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-e/capture-index.json": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-e/ground-glass-profiles.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-e/observer-profiles.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-e/regional-details.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-e/runtime-validation.json": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-e/structural-eclectic.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-e/structural-observer.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-e/within-profile.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-e1/README.md": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-e1/candidate-decisions.md": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-e1/capture-index.json": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-e1/composition-audit.json": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-e1/composition-strategies.md": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-e1/cross-profile-comparison.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-e1/ground-glass-before-after.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-e1/ground-glass-composition-matrix.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-e1/observer-composition-matrix.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-e1/runtime-measurements.json": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-e1/seed-catalog.json": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-e1/v3-contract-revision.md": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/phase-e1/within-profile-before-after.jpg": "non-evidence",
+      "docs/render-quality/evidence/interior-corner-modernist/seeded-compatibility.jpg": "non-evidence",
+      "playwright.scene-variation.config.ts": "non-evidence",
+      "scripts/dream-loop/capture.mjs": "ordinary-ci",
+      "scripts/dream-loop/pilots/interior-corner.json": "ordinary-ci",
+      "src/components/simulator/OpticalDebugPanel.tsx": "non-evidence",
+      "src/render/InteriorCornerSubjectFactory.tsx": "non-evidence",
+      "src/render/TeachingLighting.tsx": "non-evidence",
+      "src/render/interior-corner/ModernistAccents.ts": "non-evidence",
+      "src/render/interior-corner/ModernistArtwork.ts": "non-evidence",
+      "src/render/interior-corner/ModernistCollection.ts": "non-evidence",
+      "src/render/interior-corner/ModernistCredenza.ts": "non-evidence",
+      "src/render/interior-corner/ModernistDaylight.ts": "non-evidence",
+      "src/render/interior-corner/ModernistGarden.ts": "non-evidence",
+      "src/render/interior-corner/ModernistLounge.ts": "non-evidence",
+      "src/render/interior-corner/ModernistParts.ts": "non-evidence",
+      "src/render/interior-corner/ModernistSurfaces.ts": "non-evidence",
+      "src/render/interior-corner/artwork/far.rgba.b64": "non-evidence",
+      "src/render/interior-corner/artwork/middle.rgba.b64": "non-evidence",
+      "src/render/interior-corner/artwork/near.rgba.b64": "non-evidence",
+      "src/render/interior-corner/artwork/rear.rgba.b64": "non-evidence",
+      "src/render/sceneCapacityProfiling.ts": "non-evidence",
+      "src/scenes/definitions/interior-corner.ts": "non-evidence",
+      "src/scenes/interiorCornerModernistLayout.ts": "non-evidence",
+      "src/scenes/interiorCornerModernistPreview.ts": "non-evidence",
+      "src/scenes/interiorCornerModernistVariation.ts": "non-evidence",
+      "src/scenes/sceneVariation.ts": "non-evidence",
+      "src/tests/e2e/dream-loop-capture.spec.ts": "ordinary-ci",
+      "src/tests/helpers/dreamLoopCaptureReadiness.ts": "ordinary-ci",
+      "src/tests/scene-variation-e2e/interior-corner-modernist-preview.spec.ts": "non-evidence",
+      "src/tests/unit/dreamLoopCaptureReadiness.test.ts": "ordinary-ci",
+      "src/tests/unit/dreamLoopGuard.test.ts": "non-evidence",
+      "src/tests/unit/interiorCornerBlockout.test.ts": "non-evidence",
+      "src/tests/unit/interiorCornerDaylight.test.ts": "non-evidence",
+      "src/tests/unit/interiorCornerLighting.test.ts": "non-evidence",
+      "src/tests/unit/interiorCornerModernistV3.test.ts": "non-evidence",
+      "src/tests/unit/interiorCornerPreviewRouting.test.ts": "non-evidence",
+      "src/tests/unit/sceneCapacityProfiling.test.ts": "non-evidence",
+      "src/tests/unit/sceneVariation.test.ts": "non-evidence",
+      "src/tests/unit/sceneVariationRoute.test.ts": "non-evidence",
+      "src/tests/unit/sceneVariationStore.test.ts": "non-evidence",
+      "src/tests/unit/sceneVariationUrl.test.ts": "non-evidence"
+    },
+    "ordinaryCiOwnership": [
+      {
+        "path": "scripts/dream-loop/capture.mjs",
+        "classification": "ordinary-ci",
+        "historicalValidators": [],
+        "ordinaryCiOwners": [
+          "ordinary-ci:application-ci",
+          "ordinary-ci:unit-tests",
+          "ordinary-ci:evidence:check:m7v"
+        ],
+        "unresolved": false
+      },
+      {
+        "path": "scripts/dream-loop/pilots/interior-corner.json",
+        "classification": "ordinary-ci",
+        "historicalValidators": [],
+        "ordinaryCiOwners": [
+          "ordinary-ci:application-ci",
+          "ordinary-ci:unit-tests",
+          "ordinary-ci:evidence:check:m7v"
+        ],
+        "unresolved": false
+      },
+      {
+        "path": "src/tests/e2e/dream-loop-capture.spec.ts",
+        "classification": "ordinary-ci",
+        "historicalValidators": [],
+        "ordinaryCiOwners": [
+          "ordinary-ci:application-ci",
+          "ordinary-ci:unit-tests",
+          "ordinary-ci:evidence:check:m7v"
+        ],
+        "unresolved": false
+      },
+      {
+        "path": "src/tests/helpers/dreamLoopCaptureReadiness.ts",
+        "classification": "ordinary-ci",
+        "historicalValidators": [],
+        "ordinaryCiOwners": [
+          "ordinary-ci:application-ci",
+          "ordinary-ci:unit-tests",
+          "ordinary-ci:evidence:check:m7v"
+        ],
+        "unresolved": false
+      },
+      {
+        "path": "src/tests/unit/dreamLoopCaptureReadiness.test.ts",
+        "classification": "ordinary-ci",
+        "historicalValidators": [],
+        "ordinaryCiOwners": [
+          "ordinary-ci:application-ci",
+          "ordinary-ci:unit-tests",
+          "ordinary-ci:evidence:check:m7v"
+        ],
+        "unresolved": false
+      }
+    ],
+    "combined": {
+      "exactHead": "0798baf2f756bddb186ce71454d9c6fbc8cd68fa",
+      "decision": "QUALIFIED",
+      "completeChangedPathCount": 115,
+      "validators": [
+        {
+          "family": "M7E",
+          "name": "M7E offline replay",
+          "exitCode": 0
+        },
+        {
+          "family": "M7F",
+          "name": "M7F persisted presentation replay",
+          "exitCode": 0
+        },
+        {
+          "family": "M7G",
+          "name": "M7G consolidated evidence replay",
+          "exitCode": 0
+        },
+        {
+          "family": "M7H",
+          "name": "M7H report integrity",
+          "exitCode": 0
+        },
+        {
+          "family": "M7I",
+          "name": "M7I report integrity",
+          "exitCode": 0
+        },
+        {
+          "family": "M7J",
+          "name": "M7J report integrity",
+          "exitCode": 0
+        },
+        {
+          "family": "M7K",
+          "name": "M7K schema-v1 full-suite report",
+          "exitCode": 0
+        },
+        {
+          "family": "M7K",
+          "name": "M7K schema-v2 selected report",
+          "exitCode": 0
+        },
+        {
+          "family": "M7L",
+          "name": "M7L report integrity",
+          "exitCode": 0
+        },
+        {
+          "family": "M7M",
+          "name": "M7M report integrity",
+          "exitCode": 0
+        },
+        {
+          "family": "M7N",
+          "name": "M7N report integrity",
+          "exitCode": 0
+        },
+        {
+          "family": "M7O",
+          "name": "M7O report integrity",
+          "exitCode": 0
+        },
+        {
+          "family": "M7P",
+          "name": "M7P report integrity",
+          "exitCode": 0
+        },
+        {
+          "family": "M7Q",
+          "name": "M7Q report integrity",
+          "exitCode": 0
+        },
+        {
+          "family": "M7W",
+          "name": "M7W report integrity",
+          "exitCode": 0
+        },
+        {
+          "family": "M7F",
+          "name": "standalone versus M7G child replay equivalence",
+          "exitCode": 0
+        }
+      ],
+      "sourceChecks": [
+        {
+          "id": "m7e-capture",
+          "sha": "9382217c7820be87a596124fd78c28239d416653",
+          "exitCode": 0
+        },
+        {
+          "id": "m7f-capture",
+          "sha": "b10118bd0f656296451520ba10f4d32347a9a552",
+          "exitCode": 0
+        },
+        {
+          "id": "m7j-capture",
+          "sha": "17a2616b151aa50ad34b2d137eee0a43c5759ad3",
+          "exitCode": 0
+        },
+        {
+          "id": "m7k-execution",
+          "sha": "e6066a244510387c32995c1e973a771667b04d10",
+          "exitCode": 0
+        },
+        {
+          "id": "m7m-execution",
+          "sha": "0c32f113c1e3d16a8fd42e7748c64909366c6ae8",
+          "exitCode": 0
+        },
+        {
+          "id": "m7m-tooling",
+          "sha": "e6c139ef60974a544f75a45d062b92101d31d115",
+          "exitCode": 0
+        },
+        {
+          "id": "m7n-execution",
+          "sha": "5034edf1551466649623a920024057b57f8dddbf",
+          "exitCode": 0
+        },
+        {
+          "id": "m7n-capture-tooling",
+          "sha": "3ec85599c3cd28019126ce00cff6115c1bcdf059",
+          "exitCode": 0
+        },
+        {
+          "id": "m7n-prior-tooling",
+          "sha": "a5fbc9e6b7db00ce818edfaebeeb5ce4ab79da07",
+          "exitCode": 0
+        },
+        {
+          "id": "m7n-normalizer",
+          "sha": "efdd29ddcea206b07a2dbd197ff813ccfb2479b1",
+          "exitCode": 0
+        },
+        {
+          "id": "m7n-evaluator",
+          "sha": "ef79ee9886dacc0a1402fd9271318564e7ccfae6",
+          "exitCode": 0
+        },
+        {
+          "id": "m7o-execution",
+          "sha": "e5150fdaa6d9660c99ac3c36086cfaa1439e4bcb",
+          "exitCode": 0
+        },
+        {
+          "id": "m7o-capture-tooling",
+          "sha": "c1135c8f7be9c3530eaeaad030a98079457ff8c0",
+          "exitCode": 0
+        },
+        {
+          "id": "m7o-matrix-normalizer",
+          "sha": "817f534dc0e61068cf20c586947ea3d6b4b5b481",
+          "exitCode": 0
+        },
+        {
+          "id": "m7o-evaluator",
+          "sha": "26a856a52e7d2809727588813e65dc40684abc97",
+          "exitCode": 0
+        },
+        {
+          "id": "m7p-execution",
+          "sha": "3131da63a608a4591a345c3b03a072eafd1f8783",
+          "exitCode": 0
+        },
+        {
+          "id": "m7p-normalizer",
+          "sha": "97d17110fff4c6d412e156c9281deac5a44bdb11",
+          "exitCode": 0
+        },
+        {
+          "id": "m7p-evaluator",
+          "sha": "e9a65d31327cd1e8cd135aeae5ff444c39988e27",
+          "exitCode": 0
+        },
+        {
+          "id": "m7q-capture-runner",
+          "sha": "cde9e31fb299bf436e9dd5afd6509e3409e6add1",
+          "exitCode": 0
+        },
+        {
+          "id": "m7q-analysis",
+          "sha": "a33897808decbff0ccc7acc1a54d3e1497f5cd35",
+          "exitCode": 0
+        },
+        {
+          "id": "m7k-schema-v2-tooling",
+          "sha": "23104069bc3acb2078722979b9591b0293e4fa39",
+          "exitCode": 0
+        },
+        {
+          "id": "m7w-inventory-baseline",
+          "sha": "6e236d2ef4f248bfd3ad081d8d1786a7c0f8f382",
+          "exitCode": 0
+        },
+        {
+          "id": "m7w-execution",
+          "sha": "17a4ccb9f4ae08069defaa9a1eac9938833412ae",
+          "exitCode": 0
+        },
+        {
+          "id": "m7w-analysis",
+          "sha": "32a919a68f52e3fa4bb1c2d0c63eae2af8cb660c",
+          "exitCode": 0
+        }
+      ],
+      "cumulativeProductionPlanning": {
+        "decision": "QUALIFIED_WITH_LEGACY_ARCHIVAL",
+        "families": [
+          "M7E",
+          "M7F",
+          "M7G",
+          "M7H",
+          "M7I",
+          "M7J",
+          "M7K",
+          "M7L",
+          "M7M",
+          "M7N",
+          "M7O",
+          "M7P",
+          "M7Q",
+          "M7W"
+        ]
+      },
+      "cumulativeUnresolvedPaths": []
+    },
+    "trackAHosted": {
+      "eventSource": "f266e1080a870994a5f1b418d20efb0c39efcf14",
+      "checkedOutMerge": "68e558f9bac4098627b140da44c42e2984bca0e1",
+      "base": "e582eb023498b9bdc4b9cf396d1a2f572cdd2774",
+      "decision": "QUALIFIED",
+      "validators": 16,
+      "sourceChecks": 24,
+      "artifactId": 16349523706
+    }
+  },
+  "releaseSourceAvailability": {
+    "depth": 50,
+    "original": {
+      "passed": 14,
+      "failed": 1,
+      "missing": "95743abeb325cb09ae24fbc77f6619ec4b837245"
+    },
+    "main": {
+      "passed": 25,
+      "failed": 0
+    },
+    "integration": {
+      "passed": 25,
+      "failed": 0
+    },
+    "issuerWorkflowBlob": "a96e4488a35ea3b6c50a7d1acfe99b2d1165c0b6"
+  },
+  "a2": {
+    "sourcesOnReviewCheckouts": [
+      {
+        "source": "dc9f4983616e7b741e65f2c35fe01f9e8fd15908",
+        "tree": "d2249c0e4e76c6bbfec498eb0f2bb4c0717b5050",
+        "method": "already-present",
+        "verified": "capture-source-blobs"
+      },
+      {
+        "source": "6b95c8d15efd03cea603de8ae27887f9c765edd0",
+        "tree": "6ceff4c3af696cd8047496569523ee9fd441c76e",
+        "method": "already-present",
+        "verified": "capture-source-blobs"
+      },
+      {
+        "source": "7d781fc9592dc976c7c6185ca4228167abfda0f4",
+        "tree": "32cb5792d0a51bb7da439b0bf42f5d7c2caba165",
+        "method": "already-present",
+        "verified": "seeded-browser-profile"
+      },
+      {
+        "source": "bd116ad2eb40959d298e6fa78c24a8907b1bdf37",
+        "tree": "d15f149fe55ae52b5fa0bff540e01ee3f8bdbc80",
+        "method": "already-present",
+        "verified": "seeded-browser-profile"
+      }
+    ],
+    "retainedAndCandidateAssessments": {
+      "retained-main": {
+        "reset": {
+          "accepted": false,
+          "decision": "BLOCKED",
+          "issues": [
+            "application-evidence-unqualified",
+            "controlled-clip-fixture-unqualified"
+          ],
+          "captureIssues": [
+            "legacy-reset:unavailable-reviewed-source",
+            "extended-reset:unavailable-reviewed-source",
+            "accuracy-background-3500:unavailable-reviewed-source",
+            "accuracy-foreground-12500:unavailable-reviewed-source",
+            "legacy-return-reset:unavailable-reviewed-source"
+          ],
+          "fixtureIssues": [
+            "clip-fixture-evaluation-error:Command failed: git merge-base --is-ancestor 6b95c8d15efd03cea603de8ae27887f9c765edd0 HEAD",
+            "clear-depth-edge-sensitivity-unqualified",
+            "clear-edge-evidence-unqualified",
+            "clear-edge:clear-edge-evaluation-error:Command failed: git merge-base --is-ancestor 6b95c8d15efd03cea603de8ae27887f9c765edd0 HEAD"
+          ]
+        },
+        "tilted": {
+          "accepted": false,
+          "decision": null,
+          "issues": [
+            "tilted-stress-legacy:capture-source-is-not-an-ancestor",
+            "tilted-stress-extended:capture-source-is-not-an-ancestor",
+            "tilted-calibrated-legacy:capture-source-is-not-an-ancestor",
+            "tilted-calibrated-extended:capture-source-is-not-an-ancestor"
+          ],
+          "captureIssues": [],
+          "fixtureIssues": []
+        }
+      },
+      "retained-feature": {
+        "reset": {
+          "accepted": false,
+          "decision": "BLOCKED",
+          "issues": [
+            "application-evidence-unqualified",
+            "controlled-clip-fixture-unqualified"
+          ],
+          "captureIssues": [
+            "legacy-reset:unavailable-reviewed-source",
+            "extended-reset:unavailable-reviewed-source",
+            "accuracy-background-3500:unavailable-reviewed-source",
+            "accuracy-foreground-12500:unavailable-reviewed-source",
+            "legacy-return-reset:unavailable-reviewed-source"
+          ],
+          "fixtureIssues": [
+            "clip-fixture-evaluation-error:Command failed: git merge-base --is-ancestor 6b95c8d15efd03cea603de8ae27887f9c765edd0 HEAD",
+            "clear-depth-edge-sensitivity-unqualified",
+            "clear-edge-evidence-unqualified",
+            "clear-edge:clear-edge-evaluation-error:Command failed: git merge-base --is-ancestor 6b95c8d15efd03cea603de8ae27887f9c765edd0 HEAD"
+          ]
+        },
+        "tilted": {
+          "accepted": false,
+          "decision": null,
+          "issues": [
+            "tilted-stress-legacy:capture-source-is-not-an-ancestor",
+            "tilted-stress-extended:capture-source-is-not-an-ancestor",
+            "tilted-calibrated-legacy:capture-source-is-not-an-ancestor",
+            "tilted-calibrated-extended:capture-source-is-not-an-ancestor"
+          ],
+          "captureIssues": [],
+          "fixtureIssues": []
+        }
+      },
+      "retained-reviewed": {
+        "reset": {
+          "accepted": true,
+          "decision": "QUALIFIED",
+          "issues": [],
+          "captureIssues": [],
+          "fixtureIssues": []
+        },
+        "tilted": {
+          "accepted": true,
+          "decision": null,
+          "issues": [],
+          "captureIssues": [],
+          "fixtureIssues": []
+        }
+      },
+      "current-assessment": {
+        "reset": {
+          "accepted": false,
+          "decision": "BLOCKED",
+          "issues": [
+            "application-evidence-unqualified",
+            "controlled-clip-fixture-unqualified"
+          ],
+          "captureIssues": [
+            "retained-digest:legacy-reset.json",
+            "retained-digest:extended-reset.json",
+            "retained-digest:legacy-return-reset.json",
+            "retained-digest:accuracy-background-3500.json",
+            "retained-digest:accuracy-foreground-12500.json",
+            "legacy-reset:capture-profile-source",
+            "extended-reset:capture-profile-source",
+            "accuracy-background-3500:capture-profile-source",
+            "accuracy-foreground-12500:capture-profile-source",
+            "legacy-return-reset:capture-profile-source"
+          ],
+          "fixtureIssues": [
+            "clip-fixture-evaluation-error:Command failed: git merge-base --is-ancestor 6b95c8d15efd03cea603de8ae27887f9c765edd0 HEAD",
+            "clear-depth-edge-sensitivity-unqualified",
+            "clear-edge-evidence-unqualified",
+            "clear-edge:clear-edge-evaluation-error:Command failed: git merge-base --is-ancestor 6b95c8d15efd03cea603de8ae27887f9c765edd0 HEAD"
+          ]
+        },
+        "tilted": {
+          "accepted": false,
+          "decision": null,
+          "issues": [
+            "tilted-stress-legacy:unexpected-capture-source",
+            "tilted-stress-extended:unexpected-capture-source",
+            "tilted-calibrated-legacy:unexpected-capture-source",
+            "tilted-calibrated-extended:unexpected-capture-source"
+          ],
+          "captureIssues": [],
+          "fixtureIssues": []
+        }
+      }
+    },
+    "currentBrowserFrames": {
+      "reset": [
+        {
+          "state": "legacy-reset",
+          "observationSha256": "7df3d2589c665b5455d184d776ae473c0fa0db81ad2eb158295a63b304c7ff6f",
+          "source": "fe587dc57bd0135973e9d5e208d756e6efcaf7f0",
+          "browser": "149.0.7827.55",
+          "seed": "284719",
+          "tag": "legacy-reset",
+          "nearM": 0.01,
+          "farM": 13.530000000000001,
+          "a2Policy": "transition",
+          "a2CaptureRendererSha": "f30c880e59c44830d03ac07ea94538334c0909b796c3b6000cfc14b3adcdbbe2",
+          "frameId": "gg-mxgsx46u-spk4mamwtq-default-generation-1:frame:17",
+          "url": "http://127.0.0.1:4483/simulator/free/architecture-foreground?rttDiagnostics=1&dofProfiling=1&a2Extent=legacy&seed=284719&sv=1",
+          "cameraState": {
+            "focalLengthMm": 150,
+            "aperture": 11,
+            "focusDistanceMm": 9490,
+            "focusStandard": "front",
+            "frontRiseMm": 0,
+            "frontShiftMm": 0,
+            "frontTiltDeg": 0,
+            "frontSwingDeg": 0,
+            "rearRiseMm": 0,
+            "rearShiftMm": 0,
+            "rearTiltDeg": 0,
+            "rearSwingDeg": 0,
+            "cameraBodyPitchDeg": 0,
+            "cameraBodyPivotWorld": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "viewpointAnchor": "mid",
+            "cameraRigPlacement": {
+              "kind": "identity",
+              "rigOriginWorld": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "basePitchDeg": 0
+            },
+            "activeSceneId": "architecture-foreground",
+            "activeTaskId": null,
+            "mode": "free",
+            "groundGlassAssistEnabled": true,
+            "gridEnabled": true,
+            "geometryView": "side",
+            "focusMode": "finite",
+            "lastFiniteFocusDepthMm": 9490
+          },
+          "trackedSourceClean": true,
+          "requestId": "gg-mxgsx46u-spk4mamwtq-default-request-4"
+        },
+        {
+          "state": "extended-reset",
+          "observationSha256": "67da656934b149c1b9d313bc9b7c6520327f364a2003e27179ba1f143dea1841",
+          "source": "fe587dc57bd0135973e9d5e208d756e6efcaf7f0",
+          "browser": "149.0.7827.55",
+          "seed": "284719",
+          "tag": "extended-reset",
+          "nearM": 0.01,
+          "farM": 18,
+          "a2Policy": "transition",
+          "a2CaptureRendererSha": "f30c880e59c44830d03ac07ea94538334c0909b796c3b6000cfc14b3adcdbbe2",
+          "frameId": "gg-mxgsx46u-spk4mamwtq-default-generation-1:frame:76",
+          "url": "http://127.0.0.1:4483/simulator/free/architecture-foreground?rttDiagnostics=1&dofProfiling=1&a2Extent=extended&seed=284719&sv=1",
+          "cameraState": {
+            "focalLengthMm": 150,
+            "aperture": 11,
+            "focusDistanceMm": 9490,
+            "focusStandard": "front",
+            "frontRiseMm": 0,
+            "frontShiftMm": 0,
+            "frontTiltDeg": 0,
+            "frontSwingDeg": 0,
+            "rearRiseMm": 0,
+            "rearShiftMm": 0,
+            "rearTiltDeg": 0,
+            "rearSwingDeg": 0,
+            "cameraBodyPitchDeg": 0,
+            "cameraBodyPivotWorld": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "viewpointAnchor": "mid",
+            "cameraRigPlacement": {
+              "kind": "identity",
+              "rigOriginWorld": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "basePitchDeg": 0
+            },
+            "activeSceneId": "architecture-foreground",
+            "activeTaskId": null,
+            "mode": "free",
+            "groundGlassAssistEnabled": true,
+            "gridEnabled": true,
+            "geometryView": "side",
+            "focusMode": "finite",
+            "lastFiniteFocusDepthMm": 9490
+          },
+          "trackedSourceClean": true,
+          "requestId": "gg-mxgsx46u-spk4mamwtq-default-request-6"
+        },
+        {
+          "state": "legacy-return-reset",
+          "observationSha256": "d61efd5918ae9bd61b8a9be8398069dcb605cdb7c198907e944191339cdfe93b",
+          "source": "fe587dc57bd0135973e9d5e208d756e6efcaf7f0",
+          "browser": "149.0.7827.55",
+          "seed": "284719",
+          "tag": "legacy-return-reset",
+          "nearM": 0.01,
+          "farM": 13.530000000000001,
+          "a2Policy": "transition",
+          "a2CaptureRendererSha": "f30c880e59c44830d03ac07ea94538334c0909b796c3b6000cfc14b3adcdbbe2",
+          "frameId": "gg-mxgsx46u-spk4mamwtq-default-generation-1:frame:137",
+          "url": "http://127.0.0.1:4483/simulator/free/architecture-foreground?rttDiagnostics=1&dofProfiling=1&a2Extent=legacy&seed=284719&sv=1",
+          "cameraState": {
+            "focalLengthMm": 150,
+            "aperture": 11,
+            "focusDistanceMm": 9490,
+            "focusStandard": "front",
+            "frontRiseMm": 0,
+            "frontShiftMm": 0,
+            "frontTiltDeg": 0,
+            "frontSwingDeg": 0,
+            "rearRiseMm": 0,
+            "rearShiftMm": 0,
+            "rearTiltDeg": 0,
+            "rearSwingDeg": 0,
+            "cameraBodyPitchDeg": 0,
+            "cameraBodyPivotWorld": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "viewpointAnchor": "mid",
+            "cameraRigPlacement": {
+              "kind": "identity",
+              "rigOriginWorld": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "basePitchDeg": 0
+            },
+            "activeSceneId": "architecture-foreground",
+            "activeTaskId": null,
+            "mode": "free",
+            "groundGlassAssistEnabled": true,
+            "gridEnabled": true,
+            "geometryView": "side",
+            "focusMode": "finite",
+            "lastFiniteFocusDepthMm": 9490
+          },
+          "trackedSourceClean": true,
+          "requestId": "gg-mxgsx46u-spk4mamwtq-default-request-7"
+        },
+        {
+          "state": "accuracy-background-3500",
+          "observationSha256": "5d72a0037eb9f2ae34106d74891462f0329ba6203e88c75bc570000a8074ef0d",
+          "source": "fe587dc57bd0135973e9d5e208d756e6efcaf7f0",
+          "browser": "149.0.7827.55",
+          "seed": "284719",
+          "tag": "accuracy-background-3500",
+          "nearM": 0.01,
+          "farM": 13.530000000000001,
+          "a2Policy": "transition",
+          "a2CaptureRendererSha": "f30c880e59c44830d03ac07ea94538334c0909b796c3b6000cfc14b3adcdbbe2",
+          "frameId": "gg-mxgsx46u-spk4mamwtq-default-generation-1:frame:199",
+          "url": "http://127.0.0.1:4483/simulator/free/architecture-foreground?rttDiagnostics=1&dofProfiling=1&a2Extent=legacy&seed=284719&sv=1",
+          "cameraState": {
+            "focalLengthMm": 150,
+            "aperture": 11,
+            "focusDistanceMm": 3500,
+            "focusStandard": "front",
+            "frontRiseMm": 0,
+            "frontShiftMm": 0,
+            "frontTiltDeg": 0,
+            "frontSwingDeg": 0,
+            "rearRiseMm": 0,
+            "rearShiftMm": 0,
+            "rearTiltDeg": 0,
+            "rearSwingDeg": 0,
+            "cameraBodyPitchDeg": 0,
+            "cameraBodyPivotWorld": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "viewpointAnchor": "mid",
+            "cameraRigPlacement": {
+              "kind": "identity",
+              "rigOriginWorld": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "basePitchDeg": 0
+            },
+            "activeSceneId": "architecture-foreground",
+            "activeTaskId": null,
+            "mode": "free",
+            "groundGlassAssistEnabled": true,
+            "gridEnabled": true,
+            "geometryView": "side",
+            "focusMode": "finite",
+            "lastFiniteFocusDepthMm": 3500
+          },
+          "trackedSourceClean": true,
+          "requestId": "gg-mxgsx46u-spk4mamwtq-default-request-8"
+        },
+        {
+          "state": "accuracy-foreground-12500",
+          "observationSha256": "58860f2aae070579f77a35fecadecb1a1c0f1ba5c43cb9644437d3d949a2c86c",
+          "source": "fe587dc57bd0135973e9d5e208d756e6efcaf7f0",
+          "browser": "149.0.7827.55",
+          "seed": "284719",
+          "tag": "accuracy-foreground-12500",
+          "nearM": 0.01,
+          "farM": 13.530000000000001,
+          "a2Policy": "transition",
+          "a2CaptureRendererSha": "f30c880e59c44830d03ac07ea94538334c0909b796c3b6000cfc14b3adcdbbe2",
+          "frameId": "gg-mxgsx46u-spk4mamwtq-default-generation-1:frame:250",
+          "url": "http://127.0.0.1:4483/simulator/free/architecture-foreground?rttDiagnostics=1&dofProfiling=1&a2Extent=legacy&seed=284719&sv=1",
+          "cameraState": {
+            "focalLengthMm": 150,
+            "aperture": 11,
+            "focusDistanceMm": 12500,
+            "focusStandard": "front",
+            "frontRiseMm": 0,
+            "frontShiftMm": 0,
+            "frontTiltDeg": 0,
+            "frontSwingDeg": 0,
+            "rearRiseMm": 0,
+            "rearShiftMm": 0,
+            "rearTiltDeg": 0,
+            "rearSwingDeg": 0,
+            "cameraBodyPitchDeg": 0,
+            "cameraBodyPivotWorld": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "viewpointAnchor": "mid",
+            "cameraRigPlacement": {
+              "kind": "identity",
+              "rigOriginWorld": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "basePitchDeg": 0
+            },
+            "activeSceneId": "architecture-foreground",
+            "activeTaskId": null,
+            "mode": "free",
+            "groundGlassAssistEnabled": true,
+            "gridEnabled": true,
+            "geometryView": "side",
+            "focusMode": "finite",
+            "lastFiniteFocusDepthMm": 12500
+          },
+          "trackedSourceClean": true,
+          "requestId": "gg-mxgsx46u-spk4mamwtq-default-request-9"
+        },
+        {
+          "state": "stress-1",
+          "observationSha256": "f97e9a1c59ac6c88dbb379f52fd2287f18a3ee7d898911c1434df297744c4876",
+          "source": "fe587dc57bd0135973e9d5e208d756e6efcaf7f0",
+          "browser": "149.0.7827.55",
+          "seed": "284719",
+          "tag": "stress-1",
+          "nearM": 0.01,
+          "farM": 13.530000000000001,
+          "a2Policy": "transition",
+          "a2CaptureRendererSha": "f30c880e59c44830d03ac07ea94538334c0909b796c3b6000cfc14b3adcdbbe2",
+          "frameId": "gg-mxgsx46u-spk4mamwtq-default-generation-1:frame:321",
+          "url": "http://127.0.0.1:4483/simulator/free/architecture-foreground?rttDiagnostics=1&dofProfiling=1&a2Extent=legacy&seed=284719&sv=1",
+          "cameraState": {
+            "focalLengthMm": 150,
+            "aperture": 11,
+            "focusDistanceMm": 7750,
+            "focusStandard": "front",
+            "frontRiseMm": 20,
+            "frontShiftMm": 0,
+            "frontTiltDeg": 6.6,
+            "frontSwingDeg": 0,
+            "rearRiseMm": 0,
+            "rearShiftMm": 0,
+            "rearTiltDeg": 0,
+            "rearSwingDeg": 0,
+            "cameraBodyPitchDeg": 0,
+            "cameraBodyPivotWorld": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "viewpointAnchor": "mid",
+            "cameraRigPlacement": {
+              "kind": "identity",
+              "rigOriginWorld": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "basePitchDeg": 0
+            },
+            "activeSceneId": "architecture-foreground",
+            "activeTaskId": null,
+            "mode": "free",
+            "groundGlassAssistEnabled": true,
+            "gridEnabled": true,
+            "geometryView": "side",
+            "focusMode": "finite",
+            "lastFiniteFocusDepthMm": 7750
+          },
+          "trackedSourceClean": true,
+          "requestId": "gg-mxgsx46u-spk4mamwtq-default-request-12"
+        }
+      ],
+      "tilted": [
+        {
+          "state": "tilted-stress-legacy",
+          "observationSha256": "8c61794378c81d81f4d17673e5af498b1ea086d0272a4551c9d4bfe41f4a36b9",
+          "source": "fe587dc57bd0135973e9d5e208d756e6efcaf7f0",
+          "browser": "149.0.7827.55",
+          "seed": "284719",
+          "tag": "tilted-stress-legacy",
+          "nearM": 0.01,
+          "farM": 13.530000000000001,
+          "a2Policy": "legacy",
+          "a2CaptureRendererSha": "f30c880e59c44830d03ac07ea94538334c0909b796c3b6000cfc14b3adcdbbe2",
+          "frameId": "gg-mxgsxect-wimx7drlxr9-default-generation-1:frame:31",
+          "url": "http://127.0.0.1:4483/simulator/free/architecture-foreground?rttDiagnostics=1&dofProfiling=1&a2Extent=legacy&seed=284719&sv=1",
+          "cameraState": {
+            "focalLengthMm": 150,
+            "aperture": 11,
+            "focusDistanceMm": 7750,
+            "focusStandard": "front",
+            "frontRiseMm": 20,
+            "frontShiftMm": 0,
+            "frontTiltDeg": 6.6,
+            "frontSwingDeg": 0,
+            "rearRiseMm": 0,
+            "rearShiftMm": 0,
+            "rearTiltDeg": 0,
+            "rearSwingDeg": 0,
+            "cameraBodyPitchDeg": 0,
+            "cameraBodyPivotWorld": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "viewpointAnchor": "mid",
+            "cameraRigPlacement": {
+              "kind": "identity",
+              "rigOriginWorld": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "basePitchDeg": 0
+            },
+            "activeSceneId": "architecture-foreground",
+            "activeTaskId": null,
+            "mode": "free",
+            "groundGlassAssistEnabled": true,
+            "gridEnabled": true,
+            "geometryView": "side",
+            "focusMode": "finite",
+            "lastFiniteFocusDepthMm": 7750
+          },
+          "trackedSourceClean": true,
+          "requestId": "gg-mxgsxect-wimx7drlxr9-default-request-7"
+        },
+        {
+          "state": "tilted-stress-extended",
+          "observationSha256": "b22711ef5bcef062bdc168e52cd9a347d177c7b8480d2fd182ceab431af6187c",
+          "source": "fe587dc57bd0135973e9d5e208d756e6efcaf7f0",
+          "browser": "149.0.7827.55",
+          "seed": "284719",
+          "tag": "tilted-stress-extended",
+          "nearM": 0.01,
+          "farM": 18,
+          "a2Policy": "extended",
+          "a2CaptureRendererSha": "f30c880e59c44830d03ac07ea94538334c0909b796c3b6000cfc14b3adcdbbe2",
+          "frameId": "gg-mxgsxect-wimx7drlxr9-default-generation-1:frame:89",
+          "url": "http://127.0.0.1:4483/simulator/free/architecture-foreground?rttDiagnostics=1&dofProfiling=1&a2Extent=extended&seed=284719&sv=1",
+          "cameraState": {
+            "focalLengthMm": 150,
+            "aperture": 11,
+            "focusDistanceMm": 7750,
+            "focusStandard": "front",
+            "frontRiseMm": 20,
+            "frontShiftMm": 0,
+            "frontTiltDeg": 6.6,
+            "frontSwingDeg": 0,
+            "rearRiseMm": 0,
+            "rearShiftMm": 0,
+            "rearTiltDeg": 0,
+            "rearSwingDeg": 0,
+            "cameraBodyPitchDeg": 0,
+            "cameraBodyPivotWorld": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "viewpointAnchor": "mid",
+            "cameraRigPlacement": {
+              "kind": "identity",
+              "rigOriginWorld": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "basePitchDeg": 0
+            },
+            "activeSceneId": "architecture-foreground",
+            "activeTaskId": null,
+            "mode": "free",
+            "groundGlassAssistEnabled": true,
+            "gridEnabled": true,
+            "geometryView": "side",
+            "focusMode": "finite",
+            "lastFiniteFocusDepthMm": 7750
+          },
+          "trackedSourceClean": true,
+          "requestId": "gg-mxgsxect-wimx7drlxr9-default-request-9"
+        },
+        {
+          "state": "tilted-calibrated-legacy",
+          "observationSha256": "7cc9a9e8df92fe0df312ccf52b843aa270a9bc0af0e390a74a6954efba24e361",
+          "source": "fe587dc57bd0135973e9d5e208d756e6efcaf7f0",
+          "browser": "149.0.7827.55",
+          "seed": "284719",
+          "tag": "tilted-calibrated-legacy",
+          "nearM": 0.01,
+          "farM": 13.530000000000001,
+          "a2Policy": "legacy",
+          "a2CaptureRendererSha": "f30c880e59c44830d03ac07ea94538334c0909b796c3b6000cfc14b3adcdbbe2",
+          "frameId": "gg-mxgsxect-wimx7drlxr9-default-generation-1:frame:149",
+          "url": "http://127.0.0.1:4483/simulator/free/architecture-foreground?rttDiagnostics=1&dofProfiling=1&a2Extent=legacy&seed=284719&sv=1",
+          "cameraState": {
+            "focalLengthMm": 150,
+            "aperture": 11,
+            "focusDistanceMm": 6830,
+            "focusStandard": "front",
+            "frontRiseMm": 20,
+            "frontShiftMm": 0,
+            "frontTiltDeg": 2,
+            "frontSwingDeg": 0,
+            "rearRiseMm": 0,
+            "rearShiftMm": 0,
+            "rearTiltDeg": 0,
+            "rearSwingDeg": 0,
+            "cameraBodyPitchDeg": 0,
+            "cameraBodyPivotWorld": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "viewpointAnchor": "mid",
+            "cameraRigPlacement": {
+              "kind": "identity",
+              "rigOriginWorld": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "basePitchDeg": 0
+            },
+            "activeSceneId": "architecture-foreground",
+            "activeTaskId": null,
+            "mode": "free",
+            "groundGlassAssistEnabled": true,
+            "gridEnabled": true,
+            "geometryView": "side",
+            "focusMode": "finite",
+            "lastFiniteFocusDepthMm": 6830
+          },
+          "trackedSourceClean": true,
+          "requestId": "gg-mxgsxect-wimx7drlxr9-default-request-12"
+        },
+        {
+          "state": "tilted-calibrated-extended",
+          "observationSha256": "218771ebd3d01d353a7dfa242b0f04dbe62ed6c7494a19a32db396401c15f85f",
+          "source": "fe587dc57bd0135973e9d5e208d756e6efcaf7f0",
+          "browser": "149.0.7827.55",
+          "seed": "284719",
+          "tag": "tilted-calibrated-extended",
+          "nearM": 0.01,
+          "farM": 18,
+          "a2Policy": "extended",
+          "a2CaptureRendererSha": "f30c880e59c44830d03ac07ea94538334c0909b796c3b6000cfc14b3adcdbbe2",
+          "frameId": "gg-mxgsxect-wimx7drlxr9-default-generation-1:frame:210",
+          "url": "http://127.0.0.1:4483/simulator/free/architecture-foreground?rttDiagnostics=1&dofProfiling=1&a2Extent=extended&seed=284719&sv=1",
+          "cameraState": {
+            "focalLengthMm": 150,
+            "aperture": 11,
+            "focusDistanceMm": 6830,
+            "focusStandard": "front",
+            "frontRiseMm": 20,
+            "frontShiftMm": 0,
+            "frontTiltDeg": 2,
+            "frontSwingDeg": 0,
+            "rearRiseMm": 0,
+            "rearShiftMm": 0,
+            "rearTiltDeg": 0,
+            "rearSwingDeg": 0,
+            "cameraBodyPitchDeg": 0,
+            "cameraBodyPivotWorld": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "viewpointAnchor": "mid",
+            "cameraRigPlacement": {
+              "kind": "identity",
+              "rigOriginWorld": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "basePitchDeg": 0
+            },
+            "activeSceneId": "architecture-foreground",
+            "activeTaskId": null,
+            "mode": "free",
+            "groundGlassAssistEnabled": true,
+            "gridEnabled": true,
+            "geometryView": "side",
+            "focusMode": "finite",
+            "lastFiniteFocusDepthMm": 6830
+          },
+          "trackedSourceClean": true,
+          "requestId": "gg-mxgsxect-wimx7drlxr9-default-request-14"
+        }
+      ]
+    }
+  },
+  "sceneCaptures": {
+    "historical": [
+      {
+        "filename": "seed-glass-v1-284719.png",
+        "phaseReferenceSha256": "729f5f8ed6a43ed3ab3be3e80f8330f93e4c7b4ccc7cf116aa220a3d6ed37a2e",
+        "integrationSha256": "729f5f8ed6a43ed3ab3be3e80f8330f93e4c7b4ccc7cf116aa220a3d6ed37a2e"
+      },
+      {
+        "filename": "seed-glass-v2-284719.png",
+        "phaseReferenceSha256": "94eef4bec88da90927f59b4497482e306acb18946ec298dc704a92f61e33d71a",
+        "integrationSha256": "94eef4bec88da90927f59b4497482e306acb18946ec298dc704a92f61e33d71a"
+      },
+      {
+        "filename": "seed-v1-0.png",
+        "phaseReferenceSha256": "6dc6a99aaf617759342ee556a1a97b9b9913b6f1326d91a39a69520f77c1ac4a",
+        "integrationSha256": "6dc6a99aaf617759342ee556a1a97b9b9913b6f1326d91a39a69520f77c1ac4a"
+      },
+      {
+        "filename": "seed-v1-1.png",
+        "phaseReferenceSha256": "ce1fea3ce84bf85692b3a5b767a59c4cc6da408e43a23d4bae57a7507162b860",
+        "integrationSha256": "ce1fea3ce84bf85692b3a5b767a59c4cc6da408e43a23d4bae57a7507162b860"
+      },
+      {
+        "filename": "seed-v1-284719.png",
+        "phaseReferenceSha256": "469119af9ef81e7893af53d013d752a578bfe5537dbcb6b9ad00fe00b959009c",
+        "integrationSha256": "469119af9ef81e7893af53d013d752a578bfe5537dbcb6b9ad00fe00b959009c"
+      },
+      {
+        "filename": "seed-v1-4294967295.png",
+        "phaseReferenceSha256": "33964484440aadacd92275866826511db06edc30e0482fa2c64b1d96b3bc040e",
+        "integrationSha256": "33964484440aadacd92275866826511db06edc30e0482fa2c64b1d96b3bc040e"
+      },
+      {
+        "filename": "seed-v2-0.png",
+        "phaseReferenceSha256": "65c3731c11a5b0bcb5fa58dccecb633493ce3acdfab72fb08c6dd7eac21c7976",
+        "integrationSha256": "65c3731c11a5b0bcb5fa58dccecb633493ce3acdfab72fb08c6dd7eac21c7976"
+      },
+      {
+        "filename": "seed-v2-1.png",
+        "phaseReferenceSha256": "83df49bf5552e6c096eaf57926e7a112dc1bfedcb06717a06c516e36a33b61c5",
+        "integrationSha256": "83df49bf5552e6c096eaf57926e7a112dc1bfedcb06717a06c516e36a33b61c5"
+      },
+      {
+        "filename": "seed-v2-284719.png",
+        "phaseReferenceSha256": "47f19a45e74bf7a6771a44689fa3a25bc52cad63ce03f3a4b7bb693002acb606",
+        "integrationSha256": "47f19a45e74bf7a6771a44689fa3a25bc52cad63ce03f3a4b7bb693002acb606"
+      },
+      {
+        "filename": "seed-v2-4294967295.png",
+        "phaseReferenceSha256": "7d1c9fc5eb3ffe8df44961ad781437e4f74d89004e4490b3e0c84fcc227ce698",
+        "integrationSha256": "7d1c9fc5eb3ffe8df44961ad781437e4f74d89004e4490b3e0c84fcc227ce698"
+      }
+    ],
+    "lesson": [
+      {
+        "filename": "guided-aligned.png",
+        "phaseReferenceSha256": "a48a38345e7578085ec648a0ce4dcd11917c59abd538a9fd0d297d3adc4746dd",
+        "integrationSha256": "a48a38345e7578085ec648a0ce4dcd11917c59abd538a9fd0d297d3adc4746dd"
+      },
+      {
+        "filename": "guided-complete.png",
+        "phaseReferenceSha256": "732b5cf2867ea47ebb95378ae7de5117fce12f40b91100190b8cd451b94fb14c",
+        "integrationSha256": "732b5cf2867ea47ebb95378ae7de5117fce12f40b91100190b8cd451b94fb14c"
+      },
+      {
+        "filename": "guided-focus-distribution.png",
+        "phaseReferenceSha256": "a1edfb1ba47248fb5dfc5a9f48a0c854b8a47354e858e41d98fde641e231f2fe",
+        "integrationSha256": "a1edfb1ba47248fb5dfc5a9f48a0c854b8a47354e858e41d98fde641e231f2fe"
+      },
+      {
+        "filename": "guided-observe.png",
+        "phaseReferenceSha256": "1aede9dc4bb31c5dfa0f4089e6c795770fc5e7b562ae47c1c5806edb37ac8b9c",
+        "integrationSha256": "1aede9dc4bb31c5dfa0f4089e6c795770fc5e7b562ae47c1c5806edb37ac8b9c"
+      },
+      {
+        "filename": "guided-opposite-swing.png",
+        "phaseReferenceSha256": "4d9e787218887c5c3d690b4f5703b626412790b6e2187287e05ad37a3e9220f7",
+        "integrationSha256": "4d9e787218887c5c3d690b4f5703b626412790b6e2187287e05ad37a3e9220f7"
+      },
+      {
+        "filename": "guided-restarted.png",
+        "phaseReferenceSha256": "1e7574a1726648a5f3b550118fade0ac08e038e31970e1962249fa1a26247018",
+        "integrationSha256": "1e7574a1726648a5f3b550118fade0ac08e038e31970e1962249fa1a26247018"
+      },
+      {
+        "filename": "guided-rise.png",
+        "phaseReferenceSha256": "5f9a4e76b5f97a1e7c76c56105b0b5db677ea56af6c485a73fb24490803e150f",
+        "integrationSha256": "5f9a4e76b5f97a1e7c76c56105b0b5db677ea56af6c485a73fb24490803e150f"
+      }
+    ],
+    "official": {
+      "canonical": [
+        {
+          "filename": "observer-clean.png",
+          "phaseReferenceSha256": "2841da9845a9b99833ca28a4ed18c7f1d249058673f012f1b67df4ad9e21a260",
+          "integrationSha256": "2841da9845a9b99833ca28a4ed18c7f1d249058673f012f1b67df4ad9e21a260"
+        },
+        {
+          "filename": "observer-teaching.png",
+          "phaseReferenceSha256": "46b3289aa3054274b8d5b2edb08e22ee53d9858e7e869a4709e2d2aa251eb891",
+          "integrationSha256": "46b3289aa3054274b8d5b2edb08e22ee53d9858e7e869a4709e2d2aa251eb891"
+        }
+      ],
+      "seed-2": [
+        {
+          "filename": "observer-clean.png",
+          "phaseReferenceSha256": "0f65609b4bf71875459e13024a59db27df10e40fcb90bab9619e7cae1dd3277f",
+          "integrationSha256": "0f65609b4bf71875459e13024a59db27df10e40fcb90bab9619e7cae1dd3277f"
+        },
+        {
+          "filename": "observer-teaching.png",
+          "phaseReferenceSha256": "2ab995be2b73d16ca8fe6c2ec70cbdc09476ae753e75c9472508b9c97041aaec",
+          "integrationSha256": "2ab995be2b73d16ca8fe6c2ec70cbdc09476ae753e75c9472508b9c97041aaec"
+        }
+      ]
+    }
+  },
+  "production": {
+    "files": 60,
+    "bytes": 24496410,
+    "bothFlagStatesByteIdentical": true,
+    "byteIdenticalToE1": true,
+    "manifestSha256": "b00defcae3f4c48a8315f9a6777e97ce5e0d2b54d0d8f542f7b425f5be868f75",
+    "runtime": {
+      "result": [
+        {
+          "label": "canonical",
+          "url": "http://127.0.0.1:4484/view-camera-simulator/simulator/free/interior-corner?lesson=1&sceneCapacityProfiling=1",
+          "route": {
+            "status": "disabled",
+            "identity": null,
+            "previewEnabled": false
+          },
+          "observer": {
+            "generation": "historical",
+            "rootName": "interior-corner-subject",
+            "identity": null,
+            "profileId": null,
+            "renderableMeshCount": 72,
+            "lightNames": []
+          },
+          "groundGlass": {
+            "generation": "historical",
+            "rootName": "interior-corner-subject",
+            "identity": null,
+            "profileId": null,
+            "renderableMeshCount": 72,
+            "lightNames": []
+          }
+        },
+        {
+          "label": "V1",
+          "url": "http://127.0.0.1:4484/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&seed=284719&sv=1",
+          "route": {
+            "status": "resolved",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 284719,
+              "schemaVersion": 1
+            },
+            "previewEnabled": false
+          },
+          "observer": {
+            "generation": "historical",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 284719,
+              "schemaVersion": 1
+            },
+            "profileId": null,
+            "renderableMeshCount": 72,
+            "lightNames": []
+          },
+          "groundGlass": {
+            "generation": "historical",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 284719,
+              "schemaVersion": 1
+            },
+            "profileId": null,
+            "renderableMeshCount": 72,
+            "lightNames": []
+          }
+        },
+        {
+          "label": "V2",
+          "url": "http://127.0.0.1:4484/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&seed=284719&sv=2",
+          "route": {
+            "status": "resolved",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 284719,
+              "schemaVersion": 2
+            },
+            "previewEnabled": false
+          },
+          "observer": {
+            "generation": "historical",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 284719,
+              "schemaVersion": 2
+            },
+            "profileId": null,
+            "renderableMeshCount": 76,
+            "lightNames": []
+          },
+          "groundGlass": {
+            "generation": "historical",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 284719,
+              "schemaVersion": 2
+            },
+            "profileId": null,
+            "renderableMeshCount": 76,
+            "lightNames": []
+          }
+        },
+        {
+          "label": "legacy",
+          "url": "http://127.0.0.1:4484/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&seed=284719&sv=1",
+          "route": {
+            "status": "resolved",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 284719,
+              "schemaVersion": 1
+            },
+            "previewEnabled": false
+          },
+          "observer": {
+            "generation": "historical",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 284719,
+              "schemaVersion": 1
+            },
+            "profileId": null,
+            "renderableMeshCount": 72,
+            "lightNames": []
+          },
+          "groundGlass": {
+            "generation": "historical",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 284719,
+              "schemaVersion": 1
+            },
+            "profileId": null,
+            "renderableMeshCount": 72,
+            "lightNames": []
+          }
+        },
+        {
+          "label": "V3",
+          "url": "http://127.0.0.1:4484/view-camera-simulator/simulator/free/interior-corner?seed=0&sv=3&sceneCapacityProfiling=1",
+          "route": {
+            "status": "unsupported-schema",
+            "identity": null,
+            "previewEnabled": false
+          },
+          "observer": {
+            "generation": "historical",
+            "rootName": "interior-corner-subject",
+            "identity": null,
+            "profileId": null,
+            "renderableMeshCount": 72,
+            "lightNames": []
+          },
+          "groundGlass": {
+            "generation": "historical",
+            "rootName": "interior-corner-subject",
+            "identity": null,
+            "profileId": null,
+            "renderableMeshCount": 72,
+            "lightNames": []
+          }
+        },
+        {
+          "label": "default",
+          "url": "http://127.0.0.1:4484/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&seed=1123126664&sv=2",
+          "route": {
+            "status": "resolved",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 1123126664,
+              "schemaVersion": 2
+            },
+            "previewEnabled": false
+          },
+          "observer": {
+            "generation": "historical",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 1123126664,
+              "schemaVersion": 2
+            },
+            "profileId": null,
+            "renderableMeshCount": 79,
+            "lightNames": []
+          },
+          "groundGlass": {
+            "generation": "historical",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 1123126664,
+              "schemaVersion": 2
+            },
+            "profileId": null,
+            "renderableMeshCount": 79,
+            "lightNames": []
+          }
+        }
+      ],
+      "issues": []
+    }
+  },
+  "checks": {
+    "mainFocused": {
+      "passed": 130,
+      "failed": 0
+    },
+    "integratedFocused": {
+      "passed": 129,
+      "failed": 1,
+      "failedTest": "groundGlassA2ReviewFix.test.ts:38"
+    },
+    "combinedFocused": {
+      "passed": 212,
+      "failed": 1,
+      "failedTest": "groundGlassA2ReviewFix.test.ts:38"
+    },
+    "integratedAffected": {
+      "status": "FAIL",
+      "passed": 5280,
+      "failed": 1,
+      "failedTest": "groundGlassA2ReviewFix.test.ts:38",
+      "staticPassed": [
+        "CSS structure",
+        "ESLint",
+        "TypeScript"
+      ]
+    },
+    "trackAFocused": {
+      "passed": 109,
+      "failed": 0,
+      "lint": "PASS"
+    },
+    "m7r": "PASS",
+    "m7v": "PASS",
+    "officialCaptureCanonical": "PASS",
+    "officialCaptureSeed2V3": "PASS",
+    "combinedMirrorShiftFocused": {
+      "unitPassed": 166,
+      "chromiumPassed": 7,
+      "specs": 3,
+      "source": "0798baf2f756bddb186ce71454d9c6fbc8cd68fa"
+    },
+    "combinedSceneSwitching": {
+      "chromiumPassed": 1,
+      "source": "0798baf2f756bddb186ce71454d9c6fbc8cd68fa"
+    }
+  },
+  "commands": [
+    "git merge --no-ff --no-edit origin/main",
+    "node scripts/fetch-a2-test-sources.mjs",
+    "npm test -- --run src/tests/unit/deployProduction.test.ts",
+    "CI=true npm test -- --run src/tests/unit/deployProduction.test.ts",
+    "./node_modules/.bin/vitest run src/tests/unit/groundGlassA2ReviewFix.test.ts src/tests/unit/groundGlassA2Compatibility.test.ts src/tests/unit/deployProduction.test.ts src/tests/unit/historicalEvidenceRouting.test.ts src/tests/unit/groundGlassA2TiltedCaptureSource.test.ts src/tests/unit/groundGlassA2PilotAggregate.test.ts src/tests/unit/groundGlassA2TiltedAggregate.test.ts src/tests/unit/mirrorShiftRunEvidence.test.ts src/tests/unit/historicalSourceExecution.test.ts",
+    "./node_modules/.bin/vitest run src/tests/unit/historicalEvidenceRouting.test.ts src/tests/unit/historicalSourceExecution.test.ts src/tests/unit/historicalProductionRelease.test.ts src/tests/unit/historicalQualificationBaseline.test.ts src/tests/unit/historicalQualificationGate.test.ts",
+    "./node_modules/.bin/vitest run src/tests/unit/interiorCornerModernistV3.test.ts src/tests/unit/interiorCornerBlockout.test.ts src/tests/unit/interiorCornerPreviewRouting.test.ts src/tests/unit/dreamLoopCaptureReadiness.test.ts src/tests/unit/sceneVariation.test.ts src/tests/unit/sceneVariationRoute.test.ts src/tests/unit/sceneVariationStore.test.ts src/tests/unit/sceneVariationUrl.test.ts src/tests/unit/deployProduction.test.ts src/tests/unit/groundGlassA2ReviewFix.test.ts src/tests/unit/mirrorShiftRunEvidence.test.ts src/tests/unit/historicalEvidenceRouting.test.ts src/tests/unit/historicalSourceExecution.test.ts",
+    "npm run ci:local:affected -- --base origin/main --workers 4",
+    "npm run evidence -- qualify --files=<complete combined changed-path list>",
+    "npm run evidence:check:m7r",
+    "npm run evidence:check:m7v",
+    "VITE_BASE_PATH=/ node scripts/ground-glass-a2/capture.mjs <clean root> <reset output> <authenticated renderer SHA-256> transition",
+    "VITE_BASE_PATH=/ node scripts/ground-glass-a2/capture-tilted.mjs <clean root> <tilted output> <authenticated renderer SHA-256> capture",
+    "node --experimental-strip-types scripts/ground-glass-a2/assess-pilot.mjs <reset input> <clip fixture> <edge fixture> current-dc9f4983",
+    "node --experimental-strip-types scripts/ground-glass-a2/assess-tilted.mjs <tilted input>",
+    "VITE_INTERIOR_CORNER_BLOCKOUT=true npm run dream-loop:capture -- --pilot interior-corner",
+    "VITE_INTERIOR_CORNER_BLOCKOUT=true npm run dream-loop:capture -- --pilot interior-corner --seed 2 --schema 3",
+    "npm run build -- --outDir /private/tmp/f0/production-normal",
+    "VITE_INTERIOR_CORNER_BLOCKOUT=true npm run build -- --outDir /private/tmp/f0/production-flagged",
+    "git diff --check",
+    "git status --short",
+    "PLAYWRIGHT_SOFTWARE_RENDERER_STANDARD=1 npm run ci:local:focused -- --owner mirror-shift-reflection --e2e-spec src/tests/mirror-shift-reflection/mirror-shift-ground-glass-gather-depth.spec.ts --e2e-spec src/tests/mirror-shift-reflection/mirror-shift-ground-glass-reflection-focus.spec.ts --e2e-spec src/tests/mirror-shift-reflection/mirror-shift-planar-reflection.spec.ts",
+    "PLAYWRIGHT_SOFTWARE_RENDERER_STANDARD=1 npm run test:e2e -- --project=chromium --workers=1 --output=/private/tmp/f0/scene-switching-results src/tests/e2e/scene-switching.spec.ts"
+  ]
+}

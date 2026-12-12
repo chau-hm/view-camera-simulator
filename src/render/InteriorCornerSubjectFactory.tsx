@@ -7,7 +7,19 @@ import {
   disposeTeachingSubjectResources,
 } from "./TeachingMaterials";
 import { createProceduralSurfaceMaterial } from "./ProceduralSurfaceMaterials";
+import { addModernistDaylightBoundary, addModernistDaylightFill } from "./interior-corner/ModernistDaylight";
+import { addModernistAccents } from "./interior-corner/ModernistAccents";
+import { createModernistArtworkMaterial, mountModernistPrint } from "./interior-corner/ModernistArtwork";
+import { addModernistCredenza } from "./interior-corner/ModernistCredenza";
+import { addModernistGarden } from "./interior-corner/ModernistGarden";
+import { addModernistLounge } from "./interior-corner/ModernistLounge";
+import { createModernistSurfaceMaterials, mapModernistFloorGrain } from "./interior-corner/ModernistSurfaces";
+import type { ModernistPalette } from "./interior-corner/ModernistParts";
 import type { SceneVariationDescriptor } from "../types/sceneVariation";
+import { isInteriorCornerModernistPreviewEnabled } from "../scenes/interiorCornerModernistPreview";
+import { resolveInteriorCornerModernistVariation } from "../scenes/interiorCornerModernistVariation";
+import { SCENE_VARIATION_SCHEMA_V3 } from "../scenes/sceneVariation";
+import { addModernistCollection } from "./interior-corner/ModernistCollection";
 import { resolveInteriorCornerMaterialVariationSeeds } from "../scenes/interiorCornerMaterialVariation";
 import {
   resolveInteriorCornerPropVariationPlan,
@@ -98,7 +110,8 @@ const addSideArtwork = (
   geometry: InteriorCornerGeometry,
   root: THREE.Object3D,
   detail: InteriorCornerGeometry["wallDetails"][number],
-  materials: InteriorCornerMaterials,
+  materials: Pick<InteriorCornerMaterials, "wood" | "artwork" | "artworkAccent">,
+  print?: THREE.MeshStandardMaterial,
 ) => {
   const group = new THREE.Group();
   group.name = `interior-corner-wall-detail-${detail.id}`;
@@ -110,8 +123,11 @@ const addSideArtwork = (
   const frameMaterial = materials.wood;
   const artworkWidth = detail.width;
   const artworkHeight = detail.height;
+  // Preview rails butt against the ends of the vertical sides, closing the
+  // inherited corner notches without changing the picture opening or envelope.
+  const horizontalRailWidth = artworkWidth + (print ? 2 * frame : frame);
 
-  addBox({
+  const artwork = addBox({
     root: group,
     name: `${detail.id}-artwork`,
     size: [depth, artworkHeight, artworkWidth],
@@ -121,14 +137,14 @@ const addSideArtwork = (
   addBox({
     root: group,
     name: `${detail.id}-frame-top`,
-    size: [depth + 16, frame, artworkWidth + frame],
+    size: [depth + 16, frame, horizontalRailWidth],
     position: [x - 4, detail.y + artworkHeight / 2 + frame / 2, detail.z],
     material: frameMaterial,
   });
   addBox({
     root: group,
     name: `${detail.id}-frame-bottom`,
-    size: [depth + 16, frame, artworkWidth + frame],
+    size: [depth + 16, frame, horizontalRailWidth],
     position: [x - 4, detail.y - artworkHeight / 2 - frame / 2, detail.z],
     material: frameMaterial,
   });
@@ -146,6 +162,11 @@ const addSideArtwork = (
     position: [x - 4, detail.y, detail.z + artworkWidth / 2 + frame / 2],
     material: frameMaterial,
   });
+
+  if (print) {
+    mountModernistPrint(artwork, print, "negative-x");
+    return;
+  }
 
   const accentHeight = artworkHeight * 0.68;
   addBox({
@@ -516,10 +537,120 @@ const addInteriorFurnitureStructure = (
   root.add(structure);
 };
 
+// Both consumers mount the authored preview or a Modernist V3 collection
+// through the ordinary registered subject factories.
+const createModernistInteriorCornerPreview = (
+  geometry: InteriorCornerGeometry,
+  descriptor?: SceneVariationDescriptor,
+) => {
+  const { room } = geometry;
+  const { floorY, ceilingY, nearZ, depth, width, interiorSideSurfaceX, interiorBackSurfaceZ } = room;
+  const root = new THREE.Group();
+  root.name = "interior-corner-subject";
+
+  const plan = descriptor ? resolveInteriorCornerModernistVariation(descriptor) : undefined;
+  root.userData.appearanceGeneration = plan ? "modernist-v3" : "modernist-canonical";
+  if (plan) {
+    root.userData.sceneVariantIdentity = descriptor?.identity;
+    root.userData.modernistProfileId = plan.profileId;
+    root.userData.modernistVariationPlan = plan;
+  }
+
+  const surfaces = createModernistSurfaceMaterials();
+  if (plan) {
+    const palette = plan.materialRoles;
+    surfaces.cabinet.color.set(palette.timber);
+    surfaces.tabletop.color.lerp(new THREE.Color(palette.timber), 0.64);
+    surfaces.leather.color.set(palette.upholstery);
+    surfaces.rug.color.set(palette.textile);
+    surfaces.rugEdge.color.set(palette.binding);
+  }
+  const { plaster, teachingPlaster, ceiling, trim } = surfaces;
+  const diagnosticFrame = createStandardMaterial("#62442f");
+  const darkWalnut = createStandardMaterial("#50392a");
+  const artwork = createStandardMaterial("#d6bf9d", 0.96);
+  const diagnosticMaterials = { wood: diagnosticFrame, artwork, artworkAccent: artwork };
+  const furnishings: ModernistPalette = {
+    walnut: surfaces.walnut,
+    cabinet: surfaces.cabinet,
+    tabletop: surfaces.tabletop,
+    darkWalnut,
+    leather: surfaces.leather,
+    paper: createStandardMaterial("#e3cba5", 0.95),
+    umber: createStandardMaterial("#4a3d32", 0.8),
+    rug: surfaces.rug,
+    rugEdge: surfaces.rugEdge,
+  };
+
+  const box = (
+    name: string,
+    size: [number, number, number],
+    position: [number, number, number],
+    material: THREE.Material,
+  ) => addBox({ root, name: `interior-corner-${name}`, size, position, material });
+  const centerZ = nearZ + depth / 2;
+  const centerY = floorY + room.height / 2;
+  const interiorWidth = interiorSideSurfaceX + width / 2;
+  const interiorCenterX = (interiorSideSurfaceX - width / 2) / 2;
+  const interiorDepth = interiorBackSurfaceZ - nearZ;
+  const interiorCenterZ = nearZ + interiorDepth / 2;
+
+  const floor = box("floor", [width, 80, depth], [0, floorY - 40, centerZ], surfaces.floor);
+  mapModernistFloorGrain(floor.geometry, depth);
+  box("back-wall", [width, room.height, room.wallThickness], [0, centerY, room.backWallZ], plaster);
+  // Stop at the back-wall face so neither wall has coincident end surfaces.
+  box("receding-side-wall", [room.wallThickness, room.height, interiorDepth],
+    [room.sideWallX, centerY, interiorCenterZ], teachingPlaster);
+  box("ceiling", [width, 120, depth], [0, ceilingY + 60, centerZ], ceiling);
+  box("back-baseboard", [interiorWidth, 142, 30],
+    [interiorCenterX, floorY + 71, interiorBackSurfaceZ - 15], trim);
+  box("side-baseboard", [30, 142, interiorDepth - 30],
+    [interiorSideSurfaceX - 15, floorY + 71, interiorCenterZ - 15], trim);
+  box("preview-upper-trim", [38, 82, interiorDepth],
+    [interiorSideSurfaceX - 19, ceilingY - 330, interiorCenterZ], trim);
+  box("daylight-edge-beam", [190, 145, interiorDepth],
+    [-width / 2 + 95, ceilingY - 72.5, interiorCenterZ], ceiling);
+  for (const z of [4000, 6300, 8600, 10760]) {
+    box(`ceiling-beam-${z}`, [interiorWidth - 190, 110, 165],
+      [interiorCenterX + 95, ceilingY - 55, z], ceiling);
+  }
+  for (let x = -2560; x < interiorSideSurfaceX; x += 320) {
+    box(`floor-joint-${x}`, [4, 0.8, interiorDepth],
+      [x, floorY + 0.4, interiorCenterZ], surfaces.floorJoint);
+  }
+
+  const printForTarget = {
+    "interior-wall-near": "near",
+    "interior-wall-middle": "middle",
+    "interior-wall-far": "far",
+  } as const;
+  geometry.wallDetails.forEach(detail => {
+    addSideArtwork(geometry, root, detail, diagnosticMaterials,
+      createModernistArtworkMaterial(printForTarget[detail.id]));
+  });
+
+  addModernistDaylightBoundary(root, floorY, surfaces.window, plaster);
+  addModernistGarden(root, floorY);
+  addModernistDaylightFill(root);
+  addModernistCredenza(root, floorY, furnishings, createModernistArtworkMaterial("rear"));
+  addModernistLounge(root, floorY, furnishings);
+  addModernistAccents(root, floorY, furnishings, { includeAuthoredDisplay: !plan });
+  if (plan) addModernistCollection(root, plan, furnishings.darkWalnut, surfaces.rug);
+  addFocusProbes(geometry, root);
+  return root;
+};
+
 export const createInteriorCornerGroup = (
   request: InteriorCornerAssetRequest,
 ): THREE.Group => {
   const { geometry } = request.presentation;
+  const descriptor = request.variationDescriptor;
+  const previewEnabled = import.meta.env.DEV && isInteriorCornerModernistPreviewEnabled();
+  if (descriptor?.identity.schemaVersion === SCENE_VARIATION_SCHEMA_V3) {
+    if (previewEnabled) return createModernistInteriorCornerPreview(geometry, descriptor);
+    throw new RangeError("Interior Corner V3 is available only in the Modernist development preview");
+  }
+  if (previewEnabled && !descriptor) return createModernistInteriorCornerPreview(geometry);
   const propVariationPlan = resolveInteriorCornerPropVariationPlan(request.variationDescriptor);
   const plannedRug = propVariationPlan?.props.find((prop) => prop.kind === "rug");
   const rugColors = plannedRug
@@ -530,6 +661,8 @@ export const createInteriorCornerGroup = (
   );
   const root = new THREE.Group();
   root.name = "interior-corner-subject";
+  root.userData.appearanceGeneration = "historical";
+  if (descriptor) root.userData.sceneVariantIdentity = descriptor.identity;
 
   const materials: InteriorCornerMaterials = {
     wall: createProceduralSurfaceMaterial({
@@ -739,5 +872,8 @@ export const createInteriorCornerGroup = (
 };
 
 export const disposeInteriorCornerGroup = (group: THREE.Group): void => {
+  group.traverse((object) => {
+    if (object instanceof THREE.Light) object.dispose();
+  });
   disposeTeachingSubjectResources(group);
 };
