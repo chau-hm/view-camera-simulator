@@ -1,3 +1,4 @@
+import { RQ1A_PACKAGE_SHA256 } from "./rq1a-source-profile.mjs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -283,13 +284,20 @@ export async function validateA1IntegratedEvidence(root, suppliedRecord) {
       fail(`integrated retained source unavailable: ${path}`);
     }
   };
-  for (const [path, sha] of Object.entries(integratedSourcePins))
+  // The producer package belongs to the immutable retained source. The
+  // package in the running checkout has a separate evaluator identity below.
+  const { "package.json": producerPackage, ...producerFiles } = integratedSourcePins;
+  verifyA1HistoricalSources({ "package.json": producerPackage }, { cwd: sourceRoot });
+  for (const [path, sha] of Object.entries(producerFiles))
     if (digest(readIntegratedSource(path)) !== sha)
       fail(`integrated source mismatch: ${path}`);
   // These modules are actually executed below; do not reinterpret retained
   // observations if their current evaluator semantics change.
   const evaluatorPaths = ["scripts/ground-glass-a1/pixel-provenance.mjs", "src/tests/e2e/helpers/groundGlassA1Frame.ts", "src/tests/e2e/helpers/groundGlassA1Orientation.ts", "src/tests/render-quality/groundGlassA1OpticalAcceptance.ts", "package.json", "package-lock.json"];
-  verifyA1CurrentEvaluators(Object.fromEntries(evaluatorPaths.map((path) => [path, integratedSourcePins[path]])), { cwd: sourceRoot });
+  const evaluatorPins = Object.fromEntries(evaluatorPaths.map((path) => [path, integratedSourcePins[path]]));
+  const packageDigest = digest(readFileSync(join(sourceRoot, "package.json")));
+  if (packageDigest === RQ1A_PACKAGE_SHA256) evaluatorPins["package.json"] = RQ1A_PACKAGE_SHA256;
+  verifyA1CurrentEvaluators(evaluatorPins, { cwd: sourceRoot });
   const { evaluatePixelProvenance } = await import("./ground-glass-a1/pixel-provenance.mjs");
   const { evaluateGroundGlassA1Frame, evaluateA1ReferenceOccupancy } =
     await import("../src/tests/e2e/helpers/groundGlassA1Frame.ts");

@@ -98,6 +98,10 @@ export function checkProjection(receipt, policy, report, status, newer418 = fals
   if ([422, 425, 426, 427].includes(pr)) {
     const p = report.profiles.inputs.find(x => x.path === 'package.json');
     assert.ok(p);
+    // These frozen policy revisions predate the RQ1-A build contract even
+    // though the inspected candidates include its package and runner.
+    assert.ok(report.profiles.inputs.every(row => !Object.hasOwn(row.declaredSourceEraOperands, 'rq1aBuild')));
+    assert.ok(!report.profiles.inputs.some(row => row.path === 'scripts/ci-local.mjs'));
     assert.notEqual(p.policyBlob, p.headBlob);
     assert.equal(p.changedInPr, pr === 422);
     assert.equal(p.inherited, pr !== 422);

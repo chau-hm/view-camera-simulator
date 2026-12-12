@@ -4,12 +4,11 @@ import { createHash } from 'node:crypto';
 import { appendFileSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { REPO, verifyRun } from './release-candidate-eligibility.mjs';
-import { verifyReleaseBContract } from './release-artifact-qualify.mjs';
-import { issueQualifiedArtifact } from './qualified-artifact-issuer.mjs';
+import { REPO, verifyRun } from './release-run-identity.mjs';
 import { verifyQualifiedArtifact } from './qualified-artifact-verify.mjs';
 import { prepareQualifiedArchive } from './retained-qualified-archive.mjs';
 import { readReleaseEvidence, verifyRetainedRelease, verifyPriorDeployment, verifyPreviousPagesOutcome, validateRecoveryRequest, pagesOperation, readPagesLog } from './retained-release.mjs';
+import { observeHistoricalRelease } from './retained-release.mjs';
 import { invocation, singleWorkflow, publish, stagePath, writeQualifiedStage, writeRetainedStage,
   releasePin, verifyReleasePin, verifyPublicationEnvironment, verifyRecoveryPublicState, verifyPackage } from './retained-release-workflow.mjs';
 
@@ -81,7 +80,7 @@ export function previous(req, singleRun, currentJob, api = read, options = {}) {
 }
 // Reconcile a pinned incident at admission, before review, and again after approval.
 export async function reconcileSelection(req, retained, singleRun, currentJob, {
-  api = read, invalidations, prove = verifyRecoveryPublicState, verify = verifyRetainedRelease, readLog = readPagesLog, canonical,
+  api = read, invalidations, prove = verifyRecoveryPublicState, verify = observeHistoricalRelease, readLog = readPagesLog, canonical,
 } = {}) {
   if (!req.recovery) return { deployment: previous(req, singleRun, currentJob, api, { invalidations, retained, readLog, canonical, verify }) };
   requireEvidence(['retained', 'rollback'].includes(req.mode) && retained?.releaseId === req.release &&
@@ -140,7 +139,9 @@ async function execute(job) {
     if (req.mode === 'qualified') exactArchive(req, singleRun, invalidations);
     output('mode', req.mode);
   } else if (job === 'qualify' && req.mode === 'new') {
-    await verifyReleaseBContract();
+    const { verifyReleaseBContract } = await import('./release-artifact-qualify.mjs');
+    await verifyReleaseBContract({ singleIssuer: true });
+    const { issueQualifiedArtifact } = await import('./qualified-artifact-issuer.mjs');
     const ids = [req.source, req.run, req.attempt, req.run, req.attempt, req.artifact];
     const { stage } = await issueQualifiedArtifact(ids, { issuerWorkflow: singleWorkflow });
     output('stage', stage);

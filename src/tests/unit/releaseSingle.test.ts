@@ -53,7 +53,7 @@ describe("single release request", () => {
   });
 
   it("requires prior success for rollback and binds both reused and newly retained bytes", () => {
-    const result = { tag, releaseId: "6", tagObjectId: source, descriptorAssetId: "9", archiveAssetId: "10",
+    const result = { status: "RETAINED_RELEASE_VERIFIED", tag, releaseId: "6", tagObjectId: source, descriptorAssetId: "9", archiveAssetId: "10",
       descriptorSha256: proof, archiveSha256: archive, descriptor: { source, tree: source, recordSha256: proof, contentDigest: archive } };
     const prior = vi.fn(), verify = () => result;
     selectedRelease(rollback, context, {}, undefined, verify, prior);

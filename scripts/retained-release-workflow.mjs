@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { prepareQualifiedArchive, inspectRetainedArchive } from './retained-qualified-archive.mjs';
 import { verifyPreviousPagesOutcome, verifyPriorDeployment, verifyRetainedRelease, verifyReleaseContents, validateRecoveryRequest, observeReleaseRead, readReleaseEvidence, FRESH_PACKAGE_WAITS, APPROVED_PACKAGE_WAITS, transientReleaseTransport, evidenceTimeout } from './retained-release.mjs';
 import { verifyPinned, verify } from './pages-artifact.mjs';
-import { checkArchive } from './release-artifact-preflight.mjs';
+import { checkArchive } from './release-artifact-transport.mjs';
 import { verifyPublishedPages } from './verify-published-pages.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -84,7 +84,7 @@ export async function verifyRecoveryPublicState(recovery, { verifyRetained = ver
     if (checked?.status !== 'PUBLICATION_VERIFIED') fail('recovery-public-state-unverified');
     const again = verifyRetained(recovery.currentTag, { invalidations });
     if (again.releaseId !== retained.releaseId || again.tagObjectId !== retained.tagObjectId || again.archiveAssetId !== retained.archiveAssetId || again.descriptorSha256 !== retained.descriptorSha256 || again.archiveSha256 !== retained.archiveSha256) fail('recovery-current-release-changed');
-    return { status: checked.status, tag: recovery.currentTag, releaseId: retained.releaseId, tagObjectId: retained.tagObjectId, archiveSha256: retained.archiveSha256, recordSha256: retained.descriptor.recordSha256, contentDigest: retained.descriptor.contentDigest };
+    return { status: checked.status, qualificationRevoked: again.qualificationRevoked, tag: recovery.currentTag, releaseId: retained.releaseId, tagObjectId: retained.tagObjectId, archiveSha256: retained.archiveSha256, recordSha256: retained.descriptor.recordSha256, contentDigest: retained.descriptor.contentDigest };
   } finally { rmSync(temp, { recursive: true, force: true }); }
 }
 function prepare() {
@@ -123,6 +123,7 @@ export function verifyReleasePin(pin, retained) {
   for (const key of keys) if (String(pin[key]) !== String(actual[key])) fail(`release-pin-mismatch:${key}`);
 }
 export function releasePin(retained) {
+  if (retained?.status !== 'RETAINED_RELEASE_VERIFIED') fail('retained-release-ineligible');
   return { tag: retained.tag, releaseId: retained.releaseId, tagObjectId: retained.tagObjectId, descriptorAssetId: retained.descriptorAssetId, archiveAssetId: retained.archiveAssetId, descriptorSha256: retained.descriptorSha256, archiveSha256: retained.archiveSha256, source: retained.descriptor.source, tree: retained.descriptor.tree, recordSha256: retained.descriptor.recordSha256, contentDigest: retained.descriptor.contentDigest };
 }
 export function assertMatchingRetainedRelease(retained, archiveHash, recordSha256) {
@@ -218,6 +219,7 @@ function stageRelease(tag) {
   return writeRetainedStage(result);
 }
 export function writeRetainedStage(result) {
+  if (result?.status !== 'RETAINED_RELEASE_VERIFIED') fail('retained-release-ineligible');
   const { tag } = result;
   const stage = mkdtempSync(join(realpathSync(process.env.RUNNER_TEMP), 'vcs-retained-release-'));
   try {

@@ -1,4 +1,6 @@
-export const REPO = 'chau-hm/view-camera-simulator';
+import { RQ1A_VALIDATION_BLOBS } from "./rq1a-source-profile.mjs";
+import { REPO, verifyRun } from './release-run-identity.mjs';
+export { REPO, verifyRun };
 export const REPO_ID = 1283640696;
 export const MAX_ARCHIVE = 128 * 1024 * 1024;
 // Updating trusted workflow definitions requires independent review of this policy.
@@ -26,6 +28,59 @@ export const INTEGRATED_SOURCE_BLOBS = Object.freeze({
   [PAGES_ARTIFACT_SPEC]: 'f14aa0bcab77431e020ae2f72b6a667ee2487d3e',
   [SEEDED_NAVIGATION_SPEC]: '667d13eb3714272f98ff9e547491e8b90f7b8e3a',
 });
+export const RQ1A_BUILD_SOURCE_BLOBS = Object.freeze({
+  ...INTEGRATED_SOURCE_BLOBS,
+  ...RQ1A_VALIDATION_BLOBS,
+  [SEEDED_NAVIGATION_SPEC]: SPLIT_SEEDED_NAVIGATION_BLOB,
+  "package-lock.json": "c2c2b080d313809454c394ca3f4c2271443cc988",
+});
+
+// These are whole reviewed build inventories, not independent file allowlists.
+export const SPLIT_BUILD_SOURCE_BLOBS = Object.freeze({
+  ...INTEGRATED_SOURCE_BLOBS,
+  [SEEDED_NAVIGATION_SPEC]: SPLIT_SEEDED_NAVIGATION_BLOB,
+});
+export const RELOAD_BUDGET_BUILD_SOURCE_BLOBS = Object.freeze({
+  ...SPLIT_BUILD_SOURCE_BLOBS,
+  [PAGES_ARTIFACT_SPEC]: RELOAD_BUDGET_BLOB,
+});
+export const RQ1A_RELOAD_BUDGET_BUILD_SOURCE_BLOBS = Object.freeze({
+  ...RQ1A_BUILD_SOURCE_BLOBS,
+  [PAGES_ARTIFACT_SPEC]: RELOAD_BUDGET_BLOB,
+});
+
+// Callers first collect the integrated inventory, including workflow, package,
+// seeded journey and Pages spec. The selected inventory then supplies any
+// additional required inputs (the RQ1-A lock and Local CI tuple).
+export function integratedBuildProfile(blobs) {
+  const pages = blobs['.github/workflows/pages.yml'];
+  if (pages === INTEGRATED_PAGES_BLOB) return INTEGRATED_SOURCE_BLOBS;
+  if (pages !== RETRIEVAL_PAGES_BLOB) return null;
+  if (blobs['package.json'] === RQ1A_VALIDATION_BLOBS['package.json']) {
+    return blobs[PAGES_ARTIFACT_SPEC] === RELOAD_BUDGET_BLOB
+      ? RQ1A_RELOAD_BUDGET_BUILD_SOURCE_BLOBS : RQ1A_BUILD_SOURCE_BLOBS;
+  }
+  if (blobs[SEEDED_NAVIGATION_SPEC] === SPLIT_SEEDED_NAVIGATION_BLOB) {
+    return blobs[PAGES_ARTIFACT_SPEC] === RELOAD_BUDGET_BLOB
+      ? RELOAD_BUDGET_BUILD_SOURCE_BLOBS : SPLIT_BUILD_SOURCE_BLOBS;
+  }
+  return INTEGRATED_SOURCE_BLOBS;
+}
+
+export function verifyIntegratedBuildProfile(blobs) {
+  const profile = integratedBuildProfile(blobs);
+  if (!profile) {
+    const pages = blobs['.github/workflows/pages.yml'];
+    if (pages === WORKFLOWS['.github/workflows/pages.yml']) return;
+    if (typeof pages !== 'string') throw new Error('UNVERIFIED:source workflow unavailable');
+    fail('unreviewed pages workflow');
+  }
+  for (const [path, expected] of Object.entries(profile)) {
+    if (typeof blobs[path] !== 'string') throw new Error('UNVERIFIED:source build profile unavailable');
+    if (blobs[path] !== expected) fail(`unreviewed integrated build profile: ${path}`);
+  }
+}
+
 export const CI_STEPS = ['Checkout', 'Require successful historical qualification and fail-open routing', 'Lint', 'Type-check', 'Unit and integration tests', 'Run ordinary Chromium application smoke', 'Verify production preview WebGL isolation', 'Validate M7R broad E2E recovery evidence integrity', 'Validate M7V E2E qualification lane and skip governance policy'];
 export const PRODUCER_STEPS = ['Test artifact and workflow contracts', 'Build and identify candidate', 'Pin original identity outside the candidate', 'Test prebuilt candidate', 'Verify unchanged payload', 'Retain candidate and identity', 'Retrieve retained candidate into a fresh directory', 'Verify retained candidate'];
 const fail = (message) => { throw new Error(message.startsWith('UNVERIFIED:') ? message : `INELIGIBLE:${message}`); };
@@ -33,12 +88,6 @@ const fail = (message) => { throw new Error(message.startsWith('UNVERIFIED:') ? 
 export function validateJobInventory(response, run, attempt, source) {
   if (!Array.isArray(response?.jobs) || response.total_count !== response.jobs.length || response.jobs.some((job) => !job || typeof job !== 'object' || String(job.run_id) !== String(run) || job.run_attempt !== Number(attempt) || job.head_sha !== source)) throw new Error('UNVERIFIED:Incomplete or mismatched attempt job list');
   return response.jobs;
-}
-
-export function verifyRun(run, { id, attempt, source, path, event, workflowId }) {
-  if (String(run.id) !== id || run.run_attempt !== Number(attempt) || run.path !== path || run.workflow_id !== workflowId ||
-      run.event !== event || run.status !== 'completed' || run.conclusion !== 'success' || run.head_sha !== source ||
-      run.head_branch !== 'main' || run.repository?.full_name !== REPO || run.head_repository?.full_name !== REPO) fail(`Untrusted run: ${id} attempt ${attempt}`);
 }
 
 export function requireJob(jobs, name, steps) {
@@ -75,14 +124,9 @@ export function assessCandidateMetadata({ source, ciId, ciAttempt, producerId, p
       if (typeof blobs[path] !== 'string') throw new Error('UNVERIFIED:retrieval profile unavailable');
       if (blobs[path] !== expected) fail(`unreviewed retrieval profile: ${path}`);
     }
-    // Only the exact-ID retrieval workflow with the split seeded journey was
-    // reviewed with the revised deep-link budget. The original pairs remain valid.
-    const reviewedSplit = pagesBlob === RETRIEVAL_PAGES_BLOB && blobs[SEEDED_NAVIGATION_SPEC] === SPLIT_SEEDED_NAVIGATION_BLOB;
-    if (integratedCI) for (const [path, expected] of Object.entries(INTEGRATED_SOURCE_BLOBS)) {
-      if (typeof blobs[path] !== 'string') throw new Error('UNVERIFIED:source build profile unavailable');
-      const alternative = reviewedSplit && (path === SEEDED_NAVIGATION_SPEC || (path === PAGES_ARTIFACT_SPEC && blobs[path] === RELOAD_BUDGET_BLOB));
-      if (blobs[path] !== expected && !alternative) fail(`unreviewed integrated build profile: ${path}`);
-    }
+    // The old Pages workflow used the separately verified two-run producer and
+    // did not impose the integrated source build inventory.
+    if (integratedCI) verifyIntegratedBuildProfile(blobs);
     for (const [path, expected] of Object.entries(WORKFLOWS)) if (path !== '.github/workflows/pages.yml' && blobs[path] !== expected) fail(`unreviewed workflow: ${path}`);
     const policy = integratedCI && ciId === producerId && ciAttempt === producerAttempt ? 'main-ci-integrated-v1' : 'historical-two-run-v1';
     if (!artifact.workflow_run || artifact.workflow_run.id == null || !artifact.workflow_run.head_sha || !artifact.workflow_run.head_branch || artifact.workflow_run.repository_id == null || artifact.workflow_run.head_repository_id == null || artifact.id == null || !artifact.name || artifact.expired == null || !artifact.digest || artifact.size_in_bytes == null || !artifact.created_at || !artifact.expires_at) throw new Error('UNVERIFIED:incomplete artifact metadata');
