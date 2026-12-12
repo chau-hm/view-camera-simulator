@@ -7,7 +7,7 @@
 | Gate | Status | Scope and next evidence |
 |---|---|---|
 | Exact selection, review packet | MERGED | #436 landed as 3278e90d. Recheck candidate qualification at release time. |
-| Canonical integration | PASS_LOCAL | #437 incorporates main through 4bf24cf1 including QSP1 and #439. |
+| Canonical integration | PASS_LOCAL | #437 incorporates main through 5def4b50 including QSP1, #439 and #440. |
 | Single graph and corrections | PENDING_REVIEW | Review #437 against main, then the two-file cutover increment against #437. |
 | Recovery procedure | PASS_LOCAL | [Request, failure classes and stop conditions](SINGLE_RELEASE.md#reconciliation-and-rollback) documented. |
 | Recovery implementation | PASS_LOCAL | Actual retained-request consumer, operation, job steps, live-byte fixture, ambiguous recording and post-approval recheck. Unknown outcomes block. |
