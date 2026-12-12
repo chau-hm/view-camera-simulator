@@ -42,8 +42,18 @@ const gitBlob = (bytes: Buffer) => createHash("sha1").update(`blob ${bytes.lengt
 
 // Independently recover the old fixture from the three declared rows and check its
 // historical Git ID. This also works in ordinary CI's depth-one checkout.
+function ciqManifestBytes() {
+  const text = readFileSync(manifestPath, "utf8");
+  const row = '    {"path": "scripts/rq1a-source-profile.mjs", "owner": "ordinary-ci:unit-tests"},\n';
+  expect(text.split(row)).toHaveLength(2);
+  const transport = '    "scripts/release-artifact-transport.mjs",\n';
+  expect(text.split(transport)).toHaveLength(2);
+  const prior = Buffer.from(text.replace(row, "").replace(transport, ""));
+  expect(gitBlob(prior)).toBe("fab6acb1750115e8c6b795948d5c5b36786687a6");
+  return prior;
+}
 function bootstrapManifestBytes() {
-  const current = readFileSync(manifestPath, "utf8");
+  const current = ciqManifestBytes().toString("utf8");
   const rows = current.split("\n");
   const additions = rows.filter(line => impactInputs.some(path => line.includes(`"path": "${path}"`)));
   expect(additions).toHaveLength(3);
@@ -55,8 +65,11 @@ function bootstrapManifestBytes() {
 it("authenticates CIQ and A2 ordinary ownership additions and preserves every older edge", () => {
   const current = readFileSync("scripts/historical-evidence-manifest.json");
   const chain = reviewedOwnerPredecessors(current);
-  expect(chain[0]?.bytes).toEqual(bootstrapManifestBytes());
+  expect(gitBlob(current)).toBe("c7b216ebcba56bf4ac75d24fa8b24c6f6c1a7e3f");
+  expect(chain[0]?.bytes).toEqual(ciqManifestBytes());
+  expect(chain[1]?.bytes).toEqual(bootstrapManifestBytes());
   expect(chain.map(({ blob }: { blob: string }) => blob)).toEqual([
+    "fab6acb1750115e8c6b795948d5c5b36786687a6",
     a2BootstrapManifestBlob,
     "6b311c87efb0d8044a1db3cbde83dc27bdf2c483",
     "21c5bd12c047b9be6f410546fa463d8638a00c02",
@@ -67,7 +80,19 @@ it("authenticates CIQ and A2 ordinary ownership additions and preserves every ol
   expect(reviewedOwnerPredecessors(Buffer.concat([current, Buffer.from(" ")]))).toEqual([]);
   const text = current.toString();
   const entry = text.split("\n").find(line => line.includes(impactInputs[0]!))!;
+  const reformatted = JSON.stringify(JSON.parse(text));
+  expect(reviewedOwnerPredecessors(Buffer.from(reformatted))).toEqual([]);
+  // The two legacy fallbacks must not authorize these same JSON values
+  // after exact reconstruction failed on the changed bytes.
+  expect(compatibleHistoricalManifest(JSON.parse(text), JSON.parse(reformatted))).toBe(false);
+  expect(compatibleQualifiedArtifactPaths(JSON.parse(text), JSON.parse(reformatted))).toBe(false);
+  const profileRow = text.split("\n").find(line => line.includes('"scripts/rq1a-source-profile.mjs"'))!;
   for (const altered of [
+    text.replace('    "scripts/release-artifact-transport.mjs",\n', ""),
+    text.replace(profileRow, profileRow.replace("unit-tests", "application-ci")),
+    text.replace(profileRow + "\n" + entry, entry + "\n" + profileRow),
+    // The feature-era predecessor lacks the exact CIQ rows.
+    text.replace(entry + "\n", ""),
     text.replace(entry, entry.replace("ordinary-ci:unit-tests", "ordinary-ci:application-ci")),
     text.replace(entry, entry + "\n" + entry),
     text.replace('"broadFallback": "all-supported-families"', '"broadFallback": "changed"'),
@@ -292,7 +317,7 @@ describe("exact-source historical validation evidence", () => {
     changed.families[0]!.commands[0]!.name = "changed validator";
     expect(compatibleHistoricalManifest(older, changed)).toBe(false);
   });
-  it.each(["success", "previous-manifest", "rq1-manifest", "combined-manifest", "wrong-tree", "wrong-head", "incompatible", "validator-failure", "fetch-failure", "missing-artifact", "mutated-checkout", "install-failure", "runner-failure"]) ("handles %s and cleans its own staging", (mode) => {
+  it.each(["success", "prior-package", "pre-consolidation-package", "mixed-package", "unknown-package", "previous-manifest", "rq1-manifest", "combined-manifest", "wrong-tree", "wrong-head", "incompatible", "validator-failure", "fetch-failure", "missing-artifact", "mutated-checkout", "install-failure", "runner-failure"]) ("handles %s and cleans its own staging", (mode) => {
     const root = mkdtempSync(join(tmpdir(), "vcs-source-validation-test-"));
     const originalToken = process.env.GH_TOKEN;
     process.env.GH_TOKEN = "test-secret";
@@ -311,7 +336,18 @@ describe("exact-source historical validation evidence", () => {
         else if (selectedManifest && args[0] === "show" && args[1] === `${sourceSha}:scripts/historical-evidence-manifest.json`) stdout = historicalBytes(selectedManifest).toString();
         else if (selectedManifest && args[0] === "rev-parse" && args[1] === "HEAD:scripts/historical-evidence-manifest.json") stdout = combinedManifestBlob;
         else if (selectedManifest && args[0] === "rev-parse" && args[1] === `${sourceSha}:scripts/historical-evidence-manifest.json`) stdout = selectedManifest;
-        else if (args[0] === "rev-parse") {
+        else if (mode.endsWith("-package") && args[0] === "rev-parse" && args[1]?.startsWith("HEAD:")) {
+          const refs: Record<string, string> = {
+            "package.json": "77fa4ffdc163dd2c66020b42350af128b1d90a61",
+            "scripts/local-ci/owners.json": "08ef650b35b5fa63501a6151e10e8904cc50a889",
+            "scripts/ci-local.mjs": "ce202075568c5ad01596810d5a2f5d0c6d52b5b4",
+            "scripts/local-ci/reporting.mjs": mode === "mixed-package" ? "0".repeat(40) : "17f8e55ffab2ae1da58d9cae3cf3c3174c396936",
+          };
+          stdout = refs[args[1].slice(5)] ?? "d".repeat(40);
+        } else if (mode.endsWith("-package") && args[0] === "rev-parse" && args[1] === sourceSha + ":package.json") {
+          stdout = mode === "pre-consolidation-package" ? "15c2b4d2bc0f5e97b72ac7250b6b5f5ee445b066"
+            : mode === "unknown-package" ? "f".repeat(40) : "67632e46d4929703cfea38ebb7635f2f3bed58e0";
+        } else if (args[0] === "rev-parse") {
           if (args[1] === "HEAD") { checkoutChecks++; stdout = mode === "wrong-head" ? "c".repeat(40) : sourceSha; }
           else if (args[1] === "HEAD^{tree}" || args[1] === `${sourceSha}^{tree}`) stdout = mode === "wrong-tree" ? "c".repeat(40) : sourceTreeSha;
           else stdout = mode === "incompatible" && args[1]!.startsWith("HEAD:") ? "c".repeat(40) : "d".repeat(40);
@@ -325,8 +361,11 @@ describe("exact-source historical validation evidence", () => {
       return { status: ((command === "npm" && mode === "install-failure") || (command === process.execPath && mode === "runner-failure")) ? 1 : 0, stdout, stderr: "", signal: null };
     };
     try {
-      if (mode === "success" || selectedManifest) {
+      if (["success", "prior-package", "pre-consolidation-package"].includes(mode) || selectedManifest) {
         expect(executeSourceValidators({ sourceSha, sourceTreeSha }, { repositoryRoot: root, tempRoot: root, run, pinInventory })).toMatchObject({ evidenceOnly: true, sourceSha, sourceTreeSha });
+      } else if (mode.endsWith("-package")) {
+        expect(() => executeSourceValidators({ sourceSha, sourceTreeSha }, { repositoryRoot: root, tempRoot: root, run, pinInventory })).toThrow("source-execution-incompatible-contract:package.json");
+        expect(calls.some(([command]) => command === "npm")).toBe(false);
       } else expect(() => executeSourceValidators({ sourceSha, sourceTreeSha }, { repositoryRoot: root, tempRoot: root, run, pinInventory })).toThrow();
       expect(readdirSync(root)).toEqual([]);
       expect(calls.filter(([command]) => command === "npm").every(([, action]) => action === "ci")).toBe(true);
@@ -335,7 +374,7 @@ describe("exact-source historical validation evidence", () => {
   });
 });
 
-it.each(["A2 bootstrap", "CIQ successor"])("requires both source-bound Mirror Shift lanes for the %s manifest", (era) => {
+it.each(["A2 bootstrap", "CIQ successor", "QSP1 successor"])("requires both source-bound Mirror Shift lanes for the %s manifest", (era) => {
   const dir = mkdtempSync(join(tmpdir(), "a2-bootstrap-release-"));
   const git = (...args: string[]) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" }).trim();
   try {
@@ -343,7 +382,7 @@ it.each(["A2 bootstrap", "CIQ successor"])("requires both source-bound Mirror Sh
     mkdirSync(join(dir, "scripts"));
     mkdirSync(join(dir, ".github/workflows"), { recursive: true });
     for (const path of ["scripts/historical-evidence-manifest.json", "scripts/historical-evidence-routing.mjs", ".github/workflows/mirror-shift-qualification.yml"]) {
-      writeFileSync(join(dir, path), path === manifestPath && era === "A2 bootstrap" ? bootstrapManifestBytes() : readFileSync(path));
+      writeFileSync(join(dir, path), path !== manifestPath || era === "QSP1 successor" ? readFileSync(path) : era === "A2 bootstrap" ? bootstrapManifestBytes() : ciqManifestBytes());
     }
     git("add", ".");
     git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "--quiet", "-m", "Selected source");

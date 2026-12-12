@@ -60,6 +60,20 @@ describe("versioned A2 authority from canonical Git history", () => {
     write(path, "changed");
     expect(() => issue(commit("change trusted dependency"))).toThrow("closure-mismatch");
   });
+  it("binds the presence and subsequent bytes of the RQ1-A Mirror Shift policy", () => {
+    const path = "scripts/rq1a-source-profile.mjs";
+    write(path, "export const reviewed = true;");
+    const added = commit("new trusted policy input");
+    expect(() => issue(added)).toThrow("closure-mismatch");
+    const enrolled = { activeSource: added, profiles: [{ ...v1(), source: added }] };
+    const check = (dispatchSha: string) => resolveA2Authority({
+      repositoryRoot: root, registry: enrolled, dispatchSha, issuedAt: now, issuing: true,
+    });
+    expect(check(added).executionSha).toBe(added);
+    write(path, "export const reviewed = false;");
+    expect(() => check(commit("substituted policy"))).toThrow("closure-mismatch");
+    expect(issue(a).executionSha).toBe(a);
+  });
   it("rotates without accepting retired issuances, revoked receipts or false version claims", () => {
     const original = issue(a);
     write(workflow, "independently reviewed V2 workflow");

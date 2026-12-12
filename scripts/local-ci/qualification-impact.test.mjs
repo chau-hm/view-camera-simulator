@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { RQ1A_BUILD_SOURCE_BLOBS, RQ1A_RELOAD_BUDGET_BUILD_SOURCE_BLOBS } from "../release-candidate-eligibility.mjs";
 
 const checkout = fileURLToPath(new URL("../../", import.meta.url));
 const install = mkdtempSync(join(tmpdir(), "ciq-trusted-fixture-"));
@@ -59,6 +60,12 @@ writeFileSync(join(install, inventoryPath), readFileSync(join(checkout, inventor
 writeFileSync(join(install, "package.json"), '{"name":"before"}');
 git(install, "add", "-A");
 git(install, "commit", "--quiet", "-m", "trusted source fixture");
+// A missing transitive module in a selected policy must never be borrowed
+// from a candidate or from the newer installation working tree.
+const missingProfilePolicy = git(install, "rev-parse", "HEAD");
+const profilePath = "scripts/rq1a-source-profile.mjs";
+writeFileSync(join(install, profilePath), readFileSync(join(checkout, profilePath)));
+git(install, "add", profilePath);
 writeFileSync(join(install, "package.json"), '{"name":"after"}');
 git(install, "commit", "--quiet", "-am", "canonical policy moves");
 const policy = git(install, "rev-parse", "HEAD");
@@ -90,10 +97,10 @@ function repo(t) {
     tree: (sha) => git(dir, "rev-parse", sha + "^{tree}"),
   };
 }
-function report(dir, base, head, extra = [], exit = 0) {
+function report(dir, base, head, extra = [], exit = 0, selectedPolicy = policy) {
   const result = spawnSync(
     process.execPath,
-    [cli, "--json", "--base", base, "--head", head, "--policy", policy, ...extra],
+    [cli, "--json", "--base", base, "--head", head, "--policy", selectedPolicy, ...extra],
     { env, cwd: dir, encoding: "utf8", maxBuffer: 8 * 1024 * 1024 },
   );
   assert.equal(result.status, exit, result.stderr + "\n" + result.stdout.slice(0, 1600));
@@ -121,6 +128,25 @@ test("identical source keeps ordinary validation and distinguishes unavailable s
   assert.ok(r.historicalSources.missingGroups.length > 0);
   assert.ok(r.historicalSources.groups.every((g) => g.availability === "missing-locally"));
   assert.ok(r.profiles.notEvaluated.length > 0);
+});
+
+test("reports each declared RQ1-A build operand independently of the candidate bytes", (t) => {
+  const { dir, base, put, commit } = repo(t);
+  put("scripts/ci-local.mjs", "// different candidate runner\n");
+  const rows = report(dir, base, commit("candidate runner differs")).profiles.inputs;
+  assert.deepEqual(Object.fromEntries(rows
+    .filter((row) => Object.hasOwn(row.declaredSourceEraOperands, "rq1aBuild"))
+    .map((row) => [row.path, row.declaredSourceEraOperands.rq1aBuild])), RQ1A_BUILD_SOURCE_BLOBS);
+  assert.deepEqual(Object.fromEntries(rows
+    .filter((row) => Object.hasOwn(row.declaredSourceEraOperands, "rq1aReloadBudgetBuild"))
+    .map((row) => [row.path, row.declaredSourceEraOperands.rq1aReloadBudgetBuild])), RQ1A_RELOAD_BUDGET_BUILD_SOURCE_BLOBS);
+  const pages = rows.find((row) => row.path === "src/tests/scene-variation-e2e/pages-artifact.spec.ts");
+  assert.equal(pages.declaredSourceEraOperands.reloadBudget, "5aeadf69264119bea346cc950b046b3e37bb367c");
+  const runner = rows.find((row) => row.path === "scripts/ci-local.mjs");
+  assert.equal(runner.changedInPr, true);
+  assert.notEqual(runner.headBlob, runner.declaredSourceEraOperands.rq1aBuild);
+  const pkg = rows.find((row) => row.path === "package.json");
+  assert.notEqual(pkg.declaredSourceEraOperands.integrated, pkg.declaredSourceEraOperands.rq1aBuild);
 });
 
 test("shared definitions select broader history, shared renderer keeps its ordinary owner, unknown inputs remain visible", (t) => {
@@ -176,11 +202,19 @@ test("inspection never imports candidate router or executes package hooks and le
     "import {writeFileSync} from 'node:fs'; writeFileSync(" + JSON.stringify(marker) + ",'ran');";
   put("scripts/historical-evidence-routing.mjs", markerCode);
   put("scripts/local-ci/selection.mjs", markerCode);
+  put(profilePath, markerCode);
   put("package.json", JSON.stringify({ scripts: { prepare: "touch executed.txt" } }));
   const head = commit("untrusted candidate");
   const before = git(dir, "show-ref", "--head");
   const r = report(dir, base, head);
   contains(r.historical.families, "M7W");
+  assert.deepEqual(r.policyInputs.find((entry) => entry.path === profilePath), {
+    path: profilePath,
+    trustedBlob: git(install, "rev-parse", policy + ":" + profilePath),
+    headBlob: git(dir, "rev-parse", head + ":" + profilePath),
+  });
+  const incomplete = report(dir, base, head, [], 2, missingProfilePolicy);
+  assert.match(incomplete.error, /rq1a-source-profile\.mjs/);
   assert.equal(existsSync(marker), false);
   assert.equal(git(dir, "show-ref", "--head"), before);
   assert.equal(git(dir, "status", "--porcelain"), "");

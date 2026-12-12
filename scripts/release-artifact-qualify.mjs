@@ -4,7 +4,6 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { planMainSource } from "./historical-production-release.mjs";
 import { HISTORICAL_EVIDENCE_MANIFEST } from "./historical-evidence-routing.mjs";
-import { executeSourceValidators, sourceEraOwnership } from "./historical-source-execution.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const allowed = new Set(["QUALIFIED", "QUALIFIED_WITH_LEGACY_ARCHIVAL"]);
@@ -22,15 +21,19 @@ const git = async (args, cwd = root, allowFailure = false) => {
 // Release B's reviewed implementation and its transitive artifact helpers must
 // be tracked at HEAD and unmodified before this CLI imports them. A future
 // reviewed Release B policy update must explicitly update these identities.
-const RELEASE_B_BLOBS = Object.freeze({
-  "scripts/release-artifact-preflight.mjs": "90a4dfd006153f030a4580805aafd1511780c991",
+export const RELEASE_B_BLOBS = Object.freeze({
+  "scripts/release-artifact-preflight.mjs": "18fde0c091533f6c83bb38bdc6e2c964e0e25d7a",
+  "scripts/release-artifact-transport.mjs": "c3059897df7b9fe7f5f8031ac0cb2d3b46af9d88",
   "scripts/extract-pages-artifact.py": "716bdcc4e0f5ee7d74dbe68faf702672b9919914",
   "scripts/pages-artifact.mjs": "2e5268c81b9ee0cc6ed9fe2b677b82aa1770667d",
 });
 
 // Compare orchestration to canonical main without embedding this file's own
 // hash. Static Release B pins remain separate and require explicit review.
-const ORCHESTRATION_PATHS = [".github/workflows/release-preparation.yml", "scripts/release-preparation.mjs", "scripts/release-preparation-request.mjs", "scripts/release-pages-inspect.py", "scripts/release-candidate.mjs", "scripts/release-artifact-qualify.mjs", "scripts/historical-source-execution.mjs", "scripts/historical-source-pins.mjs", "scripts/historical-production-release.mjs", "scripts/historical-evidence-routing.mjs", "scripts/historical-evidence-manifest.json", "scripts/historical-qualification-baseline.mjs", "scripts/historical-qualification-baseline.json", "scripts/release-candidate-eligibility.mjs"];
+export const ORCHESTRATION_PATHS = Object.freeze([".github/workflows/release-preparation.yml", "scripts/release-preparation.mjs", "scripts/release-preparation-request.mjs", "scripts/release-pages-inspect.py", "scripts/release-candidate.mjs", "scripts/release-artifact-qualify.mjs", "scripts/historical-source-execution.mjs", "scripts/historical-source-pins.mjs", "scripts/historical-production-release.mjs", "scripts/historical-evidence-routing.mjs", "scripts/historical-evidence-manifest.json", "scripts/historical-qualification-baseline.mjs", "scripts/historical-qualification-baseline.json", "scripts/release-candidate-eligibility.mjs",
+  "scripts/qualified-artifact-issuer.mjs", "scripts/mirror-shift-run-evidence.mjs",
+  "scripts/mirror-shift-supplement.mjs", "scripts/rq1a-source-profile.mjs",
+]);
 
 export async function verifyReleaseBContract({ runGit = git, repositoryRoot = root } = {}) {
   const origin = await runGit(["remote", "get-url", "origin"], repositoryRoot, true);
@@ -46,20 +49,20 @@ export async function verifyReleaseBContract({ runGit = git, repositoryRoot = ro
     if (tracked.status !== 0 || tracked.stdout.trim() !== expected) throw new Error(`release-b-reviewed-contract-not-integrated:${path}`);
     const unchanged = await runGit(["diff", "--quiet", "HEAD", "--", path], repositoryRoot, true);
     if (unchanged.status !== 0) throw new Error(`release-b-reviewed-contract-modified:${path}`);
-    const actual = await runGit(["hash-object", "--", path], repositoryRoot, true);
+    const actual = await runGit(["hash-object", "--no-filters", "--", path], repositoryRoot, true);
     if (actual.status !== 0 || actual.stdout.trim() !== expected) throw new Error(`release-b-reviewed-contract-modified:${path}`);
   }
   for (const path of ORCHESTRATION_PATHS) {
     const onMain = await runGit(["rev-parse", "--verify", `refs/remotes/origin/main:${path}`], repositoryRoot, true);
     const tracked = await runGit(["rev-parse", "--verify", `HEAD:${path}`], repositoryRoot, true);
     const unchanged = await runGit(["diff", "--quiet", "HEAD", "--", path], repositoryRoot, true);
-    const actual = await runGit(["hash-object", "--", path], repositoryRoot, true);
+    const actual = await runGit(["hash-object", "--no-filters", "--", path], repositoryRoot, true);
     if (onMain.status !== 0 || tracked.status !== 0 || unchanged.status !== 0 || actual.status !== 0 || !sha.test(onMain.stdout.trim()) || onMain.stdout.trim() !== tracked.stdout.trim() || tracked.stdout.trim() !== actual.stdout.trim()) throw new Error(`release-orchestration-not-canonical:${path}`);
   }
 }
 
 /** Re-establishes preflight; injected functions are for controlled tests only. */
-export async function qualifyCandidate(args, { preflight, planner = planMainSource, execute = executeSourceValidators, runGit = git, repositoryRoot = root, pinInventory = expectedSourcePins, sourceEra = sourceEraOwnership } = {}) {
+export async function qualifyCandidate(args, { preflight, planner = planMainSource, execute, runGit = git, repositoryRoot = root, pinInventory = expectedSourcePins, sourceEra } = {}) {
   if (!Array.isArray(args) || args.length !== 6 || !sha.test(args[0] ?? "") || !args.slice(1).every((v) => /^[1-9][0-9]{0,15}$/.test(v))) throw new Error("qualification-identifiers-invalid");
   if (typeof preflight !== "function") throw new Error("trusted-release-preflight-unavailable");
   const startedAt = Date.now();
@@ -72,12 +75,14 @@ export async function qualifyCandidate(args, { preflight, planner = planMainSour
   const plan = await planner({ repository: candidate.repository, sourceSha: source, sourceTreeSha: candidate.tree, expectedMainSha: candidate.main }, { runGit, repositoryRoot });
   const planningMs = Date.now() - planningStart;
   if (!plan.planOnly || !allowed.has(plan.decision) || plan.fetchedMainSha !== candidate.main || plan.releaseProof?.promotedSourceSha !== source || plan.releaseProof?.sourceTreeSha !== candidate.tree || plan.qualificationCoverage?.unresolvedPaths?.length || plan.unsupported?.length) throw new Error("qualification-source-plan-unverified");
-  const sourceEraEvidence = await sourceEra(source, plan.qualificationCoverage, { repositoryRoot });
+  // The source-era runner loads the current browser policy. Keep it behind Release B.
+  const { executeSourceValidators, sourceEraOwnership } = await import("./historical-source-execution.mjs");
+  const sourceEraEvidence = await (sourceEra ?? sourceEraOwnership)(source, plan.qualificationCoverage, { repositoryRoot });
   const legacySource = sourceEraEvidence?.currentOnlyOwnerStatus === "NOT_APPLICABLE_TO_SOURCE_ERA";
   const supplementalSource = sourceEraEvidence?.currentOnlyOwnerStatus === "SUPPLEMENT_EXECUTED" && sourceEraEvidence.browserEvidence?.status === "MIRROR_SHIFT_SUPPLEMENT_EXECUTED" && sourceEraEvidence.browserEvidence.source === source && sourceEraEvidence.browserEvidence.tree === candidate.tree && sourceEraEvidence.browserEvidence.reflection === "EXECUTED" && sourceEraEvidence.browserEvidence.sharedGather === "EXECUTED";
   const reusedBrowser = ((sourceEraEvidence?.currentOnlyOwnerStatus === "SOURCE_RUN_EXECUTED" && sourceEraEvidence.browserEvidence?.status === "MIRROR_SHIFT_SOURCE_RUN_VERIFIED") || (sourceEraEvidence?.currentOnlyOwnerStatus === "SOURCE_RUN_AND_SUPPLEMENT" && sourceEraEvidence.browserEvidence?.status === "MIRROR_SHIFT_COMBINED_VERIFIED")) && sourceEraEvidence.browserEvidence.source === source && sourceEraEvidence.browserEvidence.tree === candidate.tree && sourceEraEvidence.browserEvidence.reflection === "EXECUTED" && sourceEraEvidence.browserEvidence.sharedGather === "EXECUTED" && /^[1-9][0-9]*$/.test(sourceEraEvidence.browserEvidence.runId ?? "") && Number.isSafeInteger(sourceEraEvidence.browserEvidence.attempt) && sourceEraEvidence.browserEvidence.attempt > 0;
   if (sourceEraEvidence?.status !== "SOURCE_ERA_ORDINARY_CI_VERIFIED" || (!legacySource && !supplementalSource && !reusedBrowser)) throw new Error("qualification-source-era-ordinary-ci-unverified");
-  const evidence = await execute({ sourceSha: source, sourceTreeSha: candidate.tree }, { repositoryRoot });
+  const evidence = await (execute ?? executeSourceValidators)({ sourceSha: source, sourceTreeSha: candidate.tree }, { repositoryRoot });
   const requiredFamilies = HISTORICAL_EVIDENCE_MANIFEST.families.filter(({ alwaysInOrdinaryCi }) => alwaysInOrdinaryCi !== true);
   const requiredValidators = requiredFamilies.flatMap((family) => family.commands.map((command) => `${family.id}:${command.name}`));
   if (requiredFamilies.some(({ id }) => id === "M7F") && requiredFamilies.some(({ id }) => id === "M7G")) requiredValidators.push("M7F:standalone versus M7G child replay equivalence");

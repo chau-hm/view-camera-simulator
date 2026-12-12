@@ -4,11 +4,6 @@ import { appendFileSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeF
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { qualifyCandidate, verifyReleaseBContract } from './release-artifact-qualify.mjs';
-import { runPreflight, checkArchive } from './release-artifact-preflight.mjs';
-import { verifyPinned } from './pages-artifact.mjs';
-import { executeMirrorShiftSupplement } from './mirror-shift-supplement.mjs';
-import { findExecutedMirrorShiftRun, browserProfile, verifyBrowserSource, verifySeededGatherEvidence } from './mirror-shift-run-evidence.mjs';
-import { compatibleQualifiedArtifactPaths, reviewedOwnerPredecessors } from './historical-source-execution.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = 'chau-hm/view-camera-simulator';
@@ -17,12 +12,18 @@ const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8'
 const json = (data) => Buffer.from(`${JSON.stringify(data, null, 2)}\n`);
 const id = (value) => /^[1-9][0-9]{0,15}$/.test(value ?? '');
 
-export async function issueQualifiedArtifact(ids, { preflight = runPreflight, qualify = qualifyCandidate, browser = executeMirrorShiftSupplement,
-  findBrowserEvidence = findExecutedMirrorShiftRun,
+export async function issueQualifiedArtifact(ids, { preflight, qualify = qualifyCandidate, browser, findBrowserEvidence,
   download = (artifactId) => execFileSync('gh', ['api', `repos/${repo}/actions/artifacts/${artifactId}/zip`], { maxBuffer: 128 * 1024 * 1024 }),
   tempRoot = process.env.RUNNER_TEMP } = {}) {
   if (!Array.isArray(ids) || ids.length !== 6 || !/^[a-f0-9]{40}$/.test(ids[0] ?? '') || !ids.slice(1).every(id)) throw new Error('qualified-issuer-invalid-identifiers');
-  const candidate = await preflight(ids);
+  // The CLI verifies Release B before invoking this function. Keep the
+  // profile-bearing dependency graph behind that gate.
+  const { compatibleQualifiedArtifactPaths, reviewedOwnerPredecessors } = await import('./historical-source-execution.mjs');
+  const { runPreflight, checkArchive } = await import('./release-artifact-preflight.mjs');
+  const { verifyPinned } = await import('./pages-artifact.mjs');
+  const { executeMirrorShiftSupplement } = await import('./mirror-shift-supplement.mjs');
+  const { findExecutedMirrorShiftRun, browserProfile, verifyBrowserSource, verifySeededGatherEvidence } = await import('./mirror-shift-run-evidence.mjs');
+  const candidate = await (preflight ?? runPreflight)(ids);
   if (candidate?.status !== 'RELEASE_PREFLIGHT_VERIFIED' || candidate.source !== ids[0] || candidate.artifact?.id !== ids[5]) throw new Error('qualified-issuer-preflight-mismatch');
   // This first issuer supports sources with the same source-era policy as the
   // reviewed issuer. Older sources remain on the existing D1 path. This is an
@@ -52,10 +53,10 @@ export async function issueQualifiedArtifact(ids, { preflight = runPreflight, qu
     execFileSync('python3', [join(root, 'scripts/extract-pages-artifact.py'), zip, join(stage, 'candidate')]);
     rmSync(zip);
     verifyPinned(join(stage, 'candidate'), candidate.identity, { sourceCommit: candidate.source, sourceTree: candidate.tree }, true);
-    const reused = findBrowserEvidence({ source: candidate.source, tree: candidate.tree, workflowBlob: blobs[paths[2]] });
+    const reused = (findBrowserEvidence ?? findExecutedMirrorShiftRun)({ source: candidate.source, tree: candidate.tree, workflowBlob: blobs[paths[2]] });
     if (reused && (reused.status !== 'MIRROR_SHIFT_SOURCE_RUN_VERIFIED' || reused.source !== candidate.source || reused.tree !== candidate.tree || reused.reflection !== 'EXECUTED' || !['EXECUTED', 'NOT_APPLICABLE_TO_PUSH'].includes(reused.sharedGather))) throw new Error('qualified-issuer-browser-reuse-invalid');
     const missing = { reflection: reused?.reflection !== 'EXECUTED', sharedGather: reused?.sharedGather !== 'EXECUTED' };
-    const supplement = missing.reflection || missing.sharedGather ? browser({ source: candidate.source, tree: candidate.tree }, { repositoryRoot: root, lanes: missing }) : null;
+    const supplement = missing.reflection || missing.sharedGather ? (browser ?? executeMirrorShiftSupplement)({ source: candidate.source, tree: candidate.tree }, { repositoryRoot: root, lanes: missing }) : null;
     if (supplement && (supplement.status !== 'MIRROR_SHIFT_SUPPLEMENT_EXECUTED' || supplement.source !== candidate.source || supplement.tree !== candidate.tree || supplement.reflection !== (missing.reflection ? 'EXECUTED' : 'NOT_RUN') || supplement.sharedGather !== (missing.sharedGather ? 'EXECUTED' : 'NOT_RUN'))) throw new Error('qualified-issuer-browser-supplement-invalid');
     let complete = reused ?? supplement;
     if (reused && supplement) complete = { ...reused, status: 'MIRROR_SHIFT_COMBINED_VERIFIED', reflection: 'EXECUTED', sharedGather: 'EXECUTED', supplementalExecutionMs: supplement.executionMs,
