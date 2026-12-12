@@ -22,7 +22,7 @@ if(resolve(fileURLToPath(import.meta.url))!==wrapperPath) {
   throw Error('Run the tilted capture wrapper from the supplied source root');
 }
 const a2ProducerDigests=Object.fromEntries(await Promise.all(
-  ['capture-tilted.mjs','instrumentation.mjs','precision-observer.mjs'].map(async name=>[
+  ['capture-tilted.mjs','raster-tap.mjs','raster-observer.mjs','instrumentation.mjs','precision-observer.mjs'].map(async name=>[
     name,createHash('sha256').update(await readFile(resolve(a2,name))).digest('hex'),
   ]),
 ));
@@ -38,10 +38,10 @@ script=injectUnique(script,
 );
 script=injectUnique(script,
   'import { instrumentRenderer, requireReviewedRenderer } from "./source-injection.mjs";',
-  `import { instrumentA2Renderer } from ${JSON.stringify(pathToFileURL(resolve(a2,'instrumentation.mjs')).href)};`,
+  `import { addRasterTap } from ${JSON.stringify(pathToFileURL(resolve(a2,'raster-tap.mjs')).href)};\nimport { instrumentA2Renderer } from ${JSON.stringify(pathToFileURL(resolve(a2,'instrumentation.mjs')).href)};`,
 );
 script=injectUnique(script,'requireReviewedRenderer(sourceBytes);',`const a2RendererSha = ${JSON.stringify(expectedSha)};`);
-script=injectUnique(script,'code = instrumentRenderer(code, tap);','code = instrumentA2Renderer(code, a2RendererSha, tap);');
+script=injectUnique(script,'code = instrumentRenderer(code, tap);','code = addRasterTap(instrumentA2Renderer(code, a2RendererSha, tap));');
 if(useLinuxSwiftShader) {
   script=injectUnique(script,'const launchArgs = ["--use-angle=metal","--enable-unsafe-swiftshader"];','const launchArgs = ["--use-angle=swiftshader","--enable-unsafe-swiftshader"];');
   // Standalone expect uses 5 s independently of page.setDefaultTimeout.
@@ -52,6 +52,10 @@ if(useLinuxSwiftShader) {
     script=injectUnique(script,slot+');',slot+',{timeout:35_000});');
   }
 }
+// The raster profile requires SwiftShader on local recaptures too.
+if(!useLinuxSwiftShader) {
+  script=injectUnique(script,'--use-angle=metal','--use-angle=swiftshader');
+}
 script=script.replaceAll('new URL("./rtt-tap.txt", import.meta.url)',
   `new URL(${JSON.stringify(pathToFileURL(resolve(a1,'rtt-tap.txt')).href)})`);
 script=script.replaceAll('new URL("./" + file, import.meta.url)',
@@ -60,7 +64,15 @@ script=injectUnique(script,'const url="/simulator/free/architecture-foreground?r
 script=injectUnique(script,'  async function probe(tag,grid=false){',`  let a2ExpectedPolicy="legacy";
   async function probe(tag,grid=false){`);
 script=injectUnique(script,'    const {raw,final,coc,depth,...data}=result;',`    if(ui["data-rtt-render-extent-policy"]!==a2ExpectedPolicy || result.completion?.request?.requestId!==result.request?.requestId || result.completion?.frameId!==result.frameId || result.completion?.status!=="completed" || result.completion?.request?.effectiveRenderExtentPolicyIdentity!==result.request?.effectiveRenderExtentPolicyIdentity || Number(ui["data-rtt-camera-near-world"])!==result.nearM || Number(ui["data-rtt-camera-far-world"])!==result.farM) throw Error("A2 effective policy or capture provenance mismatch");
-    const {raw,final,coc,depth,...data}=result;`);
+    const {raw,final,coc,depth,...data}=result;
+    if (grid) {
+      const {geometry,...raster}=data.a2Raster;
+      const geometrySha256=createHash("sha256").update(geometry).digest("hex");
+      // Retain the common mounted inventory once. Every frame independently binds it.
+      if(tag==="tilted-stress-legacy")await writeFile(resolve(output,"raster-geometry.json"),geometry);
+      const observerSha256=createHash("sha256").update(JSON.stringify(data.a2GpuObserver)).digest("hex");
+      data.a2Raster={...raster,geometrySha256,observerSha256};
+    }`);
 const matchedTiltedSequence=`  async function setA2ExtentPolicy(policy){
     const previousRequestId=await rtt.getAttribute("data-frame-request-id");
     await page.evaluate(policy=>{
@@ -95,7 +107,7 @@ script=injectUnique(script,
 );
 script=injectUnique(script,
   '...data,ui,acceptedUi,cameraState,url:page.url(),seed,browser:browser.version(),launchArgs,producerDigests,',
-  `...data,ui,acceptedUi,cameraState,url:page.url(),seed,browser:browser.version(),launchArgs,producerDigests,a2CaptureRendererSha:a2RendererSha,a2CaptureEntrypoint:"capture-tilted.mjs",a2CaptureVariant:"matched-tilted-v1",a2Policy:acceptedUi["data-rtt-render-extent-policy"],a2ExecutionBackend:${JSON.stringify(useLinuxSwiftShader?'linux-swiftshader-webgl2':'host-default-webgl2')},a2ProducerDigests:${JSON.stringify(a2ProducerDigests)},`,
+  `...data,ui,acceptedUi,cameraState,url:page.url(),seed,browser:browser.version(),launchArgs,producerDigests,a2CaptureRendererSha:a2RendererSha,a2CaptureEntrypoint:"capture-tilted.mjs",a2CaptureVariant:"matched-tilted-v1",a2Policy:acceptedUi["data-rtt-render-extent-policy"],a2ExecutionBackend:${JSON.stringify(useLinuxSwiftShader?'linux-swiftshader-webgl2':'local-swiftshader-webgl2')},a2ProducerDigests:${JSON.stringify(a2ProducerDigests)},`,
 );
 
 const requiredTags=[
