@@ -6,28 +6,28 @@
 
 | Gate | Status | Scope and next evidence |
 |---|---|---|
-| Exact selection, review packet | PASS_LOCAL | #436 approved in the supplied independent review. GitHub merge and future main qualification remain separate. |
-| Canonical integration | PASS_LOCAL | The stack includes the QSP1 merge at `d7e1a296`. #436 carries its exact-selection coverage. #437 combines the two issuer contracts. |
-| Single graph and corrections | PENDING_REVIEW | Review #437 against #436, then the two-file cutover increment against #437. |
+| Exact selection, review packet | MERGED | #436 landed as 3278e90d. Recheck candidate qualification at release time. |
+| Canonical integration | PASS_LOCAL | #437 incorporates main through 4bf24cf1 including QSP1 and #439. |
+| Single graph and corrections | PENDING_REVIEW | Review #437 against main, then the two-file cutover increment against #437. |
 | Recovery procedure | PASS_LOCAL | [Request, failure classes and stop conditions](SINGLE_RELEASE.md#reconciliation-and-rollback) documented. |
 | Recovery implementation | PASS_LOCAL | Actual retained-request consumer, operation, job steps, live-byte fixture, ambiguous recording and post-approval recheck. Unknown outcomes block. |
 | Recovery and cancellation on hosted GitHub | NOT_RUN | Exercise rejection, cancellation timing, partial writes, ambiguous Pages/status response and a newly approved recovery. |
-| Durable association writer | PASS_LOCAL | Single status POST after sampling and exact read-back. |
-| Durable association reader | PASS_LOCAL | Final job, approval, log/Pages outcome, unique earlier bot status and exact retained identity checked together. |
-| Binding visibility after completion | NOT_RUN | Exercise final and inactive statuses and actual job-log permissions in the disposable target. GitHub expires past deployment statuses after 90 days. [Status retention](https://docs.github.com/en/rest/deployments/statuses#data-retention). |
+| Durable association writer | PASS_HOSTED | Isolated A and B recorded and read back one bot status each after live Pages success and public sampling. |
+| Durable association reader | PASS_READ_ONLY | Recheck the original operation ID from its job log, binding, final success, approval and retained identity. See the R2 finding below. |
+| Binding visibility after completion | PASS_READ_ONLY | A kept binding 24650633861 and success 24650635644 after becoming inactive. Missing evidence still blocks. |
 | Authentic previous deployment and eligible successor | PASS_LOCAL | Authenticate A's source, retention, bytes and recorded deployment. A revoked A can be observed and replaced by eligible B. Selecting A or revoking B before publication blocks the writer. |
 | Replacing a revoked deployment on GitHub | NOT_RUN | Publish isolated A, revoke its record, replace A with eligible B and reject rollback to A. |
 | Legacy reader closure | PASS_LOCAL | The scratch directory contains the retained reader, exact transport and source/run identity checks. It excludes current qualification code, the profile operand and legacy orchestration. |
 | Original hosted evidence | PASS_READ_ONLY | Exact GETs for the deployment, legacy qualified archive and both Releases below. |
 | Hosted workflow retirement | NOT_RUN | Disable, remove entry points, rename and delete only in the disposable repository, repeating the original lookups after each operation. |
 | Retained rollback contract | PASS_LOCAL | Exact single-workflow association and original legacy publication evidence. |
-| Exact hosted publication and rollback | NOT_RUN | Distinguishable payloads A → B → A under fresh approvals. |
+| Exact hosted publication and rollback | PARTIAL | A and B published. B → retained A still needs separate authorization, real admission, fresh approval and a completed association audit. |
 | Known fallback and eligibility | PASS_READ_ONLY | 8439943337 / 48540496403 / 149131526948 at the verified snapshot. Refresh mutable state before use. |
 | QSP load order | PASS_LOCAL | Subprocess controls exercise the actual qualification entry point, checked Release B boundary and protected imports. The retained reader also runs from the reduced scratch directory. |
 | Authoritative CI | PENDING_REVIEW | Inspect the current-head checks for [#436](https://github.com/chau-hm/view-camera-simulator/pull/436/checks), [#437](https://github.com/chau-hm/view-camera-simulator/pull/437/checks) and [#438](https://github.com/chau-hm/view-camera-simulator/pull/438/checks). Refresh candidate source and qualification after any merge. |
-| Isolated target setup | PENDING_AUTHORIZATION | R1 provisions the target and collects assigned IDs for independent review of the fixture. [Setup and evidence matrix](ISOLATED-HOSTED-REHEARSAL.md). |
-| Isolated publication | PENDING_AUTHORIZATION | R2 requires acceptance of that target-specific identity patch, QSP operands and SEED bootstrap. |
-| Metadata lifetime and trust | CONDITIONAL | BOUNDED_RECONCILIATION_REQUIRED for long-idle replacement if required proof disappears. Current paths block missing bindings or execution evidence. Before cutover, obtain owner acceptance of this limit or a separately reviewed recovery procedure. [Evidence matrix](ISOLATED-HOSTED-REHEARSAL.md). |
+| Isolated target setup | PASS_HOSTED | The R1 fixture uses assigned repository and environment IDs. Preserve the registered paths. |
+| Isolated publication | PENDING_REVIEW | SEED, A and B completed. Both switches are off. Review R2F before resuming the [matrix](ISOLATED-HOSTED-REHEARSAL.md). |
+| Metadata lifetime and trust | CONDITIONAL | Long-idle recovery remains undecided. Current paths block missing bindings or execution evidence. Before cutover, obtain owner acceptance of this limit or a separately reviewed recovery procedure. [Evidence matrix](ISOLATED-HOSTED-REHEARSAL.md). |
 | Single-writer cutover and fallback retirement | BLOCKED | Requires independent review, successful hosted matrix, verified fallback, drained writers and explicit owner authorization. |
 
 Until the [workflow identity retirement experiment](ISOLATED-HOSTED-REHEARSAL.md) proves otherwise, preserve original workflow identities at their original paths, disabled, and keep authenticated historical lookups. Never leave a second usable production writer. An inert identity file is a historical dependency and yields no claim of active orchestration savings.
@@ -59,6 +59,12 @@ The three sources share payload SHA-256 `d263b03c92a13049544e00dd5a4d3e296528a04
 | `qualified-artifact-issuer`, `qualified-artifact-verify`, `retained-release`, `retained-release-workflow` | Keep original run, step and archive readers, invalidations, current environment, previous-outcome and recovery checks. After handover remove legacy list/CLI branches, cross-workflow waits and duplicate stage transfer/restore code. Preserve visibility checks on current uploads. |
 | Main producer, preflight, source profiles, historical and Mirror proofs, retained archive, tar and public checks | Keep. Maintain the independent producer logs, pinned pilot and D1 inputs, original A1/A2 evidence, source-era routing, test fixtures and local diagnostic commands. Retain the canonical QSP1 profile, reviewed transport pin and guarded qualification imports. |
 
+## Historical success after replacement
+
+After B replaced A, Pages returned `purging_cdn` and later an empty status for A. The original reader rejected A despite the preserved association. The trusted writer required live `succeed` before recording the binding. Authenticate the original operation from the log and recorded evidence without polling its mutable state again. An empty or transitional state cannot authorize a live recording or resolve an incident. Lost logs, workflow metadata, approvals, bindings or assets still block. Review the writer invariant before any activation.
+
+Before cutover, recheck B as the current predecessor, authenticate A deployment 8499002475 and independently verify the eligibility of Release 479668362. Keep both writers inert until independent acceptance. Require a fresh protected approval for the isolated rollback and verify restored bytes and the new deployment before lifecycle and retirement experiments.
+
 ## Comparable size and cost
 
 The ledger counts complete physical files (including blanks) and the 42-line Main producer block. Shared policy, tests, documentation and the 570-line promotion surface are outside it. The new transport helper and the run-identity module are counted in full. The 12-line shared RQ1-A profile is a qualification operand.
@@ -69,14 +75,14 @@ The ledger counts complete physical files (including blanks) and the 42-line Mai
 | Current canonical legacy path | 29 / 4,393 | 3 | 2 / yes | 105 / 41 | 19 + variable / 8 |
 | Previous review-fix stack on original baseline | 30 / 4,996 | 3 active + 1 disabled | Existing production path | Previously projected 105 / 76 | Previously projected 14 / 8 |
 | Reconciled dormant stack | 32 / 5,125 | 3 active + 1 disabled | Existing production path | Existing production path | Existing production path |
-| Projected single workflow | 27 / 4,030 | 1 | 0 / none | 105 / 76 | 14 / 8 |
+| Projected single workflow | 27 / 4,030 | 1 | 0 / none | 103 / 74 | 14 / 8 |
 | Later removal of candidate CLI, if approved | 26 / 3,766 | 1 | 0 / none | Same | Same |
 
 **Projection assumptions.** The five proposed retirements total 1,095 lines. The CLI accounts for a further 264 lines. The original-slot count on QSP1 main is 28 files and 4,386 lines. A required inert workflow identity would add its actual files and lines at cutover. Until the metadata experiment succeeds, all five legacy paths remain in the production ledger.
 
-**Modeled costs.** Counts describe one previous deployment, distinct prior and target Releases, four illustrative Mirror reads and zero retries. They exclude Git operations, public HTTP samples and service-internal requests. Each full single-workflow association costs 14 repository REST reads at admission and again after approval. The cold estimate is 105 reads and 14 transfers. A retained path uses 76 and 8, respectively. Reusing an already authenticated target Release within each check saves 16 reads and two downloads when it is the same Release as the predecessor. The two operator actions are dispatch and protected approval. At cold qualification the Release B gate makes one Git `ls-remote` read of main, as in the preceding draft. Compared with canonical QSP1, the single issuer checks three additional paths, each with four local Git operations (canonical blob, tracked blob, diff and unfiltered file hash). Retained publication omits this first-issue gate. The existing job entry and protected publication checks also read remote main. These Git operations are outside the REST estimate. Historical revocation classification uses the same authenticated descriptor and archive.
+**Modeled costs.** Counts describe one previous deployment, distinct prior and target Releases, four illustrative Mirror reads and zero retries. They exclude Git operations, public HTTP samples and service-internal requests. Each full single-workflow association costs 13 repository REST reads at admission and again after approval. The cold estimate is 103 reads and 14 transfers. A retained path uses 74 and 8, respectively. Reusing an already authenticated target Release within each check saves 16 reads and two downloads when it is the same Release as the predecessor. The two operator actions are dispatch and protected approval. At cold qualification the Release B gate makes one Git `ls-remote` read of main, as in the preceding draft. Compared with canonical QSP1, the single issuer checks three additional paths, each with four local Git operations (canonical blob, tracked blob, diff and unfiltered file hash). Retained publication omits this first-issue gate. The existing job entry and protected publication checks also read remote main. These Git operations are outside the REST estimate. Historical revocation classification uses the same authenticated descriptor and archive.
 
-**Incident-only estimate.** A retained replacement following a failed recording, with no stored binding and a three-file public observation, uses 73 REST calls and seven payload transfers. That covers admission (15), stage (15), package (3), protected revalidation (33) and recording (7). A persisted binding adds up to three approval reads and, for a different target Release, up to 24 retained reads and three downloads. A verified-release public sample adds up to 48 reads and six downloads across the three boundaries. Exact rollback also authenticates its supplied prior deployment. Hosted measurements, status availability and actual retirement remain open.
+**Incident-only estimate.** A retained replacement following a failed recording, with no stored binding and a three-file public observation, uses 73 REST calls and seven payload transfers. That covers admission (15), stage (15), package (3), protected revalidation (33) and recording (7). A persisted binding adds up to three approval reads and, for a different target Release, up to 24 retained reads and three downloads. A verified-release public sample adds up to 48 reads and six downloads across the three boundaries. Ordinary single-workflow rollback adds seven reads per prior check (run, workflow, jobs, deployment, statuses, step log and approval) at admission, staging and protected revalidation. With the selected Release already authenticated, the model falls from 76 + 3 × 8 = 100 to 74 + 3 × 7 = 95. The incident-only estimate retains its live outcome reads. No measured runtime reduction is implied.
 
 ## Handover and recovery
 

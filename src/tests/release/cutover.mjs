@@ -74,6 +74,11 @@ try {
     'scripts/qualified-artifact-issuer.mjs', 'scripts/rq1a-source-profile.mjs']) {
     assert.equal(existsSync(join(scratch, path)), false);
   }
+  // Only the historical audit excludes mutable Pages state. Live and incident reads remain mandatory.
+  const historicalRead = read => path => {
+    assert.ok(!path.startsWith('pages/deployments/'), 'historical audit polled live operation state');
+    return read(path);
+  };
   const { request, exactArchive, selectedRelease, reconcileSelection } = await load('release-single');
   const { releasePin } = await load('retained-release-workflow');
   const { readReleaseEvidence, verifyDeploymentAssociation } = await load('retained-release');
@@ -85,7 +90,7 @@ try {
     if (path === 'deployments/12/statuses?per_page=100') return [{ state: 'in_progress', log_url: '', created_at: '2026-12-11T00:00:00Z' }];
     throw Error(`Unexpected projection lookup ${path}`);
   };
-  assert.throws(() => verifyDeploymentAssociation('12', { readApi: readPending }), /deployment-success-unverified/);
+  assert.throws(() => verifyDeploymentAssociation('12', { readApi: historicalRead(readPending) }), /deployment-success-unverified/);
   await assert.rejects(reconcileSelection({ mode: 'rollback', previous: '12' }, undefined, { runId: '13', source: main },
     undefined, { api: readPending }), /previous-pages-deployment-unresolved/);
   console.log('Projected readers rejected incomplete deployment and unapproved rollback without legacy orchestration');
@@ -116,7 +121,7 @@ try {
     const current = readCurrent();
     console.log('Current github-pages deployment observed', current);
     const checkHistoricalDeployment = () => {
-      const prior = verifyDeploymentAssociation(expected, { readApi: read, invalidations });
+      const prior = verifyDeploymentAssociation(expected, { readApi: historicalRead(read), invalidations });
       assert.equal(prior.workflow, '.github/workflows/deploy-production.yml');
       assert.equal(prior.runId, fallback.run);
       assert.equal(prior.attempt, fallback.attempt);
