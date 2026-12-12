@@ -14,6 +14,24 @@ npm run ci:local
 
 Start the server with `dev`. During implementation choose a real test file or an owner ID from `scripts/local-ci/owners.json` for quick feedback. Fetch the actual intended integration base (use it instead of `origin/main` for an integration-branch PR) and use Affected when the changed scope is understood; it includes committed and worktree changes. Read its report: provisional or unmapped ownership, missing required browser checks, unstable source, or other limitations may make the result `INCOMPLETE`, not a full pass. Inspect changed paths, selected owners and tests, browser contracts and executed/verified evidence, fallback, incomplete reasons, and exact source identity. Provisional or unmapped ownership retains full Vitest fallback and `INCOMPLETE`; a passing fallback does not prove ownership or browser/native qualification. Use `--with-e2e` when mapped owner-required browser coverage is needed. Add explicit browser/native proof where the contract requires it. Run full local CI when appropriate for the change; it covers CSS, lint, typecheck, full Vitest and build, but not browser, historical, or native qualification. GitHub PR validation is independently authoritative. Do not run the full suite after every small iteration.
 
+### Local qualification impact report
+
+From a **trusted tooling checkout**, run this Node 24 command with immutable commit IDs. To inspect another local clone, invoke the trusted script by absolute path with that clone as the working directory. Do not run the target branch’s copy of the tool. The installation and its locally recorded `origin/main` are trust anchors. The policy must be on that main’s first-parent history. The report reads policy modules from that exact commit into a temporary directory and removes them afterwards. Candidate code, manifests and Git blobs are inspection data.
+
+```sh
+node scripts/local-ci/qualification-impact.mjs --base "$BASE_SHA" --head "$HEAD_SHA" --policy "$POLICY_SHA"
+# Add --json for machine output. Optional --upstream SHA attributes a known stack.
+# Optional --merge SHA inspects a locally available two-parent merge with this exact base and head.
+```
+
+The three-dot comparison includes deleted and renamed-from paths. The default attribution boundary is the merge-base. An inherited difference needs both unchanged bytes from the parent and a parent-side change witnessed against the fork or a unique parent/policy merge-base. An older canonical base alone does not establish a stack change. Git identity comparisons do not identify the commit that introduced an edit. The report distinguishes ordinary requirements, unknown ownership, named producer inputs, the Mirror source-byte check and exact historical source operands. Only selected registry groups and ordinary registered families are checked for local presence. Other current-suite prerequisites such as A1/A2 acquisition, remote retention, all executed browser evidence and release eligibility remain unassessed.
+
+Exit 0 means the committed comparison ran. It can still report unresolved ownership, missing source or a profile mismatch. Exit 2 means the comparison could not be completed, for example because ancestry is shallow or ambiguous. Each invocation is an immutable snapshot. An optional merge object binds parent identities but does not authenticate a hosted workflow. Nothing is fetched, no refs or source files are written, and no validation is executed. Read the ordinary and applicable historical requirements regardless of the advisory result.
+
+Run `node --test scripts/local-ci/qualification-impact.test.mjs` for synthetic controls. `node scripts/local-ci/qualification-impact-replay.mjs` additionally exercises frozen hosted comparisons when their historical object IDs are present. Neither route qualifies a candidate.
+
+The three exact impact-tool scripts belong to ordinary unit CI. `src/tests/unit/localCiContracts.test.ts` executes the Node controls and checks the receipt comparator against a changed assertion and missing historical objects. Full replay of frozen PR receipts still requires the original local objects. Developers consume the CLI output. The historical runner, issuer and release readers do not consume it. The CLI reads their trusted inputs in the opposite direction. Changes to those inputs retain their existing historical routing, and A2 still applies its own current-candidate dependency profile.
+
 ### Vitest worker RPC troubleshooting
 
 Vitest 3.2.7 runs test files in isolated fork workers by default. Its internal

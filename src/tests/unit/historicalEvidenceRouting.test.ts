@@ -477,6 +477,17 @@ describe("historical evidence change routing", () => {
     expect(classifyChangedPaths(["scripts/ground-glass-a2/unknown-capture.mjs"]).decision).toBe("UNVERIFIED");
   });
 
+  it("routes the exact AS2 authority descriptor as shared qualification infrastructure", () => {
+    const path = "scripts/ground-glass-a2/authority-policy.json";
+    const result = classifyChangedPaths([path]);
+    expect(result.decision).toBe("QUALIFIED");
+    expect(result.reasons).toContain(`shared-qualification-path:${path}`);
+    expect(result.pathOwnership).toEqual([expect.objectContaining({
+      path, classification: "qualification-infrastructure", unresolved: false,
+    })]);
+    expect(classifyChangedPaths(["scripts/ground-glass-a2/unknown-capture.mjs"]).decision).toBe("UNVERIFIED");
+  });
+
   it("routes multiple report families and closes shared report dependencies", () => {
     expect(classifyChangedPaths([
       "docs/architecture/GROUND_GLASS_M7H_BROAD_E2E_TRIAGE_REPORT.json",
@@ -737,5 +748,17 @@ describe("historical evidence event discovery", () => {
       throw new Error(`unexpected git command ${args[0]}`);
     };
     await expect(discoverPushPaths({ before: sha("b"), after: sha("a") }, { runGit })).rejects.toThrow("before-commit-unavailable");
+  });
+});
+
+
+describe("RQ1-A qualification policy ownership", () => {
+  it("routes the exact policy to ordinary unit tests and keeps unrelated paths separate", () => {
+    const profile = classifyChangedPaths(["scripts/rq1a-source-profile.mjs"]);
+    expect(profile.pathOwnership[0]).toMatchObject({ classification: "ordinary-ci", ordinaryCiOwners: ["ordinary-ci:unit-tests"], unresolved: false });
+    expect(classifyChangedPaths(["scripts/release-artifact-transport.mjs"])).toMatchObject({ broad: true });
+    expect(classifyChangedPaths(["scripts/mirror-shift-run-evidence.mjs"])).toMatchObject({ broad: true });
+    expect(classifyChangedPaths(["README.md"]).pathOwnership[0]).toMatchObject({ classification: "non-evidence", unresolved: false });
+    expect(classifyChangedPaths(["scripts/unreviewed-m7z-evidence.mjs"]).decision).toBe("UNVERIFIED");
   });
 });

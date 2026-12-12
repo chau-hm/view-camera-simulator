@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { A2_REPOSITORY, A2_SCOPE, A2_WORKFLOW, a2CandidateIdentity, a2Git } from "./hosted-candidate.mjs";
+import { A2_REPOSITORY, A2_SCOPE, a2CandidateIdentity, a2Git, rawInventory } from "./hosted-candidate.mjs";
 import { classifyA2Candidate } from "./current-dependency-profile.mjs";
 import { A2_HISTORICAL_PROFILE } from "./historical-profile.mjs";
 
@@ -21,6 +21,8 @@ const captureInputs = [
   "scripts/ground-glass-a1/source-injection.mjs",
   "scripts/ground-glass-a2/capture.mjs",
   "scripts/ground-glass-a2/capture-tilted.mjs",
+  "scripts/ground-glass-a2/raster-tap.mjs",
+  "scripts/ground-glass-a2/raster-observer.mjs",
   "scripts/ground-glass-a2/instrumentation.mjs",
   "scripts/ground-glass-a2/precision-observer.mjs",
   "scripts/ground-glass-a2/witnesses.mjs",
@@ -111,42 +113,57 @@ function capture(candidateRoot, source, evidenceRoot, scratch) {
 async function assess(candidateRoot, source, evidenceRoot, resultFile) {
   const candidate = verifyCaptureTooling(candidateRoot, source);
   const { assessA2CandidateEvidence } = await import("./candidate-assessment.mjs");
-  const raw = listFiles(evidenceRoot).map((path) => {
-    const bytes = readFileSync(join(evidenceRoot, path));
-    return { path, bytes: bytes.length, sha256: sha256(bytes) };
-  });
+  const raw = rawInventory(evidenceRoot);
   const assessment = await assessA2CandidateEvidence({ repositoryRoot: candidateRoot, candidateSha: source,
     candidateTree: candidate.tree, evidenceRoot });
-  const output = JSON.stringify({ candidate, scope: A2_SCOPE, raw, assessment }, null, 2) + "\n";
+  const execution = process.env.A2_AUTHORITY_IDENTITY ? hostedExecution() : null;
+  const output = JSON.stringify({ candidate, scope: A2_SCOPE, execution, raw, assessment }, null, 2) + "\n";
   writeFileSync(resultFile, output);
   if (assessment.accepted !== true) throw new Error("a2-candidate-runtime-rejected");
   return { inventoryDigest: digest(JSON.stringify(raw)), assessmentDigest: digest(output) };
 }
 
-async function receipt(candidateRoot, source, evidenceRoot, out) {
-  const { GITHUB_REPOSITORY, GITHUB_EVENT_NAME, GITHUB_REF, GITHUB_SHA, GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT,
-    A2_RAW_ARTIFACT_ID, A2_RAW_ARTIFACT_DIGEST, A2_HISTORICAL_REPLAY_REPORT } = process.env;
+function hostedExecution() {
+  const { A2_AUTHORITY_IDENTITY, GITHUB_SHA, GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT } = process.env;
+  const authority = JSON.parse(A2_AUTHORITY_IDENTITY);
   const runId = Number(GITHUB_RUN_ID);
   const attempt = Number(GITHUB_RUN_ATTEMPT);
-  const artifactId = Number(A2_RAW_ARTIFACT_ID);
-  if (GITHUB_REPOSITORY !== A2_REPOSITORY || GITHUB_EVENT_NAME !== "workflow_dispatch" ||
-    GITHUB_REF !== "refs/heads/main" || a2Git(authorityRoot, "rev-parse", "HEAD") !== GITHUB_SHA ||
-    [runId, attempt, artifactId].some((id) => !Number.isSafeInteger(id) || id <= 0) ||
-    !/^[a-f0-9]{64}$/.test(A2_RAW_ARTIFACT_DIGEST ?? "")) throw new Error("a2-receipt-workflow-context-unverified");
+  if (process.env.GITHUB_REPOSITORY !== A2_REPOSITORY || process.env.GITHUB_EVENT_NAME !== "workflow_dispatch" ||
+      process.env.GITHUB_REF !== "refs/heads/main" || authority.dispatchSha !== GITHUB_SHA ||
+      authority.executionSha !== a2Git(authorityRoot, "rev-parse", "HEAD") ||
+      ![runId, attempt].every((v) => Number.isSafeInteger(v) && v > 0)) {
+    throw new Error("a2-authority-workflow-context-unverified");
+  }
+  return { repository: A2_REPOSITORY, authority, runId, attempt };
+}
+
+function retainedUpload(id, digest) {
+  const value = Number(id);
+  if (!Number.isSafeInteger(value) || value <= 0 || !/^[a-f0-9]{64}$/.test(digest ?? "")) {
+    throw new Error("a2-upload-identity-unverified");
+  }
+  return { id: value, digest: `sha256:${digest}` };
+}
+
+function receipt(candidateRoot, source, assessmentFile, out) {
+  const { A2_RAW_ARTIFACT_ID, A2_RAW_ARTIFACT_DIGEST, A2_ASSESSMENT_ARTIFACT_ID,
+    A2_ASSESSMENT_ARTIFACT_DIGEST, A2_HISTORICAL_REPLAY_REPORT } = process.env;
+  const execution = hostedExecution();
   const historical = JSON.parse(readFileSync(A2_HISTORICAL_REPLAY_REPORT, "utf8"));
   if (historical.decision !== "A2_IMMUTABLE_HISTORICAL_REPLAY_PASS" ||
       historical.source !== A2_HISTORICAL_PROFILE.source || historical.tree !== A2_HISTORICAL_PROFILE.tree) {
     throw new Error("a2-receipt-historical-replay-unverified");
   }
   const candidate = checkSource(candidateRoot, source);
-  const evidence = await assess(candidateRoot, source, evidenceRoot, join(out, "a2-assessment.json"));
-  const workflowBlob = a2Git(authorityRoot, "rev-parse", "--verify", `${GITHUB_SHA}:${A2_WORKFLOW}`);
+  const bytes = readFileSync(assessmentFile);
+  const report = JSON.parse(bytes);
+  if (JSON.stringify(report.execution) !== JSON.stringify(execution) ||
+      JSON.stringify(report.candidate) !== JSON.stringify(candidate) || report.assessment?.accepted !== true ||
+      report.scope !== A2_SCOPE) throw new Error("a2-final-assessment-mismatch");
   writeFileSync(join(out, "a2-receipt.json"), JSON.stringify({
-    schemaVersion: 1, repository: A2_REPOSITORY, scope: A2_SCOPE,
-    decision: "A2_CURRENT_CANDIDATE_QUALIFIED", candidate, historical,
-    authority: { source: GITHUB_SHA, workflowBlob }, runId, attempt,
-    raw: { id: artifactId, digest: `sha256:${A2_RAW_ARTIFACT_DIGEST}`, inventoryDigest: evidence.inventoryDigest },
-    assessmentDigest: evidence.assessmentDigest,
+    schemaVersion: 2, ...execution, scope: A2_SCOPE, decision: "A2_CURRENT_CANDIDATE_QUALIFIED", candidate, historical,
+    raw: { ...retainedUpload(A2_RAW_ARTIFACT_ID, A2_RAW_ARTIFACT_DIGEST), inventoryDigest: digest(JSON.stringify(report.raw)) },
+    assessment: { ...retainedUpload(A2_ASSESSMENT_ARTIFACT_ID, A2_ASSESSMENT_ARTIFACT_DIGEST), contentDigest: digest(bytes) },
   }, null, 2) + "\n");
 }
 

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { executeMirrorShiftSupplement } from "../../../scripts/mirror-shift-supplement.mjs";
 // @ts-expect-error Existing JavaScript helper has no declarations
-import { compatibleQualifiedArtifactPaths } from "../../../scripts/historical-source-execution.mjs";
+import { compatibleQualifiedArtifactPaths, reviewedPreRq1OwnerManifest } from "../../../scripts/historical-source-execution.mjs";
 
 const source = "a".repeat(40), tree = "b".repeat(40);
 describe("selected-source Mirror Shift supplemental evidence", () => {
@@ -102,7 +102,11 @@ describe("selected-source Mirror Shift supplemental evidence", () => {
 
 describe("initial qualification policy compatibility", () => {
   it("allows only the reviewed qualification path additions", () => {
-    const current = JSON.parse(readFileSync("scripts/historical-evidence-manifest.json", "utf8"));
+    // Exercise the actual initial qualification policy, prior to later
+    // owner registrations. Current-source compatibility uses exact blob edges.
+    const initial = reviewedPreRq1OwnerManifest(readFileSync("scripts/historical-evidence-manifest.json"));
+    expect(initial?.blob).toBe("2aec92a04f57065a0275ed6ce72a55d562e16090");
+    const current = initial.manifest;
     const previous = structuredClone(current);
     previous.sharedQualificationPaths = previous.sharedQualificationPaths.filter((path: string) => !["scripts/mirror-shift-run-evidence.mjs", "scripts/mirror-shift-run-evidence.d.mts", "scripts/mirror-shift-supplement.mjs", "scripts/mirror-shift-supplement.d.mts", "scripts/qualified-artifact-issuer.mjs", "scripts/qualified-artifact-verify.mjs", "scripts/qualified-artifact-invalidations.json", "src/tests/unit/mirrorShiftRunEvidence.test.ts", "src/tests/unit/mirrorShiftSupplement.test.ts", "src/tests/unit/qualifiedArtifactVerify.test.ts"].includes(path));
     expect(compatibleQualifiedArtifactPaths(previous, current)).toBe(true);

@@ -72,6 +72,11 @@ const qualifyApplicationAssessment = (application, candidateContext = {}) => {
     const ledger = isRecord(visibility) ? visibility[state] : null;
     const preservedCount = isRecord(ledger) ? values(ledger.preservedByKind).reduce((sum, count) => sum + (Number.isInteger(count) && count >= 0 ? count : 0), 0) : 0;
     const recovered = isRecord(ledger) ? ledger.newlyVisibleByKind : null;
+    if (typeof candidateContext.candidateSha === "string" &&
+        (ledger?.profile !== "a2-swiftshader-visibility/v1" || !Array.isArray(ledger.explained) ||
+         !Array.isArray(ledger.unexplained) || ledger.unexplained.length !== 0)) {
+      addIssue(issues, `application:${state}-missing-raster-correspondence`);
+    }
     if (!isRecord(ledger) || ledger.sampleCount !== 5120 || ledger.openSamples <= 0 || preservedCount <= 0 ||
         !isRecord(recovered) || !Number.isInteger(recovered.architecture) || recovered.architecture <= 0 ||
         !Number.isInteger(recovered["added-ground"]) || recovered["added-ground"] <= 0 ||

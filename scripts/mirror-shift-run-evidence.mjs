@@ -1,3 +1,4 @@
+import { RQ1A_VALIDATION_BLOBS } from "./rq1a-source-profile.mjs";
 import { execFileSync } from 'node:child_process';
 import { stripVTControlCharacters } from 'node:util';
 
@@ -54,6 +55,7 @@ const A2_SEEDED_DEPENDENCIES = {
 const A2_OBLIQUE_VARIATION_DEPENDENCIES = { ...A2_SEEDED_DEPENDENCIES,
   'src/render/sceneSubjectRegistry.tsx': '0437d9e0da732841a3cd591a0ae4764122dcf134',
 };
+const RQ1A_SEEDED_DEPENDENCIES = Object.freeze({ ...A2_OBLIQUE_VARIATION_DEPENDENCIES, ...RQ1A_VALIDATION_BLOBS });
 export const SEEDED_EXTRA_SEEDS = ['1308956167', '2216828045', '2706139994'];
 export function browserProfile(blob) {
   if (blob === REVIEWED_WORKFLOW) return 'legacy';
@@ -68,7 +70,10 @@ export function verifyBrowserSource({ source, tree }, workflowBlob, { cwd = proc
   if (browserProfile(workflowBlob) === 'seeded') {
     const spec = git(`${source}:src/tests/e2e/ground-glass-dof-stability.spec.ts`);
     const registry = spec === A2_STABILITY_SPEC ? git(`${source}:src/render/sceneSubjectRegistry.tsx`) : null;
-    const dependencies = spec === A2_STABILITY_SPEC
+    const evolved = spec === A2_STABILITY_SPEC &&
+      registry === A2_OBLIQUE_VARIATION_DEPENDENCIES['src/render/sceneSubjectRegistry.tsx'] &&
+      git(`${source}:package.json`) === RQ1A_VALIDATION_BLOBS['package.json'];
+    const dependencies = evolved ? RQ1A_SEEDED_DEPENDENCIES : spec === A2_STABILITY_SPEC
       ? (registry === A2_OBLIQUE_VARIATION_DEPENDENCIES['src/render/sceneSubjectRegistry.tsx'] ? A2_OBLIQUE_VARIATION_DEPENDENCIES : A2_SEEDED_DEPENDENCIES)
       : SEEDED_DEPENDENCIES;
     for (const [path, expected] of Object.entries(dependencies)) {

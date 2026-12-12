@@ -428,13 +428,13 @@ jobs:
       - name: Allow full CI unless exact PR validation covers this push
         run: echo "Full CI is required for this event."
   historical-qualification:
+    # A PR merge receipt cannot qualify the separate pushed commit.
     needs: feature-push-routing
     if: >-
       always() &&
       !cancelled() &&
       !(needs.feature-push-routing.result == 'success' &&
-        (needs.feature-push-routing.outputs.decision == 'covered-by-pr' ||
-         needs.feature-push-routing.outputs.decision == 'no-commit'))
+        needs.feature-push-routing.outputs.decision == 'no-commit')
     uses: ./.github/workflows/historical-qualification.yml
     with:
       mode: ${{ github.event_name == 'push' && github.ref == 'refs/heads/production' && 'production-release' || 'changed' }}

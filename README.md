@@ -370,6 +370,20 @@ are `37490702733b5130bd9ec125e0d41102751ed004` (Pages CI),
 
 ### Main CI release candidate selection
 
+For an integrated Main push, the exact preflight selector is the full source
+SHA, Main run ID, attempt and artifact ID. Supply that run and attempt for
+both CI and producer in the existing six-argument preflight. The trusted
+repository and workflow, profile, artifact name, ZIP digest and original
+payload pin come from policy and authenticated reads. A matching site digest
+cannot substitute for the source or for the four producer logs.
+
+The separate qualified reader takes the issuer run, attempt and qualified
+artifact ID. It authenticates the issued evidence and checks invalidation.
+The caller still has to bind the returned source and record to its request,
+check current eligibility and seek protected approval. Neither direct check
+publishes. The ordinary deployment workflow still uses discovery.
+
+
 A successful canonical main push produces a Pages candidate after ordinary CI,
 using the same checked source and typecheck. Root Production Preview remains a
 separate bundle. The Pages bundle uses the after-typecheck profile, is tested
@@ -644,6 +658,15 @@ dispatched qualification and retention runs. Inspect those runs before a
 fresh request if a dispatch response is uncertain. Completed evidence can
 be reused. If publication has started, inspect the publication job and
 reconcile any uncertain outcome before retrying.
+
+If qualified-artifact page counts disagree, the parent discards the inventory
+and reads it again within a fixed budget. This includes a single unchanged
+row repeated at an adjacent page boundary when the next total increases by one.
+Other duplicate IDs stop discovery immediately. If it cannot establish completeness,
+it stops before selecting a candidate or dispatching qualification. A child
+identity error identifies the missing, malformed or conflicting field. Inspect
+the exact child run linked by the parent before making another request. The
+child can finish independently even when the parent cannot authenticate it.
 
 The orchestration concurrency group remains occupied while deployment waits
 for approval. Plans also use this group. GitHub can replace a pending request

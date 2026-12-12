@@ -368,6 +368,25 @@ The PR handoff is durable reviewer navigation, not independent evidence.
 
 The reviewer must inspect the actual branch/diff/tests/CI.
 
+### Admitting, changing or closing an evidence obligation
+
+When research introduces a lasting claim, or changes what an existing claim needs, put a short explanation in its design or handoff. Describe each **assertion and consumer** separately. A study may close while a current test still depends on its data. Permanent retention alone does not require fresh replay on every PR.
+
+- **Claim and boundary.** What observable fact must survive? Name the consumer and when it checks that fact. Distinguish active regression, historical research, human visual observation, source-era compatibility, candidate-specific release qualification and artifact provenance. One artifact can serve several of these purposes.
+- **Retention and recovery.** Identify the source commit/tree and required paths, artifact IDs or digests, tools, environment and known gaps. Name the subsystem or maintainer responsible for recovering each input. If recovery fails, record what is unavailable and which claim remains unverified.
+- **Freshness.** Say what requires new execution, what requires fresh metadata verification and what can be read from the original record. For example, a [source-era reader](../scripts/historical-source-execution.mjs) checks the actual source and trusted policy operands under a reviewed compatibility rule. The [qualified artifact verifier](../scripts/qualified-artifact-verify.mjs) checks the issuer, run/attempt, artifact availability, bytes and invalidations for that candidate. Retaining yesterday’s receipt cannot authorize deployment.
+- **Existing protection and closure.** Link any test or retained result that already protects the assertion. Identify a negative control that would fail if protection were lost. Reopen review when a consumer, oracle, input, environment or authority changes. Before relaxing or superseding an obligation, have an independent reviewer verify the successor against the original defect and negative control at each affected boundary, including older readers. Preserve original evidence and unresolved limitations. If equivalence or ownership is unknown, keep the existing requirements.
+
+#### Worked examples
+
+These consumer relationships were checked at `88d05dfc41df8f037b3799f2c8ce2fdd8b81316b`. This revision identifies the inspected repository, not the source of every original observation.
+
+| Assertion and consumer | Retention and recovery owner | What runs today and what reopens review |
+| --- | --- | --- |
+| The [M5U quadrature test](../src/tests/unit/groundGlassM5uQuadrature.test.ts) reads the historical M5S pixel IDs recorded by M5T, the frozen M5Q revision and the Q1–Q7 statuses. | The Ground Glass regression owner needs the [M5T report](architecture/GROUND_GLASS_M5T_QUADRATURE_SPATIAL_VALIDATION_REPORT.json), [M5Q thresholds](architecture/GROUND_GLASS_M5Q_FROZEN_THRESHOLDS.json) and [review-fix report](architecture/GROUND_GLASS_M5Q_REVIEW_FIX_2_REPORT.json) at their reviewed source. | Ordinary full Vitest executes N22/N23. Changing a retained pixel ID or Q3 status would fail its assertions. A fixture or oracle replacement must preserve those checks. This test makes no fresh native-rendering claim. |
+| [M7V policy](../scripts/evaluateM7vE2eQualification.mjs) compares the 75 skipped identities in [M7R’s report](architecture/GROUND_GLASS_M7R_BROAD_E2E_QUALIFICATION_RECOVERY_REPORT.json) to its reviewed matrix. [M7W replay](../scripts/run-m7w-evidence.mjs) consumes the M7V governance report and inventory. | Historical qualification and skip-governance owners recover the registered sources, reports, matrix and inventory. Preserve the hashes and source revision M7W verifies. | [Ordinary CI](../.github/workflows/pages.yml) runs M7R integrity and M7V policy. M7W runs under the [existing historical selection and cumulative release rules](testing/HISTORICAL_EVIDENCE_QUALIFICATION.md). Losing a historical identity or changing the governance report digest breaks the corresponding comparison. A change in test discovery or source-era policy reopens review. Checking the skip list does not execute the skipped tests. |
+| The [Room at Dawn architecture notes](../experiments/room-at-dawn/ARCHITECTURE_AND_LESSONS_LEARNED.md) cite the v9 human observation that a tilt adjustment redistributed sharpness. | The scene research owner keeps the [written observations](../experiments/room-at-dawn/evidence/human-acceptance-v9/README.md) and [manifest](../experiments/room-at-dawn/evidence/human-acceptance-v9/manifest.json), including the missing original screenshots and unknown capture revision. | No ordinary CI reader of this record was identified. External consumers remain unknown. Preserve the report. A claim about today’s renderer requires a new matched comparison on an identified source. Without a matched control view the new claim remains unverified. |
+
 ---
 
 ## 10. PR publication is normal completion

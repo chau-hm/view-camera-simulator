@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { writeFileSync, unlinkSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 // @ts-expect-error JavaScript helper without declarations
 import { INTEGRATED_SOURCE_BLOBS, runPreflight, verifyRun } from "../../../scripts/release-artifact-preflight.mjs";
@@ -7,6 +8,11 @@ import { INTEGRATED_SOURCE_BLOBS, runPreflight, verifyRun } from "../../../scrip
 import { fixture } from "./helpers/releasePreflightFixture.mjs";
 // @ts-expect-error JavaScript helper without declarations
 import { candidateIdentity, contentDigest, inventory } from "../../../scripts/pages-artifact.mjs";
+
+// @ts-expect-error JavaScript helper without declarations
+import { PAGES_ARTIFACT_SPEC, RETRIEVAL_PAGES_BLOB, RETRIEVAL_SOURCE_BLOBS, SEEDED_NAVIGATION_SPEC, SPLIT_SEEDED_NAVIGATION_BLOB, assessCandidateMetadata } from "../../../scripts/release-candidate-eligibility.mjs";
+// @ts-expect-error JavaScript helper without declarations
+import { selectCandidate } from "../../../scripts/release-candidate.mjs";
 
 type Fixture = ReturnType<typeof fixture>;
 function execute(f: Fixture) {
@@ -115,7 +121,119 @@ function integratedFixture() {
   f.pack(); return f;
 }
 
+// Independent reviewed identities; these synthetic records exercise the actual
+// discovery and preflight collectors, while the working-tree test hashes real bytes.
+function rq1aFixture() {
+  const f = integratedFixture();
+  Object.assign(f.blobs, {
+    ".github/workflows/pages.yml": "c0fad04adc0a77d29397c5c0d3a04f012d98a743",
+    "scripts/retrieve-ci-artifact.mjs": "905c6894b1e499be54e9025001c0308073fedd45",
+    "scripts/extract-pages-artifact.py": "716bdcc4e0f5ee7d74dbe68faf702672b9919914",
+    "src/tests/scene-variation-e2e/architecture-rise-seeded-materials-subpath-production.spec.ts": "5cf5f9bc73340259cb599c49d178ed6e3603a854",
+    "src/tests/scene-variation-e2e/pages-artifact.spec.ts": "f14aa0bcab77431e020ae2f72b6a667ee2487d3e",
+    "package.json": "77fa4ffdc163dd2c66020b42350af128b1d90a61",
+    "package-lock.json": "c2c2b080d313809454c394ca3f4c2271443cc988",
+    "scripts/local-ci/owners.json": "08ef650b35b5fa63501a6151e10e8904cc50a889",
+    "scripts/ci-local.mjs": "ce202075568c5ad01596810d5a2f5d0c6d52b5b4",
+    "scripts/local-ci/reporting.mjs": "17f8e55ffab2ae1da58d9cae3cf3c3174c396936",
+  });
+  return f;
+}
+
+function discoverIntegrated(f: Fixture) {
+  return selectCandidate({ main: f.source, history: [f.source], source: f.source,
+    runs: [{ ...f.ciRun, jobs: f.ciJobs }], artifacts: [f.artifact],
+    blobsBySource: { [f.source]: f.blobs }, assess: assessCandidateMetadata });
+}
+
+describe("RQ1-A release profile reconciliation", () => {
+  it.each(["reviewed original Pages spec", "current reload-budget Pages spec"])("collects the complete RQ1-A inventory for %s", (variant) => {
+    const f = rq1aFixture();
+    try {
+      if (variant.startsWith("current")) {
+        const bytes = readFileSync(PAGES_ARTIFACT_SPEC);
+        const blob = createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
+        expect(blob).toBe("5aeadf69264119bea346cc950b046b3e37bb367c");
+        f.blobs[PAGES_ARTIFACT_SPEC] = blob;
+      }
+      expect(discoverIntegrated(f).candidate.policy).toBe("main-ci-integrated-v1");
+      expect(execute(f).status).toBe("RELEASE_PREFLIGHT_VERIFIED");
+      for (const path of ["package-lock.json", "scripts/local-ci/owners.json", "scripts/ci-local.mjs", "scripts/local-ci/reporting.mjs"]) {
+        expect(f.calls.some((call: string[]) => call[0] === "git" && call[1] === "rev-parse" && call[2] === `${f.source}:${path}`)).toBe(true);
+      }
+    } finally { f.cleanup(); }
+  });
+  it.each([
+    ["wrong Local CI tuple", (f: Fixture) => { f.blobs["scripts/local-ci/reporting.mjs"] = "0".repeat(40); }],
+    ["wrong lockfile", (f: Fixture) => { f.blobs["package-lock.json"] = "0".repeat(40); }],
+    ["unknown Pages spec", (f: Fixture) => { f.blobs[PAGES_ARTIFACT_SPEC] = "0".repeat(40); }],
+    ["unknown seeded journey", (f: Fixture) => { f.blobs[SEEDED_NAVIGATION_SPEC] = "0".repeat(40); }],
+    ["old seeded journey mixed with RQ1-A", (f: Fixture) => { f.blobs[SEEDED_NAVIGATION_SPEC] = INTEGRATED_SOURCE_BLOBS[SEEDED_NAVIGATION_SPEC]; }],
+    ["wrong retrieval helper", (f: Fixture) => { f.blobs["scripts/retrieve-ci-artifact.mjs"] = "0".repeat(40); }],
+    ["wrong workflow identity", (f: Fixture) => { f.blobs[".github/workflows/pages.yml"] = "0".repeat(40); }],
+    ["RQ1-A package on the older integrated workflow", (f: Fixture) => { f.blobs[".github/workflows/pages.yml"] = "1f2f97b115ec4baf1b18ab8f3777eabe6efaa81e"; }],
+    ["missing actual prebuilt execution", (f: Fixture) => { f.ciJobs[2].steps.find((step: {name: string}) => step.name === "Test prebuilt candidate").conclusion = "skipped"; }],
+    ["modified artifact association", (f: Fixture) => { f.artifact.workflow_run.head_sha = f.main; }],
+  ])("rejects %s through discovery and preflight", (_name, mutate) => {
+    const f = rq1aFixture();
+    try {
+      (mutate as (fixture: Fixture) => void)(f);
+      expect(() => discoverIntegrated(f)).toThrow("no-retained-candidate");
+      expect(() => execute(f)).toThrow(/Metadata INELIGIBLE/);
+    } finally { f.cleanup(); }
+  });
+  it("treats a missing required RQ1-A blob as unverified at both consumers", () => {
+    const f = rq1aFixture();
+    try {
+      const path = "scripts/local-ci/owners.json";
+      delete f.blobs[path];
+      const command = f.command;
+      f.command = (bin: string, args: string[], options: unknown) => {
+        if (bin === "git" && args[0] === "rev-parse" && args[1] === `${f.source}:${path}`) throw new Error("missing Git blob");
+        return command(bin, args, options);
+      };
+      expect(() => discoverIntegrated(f)).toThrow("candidate-evidence-unverified");
+      expect(() => execute(f)).toThrow(/UNVERIFIED.*profile unavailable/);
+    } finally { f.cleanup(); }
+  });
+});
+
 describe("integrated main CI producer", () => {
+  it.each([
+    ["original integrated", true], ["original retrieval", true], ["split seeded", true], ["revised deep link", true],
+    ["original seeded with revised deep link", false], ["older workflow with revised deep link", false],
+    ["arbitrary deep-link budget", false], ["weakened renderer assertion", false],
+    ["changed configuration", false], ["mismatched artifact source", false],
+  ] as const)("agrees on %s in discovery and preflight", (variant, accepted) => {
+    const f = integratedFixture();
+    try {
+      const olderWorkflow = variant === "original integrated" || variant === "older workflow with revised deep link";
+      if (!olderWorkflow) {
+        f.blobs[".github/workflows/pages.yml"] = RETRIEVAL_PAGES_BLOB;
+        Object.assign(f.blobs, RETRIEVAL_SOURCE_BLOBS);
+      }
+      const originalPair = variant === "original integrated" || variant === "original retrieval";
+      if (!originalPair && variant !== "original seeded with revised deep link") f.blobs[SEEDED_NAVIGATION_SPEC] = SPLIT_SEEDED_NAVIGATION_BLOB;
+      if (!originalPair && variant !== "split seeded") {
+        const current = readFileSync(PAGES_ARTIFACT_SPEC, "utf8");
+        let spec = current;
+        if (variant === "arbitrary deep-link budget") spec = current.replace("135_000", "150_000");
+        if (variant === "weakened renderer assertion") spec = current.replace(/toHaveAttribute\([^\n]+?\);/, "toBeVisible();");
+        if (variant === "arbitrary deep-link budget" || variant === "weakened renderer assertion") expect(spec).not.toBe(current);
+        f.blobs[PAGES_ARTIFACT_SPEC] = createHash("sha1").update(`blob ${Buffer.byteLength(spec)}\0`).update(spec).digest("hex");
+      }
+      if (variant === "changed configuration") f.blobs["playwright.pages-artifact.config.ts"] = "0".repeat(40);
+      if (variant === "mismatched artifact source") f.artifact.workflow_run.head_sha = f.main;
+      const discover = () => selectCandidate({ main: f.source, history: [f.source], source: f.source, runs: [{ ...f.ciRun, jobs: f.ciJobs }], artifacts: [f.artifact], blobsBySource: { [f.source]: f.blobs }, assess: assessCandidateMetadata });
+      if (accepted) {
+        expect(discover().candidate).toMatchObject({ source: f.source, artifactId: "789", policy: "main-ci-integrated-v1" });
+        expect(execute(f)).toMatchObject({ status: "RELEASE_PREFLIGHT_VERIFIED", source: f.source, policy: "main-ci-integrated-v1" });
+      } else {
+        expect(discover).toThrow("no-retained-candidate");
+        expect(() => execute(f)).toThrow(/Metadata INELIGIBLE/);
+      }
+    } finally { f.cleanup(); }
+  });
   it("verifies the exact same-run producer and retained artifact", () => {
     const f = integratedFixture(); try { expect(execute(f)).toMatchObject({ status: "RELEASE_PREFLIGHT_VERIFIED", policy: "main-ci-integrated-v1", source: f.source }); assertNoSideEffects(f); } finally { f.cleanup(); }
   });

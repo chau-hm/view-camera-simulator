@@ -7,7 +7,7 @@ import { resolve } from 'node:path';
 // @ts-expect-error JavaScript helper
 import { INTEGRATED_PAGES_BLOB, INTEGRATED_SOURCE_BLOBS, PRODUCER_STEPS } from '../../../scripts/release-artifact-preflight.mjs';
 // @ts-expect-error Existing JavaScript policy module has no declarations
-import { SEEDED_NAVIGATION_SPEC, SPLIT_SEEDED_NAVIGATION_BLOB } from '../../../scripts/release-candidate-eligibility.mjs';
+import { PAGES_ARTIFACT_SPEC, RELOAD_BUDGET_BLOB, SEEDED_NAVIGATION_SPEC, SPLIT_SEEDED_NAVIGATION_BLOB, RQ1A_BUILD_SOURCE_BLOBS, verifyIntegratedBuildProfile } from '../../../scripts/release-candidate-eligibility.mjs';
 // @ts-expect-error JavaScript helper
 import { flattenPages, selectCandidate, formatSummary } from '../../../scripts/release-candidate.mjs';
 
@@ -86,10 +86,13 @@ describe('release candidate discovery', () => {
     expect(() => select({ ...fixture(), history: [old] })).toThrow();
   });
   it('pins the source build and Preview contract to the reviewed files', () => {
-    for (const [path, expected] of Object.entries(INTEGRATED_SOURCE_BLOBS)) {
+    const blobs = Object.fromEntries([...Object.keys(RQ1A_BUILD_SOURCE_BLOBS), '.github/workflows/pages.yml'].map((path) => {
       const bytes = readFileSync(path);
-      expect(createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')).toBe(path === SEEDED_NAVIGATION_SPEC ? SPLIT_SEEDED_NAVIGATION_BLOB : expected);
-    }
+      return [path, createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')];
+    }));
+    expect(blobs[PAGES_ARTIFACT_SPEC]).toBe(RELOAD_BUDGET_BLOB);
+    expect(blobs[SEEDED_NAVIGATION_SPEC]).toBe(SPLIT_SEEDED_NAVIGATION_BLOB);
+    expect(() => verifyIntegratedBuildProfile(blobs)).not.toThrow();
   });
   it('gates all producer steps on canonical actual main pushes', () => {
     const yaml = readFileSync('.github/workflows/pages.yml', 'utf8');
@@ -113,7 +116,7 @@ describe('release candidate discovery', () => {
 // @ts-expect-error JavaScript fixture
 import { fixture as preflightFixture } from './helpers/releasePreflightFixture.mjs';
 // @ts-expect-error JavaScript helper
-import { assessCandidateMetadata, A2_PAGES_BLOB, A2_HISTORICAL_WORKFLOW_BLOB, A2_QUALIFICATION_STEP } from '../../../scripts/release-candidate-eligibility.mjs';
+import { assessCandidateMetadata, A2_PAGES_BLOB, A2_HISTORICAL_WORKFLOW_BLOB, A2_QUALIFICATION_STEP, RETRIEVAL_SOURCE_BLOBS } from '../../../scripts/release-candidate-eligibility.mjs';
 // @ts-expect-error JavaScript helper
 import { runPreflight } from '../../../scripts/release-artifact-preflight.mjs';
 // @ts-expect-error JavaScript helper
@@ -159,23 +162,6 @@ describe('shared eligibility and actual selector orchestration', () => {
       expect(assessCandidateMetadata(metadata).state).toBe('INELIGIBLE');
     } finally { f.cleanup(); }
   });
-  it('requires the A2 step only for the exact paired Pages and historical workflow transition', () => {
-    const { f, metadata } = metadataFixture();
-    try {
-      f.blobs['.github/workflows/pages.yml'] = A2_PAGES_BLOB;
-      f.blobs['.github/workflows/historical-qualification.yml'] = A2_HISTORICAL_WORKFLOW_BLOB;
-      Object.assign(f.blobs, INTEGRATED_SOURCE_BLOBS, { 'scripts/retrieve-ci-artifact.mjs': '905c6894b1e499be54e9025001c0308073fedd45', 'scripts/extract-pages-artifact.py': '716bdcc4e0f5ee7d74dbe68faf702672b9919914' });
-      f.ciJobs[2].steps.push(...PRODUCER_STEPS.filter((name: string) => name !== 'Test artifact and workflow contracts').map((name: string) => ({ name, status: 'completed', conclusion: 'success' })));
-      f.artifact.name = 'pages-candidate-123-2'; f.artifact.workflow_run.id = 123;
-      metadata.producerId = '123'; metadata.producerAttempt = '2'; metadata.producerRun = f.ciRun; metadata.producerJobs = f.ciJobs;
-      expect(assessCandidateMetadata(metadata).state).toBe('UNVERIFIED');
-      const historical = f.ciJobs.find((job: { name: string }) => job.name === 'historical-qualification / Historical evidence decision')!;
-      historical.steps.push({ name: A2_QUALIFICATION_STEP, status: 'completed', conclusion: 'success' });
-      expect(assessCandidateMetadata(metadata).state).toBe('ELIGIBLE_FOR_PREFLIGHT');
-      f.blobs['.github/workflows/historical-qualification.yml'] = '0'.repeat(40);
-      expect(assessCandidateMetadata(metadata).state).toBe('INELIGIBLE');
-    } finally { f.cleanup(); }
-  });
   it('accepts only the reviewed exact-ID retrieval producer profile', () => {
     const { f, metadata } = metadataFixture();
     try {
@@ -187,6 +173,18 @@ describe('shared eligibility and actual selector orchestration', () => {
       expect(assessCandidateMetadata(metadata)).toMatchObject({ state: 'ELIGIBLE_FOR_PREFLIGHT', policy: 'main-ci-integrated-v1' });
       f.blobs[SEEDED_NAVIGATION_SPEC] = SPLIT_SEEDED_NAVIGATION_BLOB;
       expect(assessCandidateMetadata(metadata).state).toBe('ELIGIBLE_FOR_PREFLIGHT');
+      Object.assign(f.blobs, RQ1A_BUILD_SOURCE_BLOBS);
+      expect(assessCandidateMetadata(metadata).state).toBe('ELIGIBLE_FOR_PREFLIGHT');
+      const exactOwners = f.blobs['scripts/local-ci/owners.json'];
+      f.blobs['scripts/local-ci/owners.json'] = 'f67d3f8ed08756771e4226d7acd7be3d11a6852f';
+      expect(assessCandidateMetadata(metadata)).toMatchObject({ state: 'INELIGIBLE', reason: expect.stringContaining('owners.json') });
+      f.blobs['scripts/local-ci/owners.json'] = exactOwners;
+      const exactLock = f.blobs['package-lock.json'];
+      delete f.blobs['package-lock.json'];
+      expect(assessCandidateMetadata(metadata).state).toBe('UNVERIFIED');
+      f.blobs['package-lock.json'] = exactLock;
+      f.blobs[SEEDED_NAVIGATION_SPEC] = INTEGRATED_SOURCE_BLOBS[SEEDED_NAVIGATION_SPEC];
+      expect(assessCandidateMetadata(metadata)).toMatchObject({ state: 'INELIGIBLE', reason: expect.stringContaining(SEEDED_NAVIGATION_SPEC) });
       f.blobs[SEEDED_NAVIGATION_SPEC] = 'f'.repeat(40);
       expect(assessCandidateMetadata(metadata).state).toBe('INELIGIBLE');
       f.blobs[SEEDED_NAVIGATION_SPEC] = SPLIT_SEEDED_NAVIGATION_BLOB;
@@ -222,8 +220,8 @@ describe('shared eligibility and actual selector orchestration', () => {
       expect(() => runPreflight(f.args, { runCommand: f.command, tempRoot: f.root })).toThrow(new RegExp(`${expectedState}`));
     } finally { f.cleanup(); }
   });
-  function orchestrationFixture() {
-    const { f } = metadataFixture();
+  function orchestrationFixture(integrated = false) {
+    const f = preflightFixture({ integrated });
     f.main = f.localMain = f.finalMain = f.source;
     let preflights = 0;
     const git = (...args: string[]) => args[0] === 'rev-list' ? f.source : String(f.command('git', args, {})).trim();
@@ -240,6 +238,49 @@ describe('shared eligibility and actual selector orchestration', () => {
     };
     return { f, opts, preflights: () => preflights };
   }
+  it.each([
+    ['current pair', 'accepted'], ['pre-A2 pair without A2 step', 'accepted'],
+    ['missing A2 step', 'UNVERIFIED'], ['duplicate A2 step', 'UNVERIFIED'],
+    ['skipped A2 step', 'INELIGIBLE'], ['failed A2 step', 'INELIGIBLE'],
+    ['old historical workflow', 'INELIGIBLE'], ['old Pages workflow', 'INELIGIBLE'],
+    ['old Pages spec', 'INELIGIBLE'], ['old seeded journey', 'INELIGIBLE'],
+    ['RQ1-A package', 'INELIGIBLE'], ['modified retrieval helper', 'INELIGIBLE'],
+  ])('checks the A2 transition in discovery and preflight with %s', async (variant, expected) => {
+    const { f, opts, preflights } = orchestrationFixture(true);
+    try {
+      const pages = '.github/workflows/pages.yml';
+      const historical = '.github/workflows/historical-qualification.yml';
+      const priorHistorical = f.blobs[historical];
+      for (const path of [...Object.keys(f.blobs), ...Object.keys(INTEGRATED_SOURCE_BLOBS), ...Object.keys(RETRIEVAL_SOURCE_BLOBS)]) {
+        const bytes = readFileSync(path);
+        f.blobs[path] = createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
+      }
+      expect(f.blobs[historical]).toBe(A2_HISTORICAL_WORKFLOW_BLOB);
+      expect(readFileSync(historical, 'utf8')).toContain(`- name: ${A2_QUALIFICATION_STEP}\n`);
+      const job = f.ciJobs.find((entry: { name: string }) => entry.name === 'historical-qualification / Historical evidence decision');
+      const step = { name: 'Require the A2 decision for current source', status: 'completed', conclusion: 'success' };
+      if (variant !== 'missing A2 step' && variant !== 'pre-A2 pair without A2 step') job.steps.push(step);
+      if (variant === 'duplicate A2 step') job.steps.push({ ...step });
+      if (variant === 'skipped A2 step') step.conclusion = 'skipped';
+      if (variant === 'failed A2 step') step.conclusion = 'failure';
+      if (variant === 'old historical workflow' || variant === 'pre-A2 pair without A2 step') f.blobs[historical] = priorHistorical;
+      if (variant === 'old Pages workflow' || variant === 'pre-A2 pair without A2 step') f.blobs[pages] = 'c0fad04adc0a77d29397c5c0d3a04f012d98a743';
+      if (variant === 'old Pages spec') f.blobs[PAGES_ARTIFACT_SPEC] = INTEGRATED_SOURCE_BLOBS[PAGES_ARTIFACT_SPEC];
+      if (variant === 'old seeded journey') f.blobs[SEEDED_NAVIGATION_SPEC] = INTEGRATED_SOURCE_BLOBS[SEEDED_NAVIGATION_SPEC];
+      if (variant === 'RQ1-A package') f.blobs['package.json'] = RQ1A_BUILD_SOURCE_BLOBS['package.json'];
+      if (variant === 'modified retrieval helper') f.blobs['scripts/retrieve-ci-artifact.mjs'] = 'f'.repeat(40);
+      const discovery = candidateMain(['qualify', '--source', f.source], opts);
+      if (expected === 'accepted') {
+        await expect(discovery).resolves.toMatchObject({ result: { candidate: { status: 'RELEASE_PREFLIGHT_VERIFIED', policy: 'main-ci-integrated-v1' } } });
+        expect(preflights()).toBe(1);
+      } else {
+        await expect(discovery).rejects.toThrow(expected === 'UNVERIFIED' ? 'candidate-evidence-unverified' : 'no-retained-candidate');
+        expect(preflights()).toBe(0);
+        expect(() => runPreflight(f.args, { runCommand: f.command, tempRoot: f.root })).toThrow(`Metadata ${expected}`);
+        expect(f.calls.some((call: string[]) => call.at(-1)?.endsWith('/zip'))).toBe(false);
+      }
+    } finally { f.cleanup(); }
+  });
   function scopedFixture(newer: boolean) {
     const base = orchestrationFixture();
     const { f, opts } = base;
@@ -322,6 +363,32 @@ describe('shared eligibility and actual selector orchestration', () => {
       expect(selected.slice(1)).toEqual(['123', '2', '123', '2', '790']);
     } finally { f.cleanup(); }
   });
+  it('collects the selected RQ1-A profile before actual two-run discovery and preflight', async () => {
+    const { f, opts, preflights } = orchestrationFixture();
+    try {
+      Object.assign(f.blobs, {
+        '.github/workflows/pages.yml': 'c0fad04adc0a77d29397c5c0d3a04f012d98a743',
+        'scripts/retrieve-ci-artifact.mjs': '905c6894b1e499be54e9025001c0308073fedd45',
+        'scripts/extract-pages-artifact.py': '716bdcc4e0f5ee7d74dbe68faf702672b9919914',
+        ...INTEGRATED_SOURCE_BLOBS,
+        [SEEDED_NAVIGATION_SPEC]: '5cf5f9bc73340259cb599c49d178ed6e3603a854',
+        [PAGES_ARTIFACT_SPEC]: '5aeadf69264119bea346cc950b046b3e37bb367c',
+        'package.json': '77fa4ffdc163dd2c66020b42350af128b1d90a61',
+        'package-lock.json': 'c2c2b080d313809454c394ca3f4c2271443cc988',
+        'scripts/local-ci/owners.json': '08ef650b35b5fa63501a6151e10e8904cc50a889',
+        'scripts/ci-local.mjs': 'ce202075568c5ad01596810d5a2f5d0c6d52b5b4',
+        'scripts/local-ci/reporting.mjs': '17f8e55ffab2ae1da58d9cae3cf3c3174c396936',
+      });
+      f.ciJobs[2].steps.push(...PRODUCER_STEPS.filter((name: string) => name !== 'Test artifact and workflow contracts').map((name: string) => ({ name, status: 'completed', conclusion: 'success' })));
+      const result = await candidateMain(['qualify', '--source', f.source], opts);
+      expect(result.selection).toMatchObject({ state: 'ELIGIBLE_FOR_PREFLIGHT', candidate: { policy: 'historical-two-run-v1' } });
+      expect(result.result.candidate.status).toBe('RELEASE_PREFLIGHT_VERIFIED');
+      expect(preflights()).toBe(1);
+      for (const path of ['package-lock.json', 'scripts/local-ci/owners.json', 'scripts/ci-local.mjs', 'scripts/local-ci/reporting.mjs']) {
+        expect(f.calls.filter((call: string[]) => call[0] === 'git' && call[1] === 'rev-parse' && call[2] === `${f.source}:${path}`).length).toBeGreaterThanOrEqual(2);
+      }
+    } finally { f.cleanup(); }
+  });
   it('does not substitute an older source for an explicitly ineligible source', async () => {
     const { f, opts, preflights } = scopedFixture(false);
     try {
@@ -388,6 +455,83 @@ describe('shared eligibility and actual selector orchestration', () => {
       if (mode === 'main-moved') f.finalMain = 'b'.repeat(40);
       await expect(candidateMain(['qualify', '--latest'], opts)).rejects.toThrow();
       expect(preflights()).toBe(mode === 'preflight' || mode === 'qualification' || mode === 'main-moved' ? 1 : 0);
+    } finally { f.cleanup(); }
+  });
+});
+
+describe('exact integrated Main selection', () => {
+  function exact() {
+    const f = preflightFixture({ integrated: true });
+    Object.assign(f.blobs, INTEGRATED_SOURCE_BLOBS, {
+      '.github/workflows/pages.yml': INTEGRATED_PAGES_BLOB,
+    });
+    const allowed = new Set([
+      'actions/runs/123/attempts/2', 'actions/runs/123/attempts/2/jobs?per_page=100',
+      'actions/artifacts/789', 'actions/artifacts/789/zip',
+    ]);
+    const seen: string[] = [];
+    const command = (bin: string, args: string[], options: object) => {
+      if (bin === 'gh') {
+        const path = args.at(-1)?.replace(/^repos\/chau-hm\/view-camera-simulator\//, '') ?? '';
+        const step = /^actions\/jobs\/882\/steps\/(11|14|15|16)\/logs$/.test(path);
+        const expected = step ? ['api', '--allow-escape-sequences', '-H', 'X-GitHub-Api-Version: 2026-03-10'] : ['api'];
+        if ((!allowed.has(path) && !step) || args.join(' ') !== [...expected, `repos/chau-hm/view-camera-simulator/${path}`].join(' ')) {
+          throw Error(`forbidden request: ${path}`);
+        }
+        seen.push(path);
+      }
+      return f.command(bin, args, options);
+    };
+    return { f, seen, command, verify: () => runPreflight(f.args, { runCommand: command, tempRoot: f.root }) };
+  }
+
+  it('checks only one attempt, four numbered logs and one real archive, unlike legacy discovery', async () => {
+    const { f, seen, verify, command } = exact();
+    try {
+      expect(verify()).toMatchObject({
+        status: 'RELEASE_PREFLIGHT_VERIFIED', qualification: 'RELEASE_QUALIFICATION_PENDING',
+        source: f.source, policy: 'main-ci-integrated-v1', identity: f.pin,
+        producer: { runId: '123', attempt: 2 }, artifact: { id: '789', transportDigest: f.artifact.digest },
+      });
+      expect(new Set(seen).size).toBe(8);
+      for (const path of ['actions/artifacts?per_page=100', 'actions/workflows/qualified-artifact.yml/dispatches']) {
+        expect(() => command('gh', ['api', `repos/chau-hm/view-camera-simulator/${path}`], {})).toThrow('forbidden request');
+      }
+      await expect(candidateMain(['request', '--source', f.source], {
+        git: (op: string) => op === 'ls-remote' ? `${f.main}\trefs/heads/main` : op === 'rev-list' ? `${f.main}\n${f.source}` : f.main,
+        pages: (path: string) => command('gh', ['api', `repos/chau-hm/view-camera-simulator/${path}`], {}),
+      })).rejects.toThrow('forbidden request: actions/runs?');
+    } finally { f.cleanup(); }
+  });
+
+  it.each([
+    ['wrong source', 'source commit unavailable'], ['equal payload, different manifest source', 'identity mismatch'],
+    ['different artifact with same name', 'Untrusted'], ['different run', 'Untrusted'], ['different attempt', 'Untrusted'],
+    ['mixed jobs', 'mismatched attempt'], ['partial attempt', 'mismatched attempt'],
+    ['failed CI', 'failed'], ['skipped preview', 'failed'], ['expired', 'Untrusted'],
+    ['no external pin', 'missing or inconsistent'], ['wrong digest', 'digest mismatch'],
+    ['unreviewed profile', 'unreviewed integrated'], ['advanced main', 'changed during preflight'],
+  ])('blocks %s without fallback', (failure, reason) => {
+    const { f, verify } = exact();
+    try {
+      switch (failure) {
+        case 'wrong source': f.args[0] = old; break;
+        case 'equal payload, different manifest source':
+          f.manifest.sourceCommit = old; f.saveManifest(); f.pack(); break;
+        case 'different artifact with same name': f.artifact.id++; break;
+        case 'different run': f.ciRun.id++; break;
+        case 'different attempt': f.ciRun.run_attempt++; break;
+        case 'mixed jobs': f.ciJobs[2].run_id++; break;
+        case 'partial attempt': f.incompleteJobs = true; break;
+        case 'failed CI': f.ciJobs[2].conclusion = 'failure'; break;
+        case 'skipped preview': f.ciJobs[2].steps[11].conclusion = 'skipped'; break;
+        case 'expired': f.artifact.expired = true; break;
+        case 'no external pin': f.log = f.log.slice(f.log.indexOf('\n') + 1); break;
+        case 'wrong digest': f.artifact.digest = `sha256:${'0'.repeat(64)}`; break;
+        case 'unreviewed profile': f.blobs['package.json'] = old; break;
+        case 'advanced main': f.finalMain = 'd'.repeat(40); break;
+      }
+      expect(verify).toThrow(reason);
     } finally { f.cleanup(); }
   });
 });
