@@ -32,10 +32,13 @@ export const RELEASE_B_BLOBS = Object.freeze({
 // hash. Static Release B pins remain separate and require explicit review.
 export const ORCHESTRATION_PATHS = Object.freeze([".github/workflows/release-preparation.yml", "scripts/release-preparation.mjs", "scripts/release-preparation-request.mjs", "scripts/release-pages-inspect.py", "scripts/release-candidate.mjs", "scripts/release-artifact-qualify.mjs", "scripts/historical-source-execution.mjs", "scripts/historical-source-pins.mjs", "scripts/historical-production-release.mjs", "scripts/historical-evidence-routing.mjs", "scripts/historical-evidence-manifest.json", "scripts/historical-qualification-baseline.mjs", "scripts/historical-qualification-baseline.json", "scripts/release-candidate-eligibility.mjs",
   "scripts/qualified-artifact-issuer.mjs", "scripts/mirror-shift-run-evidence.mjs",
-  "scripts/mirror-shift-supplement.mjs", "scripts/rq1a-source-profile.mjs",
+  "scripts/mirror-shift-supplement.mjs", "scripts/rq1a-source-profile.mjs", "scripts/release-run-identity.mjs",
 ]);
 
-export async function verifyReleaseBContract({ runGit = git, repositoryRoot = root } = {}) {
+// The dormant template acquires this exact workflow path only at reviewed activation.
+const singleIssuerPaths = ["scripts/release-single.mjs", ".github/workflows/release-single.yml"];
+
+export async function verifyReleaseBContract({ runGit = git, repositoryRoot = root, singleIssuer = false } = {}) {
   const origin = await runGit(["remote", "get-url", "origin"], repositoryRoot, true);
   if (origin.status !== 0 || !["https://github.com/chau-hm/view-camera-simulator.git", "git@github.com:chau-hm/view-camera-simulator.git"].includes(origin.stdout.trim())) throw new Error("release-orchestration-remote-mismatch");
   const remote = await runGit(["ls-remote", "--heads", "origin", "refs/heads/main"], repositoryRoot, true);
@@ -52,7 +55,7 @@ export async function verifyReleaseBContract({ runGit = git, repositoryRoot = ro
     const actual = await runGit(["hash-object", "--no-filters", "--", path], repositoryRoot, true);
     if (actual.status !== 0 || actual.stdout.trim() !== expected) throw new Error(`release-b-reviewed-contract-modified:${path}`);
   }
-  for (const path of ORCHESTRATION_PATHS) {
+  for (const path of singleIssuer ? [...ORCHESTRATION_PATHS, ...singleIssuerPaths] : ORCHESTRATION_PATHS) {
     const onMain = await runGit(["rev-parse", "--verify", `refs/remotes/origin/main:${path}`], repositoryRoot, true);
     const tracked = await runGit(["rev-parse", "--verify", `HEAD:${path}`], repositoryRoot, true);
     const unchanged = await runGit(["diff", "--quiet", "HEAD", "--", path], repositoryRoot, true);

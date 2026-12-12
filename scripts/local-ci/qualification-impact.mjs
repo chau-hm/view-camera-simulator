@@ -140,9 +140,8 @@ async function withTrustedPolicy(sha, fn) {
     const files = {};
     // Earlier canonical policies are self-contained. QSP1's Mirror and Release B
     // modules import this additional file from the same trusted Git tree.
-    const names = entries.has("scripts/rq1a-source-profile.mjs")
-      ? [...policyFiles, "rq1a-source-profile.mjs"]
-      : policyFiles;
+    const names = [...policyFiles, ...["rq1a-source-profile.mjs", "release-run-identity.mjs"]
+      .filter(name => entries.has("scripts/" + name))];
     for (const name of names) {
       const path = "scripts/" + name,
         dest = join(dir, name);

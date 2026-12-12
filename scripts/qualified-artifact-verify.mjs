@@ -10,6 +10,8 @@ import { checkArchive } from './release-artifact-transport.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = 'chau-hm/view-camera-simulator';
 const workflow = '.github/workflows/qualified-artifact.yml';
+const singleWorkflow = '.github/workflows/release-single.yml';
+const onMain = (source, path) => git('rev-list', '--first-parent', 'refs/remotes/origin/main').split('\n').includes(source) && Boolean(git('rev-parse', `${source}:${path}`));
 const id = (v) => typeof v === 'number' ? Number.isSafeInteger(v) && v > 0 : typeof v === 'string' && /^[1-9][0-9]{0,15}$/.test(v);
 const sha = (v) => /^[a-f0-9]{40}$/.test(v ?? '');
 const digest = (data) => createHash('sha256').update(data).digest('hex');
@@ -50,15 +52,42 @@ export function listQualifiedArtifacts({ pages, history, inspect, verify, source
   return results.map((result) => result.status === 'QUALIFIED_ARTIFACT_REVOKED' ? result : verifySelected(result));
 }
 
-export function verifyIssuerEvidence({ runId, attempt }, { api = readApi, canonicalIssuer = (source) => git('rev-list', '--first-parent', 'refs/remotes/origin/main').split('\n').includes(source) && Boolean(git('rev-parse', `${source}:${workflow}`)) } = {}) {
+// A cancelled parent does not certify whether its writer finished. Require
+// positive ordering evidence in addition to the successful job and step checks.
+export function assertCancelledWriter(inventory, writer, name) {
+  const admission = inventory.jobs.find(job => job.name === 'admit');
+  const step = writer.steps.find(item => item.name === name);
+  const times = [admission.completed_at, writer.started_at, step.completed_at, writer.completed_at];
+  if (times.some((time, i) => typeof time !== 'string' || !Number.isFinite(Date.parse(time)) ||
+      (i && Date.parse(time) < Date.parse(times[i - 1])))) throw new Error('cancelled-writer-completion-unverified');
+}
+
+export function verifyIssuerEvidence({ runId, attempt }, { api = readApi, canonicalIssuer = onMain, singleRun } = {}) {
   if (![runId, attempt].every(id)) throw new Error('qualified-verifier-invalid-identifiers');
   const run = api(`actions/runs/${runId}/attempts/${attempt}`);
-  if (String(run.id) !== String(runId) || String(run.run_attempt) !== String(attempt) || run.path !== workflow || run.event !== 'workflow_dispatch' || run.head_branch !== 'main' || !sha(run.head_sha) || run.status !== 'completed' || run.conclusion !== 'success' || run.repository?.full_name !== repo || run.head_repository?.full_name !== repo) throw new Error('qualified-verifier-untrusted-run');
+  if (String(run.id) !== String(runId) || String(run.run_attempt) !== String(attempt) || run.event !== 'workflow_dispatch' ||
+      run.head_branch !== 'main' || !sha(run.head_sha) || run.repository?.full_name !== repo || run.head_repository?.full_name !== repo) throw new Error('qualified-verifier-untrusted-run');
+  const single = run.path === singleWorkflow;
+  if (single) {
+    if (!id(singleRun?.runId) || !sha(singleRun.source) || String(attempt) !== '1') throw new Error('qualified-verifier-single-context');
+    // The issuer is a predecessor job. A later deployment failure does not
+    // invalidate a completed qualification, but another live run cannot issue here.
+    const current = String(runId) === String(singleRun.runId);
+    const allowed = current
+      ? run.head_sha === singleRun.source && run.status === 'in_progress' && run.conclusion === null
+      : run.status === 'completed' && ['success', 'failure', 'cancelled'].includes(run.conclusion);
+    if (!allowed) throw new Error('qualified-verifier-single-run');
+  } else if (run.path !== workflow || run.status !== 'completed' || run.conclusion !== 'success') throw new Error('qualified-verifier-untrusted-run');
   if (!id(run.workflow_id)) throw new Error('qualified-verifier-workflow-identity');
   const issuerWorkflow = api(`actions/workflows/${run.workflow_id}`);
-  if (String(issuerWorkflow.id) !== String(run.workflow_id) || issuerWorkflow.path !== workflow || !canonicalIssuer(run.head_sha)) throw new Error('qualified-verifier-untrusted-issuer');
+  if (String(issuerWorkflow.id) !== String(run.workflow_id) || issuerWorkflow.path !== run.path || !canonicalIssuer(run.head_sha, run.path)) throw new Error('qualified-verifier-untrusted-issuer');
   const inventory = api(`actions/runs/${runId}/attempts/${attempt}/jobs?per_page=100`);
   if (!Array.isArray(inventory.jobs) || inventory.total_count !== inventory.jobs.length || inventory.jobs.some((j) => !id(j?.id) || String(j.run_id) !== String(runId) || String(j.run_attempt) !== String(attempt) || j.head_sha !== run.head_sha) || new Set(inventory.jobs.map((j) => String(j.id))).size !== inventory.jobs.length) throw new Error('qualified-verifier-job-inventory');
+  if (single) {
+    const admit = inventory.jobs.find((j) => j.name === 'admit');
+    if (new Set(inventory.jobs.map((j) => j.name)).size !== inventory.jobs.length ||
+        admit?.status !== 'completed' || admit.conclusion !== 'success') throw new Error('qualified-verifier-single-admission');
+  }
   const jobs = inventory.jobs.filter((j) => j.name === 'qualify');
   if (jobs.length !== 1 || jobs[0].status !== 'completed' || jobs[0].conclusion !== 'success' || !Array.isArray(jobs[0].steps)) throw new Error('qualified-verifier-job');
   const numbers = jobs[0].steps.map((step) => step.number);
@@ -67,18 +96,22 @@ export function verifyIssuerEvidence({ runId, attempt }, { api = readApi, canoni
     const steps = jobs[0].steps.filter((s) => s.name === name);
     if (steps.length !== 1 || steps[0].status !== 'completed' || steps[0].conclusion !== 'success') throw new Error(`qualified-verifier-step:${name}`);
   }
+  if (run.conclusion === 'cancelled') assertCancelledWriter(inventory, jobs[0], 'Retain qualified candidate and evidence');
   return run;
 }
 
 export function verifyQualifiedArtifact({ runId, attempt, artifactId }, { api = readApi,
   download = (artifact) => gh('api', `repos/${repo}/actions/artifacts/${artifact}/zip`),
-  canonicalIssuer = (source) => git('rev-list', '--first-parent', 'refs/remotes/origin/main').split('\n').includes(source) && Boolean(git('rev-parse', `${source}:${workflow}`)),
+  canonicalIssuer = onMain, singleRun,
   sourceTree = (source) => git('rev-parse', `${source}^{tree}`),
   invalidations, tempRoot = tmpdir(), inspectionOnly = false } = {}) {
   if (![runId, attempt, artifactId].every(id)) throw new Error('qualified-verifier-invalid-identifiers');
-  const run = verifyIssuerEvidence({ runId, attempt }, { api, canonicalIssuer });
+  const run = verifyIssuerEvidence({ runId, attempt }, { api, canonicalIssuer, singleRun });
   const artifact = api(`actions/artifacts/${artifactId}`);
-  if (String(artifact.id) !== String(artifactId) || artifact.name !== `qualified-pages-${runId}-${attempt}` || artifact.expired !== false || !Number.isFinite(Date.parse(artifact.expires_at)) || Date.parse(artifact.expires_at) <= Date.now() || String(artifact.workflow_run?.id) !== String(runId) || artifact.workflow_run?.head_sha !== run.head_sha || artifact.workflow_run?.head_branch !== 'main' || artifact.workflow_run?.repository_id !== 1283640696 || artifact.workflow_run?.head_repository_id !== 1283640696 || !/^sha256:[a-f0-9]{64}$/.test(artifact.digest ?? '') || !Number.isSafeInteger(artifact.size_in_bytes) || artifact.size_in_bytes < 1 || artifact.size_in_bytes > 128 * 1024 * 1024) throw new Error('qualified-verifier-artifact-unavailable-or-untrusted');
+  // Separate names keep these archives outside the legacy discovery path.
+  const single = run.path === singleWorkflow;
+  const expectedName = `${single ? 'single-' : ''}qualified-pages-${runId}-${attempt}`;
+  if (String(artifact.id) !== String(artifactId) || artifact.name !== expectedName || artifact.expired !== false || !Number.isFinite(Date.parse(artifact.expires_at)) || Date.parse(artifact.expires_at) <= Date.now() || String(artifact.workflow_run?.id) !== String(runId) || artifact.workflow_run?.head_sha !== run.head_sha || artifact.workflow_run?.head_branch !== 'main' || artifact.workflow_run?.repository_id !== 1283640696 || artifact.workflow_run?.head_repository_id !== 1283640696 || !/^sha256:[a-f0-9]{64}$/.test(artifact.digest ?? '') || !Number.isSafeInteger(artifact.size_in_bytes) || artifact.size_in_bytes < 1 || artifact.size_in_bytes > 128 * 1024 * 1024) throw new Error('qualified-verifier-artifact-unavailable-or-untrusted');
   const bytes = download(artifactId);
   checkArchive(artifact, bytes);
   const temp = mkdtempSync(join(tempRoot, 'vcs-qualified-verification-'));
@@ -95,7 +128,9 @@ export function verifyQualifiedArtifact({ runId, attempt, artifactId }, { api = 
     const policyPaths = ['scripts/historical-evidence-manifest.json', 'scripts/historical-evidence-routing.mjs', '.github/workflows/mirror-shift-qualification.yml'];
     if (!id(record.candidate?.id) || !/^sha256:[a-f0-9]{64}$/.test(record.candidate?.transportDigest ?? '') || !Number.isSafeInteger(record.candidate?.transportSize) || record.candidate.transportSize < 1 || !id(record.ci?.runId) || !id(record.ci?.attempt) || !id(record.producer?.runId) || !id(record.producer?.attempt) || !record.sourcePolicy || Object.keys(record.sourcePolicy).length !== policyPaths.length || policyPaths.some((path) => !sha(record.sourcePolicy[path])) || !Number.isFinite(Date.parse(record.qualifiedAt))) throw new Error('qualified-verifier-record-schema');
     if (JSON.stringify(record.ci) !== JSON.stringify(qualification.candidate?.ci) || JSON.stringify(record.producer) !== JSON.stringify(qualification.candidate?.producer)) throw new Error('qualified-verifier-provenance-mismatch');
-    if (record.schemaVersion !== 1 || record.status !== 'ARTIFACT_QUALIFIED' || record.repository !== repo || !sha(record.source) || !sha(record.tree) || record.issuer?.workflow !== workflow || record.issuer.source !== run.head_sha || String(record.issuer.runId) !== String(runId) || String(record.issuer.attempt) !== String(attempt) || record.deploymentAuthorization !== 'NOT_GRANTED' || record.deployment !== 'NOT_DEPLOYED' || record.historicalEvidenceSha256 !== digest(qualificationBytes) || !['QUALIFIED', 'QUALIFIED_WITH_LEGACY_ARCHIVAL'].includes(record.historicalDecision) || qualification.status !== 'RELEASE_HISTORICALLY_QUALIFIED' || qualification.historicalDecision !== record.historicalDecision || qualification.candidate?.source !== record.source || qualification.candidate?.tree !== record.tree || JSON.stringify(qualification.candidate?.identity) !== JSON.stringify(record.identity) || JSON.stringify(qualification.candidate?.artifact) !== JSON.stringify(record.candidate) || record.browserEvidence?.source !== record.source || record.browserEvidence?.tree !== record.tree || !['MIRROR_SHIFT_SUPPLEMENT_EXECUTED', 'MIRROR_SHIFT_SOURCE_RUN_VERIFIED', 'MIRROR_SHIFT_COMBINED_VERIFIED'].includes(record.browserEvidence?.status) || record.browserEvidence?.reflection !== 'EXECUTED' || record.browserEvidence?.sharedGather !== 'EXECUTED') throw new Error('qualified-verifier-record-invalid');
+    if (record.schemaVersion !== 1 || record.status !== 'ARTIFACT_QUALIFIED' || record.repository !== repo || !sha(record.source) || !sha(record.tree) || record.issuer?.workflow !== run.path || record.issuer.source !== run.head_sha || String(record.issuer.runId) !== String(runId) || String(record.issuer.attempt) !== String(attempt) || record.deploymentAuthorization !== 'NOT_GRANTED' || record.deployment !== 'NOT_DEPLOYED' || record.historicalEvidenceSha256 !== digest(qualificationBytes) || !['QUALIFIED', 'QUALIFIED_WITH_LEGACY_ARCHIVAL'].includes(record.historicalDecision) || qualification.status !== 'RELEASE_HISTORICALLY_QUALIFIED' || qualification.historicalDecision !== record.historicalDecision || qualification.candidate?.source !== record.source || qualification.candidate?.tree !== record.tree || JSON.stringify(qualification.candidate?.identity) !== JSON.stringify(record.identity) || JSON.stringify(qualification.candidate?.artifact) !== JSON.stringify(record.candidate) || record.browserEvidence?.source !== record.source || record.browserEvidence?.tree !== record.tree || !['MIRROR_SHIFT_SUPPLEMENT_EXECUTED', 'MIRROR_SHIFT_SOURCE_RUN_VERIFIED', 'MIRROR_SHIFT_COMBINED_VERIFIED'].includes(record.browserEvidence?.status) || record.browserEvidence?.reflection !== 'EXECUTED' || record.browserEvidence?.sharedGather !== 'EXECUTED') throw new Error('qualified-verifier-record-invalid');
+    if (single && (record.source !== run.head_sha || record.ci.runId !== record.producer.runId ||
+        record.ci.attempt !== record.producer.attempt)) throw new Error('qualified-verifier-single-selection');
     if (sourceTree(record.source) !== record.tree) throw new Error('qualified-verifier-source-tree-mismatch');
     if (['MIRROR_SHIFT_SOURCE_RUN_VERIFIED', 'MIRROR_SHIFT_COMBINED_VERIFIED'].includes(record.browserEvidence.status) && (!id(record.browserEvidence.runId) || !id(record.browserEvidence.attempt) || !id(record.browserEvidence.jobId) || typeof browserDetails.routeLog !== 'string' || !browserDetails.routeLog.trim())) throw new Error('qualified-verifier-browser-provenance-invalid');
     if (record.browserEvidence.detailsSha256 !== digest(browserBytes) || browserDetails.source !== record.source || browserDetails.tree !== record.tree || typeof browserDetails.reflectionLog !== 'string' || !browserDetails.reflectionLog.trim() || typeof browserDetails.gatherLog !== 'string' || !browserDetails.gatherLog.trim()) throw new Error('qualified-verifier-browser-evidence-invalid');
@@ -109,7 +144,8 @@ export function verifyQualifiedArtifact({ runId, attempt, artifactId }, { api = 
     }
     if (inspectionOnly) return { ...identity, status: 'QUALIFIED_ARTIFACT_DISCOVERED' };
     verifyPinned(join(contents, 'candidate'), record.identity, { sourceCommit: record.source, sourceTree: record.tree }, true);
-    return { ...identity, status: 'QUALIFIED_ARTIFACT_VERIFIED' };
+    return { ...identity, status: 'QUALIFIED_ARTIFACT_VERIFIED',
+      ...(singleRun ? { ci: record.ci, candidate: record.candidate, identity: record.identity } : {}) };
   } finally { rmSync(temp, { recursive: true, force: true }); }
 }
 

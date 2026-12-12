@@ -121,7 +121,7 @@ describe("Release B source-tree consistency", () => {
       const loaded = [];
       registerHooks({ load(url, context, next) { loaded.push(url); return next(url, context); } });
       for (const path of ['release-artifact-qualify', 'qualified-artifact-issuer', 'release-candidate',
-        'release-preparation', 'qualified-artifact-verify', 'retained-release-workflow', 'deploy-qualified-inventory', 'deploy-production']) {
+        'release-preparation', 'release-single', 'qualified-artifact-verify', 'retained-release-workflow', 'deploy-qualified-inventory', 'deploy-production']) {
         await import('./scripts/' + path + '.mjs');
       }
       console.log(JSON.stringify(loaded));
@@ -134,6 +134,86 @@ describe("Release B source-tree consistency", () => {
       expect(loaded.filter((url) => url.endsWith("/" + path + ".mjs"))).toEqual([]);
     }
   });
+
+
+  it("guards single-workflow qualification before evaluating the source profile", () => {
+    const root = mkdtempSync(join(tmpdir(), "single-qsp-"));
+    const workflow = ".github/workflows/release-single.yml";
+    const repo = "chau-hm/view-camera-simulator";
+    try {
+      const f = canonicalFixture(root);
+      for (const path of ["package.json", "scripts/release-single.mjs", "scripts/qualified-artifact-verify.mjs",
+        "scripts/retained-release.mjs", "scripts/retained-release-workflow.mjs", "scripts/retained-qualified-archive.mjs",
+        "scripts/verify-published-pages.mjs", "scripts/qualified-artifact-invalidations.json"]) {
+        copyFileSync(path, join(root, path));
+      }
+      // Model a reviewed activation in this fixture only. The project workflow remains dormant.
+      copyFileSync(workflow + ".disabled", join(root, workflow));
+      const sha = f.commit();
+      f.setCanonical(sha);
+      const run = { id: 3, run_attempt: 1, path: ".github/workflows/pages.yml", workflow_id: 304398257,
+        event: "push", status: "completed", conclusion: "success", head_sha: sha, head_branch: "main",
+        repository: { full_name: repo }, head_repository: { full_name: repo } };
+      // All local Git object, byte and status reads are real. Only remote Git and HTTP are simulated.
+      const hook = `
+        import cp from "node:child_process";
+        import { registerHooks, syncBuiltinESMExports } from "node:module";
+        const remote = ${JSON.stringify(sha + "\trefs/heads/main\n")};
+        const exec = cp.execFileSync, spawn = cp.spawnSync;
+        cp.execFileSync = (cmd, args, options) => {
+          if (cmd === 'git' && args[0] === 'ls-remote') return remote;
+          if (cmd === 'gh') {
+            if (args.at(-1).endsWith('/actions/runs/3')) return Buffer.from(${JSON.stringify(JSON.stringify(run))});
+            throw Error('fixture remote read ' + args.at(-1));
+          }
+          return exec(cmd, args, options);
+        };
+        cp.spawnSync = (cmd, args, options) => {
+          if (cmd === 'git' && args[0] === 'ls-remote') return { status: 0, stdout: remote, stderr: '' };
+          const result = spawn(cmd, args, options);
+          if (args[0] === 'hash-object' && args.at(-1) === '${workflow}' && result.status === 0)
+            console.log('verified workflow bytes');
+          return result;
+        };
+        syncBuiltinESMExports();
+        registerHooks({load(url, context, next) {
+          const loaded = next(url, context);
+          if (url.endsWith('/rq1a-source-profile.mjs'))
+            return {...loaded, source: "console.log('evaluated source profile');\\n" + loaded.source};
+          return loaded;
+        }});
+      `;
+      function invoke(job: string, request: object) {
+        return spawnSync(process.execPath, ["--import", "data:text/javascript," + encodeURIComponent(hook),
+          "scripts/release-single.mjs", job], { cwd: root, encoding: "utf8", env: { ...process.env,
+          GITHUB_REPOSITORY: repo, GITHUB_EVENT_NAME: "workflow_dispatch", GITHUB_REF: "refs/heads/main",
+          GITHUB_SHA: sha, GITHUB_WORKFLOW_SHA: sha, GITHUB_WORKFLOW_REF: repo + "/" + workflow + "@refs/heads/main",
+          GITHUB_RUN_ID: "81", GITHUB_RUN_ATTEMPT: "1", REQUEST: JSON.stringify(request) } });
+      }
+      const fresh = { mode: "new", previous: "12", source: sha, run: "3", attempt: "1", artifact: "4" };
+      const positive = invoke("qualify", fresh);
+      expect(positive.stdout.trim().split("\n"), positive.stderr).toEqual(["verified workflow bytes", "evaluated source profile"]);
+      // The Git fixture has no candidate workflow. Preflight's own error proves the issuer actually entered it.
+      expect(positive.stderr).toMatch(/UNVERIFIED: source workflow or build profile unavailable/);
+      expect(positive.status).toBe(1);
+
+      const profile = join(root, profilePath);
+      f.git("update-index", "--assume-unchanged", profilePath);
+      writeFileSync(profile, "throw Error('substituted profile executed');\n");
+      expect(f.git("status", "--porcelain")).toBe("");
+      for (const missing of [false, true]) {
+        if (missing) rmSync(profile);
+        const rejected = invoke("qualify", fresh);
+        expect(rejected.status).toBe(1);
+        expect(rejected.stderr).toContain("release-orchestration-not-canonical:" + profilePath);
+        expect(rejected.stdout).toBe("");
+      }
+      const retained = invoke("admit", { mode: "retained", source: sha, previous: "12", release: "32", proof: "a".repeat(64) });
+      expect(retained.stderr).toContain("fixture remote read");
+      expect(retained.stderr).toContain("/releases/tags/vcs-" + sha);
+      expect(retained.stdout).toBe("");
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  }, 45_000);
 
   it("places the issuer CLI gate before preflight and source-profile consumers", () => {
     const script = readFileSync("scripts/qualified-artifact-issuer.mjs", "utf8");

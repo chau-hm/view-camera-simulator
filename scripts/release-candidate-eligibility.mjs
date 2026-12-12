@@ -1,5 +1,6 @@
 import { RQ1A_VALIDATION_BLOBS } from "./rq1a-source-profile.mjs";
-export const REPO = 'chau-hm/view-camera-simulator';
+import { REPO, verifyRun } from './release-run-identity.mjs';
+export { REPO, verifyRun };
 export const REPO_ID = 1283640696;
 export const MAX_ARCHIVE = 128 * 1024 * 1024;
 // Updating trusted workflow definitions requires independent review of this policy.
@@ -87,12 +88,6 @@ const fail = (message) => { throw new Error(message.startsWith('UNVERIFIED:') ? 
 export function validateJobInventory(response, run, attempt, source) {
   if (!Array.isArray(response?.jobs) || response.total_count !== response.jobs.length || response.jobs.some((job) => !job || typeof job !== 'object' || String(job.run_id) !== String(run) || job.run_attempt !== Number(attempt) || job.head_sha !== source)) throw new Error('UNVERIFIED:Incomplete or mismatched attempt job list');
   return response.jobs;
-}
-
-export function verifyRun(run, { id, attempt, source, path, event, workflowId }) {
-  if (String(run.id) !== id || run.run_attempt !== Number(attempt) || run.path !== path || run.workflow_id !== workflowId ||
-      run.event !== event || run.status !== 'completed' || run.conclusion !== 'success' || run.head_sha !== source ||
-      run.head_branch !== 'main' || run.repository?.full_name !== REPO || run.head_repository?.full_name !== REPO) fail(`Untrusted run: ${id} attempt ${attempt}`);
 }
 
 export function requireJob(jobs, name, steps) {
