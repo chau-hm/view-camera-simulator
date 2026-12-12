@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trimEnd();
-const base = 'b058bb43f59f6281d49c09c74a93b2dcf67e94e4';
+const original = 'b058bb43f59f6281d49c09c74a93b2dcf67e94e4';
 const head = git('rev-parse', 'HEAD');
 const main = git('rev-parse', 'refs/remotes/origin/main');
 assert.ok(process.argv.length === 2 || (process.argv.length === 3 && process.argv[2] === '--read-github'));
@@ -27,13 +27,15 @@ const kept = [producer, 'playwright.pages-artifact.config.ts', 'scripts/extract-
     'historical-source-pins', 'historical-production-release', 'mirror-shift-run-evidence',
     'mirror-shift-supplement', 'retained-qualified-archive', 'retained-release',
     'retained-release-workflow', 'verify-published-pages'].map(name => `scripts/${name}.mjs`)];
-const added = ['.github/workflows/release-single.yml.disabled', 'scripts/release-single.mjs'];
+const transport = 'scripts/release-artifact-transport.mjs';
+const added = ['.github/workflows/release-single.yml.disabled', 'scripts/release-single.mjs',
+  'scripts/release-run-identity.mjs'];
 const blob = (revision, path) => execFileSync('git', ['show', `${revision}:${path}`], { cwd: root });
 function measure(revision, paths) {
   assert.equal(new Set(paths).size, paths.length);
   const lines = paths.map(path => {
     if (path === producer) {
-      assert.deepEqual(blob(revision, path), blob(base, path), 'producer moved, re-audit lines 267–308');
+      assert.deepEqual(blob(revision, path), blob(original, path), 'producer moved, re-audit lines 267–308');
       return 42;
     }
     const text = blob(revision, path).toString('utf8');
@@ -41,30 +43,37 @@ function measure(revision, paths) {
   });
   return { files: paths.length, lines: lines.reduce((sum, n) => sum + n, 0) };
 }
-const baseline = measure(base, [...kept, ...legacy]);
-assert.deepEqual(baseline, { files: 28, lines: 4297 });
+const originalBaseline = measure(original, [...kept, ...legacy]);
+assert.deepEqual(originalBaseline, { files: 28, lines: 4297 });
+assert.equal(git('merge-base', main, head), main, 'reconcile current main before measuring');
 for (const path of [...legacy, 'scripts/promote-production.mjs', 'package.json']) {
-  assert.deepEqual(blob(head, path), blob(base, path), `review changed fallback ${path}`);
+  assert.deepEqual(blob(head, path), blob(main, path), `review changed fallback ${path}`);
 }
-const projected = [...kept, ...added];
-console.log({ head, main, baseline, transition: measure(head, [...projected, ...legacy]),
-  projected: measure(head, projected), withoutCandidateCLI: measure(head, projected.filter(path => path !== 'scripts/release-candidate.mjs')) });
+const projected = [...kept, transport, ...added];
+console.log({ head, main, originalBaseline, canonical: measure(main, [...kept, transport, ...legacy]),
+  transition: measure(head, [...projected, ...legacy]), projected: measure(head, projected),
+  withoutCandidateCLI: measure(head, projected.filter(path => path !== 'scripts/release-candidate.mjs')) });
 
-// Copy the proposed reader closure with no legacy writers, discovery CLI, or
-// node_modules. Git history remains available for first-parent and tree proof.
+// Exercise retained and already-qualified readers in a directory that contains
+// only their runtime modules, archive extractor and data. Historical Git objects
+// remain available for source/tree proof. A new qualification uses a larger closure.
 const scratch = mkdtempSync(join(root, '.release-reader-check-'));
 try {
-  const operands = ['historical-evidence-routing.mjs', 'historical-evidence-manifest.json',
-    'historical-qualification-baseline.mjs', 'historical-qualification-baseline.json'];
-  // The artifact verifier derives its canonical Pages base from the pinned package name.
-  for (const path of ['package.json', ...projected, ...operands.map(name => `scripts/${name}`)]) {
-    if (path === 'scripts/release-candidate.mjs') continue;
+  const readers = ['package.json', 'scripts/extract-pages-artifact.py',
+    'scripts/qualified-artifact-invalidations.json', transport,
+    ...['release-single', 'release-run-identity', 'pages-artifact', 'qualified-artifact-verify',
+      'retained-qualified-archive', 'retained-release', 'retained-release-workflow',
+      'verify-published-pages'].map(name => `scripts/${name}.mjs`)];
+  for (const path of readers) {
     const target = join(scratch, path);
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, blob(head, path), { flag: 'wx' });
   }
   const load = name => import(pathToFileURL(join(scratch, 'scripts', name + '.mjs')));
-  for (const path of [...legacy, 'scripts/release-candidate.mjs']) assert.equal(existsSync(join(scratch, path)), false);
+  for (const path of [...legacy, 'scripts/release-candidate.mjs', 'scripts/release-artifact-qualify.mjs',
+    'scripts/qualified-artifact-issuer.mjs', 'scripts/rq1a-source-profile.mjs']) {
+    assert.equal(existsSync(join(scratch, path)), false);
+  }
   const { request, exactArchive, selectedRelease, reconcileSelection } = await load('release-single');
   const { releasePin } = await load('retained-release-workflow');
   const { readReleaseEvidence, verifyDeploymentAssociation } = await load('retained-release');
@@ -86,7 +95,7 @@ try {
     const policy = 'scripts/qualified-artifact-invalidations.json';
     assert.deepEqual(blob(head, policy), blob(main, policy), 'main policy differs');
     const invalidations = JSON.parse(blob(main, policy));
-    // No current run exists. Only legacy executions are accepted in this check.
+    // Historical examples are fixed. Refresh the current environment independently.
     const expected = '8439943337';
     const select = input => request({ ...input, previous: expected }, main);
     const fallback = select({ mode: 'rollback', source: '99f17a7e267a35be0d044086c5618606855f449a',
@@ -97,25 +106,28 @@ try {
       proof: '594cec27795aef4b669c1d5b28c64d0d42f84f5e325e0398d9f24b4d461b0842', run: '48809146466', attempt: '1', artifact: '16537704792' });
     const history = new Set(git('rev-list', '--first-parent', main).split('\n'));
     for (const input of [fallback, later, issued]) assert.ok(history.has(input.source));
-    const checkDeployment = () => {
-      const read = path => JSON.parse(execFileSync('gh', ['api', '--method', 'GET', `repos/chau-hm/view-camera-simulator/${path}`]));
-      const current = read('deployments?environment=github-pages&per_page=1')[0];
-      assert.equal(String(current.id), expected);
-      // An inactive past success can prove a rollback target, but cannot establish the current fallback.
-      const [latest] = read(`deployments/${expected}/statuses?per_page=1`);
-      assert.equal(latest.state, 'success');
-      assert.equal(latest.log_url, `https://github.com/chau-hm/view-camera-simulator/actions/runs/${fallback.run}/job/149131526948`);
+    const read = path => JSON.parse(execFileSync('gh', ['api', '--method', 'GET', `repos/chau-hm/view-camera-simulator/${path}`]));
+    const readCurrent = () => {
+      const [entry] = read('deployments?environment=github-pages&per_page=1');
+      assert.equal(entry?.environment, 'github-pages');
+      const [status] = read(`deployments/${entry.id}/statuses?per_page=1`);
+      return { id: String(entry.id), sha: entry.sha, status: status?.state, statusId: status?.id, job: status?.log_url };
+    };
+    const current = readCurrent();
+    console.log('Current github-pages deployment observed', current);
+    const checkHistoricalDeployment = () => {
       const prior = verifyDeploymentAssociation(expected, { readApi: read, invalidations });
       assert.equal(prior.workflow, '.github/workflows/deploy-production.yml');
       assert.equal(prior.runId, fallback.run);
       assert.equal(prior.attempt, fallback.attempt);
       assert.equal(prior.jobId, '149131526948');
-      assert.equal(current.sha, later.source);
+      const archived = read(`deployments/${expected}`);
+      assert.equal(archived.sha, later.source);
       const job = read(`actions/jobs/${prior.jobId}`);
-      assert.equal(job.head_sha, current.sha);
+      assert.equal(job.head_sha, archived.sha);
       return job.name;
     };
-    const jobName = checkDeployment();
+    const jobName = checkHistoricalDeployment();
     const retained = selectedRelease(fallback, undefined, invalidations);
     const pin = releasePin(retained);
     assert.equal(pin.contentDigest, 'd263b03c92a13049544e00dd5a4d3e296528a04da985bf9465e3c52154c56a52');
@@ -135,7 +147,11 @@ try {
     assert.equal(descriptor.archiveSha256, '8c70b93344ae811002dc0604740e6cac7ca97597a32e0217e20dea48fc8e1e18');
     assert.equal(descriptor.contentDigest, pin.contentDigest);
     console.log('Verified original qualified archive', descriptor);
-    checkDeployment();
+    assert.deepEqual(readCurrent(), current, 'current deployment changed during read');
+    assert.equal(current.id, expected, 'recorded fallback is historical only; authenticate current deployment separately');
+    assert.equal(current.sha, later.source);
+    assert.equal(current.status, 'success');
+    assert.equal(current.job, `https://github.com/chau-hm/view-camera-simulator/actions/runs/${fallback.run}/job/149131526948`);
     checkMain();
     console.log('Read-only snapshot verified. No publication or approval.');
   }
