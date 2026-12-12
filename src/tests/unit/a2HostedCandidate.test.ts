@@ -158,46 +158,38 @@ function enrolledFixture(epoch: (typeof historicalEpochs)[number], registry: unk
     registry, realResolver: true, repositoryRoot: canonicalTestRoot });
 }
 
-function descendantWithFile(baseSha: string, path: string, contents: Buffer | string) {
-  const directory = mkdtempSync(join(tmpdir(), "a2-hosted-authority-history-"));
-  const repositoryRoot = join(directory, "repository");
-  execFileSync("git", ["clone", "--shared", "--quiet", "--no-checkout", canonicalRoot, repositoryRoot]);
+// Avoid cloning the hosted checkout (which can be shallow). Only the
+// object lookup is shared. Each fixture owns its refs, index and new objects.
+function canonicalHistoryFixture() {
+  const repositoryRoot = mkdtempSync(join(tmpdir(), "a2-hosted-authority-history-"));
   const git = (...args: string[]) => execFileSync("git", args, { cwd: repositoryRoot, encoding: "utf8" }).trim();
   const gitWithInput = (args: string[], input: Buffer | string) => execFileSync("git", args, {
     cwd: repositoryRoot, input, encoding: "utf8",
   }).trim();
-  git("remote", "set-url", "origin", "https://github.com/chau-hm/view-camera-simulator.git");
+  git("init", "--quiet");
+  const objects = execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-path", "objects"],
+    { cwd: canonicalRoot, encoding: "utf8" }).trim();
+  writeFileSync(join(repositoryRoot, ".git/objects/info/alternates"), objects + "\n");
+  git("remote", "add", "origin", "https://github.com/chau-hm/view-camera-simulator.git");
   git("config", "user.name", "A2 hosted authority test");
   git("config", "user.email", "a2-hosted-authority-test@example.invalid");
+  git("update-ref", "refs/remotes/origin/main", CANONICAL_QSP1_SOURCE);
+  return { repositoryRoot, git, gitWithInput, cleanup: () => rmSync(repositoryRoot, { recursive: true, force: true }) };
+}
+
+function descendantWithFile(baseSha: string, path: string, contents: Buffer | string) {
+  const { repositoryRoot, git, gitWithInput, cleanup } = canonicalHistoryFixture();
   git("read-tree", baseSha);
   const blob = gitWithInput(["hash-object", "-w", "--stdin"], contents);
   git("update-index", "--add", "--cacheinfo", `100644,${blob},${path}`);
   const tree = git("write-tree");
   const dispatchSha = git("commit-tree", tree, "-p", baseSha, "-m", "controlled source-era authority input change");
   git("update-ref", "refs/remotes/origin/main", dispatchSha);
-  return { repositoryRoot, dispatchSha, cleanup: () => rmSync(directory, { recursive: true, force: true }) };
-}
-
-function canonicalHistoryFixture() {
-  const directory = mkdtempSync(join(tmpdir(), "a2-hosted-canonical-history-"));
-  const repositoryRoot = join(directory, "repository");
-  execFileSync("git", ["clone", "--shared", "--quiet", "--no-checkout", canonicalRoot, repositoryRoot]);
-  execFileSync("git", ["-C", repositoryRoot, "remote", "set-url", "origin", "https://github.com/chau-hm/view-camera-simulator.git"]);
-  execFileSync("git", ["-C", repositoryRoot, "update-ref", "refs/remotes/origin/main", CANONICAL_QSP1_SOURCE]);
-  return { repositoryRoot, cleanup: () => rmSync(directory, { recursive: true, force: true }) };
+  return { repositoryRoot, dispatchSha, cleanup };
 }
 
 function descriptorSuccessorHistoryFixture(extraProtectedFile?: [string, string]) {
-  const directory = mkdtempSync(join(tmpdir(), "a2-hosted-descriptor-history-"));
-  const repositoryRoot = join(directory, "repository");
-  execFileSync("git", ["clone", "--shared", "--quiet", "--no-checkout", canonicalRoot, repositoryRoot]);
-  const git = (...args: string[]) => execFileSync("git", args, { cwd: repositoryRoot, encoding: "utf8" }).trim();
-  const gitWithInput = (args: string[], input: Buffer | string) => execFileSync("git", args, {
-    cwd: repositoryRoot, input, encoding: "utf8",
-  }).trim();
-  git("remote", "set-url", "origin", "https://github.com/chau-hm/view-camera-simulator.git");
-  git("config", "user.name", "A2 hosted descriptor test");
-  git("config", "user.email", "a2-hosted-descriptor-test@example.invalid");
+  const { repositoryRoot, git, gitWithInput, cleanup } = canonicalHistoryFixture();
   const resolverBytes = readFileSync(join(canonicalRoot, "scripts/ground-glass-a2/authority-profile.mjs"));
   const descriptorBytes = readFileSync(join(canonicalRoot, "scripts/ground-glass-a2/authority-policy.json"));
   const resolverBlob = gitWithInput(["hash-object", "-w", "--stdin"], resolverBytes);
@@ -227,7 +219,7 @@ function descriptorSuccessorHistoryFixture(extraProtectedFile?: [string, string]
     rotatedSource: later,
     comparisonPolicy: { schemaVersion: 1, comparatorVersion: "git-ls-tree-v1", policyId: AS2_POLICY_ID,
       descriptorSha256, resolverBlob },
-    cleanup: () => rmSync(directory, { recursive: true, force: true }),
+    cleanup,
   };
 }
 
@@ -432,7 +424,7 @@ describe("A2 hosted artifact admission", () => {
       const registry = descriptorRegistry(history.source, history);
       const f = descriptorEnrolledFixture(registry, AS2_ISSUANCE_TIME, history);
       await expect(f.verify()).resolves.toMatchObject({ authority: { profileId: AS2_PROFILE_ID } });
-      // Move only a unique loose object under this private clone's own .git.
+      // Move only a unique loose object under this fixture's own .git.
       renameSync(join(history.repositoryRoot, ".git", "objects", blob.slice(0, 2), blob.slice(2)),
         join(history.repositoryRoot, "withheld"));
       expect(() => readObject(history.repositoryRoot)).toThrow();
