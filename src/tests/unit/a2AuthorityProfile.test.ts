@@ -825,11 +825,13 @@ describe("source-bound A2 authority comparison", () => {
     // binary Git output before altering the framing, identity and payload.
     const modulePath = join(fixtureRoot, "batch-probe.mjs");
     writeFileSync(modulePath, readFileSync(resolverPath, "utf8") + "\nexport { verifyBatch };\n");
+    // Keep argv[1] distinct from the imported module on platforms where
+    // the temporary path has no symlink alias. Otherwise its CLI runs.
+    const driver = join(fixtureRoot, "batch-driver.mjs");
     const probe = [
-      'import { pathToFileURL } from "node:url";',
       'import assert from "node:assert/strict";',
       'import { execFileSync } from "node:child_process";',
-      'const { verifyBatch } = await import(pathToFileURL(process.argv[1]).href);',
+      'import { verifyBatch } from "./batch-probe.mjs";',
       'const oid = process.argv[2];',
       'const objects = new Map([[oid, "blob"]]);',
       'const bytes = execFileSync("git", ["cat-file", "--batch"], {input: oid + "\\n"});',
@@ -841,7 +843,8 @@ describe("source-bound A2 authority comparison", () => {
       '  assert.throws(() => verifyBatch(objects, bad), /protected-object-/);',
       '}',
     ].join("\n");
-    execFileSync(process.execPath, ["--input-type=module", "-e", probe, modulePath, hashBlob("binary\0body\n")], { cwd: worktree });
+    writeFileSync(driver, probe);
+    execFileSync(process.execPath, [driver, hashBlob("binary\0body\n")], { cwd: worktree });
   });
 
   it("rejects noncanonical origins, unrelated history, and missing source objects", () => {
