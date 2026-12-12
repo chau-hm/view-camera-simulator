@@ -1,103 +1,736 @@
-import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 // @ts-expect-error The authority CLI exports its Git verifier from JavaScript.
 import { resolveA2Authority } from "../../../scripts/ground-glass-a2/authority-profile.mjs";
 
+const v1Source = "51a72616fd02038e919beb5d4ee91b95781d0fe7";
+const v2Source = "08ca50f1f30d9c3c97debe5f4c1eb2a8e95b010a";
+const v3Source = "d7e1a29660792ce00fd158d284da249365df6512";
+const v1v2ResolverBlob = "4eec7ba86fc8ebe54dc8717655fcb389429edec0";
+const v3ResolverBlob = "6378f6e92eece2158679885bc3cfb224b0be8c27";
 const workflow = ".github/workflows/a2-qualification.yml";
-const now = "2026-12-10T00:00:00Z";
-const cutoff = "2026-12-11T00:00:00Z";
-let root: string, a: string;
-const git = (...args: string[]) => execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
-const write = (path: string, contents: string) => {
-  mkdirSync(dirname(join(root, path)), { recursive: true });
-  writeFileSync(join(root, path), contents);
+const resolverPath = "scripts/ground-glass-a2/authority-profile.mjs";
+const descriptorPath = "scripts/ground-glass-a2/authority-policy.json";
+const rq1Path = "scripts/rq1a-source-profile.mjs";
+const canonicalOrigin = "https://github.com/chau-hm/view-camera-simulator.git";
+const v1Start = "2026-12-10T14:23:57.845Z";
+const v1End = "2026-12-10T15:36:07.967Z";
+const v2Start = v1End;
+const v2End = "2026-12-12T02:34:10.864Z";
+const v3Start = v2End;
+const issueAt = {
+  "a2-v1": "2026-12-10T14:24:00.000Z",
+  "a2-v2": "2026-12-10T15:37:00.000Z",
+  "a2-v3": "2026-12-12T02:35:00.000Z",
+} as const;
+
+type ProfileId = keyof typeof issueAt;
+type RegistryEntry = {
+  profileId: string;
+  source: string;
+  startsAt: string;
+  status: "active" | "retired" | "revoked";
+  endsAt?: string;
+  comparisonPolicy?: Record<string, unknown>;
 };
-const commit = (title: string) => {
-  git("add", ".");
-  git("commit", "-qm", title);
-  const sha = git("rev-parse", "HEAD");
-  git("update-ref", "refs/remotes/origin/main", sha);
-  return sha;
+type Registry = { activeSource: string; profiles: RegistryEntry[] };
+type GitEdit =
+  | { kind: "put"; path: string; bytes: string | Buffer; mode?: string }
+  | { kind: "remove"; path: string }
+  | { kind: "executable"; path: string }
+  | { kind: "symlink"; path: string; target: string };
+type Resolve = typeof resolveA2Authority;
+
+let fixtureRoot: string;
+let gitDir: string;
+let worktree: string;
+let originalModuleDir: string;
+let originalV1Path: string;
+let originalV2Path: string;
+let originalV3Path: string;
+let originalV1SourceText: string;
+let originalV2SourceText: string;
+let originalV3SourceText: string;
+let descriptorBytes: Buffer;
+
+function git(...args: string[]): string {
+  return execFileSync("git", ["-C", worktree, ...args], {
+    encoding: "utf8", maxBuffer: 8 * 1024 * 1024,
+  }).trimEnd();
+}
+
+function gitBytes(...args: string[]): Buffer {
+  return execFileSync("git", ["-C", worktree, ...args], { maxBuffer: 8 * 1024 * 1024 });
+}
+
+function gitWithInput(args: string[], input: string | Buffer): string {
+  return execFileSync("git", ["-C", worktree, ...args], {
+    input, encoding: "utf8", maxBuffer: 8 * 1024 * 1024,
+  }).trimEnd();
+}
+
+function hashBlob(bytes: string | Buffer): string {
+  return gitWithInput(["hash-object", "-w", "--stdin"], bytes);
+}
+
+function commitFrom(parent: string, edits: GitEdit[], title: string): string {
+  git("read-tree", parent);
+  for (const edit of edits) {
+    if (edit.kind === "remove") {
+      git("update-index", "--force-remove", edit.path);
+      continue;
+    }
+    if (edit.kind === "executable") {
+      const blob = git("rev-parse", `${parent}:${edit.path}`);
+      git("update-index", "--add", "--cacheinfo", `100755,${blob},${edit.path}`);
+      continue;
+    }
+    const mode = edit.kind === "symlink" ? "120000" : edit.mode ?? "100644";
+    const bytes = edit.kind === "symlink" ? edit.target : edit.bytes;
+    const oid = hashBlob(bytes);
+    git("update-index", "--add", "--cacheinfo", `${mode},${oid},${edit.path}`);
+  }
+  const tree = git("write-tree");
+  const commit = git("commit-tree", tree, "-p", parent, "-m", title);
+  git("update-ref", "refs/remotes/origin/main", commit);
+  return commit;
+}
+
+function makeOrphanCommit(): string {
+  const tree = gitWithInput(["mktree"], Buffer.alloc(0));
+  return git("commit-tree", tree, "-m", "unrelated authority fixture");
+}
+
+function onlyProfileRegistry(profileId: ProfileId, source = epochSource[profileId]): Registry {
+  return {
+    activeSource: source,
+    profiles: [{ profileId, source, startsAt: epochStart[profileId], status: "active" }],
+  };
+}
+
+function fullHistoricalRegistry(): Registry {
+  return {
+    activeSource: v3Source,
+    profiles: [
+      { profileId: "a2-v1", source: v1Source, startsAt: v1Start, status: "retired", endsAt: v1End },
+      { profileId: "a2-v2", source: v2Source, startsAt: v2Start, status: "retired", endsAt: v2End },
+      { profileId: "a2-v3", source: v3Source, startsAt: v3Start, status: "active" },
+    ],
+  };
+}
+
+const epochSource: Record<ProfileId, string> = {
+  "a2-v1": v1Source,
+  "a2-v2": v2Source,
+  "a2-v3": v3Source,
 };
-const v1 = () => ({ profileId: "a2-v1", source: a, startsAt: now, status: "active" });
-const registry = () => ({ activeSource: a, profiles: [v1()] });
-const issue = (dispatchSha: string) => resolveA2Authority({ repositoryRoot: root, registry: JSON.stringify(registry()), dispatchSha, issuedAt: now, issuing: true });
+const epochStart: Record<ProfileId, string> = {
+  "a2-v1": v1Start,
+  "a2-v2": v2Start,
+  "a2-v3": v3Start,
+};
+
+function inventoryFromOriginal(sourceText: string, name: "authorityInputs" | "optionalInputs"): string[] {
+  const start = sourceText.indexOf(`const ${name} = [`);
+  if (start < 0) throw new Error(`original ${name} array not found`);
+  const end = sourceText.indexOf("];", start);
+  if (end < 0) throw new Error(`original ${name} array is incomplete`);
+  return [...sourceText.slice(start, end).matchAll(/"([^"\\]+)"/g)].map((match) => match[1]);
+}
+
+function inventoryListing(revision: string, required: string[], optional: string[]): Buffer {
+  return gitBytes("ls-tree", "-z", revision, "--", ...required, ...optional);
+}
+
+function expectResolveFailure(input: Parameters<Resolve>[0], pattern: RegExp = /a2-authority-/): void {
+  expect(() => resolveA2Authority(input)).toThrow(pattern);
+}
+
+function invokeResolverModule(modulePath: string, input: Parameters<Resolve>[0]): ReturnType<Resolve> {
+  const loader = [
+    'import { pathToFileURL } from "node:url";',
+    "const modulePath = process.argv[2];",
+    "const input = JSON.parse(process.argv[3]);",
+    "const resolver = await import(pathToFileURL(modulePath).href);",
+    "process.stdout.write(JSON.stringify(resolver.resolveA2Authority(input)));",
+  ].join("\n");
+  const result = spawnSync(process.execPath, ["--input-type=module", "-e", loader,
+    "invoke-authority", modulePath, JSON.stringify(input)], {
+    encoding: "utf8", maxBuffer: 8 * 1024 * 1024,
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    const reason = /(?:^|\n)Error: (a2-authority-[a-z-]+)/m.exec(result.stderr)?.[1];
+    throw new Error((reason ?? result.stderr) || `resolver exited ${result.status}`);
+  }
+  return JSON.parse(result.stdout) as ReturnType<Resolve>;
+}
+
+function createFutureSuccessor(options: {
+  descriptor?: Buffer | null;
+  descriptorMode?: string;
+  resolverBytes?: Buffer;
+  binding?: Record<string, unknown>;
+  enrollmentEdits?: GitEdit[];
+} = {}): { source: string; registry: Registry; binding: Record<string, unknown>; descriptor: Buffer; resolverBlob: string } {
+  const futureResolverBytes = options.resolverBytes ?? readFileSync(join(process.cwd(), resolverPath));
+  const futureDescriptor = options.descriptor === undefined ? descriptorBytes : options.descriptor;
+  const resolverBlob = hashBlob(futureResolverBytes);
+  const edits: GitEdit[] = [{ kind: "put", path: resolverPath, bytes: futureResolverBytes }];
+  if (futureDescriptor !== null) {
+    edits.push({
+      kind: "put", path: descriptorPath, bytes: futureDescriptor,
+      ...(options.descriptorMode ? { mode: options.descriptorMode } : {}),
+    });
+  }
+  edits.push(...(options.enrollmentEdits ?? []));
+  const source = commitFrom(v3Source, edits, "synthetic reviewed authority enrollment");
+  const policy = {
+    schemaVersion: 1,
+    comparatorVersion: "git-ls-tree-v1",
+    policyId: "a2-as2-v1",
+    descriptorSha256: createHash("sha256").update(futureDescriptor ?? descriptorBytes).digest("hex"),
+    resolverBlob,
+    ...options.binding,
+  };
+  const cutoff = "2027-01-01T00:00:00.000Z";
+  const previous = fullHistoricalRegistry();
+  previous.activeSource = source;
+  previous.profiles[2] = { ...previous.profiles[2], status: "retired", endsAt: cutoff };
+  previous.profiles.push({
+    profileId: "a2-future-test", source, startsAt: cutoff, status: "active", comparisonPolicy: policy,
+  });
+  return { source, registry: previous, binding: policy, descriptor: futureDescriptor ?? descriptorBytes, resolverBlob };
+}
+
+function replaceExactlyOnce(source: string, search: string, replacement: string): string {
+  const occurrences = source.split(search).length - 1;
+  if (occurrences !== 1) throw new Error(`expected one test-only transform anchor, found ${occurrences}: ${search}`);
+  return source.replace(search, replacement);
+}
+
+function syntheticNarrowedResolver(source: string, policyId: string, descriptor: Buffer): Buffer {
+  let transformed = replaceExactlyOnce(
+    source,
+    'const successorPolicyId = "a2-as2-v1";',
+    `const successorPolicyId = "${policyId}";`,
+  );
+  const pinnedDigest = /const successorDescriptorSha256 = "[a-f0-9]{64}";/g;
+  const matches = [...transformed.matchAll(pinnedDigest)];
+  if (matches.length !== 1) throw new Error(`expected one successor descriptor digest pin, found ${matches.length}`);
+  transformed = transformed.replace(matches[0]![0],
+    `const successorDescriptorSha256 = "${createHash("sha256").update(descriptor).digest("hex")}";`);
+  return Buffer.from(transformed);
+}
+
+beforeAll(() => {
+  originalModuleDir = mkdtempSync(join(tmpdir(), "a2-authority-original-resolvers-"));
+  const sourceRepo = process.cwd();
+  const originalV1Bytes = execFileSync("git", ["show", `${v1Source}:${resolverPath}`], { cwd: sourceRepo });
+  const originalV2Bytes = execFileSync("git", ["show", `${v2Source}:${resolverPath}`], { cwd: sourceRepo });
+  const originalV3Bytes = execFileSync("git", ["show", `${v3Source}:${resolverPath}`], { cwd: sourceRepo });
+  originalV1SourceText = originalV1Bytes.toString("utf8");
+  originalV2SourceText = originalV2Bytes.toString("utf8");
+  originalV3SourceText = originalV3Bytes.toString("utf8");
+  originalV1Path = join(originalModuleDir, "authority-v1.mjs");
+  originalV2Path = join(originalModuleDir, "authority-v2.mjs");
+  originalV3Path = join(originalModuleDir, "authority-v3.mjs");
+  writeFileSync(originalV1Path, originalV1Bytes);
+  writeFileSync(originalV2Path, originalV2Bytes);
+  writeFileSync(originalV3Path, originalV3Bytes);
+  descriptorBytes = readFileSync(join(sourceRepo, descriptorPath));
+});
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "a2-profile-history-"));
-  git("init", "-q", "-b", "main");
-  git("config", "user.name", "A2 authority tests");
-  git("config", "user.email", "a2@example.invalid");
-  git("remote", "add", "origin", "https://github.com/chau-hm/view-camera-simulator.git");
-  for (const path of [workflow, "scripts/ground-glass-a1/source-injection.mjs", "scripts/ground-glass-a2/authority-profile.mjs",
-    "scripts/ground-glass-a2/candidate-assessment.mjs", "scripts/fetch-a2-test-sources.mjs", "scripts/mirror-shift-run-evidence.mjs",
-    "scripts/extract-pages-artifact.py", "scripts/e2e-spec-policy.mjs", "src/tests/render-quality/groundGlassA1OpticalAcceptance.ts",
-    "src/tests/e2e/fixtures/ground-glass-a2-clear-edge.html", "src/tests/e2e/helpers/groundGlassA1Frame.ts",
-    "src/tests/e2e/helpers/groundGlassA1Orientation.ts", "docs/architecture/environment-readiness/a2-tilted-response-spec.md",
-    "docs/architecture/environment-readiness/11-opt-in-courtyard-render-extent.md", "package.json", "package-lock.json", "playwright.config.ts",
-    "playwright.rq3a.config.ts", "vite.config.ts", "tsconfig.json", "tsconfig.app.json", "tsconfig.node.json"]) {
-    mkdirSync(dirname(join(root, path)), { recursive: true });
-    copyFileSync(path, join(root, path));
-  }
-  a = commit("independently enrolled canonical source");
+  fixtureRoot = mkdtempSync(join(tmpdir(), "a2-authority-source-bound-"));
+  gitDir = join(fixtureRoot, "repository.git");
+  worktree = join(fixtureRoot, "checkout");
+  execFileSync("git", ["init", "--bare", "--quiet", gitDir]);
+  const objectDirectory = execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-path", "objects"], {
+    cwd: process.cwd(), encoding: "utf8",
+  }).trim();
+  const alternates = join(gitDir, "objects", "info", "alternates");
+  mkdirSync(dirname(alternates), { recursive: true });
+  writeFileSync(alternates, `${objectDirectory}\n`);
+  execFileSync("git", ["--git-dir", gitDir, "config", "core.bare", "false"]);
+  execFileSync("git", ["--git-dir", gitDir, "config", "core.worktree", worktree]);
+  mkdirSync(worktree);
+  writeFileSync(join(worktree, ".git"), `gitdir: ${gitDir}\n`);
+  git("remote", "add", "origin", canonicalOrigin);
+  git("config", "user.name", "A2 source-bound tests");
+  git("config", "user.email", "a2-source-bound@example.invalid");
+  git("update-ref", "refs/remotes/origin/main", v3Source);
 });
-afterEach(() => rmSync(root, { recursive: true, force: true }));
 
-describe("versioned A2 authority from canonical Git history", () => {
-  it("issues at A and later B with unchanged authority inputs, and verifies A after advancement", () => {
-    const original = issue(a);
-    write("src/components/Gallery.tsx", "export const title = 'Gallery';");
-    const b = commit("unrelated application work");
-    expect(issue(b)).toEqual({ ...original, dispatchSha: b });
-    expect(original).toMatchObject({ source: a, executionSha: a, profileId: "a2-v1", dispatchSha: a });
-    expect(resolveA2Authority({ repositoryRoot: root, registry: registry(), profileId: "a2-v1", issuedAt: now, dispatchSha: a })).toEqual(original);
+afterEach(() => rmSync(fixtureRoot, { recursive: true, force: true }));
+afterAll(() => rmSync(originalModuleDir, { recursive: true, force: true }));
+
+describe("source-bound A2 authority comparison", () => {
+  it("authenticates the actual three epochs and both immutable resolver generations", () => {
+    expect(git("rev-parse", `${v1Source}:${resolverPath}`)).toBe(v1v2ResolverBlob);
+    expect(git("rev-parse", `${v2Source}:${resolverPath}`)).toBe(v1v2ResolverBlob);
+    expect(git("rev-parse", `${v3Source}:${resolverPath}`)).toBe(v3ResolverBlob);
+    expect(originalV1SourceText).toBe(originalV2SourceText);
+    expect(git("ls-tree", v1Source, "--", rq1Path)).toBe("");
+    expect(git("ls-tree", v2Source, "--", rq1Path)).toBe("");
+    expect(git("ls-tree", v3Source, "--", rq1Path)).not.toBe("");
   });
-  it.each([workflow, "scripts/ground-glass-a2/candidate-assessment.mjs", "scripts/ground-glass-a1/source-injection.mjs",
-    "scripts/mirror-shift-run-evidence.mjs", "package-lock.json", ".npmrc", "playwright.config.js", "src/tests/e2e/helpers/groundGlassA1Frame.ts", "src/tests/render-quality/new-helper.ts"])("rejects an unauthorized change in %s", (path) => {
-    write(path, "changed");
-    expect(() => issue(commit("change trusted dependency"))).toThrow("closure-mismatch");
+
+  it.each([
+    { profileId: "a2-v1" as const, source: v1Source, resolver: "v1/v2" },
+    { profileId: "a2-v2" as const, source: v2Source, resolver: "v1/v2" },
+    { profileId: "a2-v3" as const, source: v3Source, resolver: "v3" },
+  ])("matches the original $profileId resolver at its enrolled source", ({ profileId, source, resolver }) => {
+    const input = {
+      repositoryRoot: worktree, registry: onlyProfileRegistry(profileId, source),
+      dispatchSha: source, issuedAt: issueAt[profileId], issuing: true,
+    };
+    const original = resolver === "v3" ? invokeResolverModule(originalV3Path, input)
+      : profileId === "a2-v2" ? invokeResolverModule(originalV2Path, input) : invokeResolverModule(originalV1Path, input);
+    expect(resolveA2Authority(input)).toEqual(original);
   });
-  it("binds the presence and subsequent bytes of the RQ1-A Mirror Shift policy", () => {
-    const path = "scripts/rq1a-source-profile.mjs";
-    write(path, "export const reviewed = true;");
-    const added = commit("new trusted policy input");
-    expect(() => issue(added)).toThrow("closure-mismatch");
-    const enrolled = { activeSource: added, profiles: [{ ...v1(), source: added }] };
-    const check = (dispatchSha: string) => resolveA2Authority({
-      repositoryRoot: root, registry: enrolled, dispatchSha, issuedAt: now, issuing: true,
+
+  it.each([
+    { profileId: "a2-v1" as const, source: v1Source, resolver: "v1/v2" },
+    { profileId: "a2-v2" as const, source: v2Source, resolver: "v1/v2" },
+    { profileId: "a2-v3" as const, source: v3Source, resolver: "v3" },
+  ])("preserves $profileId comparison for a later descendant with unchanged protected inputs", ({ profileId, source, resolver }) => {
+    const dispatchSha = commitFrom(source, [{
+      kind: "put", path: "docs/testing/as2-unrelated-note.md", bytes: "Narrative-only fixture.\n",
+    }], `${profileId} unrelated narrative descendant`);
+    const input = {
+      repositoryRoot: worktree, registry: onlyProfileRegistry(profileId, source),
+      dispatchSha, issuedAt: issueAt[profileId], issuing: false, profileId,
+    };
+    const original = resolver === "v3" ? invokeResolverModule(originalV3Path, input)
+      : profileId === "a2-v2" ? invokeResolverModule(originalV2Path, input) : invokeResolverModule(originalV1Path, input);
+    expect(resolveA2Authority(input)).toEqual(original);
+    expect(resolveA2Authority(input)).toMatchObject({ profileId, source, dispatchSha, executionSha: source });
+  });
+
+  it("accepts the later RQ1-A helper below each actual v1/v2 enrollment source", () => {
+    const exactHelper = gitBytes("show", `${v3Source}:${rq1Path}`);
+    for (const epoch of [
+      { profileId: "a2-v1" as const, source: v1Source, resolver: originalV1Path },
+      { profileId: "a2-v2" as const, source: v2Source, resolver: originalV2Path },
+    ]) {
+      const dispatchSha = commitFrom(epoch.source, [{ kind: "put", path: rq1Path, bytes: exactHelper }],
+        `${epoch.profileId} descendant adds reviewed RQ1-A helper`);
+      const input = {
+        repositoryRoot: worktree, registry: onlyProfileRegistry(epoch.profileId), dispatchSha,
+        issuedAt: issueAt[epoch.profileId], issuing: false, profileId: epoch.profileId,
+      };
+      expect(invokeResolverModule(epoch.resolver, input)).toMatchObject({
+        profileId: epoch.profileId, source: epoch.source, dispatchSha,
+      });
+      expect(resolveA2Authority(input)).toMatchObject({
+        profileId: epoch.profileId, source: epoch.source, dispatchSha,
+      });
+    }
+  });
+
+  it("executes both enrolled legacy resolver blobs and proves the v3 same-dispatch distinction", () => {
+    const exactHelper = gitBytes("show", `${v3Source}:${rq1Path}`);
+    const changedHelperDispatch = commitFrom(v3Source, [{
+      kind: "put", path: rq1Path, bytes: Buffer.concat([exactHelper, Buffer.from("\nchanged\n")]),
+    }], "change only the RQ1-A helper");
+    const v3Input = {
+      repositoryRoot: worktree, registry: onlyProfileRegistry("a2-v3", v3Source),
+      dispatchSha: changedHelperDispatch, issuedAt: issueAt["a2-v3"], issuing: false, profileId: "a2-v3",
+    };
+    expect(() => invokeResolverModule(originalV3Path, v3Input)).toThrow("closure-mismatch");
+    expectResolveFailure(v3Input, /closure-mismatch/);
+
+    // The exact same enrolled source and dispatch, interpreted by each actual
+    // legacy resolver blob, accepts a change to this path because that path was
+    // outside the old inventories. The AS2 selector must reject these fake
+    // profile/source pairs even though the historical code accepts them.
+    for (const [profileId, legacyResolver] of [
+      ["a2-v1", originalV1Path], ["a2-v2", originalV2Path],
+    ] as const) {
+      const legacyInput = {
+        repositoryRoot: worktree, registry: onlyProfileRegistry(profileId, v3Source),
+        dispatchSha: changedHelperDispatch, issuedAt: issueAt[profileId], issuing: false, profileId,
+      };
+      expect(invokeResolverModule(legacyResolver, legacyInput)).toMatchObject({
+        profileId, source: v3Source, dispatchSha: changedHelperDispatch,
+      });
+      expectResolveFailure(legacyInput, /policy-binding-unverified/);
+    }
+    expect(inventoryFromOriginal(originalV1SourceText, "optionalInputs")).not.toContain(rq1Path);
+    expect(inventoryFromOriginal(originalV3SourceText, "optionalInputs")).toContain(rq1Path);
+  });
+
+  it("rejects changed or missing v3 optional helper bytes under the real v3 enrollment", () => {
+    const helperBytes = gitBytes("show", `${v3Source}:${rq1Path}`);
+    const changed = commitFrom(v3Source, [{
+      kind: "put", path: rq1Path, bytes: Buffer.concat([helperBytes, Buffer.from("\nchanged\n")]),
+    }], "change the enrolled v3 helper");
+    const registry = onlyProfileRegistry("a2-v3");
+    const changedInput = {
+      repositoryRoot: worktree, registry, dispatchSha: changed,
+      issuedAt: issueAt["a2-v3"], issuing: false, profileId: "a2-v3",
+    };
+    expectResolveFailure(changedInput, /closure-mismatch/);
+
+    const missing = commitFrom(v3Source, [{ kind: "remove", path: rq1Path }], "remove the enrolled v3 helper");
+    expectResolveFailure({ ...changedInput, dispatchSha: missing }, /closure-mismatch/);
+  });
+
+  it.each([
+    { profileId: "a2-v1" as const, source: v1Source, resolverEpoch: "v1" as const },
+    { profileId: "a2-v2" as const, source: v2Source, resolverEpoch: "v2" as const },
+    { profileId: "a2-v3" as const, source: v3Source, resolverEpoch: "v3" as const },
+  ])("preserves $profileId failure on protected, optional, required, and mode/type changes", ({ profileId, source, resolverEpoch }) => {
+    const originalResolver = resolverEpoch === "v1" ? originalV1Path
+      : resolverEpoch === "v2" ? originalV2Path : originalV3Path;
+    const originalSourceText = resolverEpoch === "v3" ? originalV3SourceText : originalV1SourceText;
+    const sourceOptional = inventoryFromOriginal(originalSourceText, "optionalInputs");
+    const absentOptional = sourceOptional.find((path) => git("ls-tree", source, "--", path) === "");
+    if (!absentOptional) throw new Error(`no absent optional path in ${profileId} source`);
+    const variants = [
+      commitFrom(source, [{
+        kind: "put", path: "scripts/mirror-shift-run-evidence.mjs",
+        bytes: Buffer.concat([gitBytes("show", `${source}:scripts/mirror-shift-run-evidence.mjs`), Buffer.from("\nchanged\n")]),
+      }], `${profileId} changed protected transitive helper`),
+      commitFrom(source, [{ kind: "put", path: absentOptional, bytes: "# added optional input\n" }], `${profileId} added optional input`),
+      commitFrom(source, [{ kind: "remove", path: workflow }], `${profileId} missing required workflow`),
+      commitFrom(source, [{ kind: "executable", path: workflow }], `${profileId} executable workflow substitution`),
+      commitFrom(source, [{ kind: "symlink", path: workflow, target: "../outside-workflow.yml" }], `${profileId} workflow symlink substitution`),
+    ];
+    for (const dispatchSha of variants) {
+      const input = {
+        repositoryRoot: worktree, registry: onlyProfileRegistry(profileId), dispatchSha,
+        issuedAt: issueAt[profileId], issuing: false, profileId,
+      };
+      // Run the actual enrolled resolver and production selector against the
+      // same source/dispatch pair for each protected-input negative.
+      git("update-ref", "refs/remotes/origin/main", dispatchSha);
+      expect(() => invokeResolverModule(originalResolver, input)).toThrow("closure-mismatch");
+      expectResolveFailure(input, /closure-mismatch/);
+    }
+  }, 15_000);
+
+  it("rejects swapped legacy profile/source pairs, added legacy comparators, and unknown profiles", () => {
+    const wrongV1Source = onlyProfileRegistry("a2-v1", v2Source);
+    expectResolveFailure({
+      repositoryRoot: worktree, registry: wrongV1Source, dispatchSha: v2Source,
+      issuedAt: issueAt["a2-v1"], issuing: false, profileId: "a2-v1",
+    }, /policy-binding-unverified/);
+    expectResolveFailure({
+      repositoryRoot: worktree, registry: onlyProfileRegistry("a2-v3", v2Source), dispatchSha: v2Source,
+      issuedAt: issueAt["a2-v3"], issuing: false, profileId: "a2-v3",
+    }, /policy-binding-unverified/);
+
+    const legacyWithPolicy = fullHistoricalRegistry();
+    legacyWithPolicy.profiles[2]!.comparisonPolicy = {
+      schemaVersion: 1, comparatorVersion: "git-ls-tree-v1", policyId: "a2-as2-v1",
+      descriptorSha256: "a".repeat(64), resolverBlob: "b".repeat(40),
+    };
+    expectResolveFailure({
+      repositoryRoot: worktree, registry: legacyWithPolicy, dispatchSha: v3Source,
+      issuedAt: issueAt["a2-v3"], issuing: false, profileId: "a2-v3",
+    }, /policy-binding-unverified/);
+    expectResolveFailure({
+      repositoryRoot: worktree, registry: fullHistoricalRegistry(), dispatchSha: v3Source,
+      issuedAt: issueAt["a2-v3"], issuing: false, profileId: "a2-unknown",
+    }, /version-ineligible/);
+
+    const unknownSource = commitFrom(v3Source, [{
+      kind: "put", path: "docs/testing/as2-unrecognized-successor.md", bytes: "unrecognized retired source\n",
+    }], "unknown retired successor source");
+    const withUnknownRetired = fullHistoricalRegistry();
+    withUnknownRetired.profiles.push({
+      profileId: "a2-v4-unknown", source: unknownSource,
+      startsAt: "2026-12-13T00:00:00.000Z", endsAt: "2026-12-14T00:00:00.000Z", status: "retired",
     });
-    expect(check(added).executionSha).toBe(added);
-    write(path, "export const reviewed = false;");
-    expect(() => check(commit("substituted policy"))).toThrow("closure-mismatch");
-    expect(issue(a).executionSha).toBe(a);
+    expectResolveFailure({
+      repositoryRoot: worktree, registry: withUnknownRetired, dispatchSha: unknownSource,
+      issuedAt: "2026-12-13T12:00:00.000Z", issuing: false, profileId: "a2-v4-unknown",
+    }, /policy-binding-unverified/);
+
+    const conflictingTopLevel = fullHistoricalRegistry();
+    (conflictingTopLevel.profiles[2] as RegistryEntry & { policyId?: string }).policyId = "a2-as2-v1";
+    expectResolveFailure({
+      repositoryRoot: worktree, registry: conflictingTopLevel, dispatchSha: v3Source,
+      issuedAt: issueAt["a2-v3"], issuing: false, profileId: "a2-v3",
+    }, /policy-binding-unverified/);
+
+    const duplicateActiveSource = JSON.stringify(fullHistoricalRegistry())
+      .replace('"profiles":[', `"activeSource":"${v3Source}","profiles":[`);
+    expectResolveFailure({
+      repositoryRoot: worktree, registry: duplicateActiveSource, dispatchSha: v3Source,
+      issuedAt: issueAt["a2-v3"], issuing: false, profileId: "a2-v3",
+    }, /registry-invalid/);
   });
-  it("rotates without accepting retired issuances, revoked receipts or false version claims", () => {
-    const original = issue(a);
-    write(workflow, "independently reviewed V2 workflow");
-    const c = commit("V2 workflow");
-    const old = { ...v1(), status: "retired", endsAt: cutoff };
-    const next = { profileId: "a2-v2", source: c, startsAt: cutoff, status: "active" };
-    const policy = { activeSource: c, profiles: [old, next] };
-    const before = { repositoryRoot: root, registry: policy, dispatchSha: a, issuedAt: now, profileId: old.profileId };
-    expect(resolveA2Authority(before)).toEqual(original);
-    expect(() => resolveA2Authority({ ...before, issuedAt: cutoff })).toThrow("outside-issuance-window");
-    expect(() => resolveA2Authority({ ...before, issuing: true })).toThrow("version-ineligible");
-    expect(() => resolveA2Authority({ ...before, profileId: "forged" })).toThrow("version-ineligible");
-    expect(resolveA2Authority({ ...before, dispatchSha: c, issuedAt: cutoff, profileId: next.profileId, issuing: true })).toMatchObject({ source: c, executionSha: c });
-    old.status = "revoked";
-    expect(() => resolveA2Authority(before)).toThrow("version-ineligible");
+
+  it("keeps historical verification separate from issuance, revocation, and half-open windows", () => {
+    const registry = fullHistoricalRegistry();
+    const input = (profileId: ProfileId, issuedAt: string) => ({
+      repositoryRoot: worktree, registry, dispatchSha: epochSource[profileId], issuedAt, profileId,
+    });
+    expectResolveFailure(input("a2-v1", "2026-12-10T14:23:57.844Z"), /outside-issuance-window/);
+    expect(resolveA2Authority(input("a2-v1", v1Start))).toMatchObject({ profileId: "a2-v1", source: v1Source });
+    expectResolveFailure(input("a2-v1", v1End), /outside-issuance-window/);
+    expectResolveFailure(input("a2-v1", "2026-12-10T15:36:07.968Z"), /outside-issuance-window/);
+    expectResolveFailure({ ...input("a2-v1", issueAt["a2-v1"]), issuing: true }, /version-ineligible/);
+    expectResolveFailure(input("a2-v2", "2026-12-10T15:36:07.966Z"), /outside-issuance-window/);
+    expect(resolveA2Authority(input("a2-v2", v2Start))).toMatchObject({ profileId: "a2-v2", source: v2Source });
+    expectResolveFailure(input("a2-v2", v2End), /outside-issuance-window/);
+    expectResolveFailure(input("a2-v2", "2026-12-12T02:34:10.865Z"), /outside-issuance-window/);
+    expectResolveFailure({ ...input("a2-v2", issueAt["a2-v2"]), issuing: true }, /version-ineligible/);
+    expectResolveFailure(input("a2-v3", "2026-12-12T02:34:10.863Z"), /outside-issuance-window/);
+    expect(resolveA2Authority({ ...input("a2-v3", v3Start), issuing: true })).toMatchObject({
+      profileId: "a2-v3", source: v3Source, executionSha: v3Source,
+    });
+
+    const revoked = structuredClone(registry);
+    revoked.profiles[0]!.status = "revoked";
+    expectResolveFailure({ ...input("a2-v1", issueAt["a2-v1"]), registry: revoked }, /version-ineligible/);
   });
-  it("rejects candidate-branch enrollment and noncanonical origins", () => {
-    write("README.md", "candidate-only commit");
-    const side = commit("feature branch");
-    git("update-ref", "refs/remotes/origin/main", a);
-    expect(() => issue(side)).toThrow("canonical-history-unverified");
-    expect(() => resolveA2Authority({ repositoryRoot: root, registry: { activeSource: side, profiles: [{ ...v1(), source: side }] },
-      dispatchSha: side, issuedAt: now, issuing: true })).toThrow("canonical-history-unverified");
-    git("remote", "set-url", "origin", "https://example.invalid/fork");
-    expect(() => issue(a)).toThrow("origin-unverified");
+
+  it("accepts an explicitly bound successor descriptor from its source and ignores working-tree bytes", () => {
+    const future = createFutureSuccessor();
+    const priorEpochInput = {
+      repositoryRoot: worktree, registry: fullHistoricalRegistry(), dispatchSha: future.source,
+      issuedAt: issueAt["a2-v3"], issuing: true,
+    };
+    expectResolveFailure(priorEpochInput, /closure-mismatch/);
+
+    const input = {
+      repositoryRoot: worktree, registry: future.registry, dispatchSha: future.source,
+      issuedAt: "2027-01-01T00:00:00.000Z", issuing: true,
+    };
+    const identity = resolveA2Authority(input);
+    expect(identity).toMatchObject({
+      profileId: "a2-future-test", source: future.source, dispatchSha: future.source,
+      executionSha: future.source,
+      workflowBlob: git("rev-parse", `${future.source}:${workflow}`),
+    });
+    expect(future.binding).toMatchObject({
+      schemaVersion: 1, comparatorVersion: "git-ls-tree-v1", policyId: "a2-as2-v1",
+      resolverBlob: future.resolverBlob,
+    });
+    expect(createHash("sha256").update(future.descriptor).digest("hex")).toBe(future.binding.descriptorSha256);
+
+    const workingDescriptor = join(worktree, descriptorPath);
+    mkdirSync(dirname(workingDescriptor), { recursive: true });
+    writeFileSync(workingDescriptor, "candidate working-tree declaration\n");
+    expect(resolveA2Authority(input)).toEqual(identity);
+
+    const candidateDescriptor = Buffer.from("candidate committed declaration\n");
+    const candidate = commitFrom(future.source, [{ kind: "put", path: descriptorPath, bytes: candidateDescriptor }], "candidate changes descriptor");
+    expectResolveFailure({ ...input, dispatchSha: candidate }, /closure-mismatch/);
+  });
+
+  it("fails closed for unsupported, ambiguous, narrowed, or unauthenticated successor policies", () => {
+    const baseDescriptor = JSON.parse(descriptorBytes.toString("utf8")) as {
+      schemaVersion: number; comparatorVersion: string; policyId: string; requiredPaths: string[]; optionalPaths: string[];
+    };
+    const descriptorCases = [
+      { name: "unsupported descriptor version", change: { ...baseDescriptor, schemaVersion: 2 } },
+      { name: "unknown descriptor field", change: { ...baseDescriptor, candidateComparator: "use candidate value" } },
+      { name: "duplicate path", change: { ...baseDescriptor, requiredPaths: [...baseDescriptor.requiredPaths, baseDescriptor.requiredPaths[0]!] } },
+      { name: "unreviewed optional path", change: {
+        ...baseDescriptor, optionalPaths: [...baseDescriptor.optionalPaths, "scripts/unreviewed-helper.mjs"],
+      } },
+      { name: "path traversal", change: { ...baseDescriptor, optionalPaths: ["../outside", ...baseDescriptor.optionalPaths.slice(1)] } },
+      { name: "ambiguous required and optional path", change: { ...baseDescriptor, optionalPaths: [...baseDescriptor.optionalPaths, baseDescriptor.requiredPaths[0]!] } },
+      { name: "narrowed protected inventory", change: {
+        ...baseDescriptor,
+        requiredPaths: baseDescriptor.requiredPaths.filter((path) => path !== "scripts/mirror-shift-run-evidence.mjs"),
+      } },
+    ];
+    for (const { name, change } of descriptorCases) {
+      const bytes = Buffer.from(`${JSON.stringify(change, null, 2)}\n`);
+      const future = createFutureSuccessor({ descriptor: bytes });
+      expect(() => resolveA2Authority({
+        repositoryRoot: worktree, registry: future.registry, dispatchSha: future.source,
+        issuedAt: "2027-01-01T00:00:00.000Z", issuing: true,
+      }), name).toThrow(/policy-descriptor-unverified/);
+    }
+
+    const reorderedDescriptor = Buffer.from(`${JSON.stringify({
+      policyId: baseDescriptor.policyId,
+      comparatorVersion: baseDescriptor.comparatorVersion,
+      schemaVersion: baseDescriptor.schemaVersion,
+      requiredPaths: baseDescriptor.requiredPaths,
+      optionalPaths: baseDescriptor.optionalPaths,
+    }, null, 2)}\n`);
+    const reordered = createFutureSuccessor({ descriptor: reorderedDescriptor });
+    expectResolveFailure({
+      repositoryRoot: worktree, registry: reordered.registry, dispatchSha: reordered.source,
+      issuedAt: "2027-01-01T00:00:00.000Z", issuing: true,
+    }, /policy-descriptor-unverified/);
+
+    const duplicateKeyBytes = Buffer.from(descriptorBytes.toString("utf8")
+      .replace('"schemaVersion": 1,', '"schemaVersion": 1,\n  "schemaVersion": 1,'));
+    const duplicateKeyDescriptor = createFutureSuccessor({ descriptor: duplicateKeyBytes });
+    expectResolveFailure({
+      repositoryRoot: worktree, registry: duplicateKeyDescriptor.registry, dispatchSha: duplicateKeyDescriptor.source,
+      issuedAt: "2027-01-01T00:00:00.000Z", issuing: true,
+    }, /policy-descriptor-unverified/);
+
+    const validFuture = createFutureSuccessor();
+    const sourceInput = {
+      repositoryRoot: worktree, registry: validFuture.registry, dispatchSha: validFuture.source,
+      issuedAt: "2027-01-01T00:00:00.000Z", issuing: true,
+    };
+    const wrongDigest = structuredClone(validFuture.registry);
+    wrongDigest.profiles[3]!.comparisonPolicy!.descriptorSha256 = "0".repeat(64);
+    expectResolveFailure({ ...sourceInput, registry: wrongDigest }, /policy-descriptor-unverified/);
+
+    const wrongResolver = structuredClone(validFuture.registry);
+    wrongResolver.profiles[3]!.comparisonPolicy!.resolverBlob = v3ResolverBlob;
+    expectResolveFailure({ ...sourceInput, registry: wrongResolver }, /policy-binding-unverified|policy-resolver-unverified/);
+
+    const wrongSourceResolver = structuredClone(validFuture.registry);
+    wrongSourceResolver.profiles[3]!.comparisonPolicy!.resolverBlob = "c".repeat(40);
+    expectResolveFailure({ ...sourceInput, registry: wrongSourceResolver }, /policy-resolver-unverified/);
+
+    const unsupportedComparator = structuredClone(validFuture.registry);
+    unsupportedComparator.profiles[3]!.comparisonPolicy!.comparatorVersion = "git-ls-tree-v2";
+    expectResolveFailure({ ...sourceInput, registry: unsupportedComparator }, /policy-version-unsupported/);
+
+    const ambiguousBinding = structuredClone(validFuture.registry);
+    ambiguousBinding.profiles[3]!.comparisonPolicy!.candidatePolicy = "newest";
+    expectResolveFailure({ ...sourceInput, registry: ambiguousBinding }, /policy-binding-unverified/);
+
+    const absent = createFutureSuccessor({ descriptor: null });
+    expectResolveFailure({
+      repositoryRoot: worktree, registry: absent.registry, dispatchSha: absent.source,
+      issuedAt: "2027-01-01T00:00:00.000Z", issuing: true,
+    }, /policy-source-unverified|policy-descriptor-unverified/);
+
+    const symlinkDescriptor = createFutureSuccessor({ descriptorMode: "120000" });
+    expectResolveFailure({
+      repositoryRoot: worktree, registry: symlinkDescriptor.registry, dispatchSha: symlinkDescriptor.source,
+      issuedAt: "2027-01-01T00:00:00.000Z", issuing: true,
+    }, /policy-source-unverified/);
+  }, 15_000);
+
+  it("rejects successor enrollments with root or nested symlinks even when outside targets change", () => {
+    const rootTarget = "as2-unprotected-package-target.json";
+    const rootSymlink = createFutureSuccessor({ enrollmentEdits: [
+      { kind: "symlink", path: "package.json", target: rootTarget },
+      { kind: "put", path: rootTarget, bytes: gitBytes("show", `${v3Source}:package.json`) },
+    ] });
+    const rootDispatch = commitFrom(rootSymlink.source, [{
+      kind: "put", path: rootTarget, bytes: "{\"fixture\":\"changed target\"}\n",
+    }], "change target of unchanged root package symlink");
+    expect(inventoryListing(rootSymlink.source, ["package.json"], []))
+      .toEqual(inventoryListing(rootDispatch, ["package.json"], []));
+    expectResolveFailure({
+      repositoryRoot: worktree, registry: rootSymlink.registry, dispatchSha: rootDispatch,
+      issuedAt: "2027-01-01T00:00:00.000Z", issuing: true,
+    }, /policy-inventory-unverified/);
+
+    const nestedTarget = "as2-unprotected-a1-target.json";
+    const nestedSymlinkPath = "scripts/ground-glass-a1/as2-symlink-probe";
+    const nestedSymlink = createFutureSuccessor({ enrollmentEdits: [
+      { kind: "symlink", path: nestedSymlinkPath, target: `../../${nestedTarget}` },
+      { kind: "put", path: nestedTarget, bytes: "original target\n" },
+    ] });
+    const nestedDispatch = commitFrom(nestedSymlink.source, [{
+      kind: "put", path: nestedTarget, bytes: "changed target\n",
+    }], "change target of unchanged nested A1 symlink");
+    expect(inventoryListing(nestedSymlink.source, ["scripts/ground-glass-a1"], []))
+      .toEqual(inventoryListing(nestedDispatch, ["scripts/ground-glass-a1"], []));
+    expectResolveFailure({
+      repositoryRoot: worktree, registry: nestedSymlink.registry, dispatchSha: nestedDispatch,
+      issuedAt: "2027-01-01T00:00:00.000Z", issuing: true,
+    }, /policy-inventory-unverified/);
+  });
+
+  it("shows why a narrowed synthetic inventory stays test-only and rejects it at enrollment", () => {
+    const required = inventoryFromOriginal(originalV3SourceText, "authorityInputs");
+    const optional = inventoryFromOriginal(originalV3SourceText, "optionalInputs");
+    const changed = commitFrom(v3Source, [{
+      kind: "put", path: "scripts/mirror-shift-run-evidence.mjs",
+      bytes: Buffer.concat([gitBytes("show", `${v3Source}:scripts/mirror-shift-run-evidence.mjs`), Buffer.from("\nchanged\n")]),
+    }], "change a normally protected dependency");
+    const originalInput = {
+      repositoryRoot: worktree, registry: onlyProfileRegistry("a2-v3"), dispatchSha: changed,
+      issuedAt: issueAt["a2-v3"], issuing: false, profileId: "a2-v3",
+    };
+    expect(() => invokeResolverModule(originalV3Path, originalInput)).toThrow("closure-mismatch");
+    expectResolveFailure(originalInput, /closure-mismatch/);
+    const oldListing = inventoryListing(v3Source, required, optional);
+    const candidateListing = inventoryListing(changed, required, optional);
+    expect(candidateListing).not.toEqual(oldListing);
+
+    // This deliberately narrowed comparator exists only in the test to show
+    // the unsafe acceptance it would create. The production selector has no
+    // API for this inventory and the source-bound descriptor rejects it.
+    const syntheticNarrowedRequired = required.filter((path) => path !== "scripts/mirror-shift-run-evidence.mjs");
+    expect(inventoryListing(changed, syntheticNarrowedRequired, optional)).toEqual(
+      inventoryListing(v3Source, syntheticNarrowedRequired, optional),
+    );
+
+    const narrowedDescriptor = JSON.parse(descriptorBytes.toString("utf8")) as {
+      schemaVersion: number; comparatorVersion: string; policyId: string; requiredPaths: string[]; optionalPaths: string[];
+    };
+    narrowedDescriptor.policyId = "a2-as2-test-narrowed";
+    narrowedDescriptor.requiredPaths = narrowedDescriptor.requiredPaths.filter((path) => path !== "scripts/mirror-shift-run-evidence.mjs");
+    // Keep the descriptor's reviewed array cardinality while excluding the
+    // protected dependency: this test-only copy substitutes a harmless tracked
+    // path so the synthetic comparator can run through the real selector.
+    narrowedDescriptor.requiredPaths.push("README.md");
+    const narrowedDescriptorBytes = Buffer.from(`${JSON.stringify(narrowedDescriptor, null, 2)}\n`);
+    const transformedResolver = syntheticNarrowedResolver(
+      readFileSync(join(process.cwd(), resolverPath), "utf8"),
+      narrowedDescriptor.policyId,
+      narrowedDescriptorBytes,
+    );
+    const narrowed = createFutureSuccessor({
+      descriptor: narrowedDescriptorBytes,
+      resolverBytes: transformedResolver,
+      binding: { policyId: narrowedDescriptor.policyId },
+    });
+    const narrowedDispatch = commitFrom(narrowed.source, [{
+      kind: "put", path: "scripts/mirror-shift-run-evidence.mjs",
+      bytes: Buffer.concat([gitBytes("show", `${narrowed.source}:scripts/mirror-shift-run-evidence.mjs`), Buffer.from("\nchanged\n")]),
+    }], "change path excluded only by test-only comparator");
+    const input = {
+      repositoryRoot: worktree, registry: narrowed.registry, dispatchSha: narrowedDispatch,
+      issuedAt: "2027-01-01T00:00:00.000Z", issuing: true, profileId: "a2-future-test",
+    };
+    const transformedModulePath = join(fixtureRoot, "authority-profile-test-only-narrowed.mjs");
+    writeFileSync(transformedModulePath, transformedResolver);
+    expect(invokeResolverModule(transformedModulePath, input)).toMatchObject({
+      profileId: "a2-future-test", source: narrowed.source, dispatchSha: narrowedDispatch,
+    });
+
+    // The actual enrolled v3 resolver rejects this same altered dispatch, and
+    // the unchanged production selector refuses the synthetic profile ID.
+    expect(() => invokeResolverModule(originalV3Path, input)).toThrow("closure-mismatch");
+    expectResolveFailure(input, /policy-version-unsupported/);
+  });
+
+  it("rejects noncanonical origins, unrelated history, and missing source objects", () => {
+    const registry = onlyProfileRegistry("a2-v3");
+    const input = {
+      repositoryRoot: worktree, registry, dispatchSha: v3Source,
+      issuedAt: issueAt["a2-v3"], issuing: true,
+    };
+    git("remote", "set-url", "origin", "https://example.invalid/fork.git");
+    expectResolveFailure(input, /origin-unverified/);
+    git("remote", "set-url", "origin", canonicalOrigin);
+
+    const orphan = makeOrphanCommit();
+    expectResolveFailure({ ...input, dispatchSha: orphan }, /canonical-history-unverified/);
+    const missingSource = "0".repeat(40);
+    const missingRegistry: Registry = {
+      activeSource: missingSource,
+      profiles: [{ profileId: "a2-future-test", source: missingSource,
+        startsAt: "2026-01-01T00:00:00.000Z", status: "active" }],
+    };
+    expectResolveFailure({
+      ...input, registry: missingRegistry, profileId: "a2-future-test",
+    }, /canonical-history-unverified/);
   });
 });

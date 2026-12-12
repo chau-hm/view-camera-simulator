@@ -477,6 +477,17 @@ describe("historical evidence change routing", () => {
     expect(classifyChangedPaths(["scripts/ground-glass-a2/unknown-capture.mjs"]).decision).toBe("UNVERIFIED");
   });
 
+  it("routes the exact AS2 authority descriptor as shared qualification infrastructure", () => {
+    const path = "scripts/ground-glass-a2/authority-policy.json";
+    const result = classifyChangedPaths([path]);
+    expect(result.decision).toBe("QUALIFIED");
+    expect(result.reasons).toContain(`shared-qualification-path:${path}`);
+    expect(result.pathOwnership).toEqual([expect.objectContaining({
+      path, classification: "qualification-infrastructure", unresolved: false,
+    })]);
+    expect(classifyChangedPaths(["scripts/ground-glass-a2/unknown-capture.mjs"]).decision).toBe("UNVERIFIED");
+  });
+
   it("routes multiple report families and closes shared report dependencies", () => {
     expect(classifyChangedPaths([
       "docs/architecture/GROUND_GLASS_M7H_BROAD_E2E_TRIAGE_REPORT.json",

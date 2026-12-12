@@ -4,19 +4,24 @@ Repository maintainers enroll reviewed sources through the Actions repository va
 
 ## Enroll and rotate
 
-For initial enrollment, save the following structure to a local JSON file, replacing the example ID, source and UTC start time with the reviewed values.
+For a future successor, preserve the complete existing registry and append an
+independently reviewed entry with the following shape. Replace every placeholder
+with values from the actual canonical source and the approved transition window.
+The example is an entry, not a complete registry; do not reuse an existing ID.
 
 ```json
 {
-  "activeSource": "<full canonical bootstrap commit SHA>",
-  "profiles": [
-    {
-      "profileId": "a2-v1",
-      "source": "<same full canonical bootstrap commit SHA>",
-      "startsAt": "<UTC ISO 8601 issuance start>",
-      "status": "active"
-    }
-  ]
+  "profileId": "<new-reviewed-profile-id>",
+  "source": "<full canonical enrollment commit SHA>",
+  "startsAt": "<UTC ISO 8601 issuance start>",
+  "status": "active",
+  "comparisonPolicy": {
+    "schemaVersion": 1,
+    "comparatorVersion": "git-ls-tree-v1",
+    "policyId": "a2-as2-v1",
+    "descriptorSha256": "<SHA-256 of enrolled descriptor bytes>",
+    "resolverBlob": "<Git blob ID of enrolled resolver>"
+  }
 }
 ```
 
@@ -26,7 +31,7 @@ After independent review and canonical integration, an authorized maintainer ins
 gh variable set A2_AUTHORITY_REGISTRY --repo chau-hm/view-camera-simulator < reviewed-registry.json
 ```
 
-The protected main workflow checks out the active enrollment by commit and compares its authority inputs with the actual dispatch commit. It records the profile ID, enrollment source, dispatch SHA, execution SHA, and workflow blob. Candidate commit, tree, parents and dependency digest are separate receipt fields. New main commits with identical authority inputs can issue through the same enrollment. The active version must match at both the capture and the assessment job. A rotation while a run is in progress can require a new dispatch.
+The canonical main workflow checks out the active enrollment by commit and compares its authority inputs with the actual dispatch commit. It records the profile ID, enrollment source, dispatch SHA, execution SHA, and workflow blob. Candidate commit, tree, parents and dependency digest are separate receipt fields. New main commits with identical authority inputs can issue through the same enrollment. The active version must match at both the capture and the assessment job. A rotation while a run is in progress can require a new dispatch.
 
 Rotation enrolls a new source and distinct profile ID, points `activeSource` at that source, and marks the previous profile `retired` with an exclusive UTC `endsAt`. Preserve previous registry entries to support verification. A receipt from a retired version must fall within its issuance window and satisfy its original source, scope, evidence and retention rules. Marking a version `revoked` blocks all its evidence. A compromised active version should be revoked immediately, including when no replacement is ready. An empty or invalid registry blocks qualification until an active version is available.
 
@@ -37,3 +42,68 @@ Rotation enrolls a new source and distinct profile ID, points `activeSource` at 
 Candidate application and shader bytes are measured inputs to C2/C3. The independent assessment job reads candidate source data from its separate checkout and executes the enrolled tooling. The capture runner executes the selected candidate and cannot establish isolation from malicious application code sharing its filesystem. The canonical workflow and independent admission check are both necessary. The reusable verifier obtains enrollment only from a repository-controlled registry and checks dispatch ancestry and exact authority object equality, including for previously issued receipts.
 
 An authority-affecting change requires a separately reviewed enrollment. No enrollment change is necessary for unrelated application work that leaves these inputs identical. Release and PR gates should select the exact candidate and rerun admission after a receipt is produced. See the bootstrap runbook for the integration order.
+
+## Source-bound comparison policy
+
+The trusted registry selects the original policy using the complete profile ID
+and enrollment source, not the receipt's preferred comparator. The three
+existing pairs are fixed:
+
+| Profile | Enrollment source | Comparator policy | Resolver blob |
+| --- | --- | --- | --- |
+| `a2-v1` | `51a72616fd02038e919beb5d4ee91b95781d0fe7` | `a2-legacy-v1` | `4eec7ba86fc8ebe54dc8717655fcb389429edec0` |
+| `a2-v2` | `08ca50f1f30d9c3c97debe5f4c1eb2a8e95b010a` | `a2-legacy-v1` | `4eec7ba86fc8ebe54dc8717655fcb389429edec0` |
+| `a2-v3` | `d7e1a29660792ce00fd158d284da249365df6512` | `a2-qsp1-v1` | `6378f6e92eece2158679885bc3cfb224b0be8c27` |
+
+Both policies use the reviewed `git-ls-tree-v1` comparison: the exact
+NUL-delimited Git tree entries, including modes, types, paths, object IDs and
+optional-file absence, must match the enrollment. V1/v2 retain their original
+25 optional paths. V3 adds the optional `scripts/rq1a-source-profile.mjs` and
+therefore binds its absence or exact presence. The resolver authenticates the
+original resolver blob at each registered source. Mixed pairs and policy
+metadata attached to a legacy pair fail closed.
+
+For a future separately reviewed enrollment, the registry entry must add a
+`comparisonPolicy` object with exactly `schemaVersion`, `comparatorVersion`,
+`policyId`, `descriptorSha256`, and `resolverBlob`. The supported values are
+schema `1`, comparator `git-ls-tree-v1`, and policy `a2-as2-v1`. The descriptor
+is the canonical JSON file `scripts/ground-glass-a2/authority-policy.json` at
+the enrolled source. Its SHA-256 is compared with `descriptorSha256`; the
+regular Git blob of the enrolled resolver must match `resolverBlob`. These
+identities are supplied by an independently reviewed registry entry after the
+actual canonical source exists, avoiding a commit containing its own hash.
+
+The trusted verifier pins `a2-as2-v1` to one reviewed descriptor digest and
+uses the authenticated descriptor's frozen arrays, rather than later current
+inventory constants. Its supported `git-ls-tree-v1` comparator remains a
+separate frozen implementation. A later policy must add a new reviewed identity
+and comparator version when semantics change. The descriptor declares exactly
+the v3 required and optional inventories, in the reviewed order. The existing
+required A2 subtree covers the
+new descriptor and resolver. For the successor, required directory operands
+must be Git trees, file operands must be regular blobs, and the four protected
+trees must not contain symlinks or gitlinks that could resolve outside the
+closure. Historical comparators retain their original behavior. Missing,
+ambiguous, malformed, substituted, wrong-mode or unknown descriptors,
+unsupported versions, extra paths and
+unbound or mixed profile/source identities reject. Descriptor bytes come from
+the enrolled Git source, not a working tree, candidate or receipt. It is data;
+the trusted verifier never executes descriptor or historical source code. A new
+inventory or comparator requires separately reviewed verifier support and
+registry enrollment; parsing a descriptor does not enroll an authority.
+
+Retirement, revocation, original upload time, half-open issuance windows,
+artifact expiry and all admission checks still apply. The receipt's claimed
+profile ID is only a lookup input. Its existing authority identity and schema
+remain unchanged. Source-bound comparison freezes Contract A; it does not
+version future optical evaluators or candidate dependency policy and does not
+establish current C3 evidence.
+
+Before integrating an authority-affecting change, coordinate a drained
+issuance window. Independently review the actual canonical squash, descriptor,
+resolver blob and complete closure, then separately authorize a distinct
+successor registration. Preserve all prior entries and windows, use one shared
+exclusive/inclusive UTC boundary, read the registry back and verify dispatch
+before resuming. If the write is ambiguous, read back before any further
+operation; keep issuance paused on an unexpected state and obtain a separate
+reviewed correction. Do not reuse IDs or rewrite historical windows.
