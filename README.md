@@ -370,6 +370,20 @@ are `37490702733b5130bd9ec125e0d41102751ed004` (Pages CI),
 
 ### Main CI release candidate selection
 
+For an integrated Main push, the exact preflight selector is the full source
+SHA, Main run ID, attempt and artifact ID. Supply that run and attempt for
+both CI and producer in the existing six-argument preflight. The trusted
+repository and workflow, profile, artifact name, ZIP digest and original
+payload pin come from policy and authenticated reads. A matching site digest
+cannot substitute for the source or for the four producer logs.
+
+The separate qualified reader takes the issuer run, attempt and qualified
+artifact ID. It authenticates the issued evidence and checks invalidation.
+The caller still has to bind the returned source and record to its request,
+check current eligibility and seek protected approval. Neither direct check
+publishes. The ordinary deployment workflow still uses discovery.
+
+
 A successful canonical main push produces a Pages candidate after ordinary CI,
 using the same checked source and typecheck. Root Production Preview remains a
 separate bundle. The Pages bundle uses the after-typecheck profile, is tested
