@@ -118,7 +118,11 @@ capture or assessment. The integrated focused run passed 312 tests in 13 files;
 qualification-impact's frozen-source suite passed 13 tests. The first full
 Affected run exposed a five-second timeout in a grouped Git parity fixture; the
 same controls were split by epoch with bounded per-test timeouts before the
-focused rerun. Lint, typecheck and production build passed. Exact-source prospective successor and current-head
+focused rerun. The first hosted head also timed out in three admission fixtures
+that checked out complete disposable trees. Those fixtures now build exact Git
+objects without checkout and retain bounded per-test timeouts; their assertions
+and real resolver calls are unchanged. Lint, typecheck and production build
+passed locally. Exact-source prospective successor and current-head
 hosted evidence are recorded in the PR implementation handoff. A synthetic
 admission fixture is not hosted evidence.
 An AS2 canonical squash changes the protected A2 tree, so current v3 cannot

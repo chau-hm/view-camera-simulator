@@ -133,14 +133,17 @@ function descendantWithFile(baseSha: string, path: string, contents: Buffer | st
   const repositoryRoot = join(directory, "repository");
   execFileSync("git", ["clone", "--shared", "--quiet", "--no-checkout", canonicalRoot, repositoryRoot]);
   const git = (...args: string[]) => execFileSync("git", args, { cwd: repositoryRoot, encoding: "utf8" }).trim();
+  const gitWithInput = (args: string[], input: Buffer | string) => execFileSync("git", args, {
+    cwd: repositoryRoot, input, encoding: "utf8",
+  }).trim();
   git("remote", "set-url", "origin", "https://github.com/chau-hm/view-camera-simulator.git");
-  git("checkout", "--quiet", "--detach", baseSha);
   git("config", "user.name", "A2 hosted authority test");
   git("config", "user.email", "a2-hosted-authority-test@example.invalid");
-  writeFileSync(join(repositoryRoot, path), contents);
-  git("add", "--", path);
-  git("commit", "--quiet", "-m", "controlled source-era authority input change");
-  const dispatchSha = git("rev-parse", "HEAD");
+  git("read-tree", baseSha);
+  const blob = gitWithInput(["hash-object", "-w", "--stdin"], contents);
+  git("update-index", "--add", "--cacheinfo", `100644,${blob},${path}`);
+  const tree = git("write-tree");
+  const dispatchSha = git("commit-tree", tree, "-p", baseSha, "-m", "controlled source-era authority input change");
   git("update-ref", "refs/remotes/origin/main", dispatchSha);
   return { repositoryRoot, dispatchSha, cleanup: () => rmSync(directory, { recursive: true, force: true }) };
 }
@@ -230,7 +233,7 @@ describe("A2 hosted artifact admission", () => {
     } finally {
       history.cleanup();
     }
-  });
+  }, 15_000);
   it("rejects receipt-provided comparator claims instead of treating them as authority", async () => {
     const f = enrolledFixture(historicalEpochs[2]!);
     (f.receipt.authority as typeof authority & { comparisonPolicy?: unknown }).comparisonPolicy = {
@@ -256,7 +259,7 @@ describe("A2 hosted artifact admission", () => {
     } finally {
       history.cleanup();
     }
-  });
+  }, 15_000);
   it("keeps the v3 comparator bound to the enrolled QSP1 helper bytes", async () => {
     const history = descendantWithFile(historicalEpochs[2]!.source, "scripts/rq1a-source-profile.mjs",
       "export const changedAfterEnrollment = true;\n");
@@ -270,7 +273,7 @@ describe("A2 hosted artifact admission", () => {
     } finally {
       history.cleanup();
     }
-  });
+  }, 15_000);
   it("rejects a retired profile at its exact exclusive end time", async () => {
     const f = enrolledFixture(historicalEpochs[1]!);
     f.jobs[1]!.steps[6]!.completed_at = "2026-12-12T02:34:10.864Z";
