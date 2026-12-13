@@ -46,6 +46,9 @@ jobs:
         id: qualify
         env:
           GH_TOKEN: ${{ github.token }}
+          A2_AUTHORITY_REGISTRY: ${{ vars.A2_AUTHORITY_REGISTRY }}
+          A2_HISTORICAL_RELEASE_ASSET_ID: ${{ vars.A2_HISTORICAL_RELEASE_ASSET_ID }}
+          A2_HISTORICAL_EVIDENCE_ARTIFACT_ID: ${{ vars.A2_HISTORICAL_EVIDENCE_ARTIFACT_ID }}
           SOURCE_SHA: ${{ inputs.source_sha }}
           CI_RUN: ${{ inputs.ci_run }}
           CI_ATTEMPT: ${{ inputs.ci_attempt }}

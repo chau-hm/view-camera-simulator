@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 // @ts-expect-error JavaScript module has no declaration
-import { orchestrate, parseDispatchResult, validateChild, assertExpiredQualificationsUnrelated, waitFor } from '../../../scripts/deploy-production.mjs';
+import { orchestrate, findQualified, parseDispatchResult, validateChild, assertExpiredQualificationsUnrelated, waitFor } from '../../../scripts/deploy-production.mjs';
 // @ts-expect-error JavaScript module has no declaration
 import { verifyQualificationPin, verifyReleasePin } from '../../../scripts/retained-release-workflow.mjs';
 
@@ -54,6 +54,24 @@ describe('production release orchestration', () => {
     expect(r.status).toBe('RETAINED_RELEASE_READY_FOR_PREPARATION');
     expect(f.calls).toContain('qualified'); expect(f.calls).not.toContain('dispatch:qualified-artifact.yml');
     expect(f.calls.filter((x) => x === 'dispatch:retained-release.yml')).toHaveLength(1);
+  });
+  it('recovers qualified inventory before issuing exactly one retention dispatch', async () => {
+    const f = fixture(); f.clearRelease();
+    const url = 'https://api.github.com/repos/chau-hm/view-camera-simulator/actions/artifacts/22';
+    const a = { id: 22, name: 'qualified-pages-11-1', expired: false, url, archive_download_url: `${url}/zip`, digest: `sha256:${archive}`, size_in_bytes: 100,
+      workflow_run: { id: 11, head_sha: main, head_branch: 'main', repository_id: 1283640696, head_repository_id: 1283640696 } };
+    const pages = [{ total_count: 1, artifacts: [] }, { total_count: 1, artifacts: [a] }];
+    const identity = { source: main, ...f.qualified };
+    let time = 0;
+    const qualified = (source: string) => findQualified(source, {
+      read: () => pages.shift(), now: () => time, pause: (ms: number) => { time += ms; }, log: () => {}, readHistory: () => [main],
+      inspect: () => ({ ...identity, status: 'QUALIFIED_ARTIFACT_DISCOVERED' }), verify: () => ({ ...identity, status: 'QUALIFIED_ARTIFACT_VERIFIED' }),
+    });
+    const r = await orchestrate(request, { ...f.ops, qualified });
+    expect(r.status).toBe('RETAINED_RELEASE_READY_FOR_PREPARATION');
+    expect(time).toBe(2000); expect(pages).toHaveLength(0);
+    expect(f.calls.filter(x => x.startsWith('dispatch:'))).toEqual(['dispatch:retained-release.yml']);
+    expect(f.calls).not.toContain('candidate');
   });
   it('qualifies and retains a validated exact candidate once', async () => {
     const f = fixture(); f.clearRelease(); f.clearQualification(); const r = await orchestrate(request, f.ops);
@@ -115,6 +133,23 @@ describe('production release orchestration', () => {
       { tag: f.retained.tag, freshRetention: { runId: '32', source: main } },
     ]);
     expect(f.calls.filter((call) => call.startsWith('dispatch:'))).toEqual(['dispatch:retained-release.yml']);
+  });
+
+  it('stops after exactly one retention dispatch when its run identity is incomplete', async () => {
+    const f = fixture(); f.clearRelease();
+    const readPaths: string[] = [];
+    const waitForChild = (id: string, workflow: string, revision: string, dispatchedAt: number) => waitFor(id, workflow, revision, {
+      dispatchedAt, now: () => dispatchedAt + 274, pause: async () => { throw Error('unexpected retry'); },
+      readApi: (path: string) => {
+        readPaths.push(path);
+        return { id: 32, run_attempt: 1, path: '.github/workflows/retained-release.yml', event: 'workflow_dispatch', head_branch: 'main', head_sha: revision, repository: { full_name: 'chau-hm/view-camera-simulator' }, workflow_id: 55 };
+      },
+    });
+    await expect(orchestrate(request, { ...f.ops, waitFor: waitForChild })).rejects.toThrow(
+      `child-run-identity-mismatch:head-repository:missing:run=32:attempt=1:workflow=retained-release.yml:source=${main}:observations=1:elapsed_ms=274`,
+    );
+    expect(readPaths).toEqual(['actions/runs/32/attempts/1']);
+    expect(f.calls).toEqual(['retained', 'qualified', 'verify', 'main', 'dispatch:retained-release.yml']);
   });
 
   it('does not dispatch when planning a qualification or retention', async () => {
@@ -214,6 +249,49 @@ describe('exact child workflow observation', () => {
     const options = { pause: async (ms: number) => { pauses.push(ms); time += ms; }, now: () => time, log: () => {} };
     return { calls, pauses, read, options };
   }
+
+  const runFields = [
+    ['id', 'run-id', [42], 43],
+    ['run_attempt', 'attempt', '1', 2],
+    ['path', 'workflow-path', {}, '.github/workflows/other.yml'],
+    ['workflow_id', 'workflow-id', -1, 56],
+    ['event', 'event', '\n::error::untrusted', 'push'],
+    ['head_branch', 'branch', '', 'other'],
+    ['head_sha', 'head-sha', [main], old],
+    ['repository', 'repository', [], { full_name: 'other/repo' }],
+    ['head_repository', 'head-repository', { full_name: 1 }, { full_name: 'other/repo' }],
+  ] as const;
+
+  it.each(runFields)('classifies missing, malformed and contradictory %s without consuming a later correct run', async (key, field, malformed, conflicting) => {
+    for (const [kind, value] of [['missing', null], ['malformed', malformed], ['contradictory', conflicting]] as const) {
+      const f = fixture();
+      let runReads = 0;
+      // A structurally valid but wrong workflow ID is contradicted by the workflow lookup.
+      const mismatchedWorkflow = key === 'workflow_id' && kind === 'contradictory';
+      const prefix = mismatchedWorkflow ? 'child-workflow-identity-mismatch' : 'child-run-identity-mismatch';
+      await expect(waitFor('42', workflow, main, { ...f.options, readApi: (path: string) => {
+        if (path === runPath) return ++runReads === 1 ? { ...run, [key]: value } : run;
+        if (mismatchedWorkflow && path === 'actions/workflows/56') return { id: 55, path: run.path };
+        return f.read(path);
+      } })).rejects.toThrow(new Error(`${prefix}:${field}:${kind}:run=42:attempt=1:workflow=${workflow}:source=${main}:observations=1:elapsed_ms=0`));
+      expect(runReads).toBe(1);
+      expect(f.pauses).toEqual([]);
+    }
+  });
+
+  it.each(['jobs 502', 'normal poll'])('pins the workflow ID across a %s and rejects disappearance or replacement', async (scenario) => {
+    for (const workflowId of [undefined, 56]) {
+      const f = fixture();
+      let runReads = 0;
+      await expect(waitFor('42', workflow, main, { ...f.options, readApi: (path: string) => {
+        if (path === runPath) return ++runReads === 1 ? { ...run, status: 'in_progress' } : { ...run, workflow_id: workflowId };
+        if (path === jobsPath && scenario === 'jobs 502') throw http(502);
+        return f.read(path);
+      } })).rejects.toThrow(`child-run-identity-mismatch:workflow-id:${workflowId ? 'contradictory' : 'missing'}:run=42:attempt=1:workflow=${workflow}:source=${main}:observations=2:elapsed_ms=${scenario === 'jobs 502' ? 2000 : 15000}`);
+      expect(runReads).toBe(2);
+      expect(f.calls.filter((path) => path.startsWith('actions/workflows/'))).toEqual(['actions/workflows/55']);
+    }
+  });
 
   it('recovers an early 404 and a later jobs 502 on the exact child and attempt', async () => {
     const f = fixture();

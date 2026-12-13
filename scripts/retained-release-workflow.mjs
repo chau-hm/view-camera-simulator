@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { prepareQualifiedArchive, inspectRetainedArchive } from './retained-qualified-archive.mjs';
 import { verifyPreviousPagesOutcome, verifyPriorDeployment, verifyRetainedRelease, verifyReleaseContents, validateRecoveryRequest, observeReleaseRead, readReleaseEvidence, FRESH_PACKAGE_WAITS, APPROVED_PACKAGE_WAITS, transientReleaseTransport, evidenceTimeout } from './retained-release.mjs';
 import { verifyPinned, verify } from './pages-artifact.mjs';
-import { checkArchive } from './release-artifact-preflight.mjs';
+import { checkArchive } from './release-artifact-transport.mjs';
 import { verifyPublishedPages } from './verify-published-pages.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');

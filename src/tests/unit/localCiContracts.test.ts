@@ -1,7 +1,8 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFile, execFileSync, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { access, chmod, copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
+import { promisify } from "node:util";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -29,6 +30,10 @@ import {
   selectMirrorShiftBrowserQualification,
 } from "../../../scripts/local-ci/mirror-shift-browser.mjs";
 
+// @ts-expect-error Standalone Node receipt reader has no TypeScript declarations.
+import { checkProjection } from "../../../scripts/local-ci/qualification-impact-replay.mjs";
+
+const execFileAsync = promisify(execFile);
 const temporaryDirectories: string[] = [];
 
 async function makeTemporaryDirectory() {
@@ -1713,4 +1718,42 @@ describe("Local CI source state", () => {
     const binaryEdit = await snapshotSourceState(directory);
     expect(binaryEdit.fingerprint).not.toBe(editedUntracked.fingerprint);
   });
+});
+
+describe("ordinary CI ownership of the local qualification impact report", () => {
+  it("exercises the CLI against synthetic Git histories from the checked-in Node suite", async () => {
+    const scripts = ["qualification-impact.mjs", "qualification-impact.test.mjs", "qualification-impact-replay.mjs"].map(name => "scripts/local-ci/" + name);
+    // The historical owner's lookup normalizes case and separators. Its exact
+    // registrations must have one real tracked spelling, even on macOS.
+    const tracked = (await execFileAsync("git", ["ls-files", "-z"])).stdout.split("\0");
+    for (const file of scripts) {
+      expect(tracked.filter(p => p.replaceAll("\\", "/").toLowerCase() === file)).toEqual([file]);
+    }
+    const { stdout } = await execFileAsync(process.execPath, ["--test", "--test-reporter=tap", scripts[1]]);
+    expect(stdout).toMatch(/^ok \d+ - inspection never imports candidate router/m);
+    expect(stdout).toMatch(/^ok \d+ - a shortened or absent candidate inventory/m);
+    expect(stdout).toMatch(/^# skipped 0$/m);
+    expect(stdout).toMatch(/^# todo 0$/m);
+  }, 60_000);
+
+  it("rejects incorrect or authoritative projections and keeps missing replay inputs incomplete", async () => {
+    const receipt = { pr: 1, base: "b".repeat(40), head: "a".repeat(40), merge: "c".repeat(40), families: ["M7F"], unresolved: ["example"] };
+    const policy = "d".repeat(40);
+    const sample = { advisory: true, qualification: "UNASSESSED", comparison: "complete", base: receipt.base, head: receipt.head, policy,
+      historical: { families: ["M7F"], unresolved: ["example"] } };
+    expect(checkProjection(receipt, policy, sample, 0).comparison).toBe("checked");
+    for (const mutation of [{ qualification: "QUALIFIED" }, { advisory: false }, { head: receipt.merge },
+      { historical: { families: [], unresolved: ["example"] } }, { historical: { families: ["M7F"], unresolved: [] } }]) {
+      expect(() => checkProjection(receipt, policy, { ...sample, ...mutation }, 0)).toThrow();
+    }
+    const cwd = await makeTemporaryDirectory();
+    await execFileAsync("git", ["init", "--quiet"], { cwd });
+    const run = execFileAsync(process.execPath, [path.resolve("scripts/local-ci/qualification-impact-replay.mjs")], { cwd });
+    const error = await run.then(() => { throw new Error("Missing replay objects must give exit 2"); }, (e: { code: number; stdout: string }) => e);
+    expect(error.code).toBe(2);
+    const result = JSON.parse(error.stdout);
+    expect(result).toMatchObject({ advisory: true, qualification: "UNASSESSED" });
+    expect(result.observations.length).toBeGreaterThan(0);
+    expect(result.observations.every((row: {comparison: string}) => row.comparison === "incomplete")).toBe(true);
+  }, 30_000);
 });

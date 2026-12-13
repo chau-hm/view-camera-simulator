@@ -101,15 +101,33 @@ const nonHistoricalCaptureOwners = new Map(
   [...nonHistoricalCaptureAudits].flatMap(([owner, files]) => files.map(([file]) => [file, owner])),
 );
 
-function isAuditedNonHistoricalCaptureTest(path, readContent) {
-  const auditedFiles = nonHistoricalCaptureAudits.get(path);
-  if (!auditedFiles) return false;
+// Reviewed current Dream Loop producer and direct local capture controls in
+// PR #418 at fe31ee52. The runner produces new Observer images. It does not
+// validate retained archive bytes. The ordinary M7V policy checks its declared
+// command and inventory, and Vitest exercises the mounted-identity predicates.
+const dreamLoopCaptureInputs = new Map([
+  ["scripts/dream-loop/capture.mjs", "2ffd89d59d5946dc6b574dd2c4c5501bc75237e58eba19af952f30f49410989c"],
+  ["scripts/dream-loop/pilots/interior-corner.json", "4037844510b5373ef6f9103ebb31b215ea68b322bbfdd57809fca972405793c1"],
+  ["playwright.dream-loop.config.ts", "63805dc23920609531149db214f735926f0b598c3dfdd3e09db0a118022b91a0"],
+  ["src/tests/e2e/dream-loop-capture.spec.ts", "61b1650428e55ccd7d0842bc12b1bda46bbbd0c4a1a15b111385a43ab3890936"],
+  ["src/tests/helpers/dreamLoopCaptureReadiness.ts", "3fc0064f08ab1458cb88b70c21b708c079d53cbc5d507ad8d4a0e5a0a337f0a3"],
+  ["src/tests/unit/dreamLoopCaptureReadiness.test.ts", "5dd3339257d26c5f9707bd8f0bcc4a8d264e0e4929fa6fce7ebf617bcbd8e2aa"],
+]);
+const readCheckoutContent = (file) => readFileSync(resolve(process.cwd(), file));
+
+function hasAuditedInputBytes(inputs, readContent) {
   try {
-    return auditedFiles.every(([file, expected]) =>
+    return [...inputs].every(([file, expected]) =>
       createHash("sha256").update(readContent(file)).digest("hex") === expected);
   } catch {
     return false;
   }
+}
+
+
+function isAuditedNonHistoricalCaptureTest(path, readContent) {
+  const auditedFiles = nonHistoricalCaptureAudits.get(path);
+  return auditedFiles ? hasAuditedInputBytes(auditedFiles, readContent) : false;
 }
 
 const normalizePath = (value) => value.replaceAll("\\", "/").replace(/^\.\//, "");
@@ -193,6 +211,9 @@ export function classifyChangedPaths(changedPaths, options = {}) {
   const reasons = [];
   const currentOwners = new Set();
   const pathClassifications = new Map();
+  const readContent = options.readContent ?? readCheckoutContent;
+  const dreamLoopCaptureAudited = paths.some((path) => dreamLoopCaptureInputs.has(path)) &&
+    hasAuditedInputBytes(dreamLoopCaptureInputs, readContent);
   let broad = false;
   let unverified = false;
 
@@ -286,7 +307,14 @@ export function classifyChangedPaths(changedPaths, options = {}) {
       }
     }
 
-    if (!matchedKnownFamily && isEvidenceLikeUnknownPath(path, options.readContent)) {
+    const dreamLoopCaptureInput = dreamLoopCaptureInputs.has(path);
+    if (dreamLoopCaptureInput && dreamLoopCaptureAudited) {
+      for (const owner of ["ordinary-ci:application-ci", "ordinary-ci:unit-tests", m7vOrdinaryCiOwner]) {
+        currentOwners.add(owner);
+        ownership.ordinaryCiOwners.add(owner);
+        reasons.push(`ordinary-ci-path:${owner}:${path}`);
+      }
+    } else if (dreamLoopCaptureInput || (!matchedKnownFamily && isEvidenceLikeUnknownPath(path, readContent))) {
       unverified = true;
       broad = true;
       allFamilies().forEach((id) => {
@@ -373,7 +401,7 @@ export function classifyCompleteChangedPaths(changedPaths, options = {}) {
   return classifyChangedPaths(changedPaths, options);
 }
 
-function isEvidenceLikeUnknownPath(path, readContent = (file) => readFileSync(resolve(process.cwd(), file))) {
+function isEvidenceLikeUnknownPath(path, readContent) {
   const auditedOwner = nonHistoricalCaptureOwners.get(path);
   if (auditedOwner) return !isAuditedNonHistoricalCaptureTest(auditedOwner, readContent);
   const lower = path.toLowerCase();

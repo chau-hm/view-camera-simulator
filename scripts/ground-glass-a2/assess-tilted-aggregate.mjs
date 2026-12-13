@@ -29,7 +29,7 @@ const addIssue = (issues, issue) => { if (!issues.includes(issue)) issues.push(i
 const values = (value) => isRecord(value) ? Object.values(value) : [];
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
-const qualifyApplicationAssessment = (application) => {
+const qualifyApplicationAssessment = (application, candidateContext = {}) => {
   const issues = [];
   if (!isRecord(application) || application.accepted !== true) {
     addIssue(issues, "application:tilted-reference-assessment-not-qualified");
@@ -43,6 +43,9 @@ const qualifyApplicationAssessment = (application) => {
     [A2_TILTED_CAPTURE_SOURCE_PINS.finalIntegrationRecapture, "final-integration-clean-recapture"],
     [A2_TILTED_CAPTURE_SOURCE_PINS.postMainRecapture, "post-main-clean-recapture"],
   ]);
+  if (typeof candidateContext.candidateSha === "string") {
+    acceptedSourceProfiles.set(candidateContext.candidateSha, "current-candidate");
+  }
   if (acceptedSourceProfiles.get(application.captureSource) !== application.captureSourceProfile ||
       !acceptedSourceProfiles.has(application.captureSource)) {
     addIssue(issues, "application:final-clean-recapture-source-not-qualified");
@@ -69,6 +72,11 @@ const qualifyApplicationAssessment = (application) => {
     const ledger = isRecord(visibility) ? visibility[state] : null;
     const preservedCount = isRecord(ledger) ? values(ledger.preservedByKind).reduce((sum, count) => sum + (Number.isInteger(count) && count >= 0 ? count : 0), 0) : 0;
     const recovered = isRecord(ledger) ? ledger.newlyVisibleByKind : null;
+    if (typeof candidateContext.candidateSha === "string" &&
+        (ledger?.profile !== "a2-swiftshader-visibility/v1" || !Array.isArray(ledger.explained) ||
+         !Array.isArray(ledger.unexplained) || ledger.unexplained.length !== 0)) {
+      addIssue(issues, `application:${state}-missing-raster-correspondence`);
+    }
     if (!isRecord(ledger) || ledger.sampleCount !== 5120 || ledger.openSamples <= 0 || preservedCount <= 0 ||
         !isRecord(recovered) || !Number.isInteger(recovered.architecture) || recovered.architecture <= 0 ||
         !Number.isInteger(recovered["added-ground"]) || recovered["added-ground"] <= 0 ||
@@ -99,7 +107,7 @@ const qualifyApplicationAssessment = (application) => {
   return { accepted: summary.accepted, issues, summary };
 };
 
-const qualifyFixtureAssessment = (fixture) => {
+const qualifyFixtureAssessment = (fixture, candidateContext = {}) => {
   const issues = [];
   if (!isRecord(fixture) || fixture.accepted !== true) {
     addIssue(issues, "fixture:controlled-tilted-response-assessment-not-qualified");
@@ -113,6 +121,10 @@ const qualifyFixtureAssessment = (fixture) => {
       typeof fixture.producer.currentHead !== "string" || !/^[a-f0-9]{40}$/.test(fixture.producer.currentHead) ||
       !Array.isArray(fixture.producer.issues) || fixture.producer.issues.length !== 0) {
     addIssue(issues, "fixture:capture-source-producer-verification-not-qualified");
+  }
+  if (typeof candidateContext.candidateSha === "string" &&
+      (fixture.producer?.sourceCommit !== candidateContext.candidateSha || fixture.producer?.currentHead !== candidateContext.candidateSha)) {
+    addIssue(issues, "fixture:candidate-source-identity-mismatch");
   }
 
   const policySummary = {};
@@ -208,9 +220,9 @@ const qualifyFixtureAssessment = (fixture) => {
 };
 
 /** Derive a combined result only from the two executable assessment return values. */
-export const deriveA2TiltedAggregate = (application, fixture) => {
-  const app = qualifyApplicationAssessment(application);
-  const fixtureResult = qualifyFixtureAssessment(fixture);
+export const deriveA2TiltedAggregate = (application, fixture, candidateContext = {}) => {
+  const app = qualifyApplicationAssessment(application, candidateContext);
+  const fixtureResult = qualifyFixtureAssessment(fixture, candidateContext);
   const issues = [...app.issues, ...fixtureResult.issues];
   return Object.freeze({
     schema: "a2-tilted-optical-aggregate/v1",
@@ -222,10 +234,10 @@ export const deriveA2TiltedAggregate = (application, fixture) => {
 };
 
 /** Re-evaluate raw current application and fixture evidence; a stored decision object is ignored. */
-export const evaluateA2TiltedAggregate = (applicationCaptureDirectory, fixtureObservationPath) => {
+export const evaluateA2TiltedAggregate = (applicationCaptureDirectory, fixtureObservationPath, candidateContext = {}) => {
   const appRoot = resolve(applicationCaptureDirectory);
   const fixturePath = resolve(fixtureObservationPath);
-  const application = evaluateTiltedQualification(appRoot);
+  const application = evaluateTiltedQualification(appRoot, candidateContext);
   let observation = null;
   let fixtureObservationSha256 = null;
   let evaluatedObservationSha256 = null;
@@ -242,7 +254,7 @@ export const evaluateA2TiltedAggregate = (applicationCaptureDirectory, fixtureOb
     inputIssues.push(`fixture:observation-file-unavailable-or-invalid:${error instanceof Error ? error.message : String(error)}`);
   }
   const fixture = evaluateA2GroundGlassTiltedResponseObservation(observation);
-  const derived = deriveA2TiltedAggregate(application, fixture);
+  const derived = deriveA2TiltedAggregate(application, fixture, candidateContext);
   const issues = [...inputIssues, ...derived.issues];
   return Object.freeze({
     ...derived,

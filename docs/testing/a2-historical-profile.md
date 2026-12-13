@@ -1,0 +1,15 @@
+# Immutable A2 historical replay
+
+Profile `a2-retained-optical-replay/v1` executes the original Reset and tilted aggregate assessors in a detached checkout of `7d781fc9592dc976c7c6185ca4228167abfda0f4`, tree `32cb5792d0a51bb7da439b0bf42f5d7c2caba165`. It authenticates the existing four Reset, tilted and browser preflight sources, the additional controlled tilted-response producer `18afdcfd468b3bcc602f7b42c003bf5189e52ede`, and all three producer ancestor paths to the reviewed replay source. Renderer and producer blobs are checked by the existing preflight and the original assessors. It authenticates evaluator blobs and verifies raw producer-to-reviewed Git diffs using their pinned SHA-256, including path, mode and object identities. The detached replay still executes both assessors' original exact-diff checks. Git replacement and graft inputs are disabled.
+
+PR #396 carried the A2 changes into main. Its reviewed tip `1240d3e04f970961c28243e067ac48b35fe195aa` descends from the replay source. The canonical squash `4f3419bdc0a94854ec133a0446ee7128ad07ff8d` and the reviewed tip have the same complete tree `1d0905dd0f19f85401478cd6874b76f8ea18060a`. The squash's sole raw parent is `ce8946a6fafe34657c432ddaf636e5d0c8530b20`. The earlier #411 squash `28901fdd6978ee20437c2b15138d7ffdac0dc7bd` covered browser-history work and predates the A2 assessor tree. The original producer topology belongs to the reviewed branch, and the canonical squash proof authenticates how its bytes entered main. [A2 integration #396](https://github.com/chau-hm/view-camera-simulator/pull/396) · [Browser history #411](https://github.com/chau-hm/view-camera-simulator/pull/411)
+
+The replay expects the separately retained `fa2-reset-recapture-dc9f4983`, `fa2-post-main-evidence`, `final-activation-7d781fc9`, and `tilted-response-18afdc` directories. The first three manifests match the original ZIP entries. The tilted-response digest is recorded in the reviewed final aggregate and matches the release-closeout ZIP. The profile copies only verified raw captures, fixtures and retained report bytes into the temporary evidence directory. The reviewed Reset result independently reported 393 same-pixel, depth-backed recoveries and zero unchanged-pixel mismatches. Tilted recovered 395 calibrated and 394 stress cells with an accepted controlled response and the original fault controls. Both ran on the original reviewed exact source. The replay scope is Architecture + Foreground seed 284719, schema V1, WebGL2.
+
+```sh
+node scripts/ground-glass-a2/historical-profile.mjs --acquire
+node scripts/ground-glass-a2/historical-profile.mjs --evidence-root "$RETAINED_A2_ROOT"
+npm test -- --run src/tests/unit/a2HistoricalProfile.test.ts
+```
+
+Fresh depth-one canonical acquisition authenticated the originally unavailable producer topology without moving the working HEAD. The 10 tests cover origin, producer commit/tree/blob, evaluator blob, review tree, parent graph, changed raw diff, and unavailable or replaced manifests. Separate controls changed an actual retained raw pixel file and the retained tilted result report. Both changes failed their digest checks.

@@ -29,8 +29,8 @@ describe("A1 retained source preparation for ordinary tests",()=>{
     writeFileSync(vitest,`#!/bin/sh\nprintf 'vitest\\n' >> "$A1_TEST_TRACE"\n`);
     chmodSync(git,0o755);chmodSync(vitest,0o755);
     // Isolate the A1 subprocess fixture from the independent A2 preflight.
-    mkdirSync(join(root, "scripts"));
-    writeFileSync(join(root, "scripts/fetch-a2-test-sources.mjs"), "");
+    mkdirSync(join(root, "scripts/ground-glass-a2"), { recursive: true });
+    writeFileSync(join(root, "scripts/ground-glass-a2/historical-profile.mjs"), "");
     cpSync("scripts/fetch-m7k-execution-source.mjs", join(root, "scripts/fetch-m7k-execution-source.mjs"));
     const result=spawnSync(process.execPath,[resolve("scripts/test.mjs"),"--run"],{cwd:root,env:{...process.env,CI:ci,PATH:`${root}:${process.env.PATH}`,A1_TEST_TRACE:trace,A1_TEST_MARKER:marker,A1_TEST_FAIL:fail?"1":"0"},encoding:"utf8"});
     const log=readFileSync(trace,"utf8");

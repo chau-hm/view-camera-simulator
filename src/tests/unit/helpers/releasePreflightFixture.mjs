@@ -15,7 +15,7 @@ const step = (name) => ({ name, status: 'completed', conclusion: 'success' });
 const job = (name, steps, run_id, run_attempt) => ({ id: name === 'prepare' ? 999 : 888, name, status: 'completed', conclusion: 'success', run_id, run_attempt, head_sha: source, steps: steps.map((name, index) => ({ ...step(name), number: index + 1 })) });
 const run = (id, attempt, path, workflow_id, event) => ({ id, run_attempt: attempt, path, workflow_id, event, status: 'completed', conclusion: 'success', head_sha: source, head_branch: 'main', repository: { full_name: repo }, head_repository: { full_name: repo } });
 
-export function fixture() {
+export function fixture({ integrated = false } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'vcs-preflight-test-'));
   const candidate = join(root, 'candidate'), payload = join(candidate, 'payload');
   mkdirSync(payload, { recursive: true });
@@ -27,6 +27,11 @@ export function fixture() {
   const lock = Buffer.from('fixture lock');
   const files = inventory(payload);
   const manifest = { schemaVersion: 1, repository: repo, sourceCommit: source, sourceTree: tree, buildConfiguration: 'vite-pages-v1', basePath: '/view-camera-simulator/', mode: 'production', nodeVersion: 'v24.3.0', packageLockSha256: hash(lock), buildCommand: 'npm run build -- --base=<basePath>', workflow: 'Pages artifact pilot (non-publishing)', runId: '456', runAttempt: '1', files, contentDigest: contentDigest(files) };
+  if (integrated) Object.assign(manifest, {
+    workflow: 'CI and Deploy to GitHub Pages', runId: '123', runAttempt: '2',
+    buildConfiguration: 'vite-pages-after-typecheck-v1',
+    buildCommand: 'npm run build:production-preview:after-typecheck -- --base=<basePath>',
+  });
   const saveManifest = () => writeFileSync(join(candidate, 'manifest.json'), JSON.stringify(manifest));
   saveManifest();
   const pin = candidateIdentity(candidate, { sourceCommit: source, sourceTree: tree });
@@ -37,6 +42,12 @@ export function fixture() {
   const producerJobs = [job('prepare', producerSteps, 456, 1)];
   const artifact = { id: 789, name: 'pages-candidate-456-1', expired: false, size_in_bytes: 1, digest: '', created_at: '2026-01-01T00:00:00Z', expires_at: '2099-01-01T00:00:00Z', workflow_run: { id: 456, head_sha: source, head_branch: 'main', repository_id: 1283640696, head_repository_id: 1283640696 } };
   const state = { root, candidate, payload, source, main, tree, lock, manifest, saveManifest, pin, hash, ciRun, producerRun, ciJobs, producerJobs, artifact, blobs: { ...blobs }, remote: 'https://github.com/chau-hm/view-camera-simulator.git', localMain: main, finalMain: main, sourceExists: true, ancestry: true, selectedTree: tree, calls: [], incompleteJobs: false, archive: Buffer.alloc(0), log: '', missingArtifact: false };
+  if (integrated) {
+    ciJobs[2] = job('ci', [...ciSteps, ...producerSteps.slice(1)], 123, 2);
+    ciJobs.forEach((entry, i) => { entry.id = 880 + i; });
+    artifact.name = 'pages-candidate-123-2';
+    artifact.workflow_run.id = 123;
+  }
   state.log = `prepare\tPin original identity outside the candidate\t2026 ${JSON.stringify(pin)}\nprepare\tRetain candidate and identity\t2026 Artifact ID 789\nprepare\tRetrieve retained candidate into a fresh directory\t2026 (ID: 789, Size: 1)\nprepare\tVerify retained candidate\t2026 ${JSON.stringify(pin)}\n`;
   state.pack = () => {
     const zip = join(root, 'archive.zip');
@@ -84,7 +95,7 @@ export function fixture() {
     }
     throw new Error(`Unexpected command: ${[bin, ...args].join(' ')}`);
   };
-  state.args = [source, '123', '2', '456', '1', '789'];
+  state.args = integrated ? [source, '123', '2', '123', '2', '789'] : [source, '123', '2', '456', '1', '789'];
   state.staging = () => readdirSync(root).filter((name) => name.startsWith('vcs-release-preflight-'));
   state.cleanup = () => rmSync(root, { recursive: true, force: true });
   return state;
