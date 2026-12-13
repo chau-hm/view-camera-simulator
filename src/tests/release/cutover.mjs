@@ -28,6 +28,8 @@ const kept = [producer, 'playwright.pages-artifact.config.ts', 'scripts/extract-
     'mirror-shift-supplement', 'retained-qualified-archive', 'retained-release',
     'retained-release-workflow', 'verify-published-pages'].map(name => `scripts/${name}.mjs`)];
 const transport = 'scripts/release-artifact-transport.mjs';
+// #429 added this release qualification caller; older shared A2 policy stays outside this release-specific count.
+const a2Gate = 'scripts/require-a2-qualification.mjs';
 const added = ['.github/workflows/release-single.yml.disabled', 'scripts/release-single.mjs',
   'scripts/release-run-identity.mjs'];
 const blob = (revision, path) => execFileSync('git', ['show', `${revision}:${path}`], { cwd: root });
@@ -59,8 +61,8 @@ assert.equal(git('merge-base', main, head), main, 'reconcile current main before
 for (const path of [...legacy, 'scripts/promote-production.mjs', 'package.json']) {
   assert.deepEqual(blob(head, path), blob(main, path), `review changed fallback ${path}`);
 }
-const projected = [...kept, transport, ...added];
-console.log({ head, main, originalBaseline, canonical: measure(main, [...kept, transport, ...legacy]),
+const projected = [...kept, a2Gate, transport, ...added];
+console.log({ head, main, originalBaseline, canonical: measure(main, [...kept, a2Gate, transport, ...legacy]),
   transition: measure(head, [...projected, ...legacy]), projected: measure(head, projected),
   withoutCandidateCLI: measure(head, projected.filter(path => path !== 'scripts/release-candidate.mjs')) });
 
