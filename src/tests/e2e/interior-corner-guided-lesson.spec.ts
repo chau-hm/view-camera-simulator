@@ -8,8 +8,8 @@ import {
   openPinnedLearningDrawer,
   openLearningFeedback,
 } from "./helpers/learningOverlay";
-import { setRangeByPointerAndKeys } from "./helpers/rangePointerAndKeys";
-import { captureContentfulCanvas } from "./helpers/canvasContent";
+import { setRangeByPointerAndKeys } from "../helpers/interiorCornerRangeInput";
+import { captureContentfulCanvas } from "../helpers/interiorCornerCanvas";
 import { setStepRangeInput } from "./helpers/stepRangeInput";
 
 const expectLessonStage = async (page: Page, step: string, label: string) => {

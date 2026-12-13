@@ -2,8 +2,8 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { expect as playwrightExpect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import type { SceneCapacitySnapshot } from "../../render/sceneCapacityProfiling";
-import { captureContentfulCanvas } from "../e2e/helpers/canvasContent";
-import { setRangeByPointerAndKeys } from "../e2e/helpers/rangePointerAndKeys";
+import { captureContentfulCanvas } from "../helpers/interiorCornerCanvas";
+import { setRangeByPointerAndKeys } from "../helpers/interiorCornerRangeInput";
 
 const expect = playwrightExpect.configure({ timeout: 50_000 });
 
