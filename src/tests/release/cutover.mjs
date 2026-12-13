@@ -35,7 +35,17 @@ function measure(revision, paths) {
   assert.equal(new Set(paths).size, paths.length);
   const lines = paths.map(path => {
     if (path === producer) {
-      assert.deepEqual(blob(revision, path), blob(original, path), 'producer moved, re-audit lines 267–308');
+      // Count only the producer block; unrelated Main CI routing may evolve.
+      const block = ref => {
+        const text = blob(ref, path).toString('utf8');
+        const start = text.indexOf('      - name: Build and identify candidate\n');
+        const end = text.indexOf('  deploy:\n', start);
+        assert.ok(start >= 0 && end > start, 'producer block unavailable');
+        return text.slice(start, end);
+      };
+      const current = block(revision);
+      assert.equal(current, block(original), 'producer block changed, re-audit its scope');
+      assert.equal(current.split('\n').length - 1, 42);
       return 42;
     }
     const text = blob(revision, path).toString('utf8');
