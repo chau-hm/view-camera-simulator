@@ -67,6 +67,9 @@ jobs:
         id: issue
         env:
           GH_TOKEN: ${{ github.token }}
+          A2_AUTHORITY_REGISTRY: ${{ vars.A2_AUTHORITY_REGISTRY }}
+          A2_HISTORICAL_RELEASE_ASSET_ID: ${{ vars.A2_HISTORICAL_RELEASE_ASSET_ID }}
+          A2_HISTORICAL_EVIDENCE_ARTIFACT_ID: ${{ vars.A2_HISTORICAL_EVIDENCE_ARTIFACT_ID }}
           PLAYWRIGHT_BROWSERS_PATH: /home/runner/.cache/ms-playwright
         run: node scripts/release-single.mjs qualify
       - name: Retain qualified candidate and evidence
