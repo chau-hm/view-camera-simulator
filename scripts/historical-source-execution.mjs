@@ -24,8 +24,11 @@ export function compatibleSourceRouter(sourceBlob, trustedBlob) {
   // The Dream Loop transition adds current ownership. Selected older sources
   // still execute their own router and the same retained validator closure.
   const dreamLoopRouter = "19d87bdc45e8594cbe12990358411ce34b15bc25";
-  if (trustedBlob === dreamLoopRouter && sourceBlob === mirrorRouter) return true;
-  const checkedRouter = trustedBlob === dreamLoopRouter ? mirrorRouter : trustedBlob;
+  const activatedRouter = "992bb8f1c27a3034ee506797f959cbb4a1504d85";
+  if (trustedBlob === activatedRouter && sourceBlob === dreamLoopRouter) return true;
+  const reviewedTrusted = trustedBlob === activatedRouter ? dreamLoopRouter : trustedBlob;
+  if (reviewedTrusted === dreamLoopRouter && sourceBlob === mirrorRouter) return true;
+  const checkedRouter = reviewedTrusted === dreamLoopRouter ? mirrorRouter : reviewedTrusted;
   return (originalRouters.includes(sourceBlob) && checkedRouter === auditedRouter) ||
     ([...originalRouters, auditedRouter].includes(sourceBlob) && checkedRouter === mirrorRouter);
 }
@@ -473,7 +476,11 @@ export function sourceEraOwnership(sourceSha, coverage, { repositoryRoot = proce
   const sourceManifest = git("rev-parse", `${sourceSha}:scripts/historical-evidence-manifest.json`).toString().trim();
   const sourceRouter = git("rev-parse", `${sourceSha}:scripts/historical-evidence-routing.mjs`).toString().trim();
   if ([a2BootstrapManifest, ciqOwnerManifest, qsp1OwnerManifest, as2OwnerManifest, enforcementManifest].includes(sourceManifest)) {
-    if (sourceRouter !== "19d87bdc45e8594cbe12990358411ce34b15bc25") throw new Error("source-era-a2-router-unverified");
+    const activatedCaptureRouter = sourceManifest === enforcementManifest &&
+      sourceRouter === "992bb8f1c27a3034ee506797f959cbb4a1504d85";
+    if (sourceRouter !== "19d87bdc45e8594cbe12990358411ce34b15bc25" && !activatedCaptureRouter) {
+      throw new Error("source-era-a2-router-unverified");
+    }
     const tree = git("rev-parse", `${sourceSha}^{tree}`).toString().trim();
     const workflowBlob = git("rev-parse", `${sourceSha}:.github/workflows/mirror-shift-qualification.yml`).toString().trim();
     const reused = findMirrorEvidence({ source: sourceSha, tree, workflowBlob });
