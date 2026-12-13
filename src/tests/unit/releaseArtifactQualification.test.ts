@@ -26,7 +26,8 @@ function fixture() {
   const execute = vi.fn(async () => evidence);
   const runGit = vi.fn(async () => `${main}\trefs/heads/main\n`);
   const sourceEra = vi.fn(async () => ({ status: "SOURCE_ERA_ORDINARY_CI_VERIFIED", currentOnlyOwnerStatus: "NOT_APPLICABLE_TO_SOURCE_ERA" }));
-  return { candidate, plan, evidence, preflight, planner, execute, runGit, pinInventory, sourceEra };
+  const requireA2 = vi.fn(async () => ({ decision: "A2_CURRENT_CANDIDATE_QUALIFIED", candidate: { source, tree } }));
+  return { candidate, plan, evidence, preflight, planner, execute, runGit, pinInventory, sourceEra, requireA2 };
 }
 
 const profilePath = "scripts/rq1a-source-profile.mjs";
@@ -130,7 +131,7 @@ describe("Release B source-tree consistency", () => {
     const loaded: string[] = JSON.parse(result.stdout);
     expect(loaded.some((url) => url.endsWith("/release-artifact-transport.mjs"))).toBe(true);
     for (const path of ["rq1a-source-profile", "release-artifact-preflight", "release-candidate-eligibility",
-      "mirror-shift-run-evidence", "mirror-shift-supplement"]) {
+      "mirror-shift-run-evidence", "mirror-shift-supplement", "require-a2-qualification", "ground-glass-a2/hosted-candidate"]) {
       expect(loaded.filter((url) => url.endsWith("/" + path + ".mjs"))).toEqual([]);
     }
   });
@@ -147,7 +148,7 @@ describe("Release B source-tree consistency", () => {
 describe("release artifact historical qualification", () => {
   it("requires the reviewed Release B implementation to be tracked and unchanged", async () => {
     const reviewed: Record<string, string> = {
-      "scripts/release-artifact-preflight.mjs": "18fde0c091533f6c83bb38bdc6e2c964e0e25d7a",
+      "scripts/release-artifact-preflight.mjs": "d7a3d1f52f56ade8cd4e0894a874d976cc3cf811",
       "scripts/release-artifact-transport.mjs": "c3059897df7b9fe7f5f8031ac0cb2d3b46af9d88",
       "scripts/extract-pages-artifact.py": "716bdcc4e0f5ee7d74dbe68faf702672b9919914",
       "scripts/pages-artifact.mjs": "2e5268c81b9ee0cc6ed9fe2b677b82aa1770667d",
@@ -178,9 +179,22 @@ describe("release artifact historical qualification", () => {
     const result = await qualifyCandidate(args, f);
     expect(result).toMatchObject({ status: "RELEASE_HISTORICALLY_QUALIFIED", historicalDecision: "QUALIFIED_WITH_LEGACY_ARCHIVAL", deploymentAuthorization: "NOT_GRANTED", deployment: "NOT_DEPLOYED", ordinaryCiReruns: 0, pagesArtifactBuilds: 0 });
     expect(result.qualification).toMatchObject({ sourceEraOrdinaryCiEvidence: { currentOnlyOwnerStatus: "NOT_APPLICABLE_TO_SOURCE_ERA" }, coverage: { currentPolicyOwnershipIsPlanningOnly: true } });
+    expect(f.requireA2).toHaveBeenCalledWith(expect.objectContaining({ source, tree, release: true }));
+    expect(result.qualification.a2Qualification).toMatchObject({ candidate: { source, tree } });
     expect(f.preflight).toHaveBeenCalledWith(args);
     expect(f.planner).toHaveBeenCalledWith(expect.objectContaining({ sourceSha: source, sourceTreeSha: tree, expectedMainSha: main }), expect.anything());
     expect(f.execute).toHaveBeenCalledWith({ sourceSha: source, sourceTreeSha: tree }, expect.anything());
+  });
+  it.each([
+    { decision: "A2_CURRENT_CANDIDATE_QUALIFIED", candidate: { source: main, tree } },
+    { decision: "A2_EXISTING_QUALIFICATION_REUSABLE", candidate: { source, tree: main } },
+    { decision: "A2_PRE_POLICY_RELEASE_SOURCE", source: main, tree },
+    { decision: "A2_CURRENT_QUALIFICATION_REQUIRED", candidate: { source, tree } },
+    { decision: "A2_DEPENDENCY_CLOSURE_UNRESOLVED" },
+  ])("blocks incomplete or mismatched A2 disposition %j", async (result) => {
+    const f = fixture();
+    await expect(qualifyCandidate(args, { ...f, requireA2: async () => result })).rejects.toThrow("qualification-a2-source-unverified");
+    expect(f.execute).not.toHaveBeenCalled();
   });
   it("cannot use a caller-supplied result in place of the trusted preflight", async () => {
     await expect(qualifyCandidate(args)).rejects.toThrow("trusted-release-preflight-unavailable");

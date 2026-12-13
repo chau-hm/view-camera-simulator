@@ -26,6 +26,7 @@ on:
         default: full
 
 permissions:
+  actions: read
   contents: read
   pull-requests: read
 
@@ -38,6 +39,7 @@ jobs:
     name: Historical evidence decision
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: read
       pull-requests: read
     outputs:
@@ -72,6 +74,20 @@ jobs:
           HISTORICAL_QUALIFICATION_MODE: ${{ inputs.mode || 'full' }}
           HISTORICAL_QUALIFICATION_RESULT_PATH: ${{ runner.temp }}/historical-qualification-result.json
         run: node scripts/run-historical-qualification.mjs
+
+      - name: Require the A2 decision for current source
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
+        env:
+          A2_AUTHORITY_REGISTRY: ${{ vars.A2_AUTHORITY_REGISTRY }}
+          A2_HISTORICAL_RELEASE_ASSET_ID: ${{ vars.A2_HISTORICAL_RELEASE_ASSET_ID }}
+          A2_HISTORICAL_EVIDENCE_ARTIFACT_ID: ${{ vars.A2_HISTORICAL_EVIDENCE_ARTIFACT_ID }}
+          GH_TOKEN: ${{ github.token }}
+          A2_HISTORICAL_REPORT: ${{ runner.temp }}/historical-qualification-result.json
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object --no-filters scripts/require-a2-qualification.mjs)" = "d3f6c33d12b461e71afcdac14b97900a58ce15b0"
+          node scripts/require-a2-qualification.mjs
 
       - name: Preserve machine-readable qualification result
         if: always()

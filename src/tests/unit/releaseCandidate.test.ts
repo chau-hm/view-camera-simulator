@@ -98,7 +98,7 @@ describe('release candidate discovery', () => {
     const yaml = readFileSync('.github/workflows/pages.yml', 'utf8');
     const bytes = Buffer.from(yaml);
     const blob = createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
-    expect(blob).toBe('c0fad04adc0a77d29397c5c0d3a04f012d98a743');
+    expect(blob).toBe(A2_PAGES_BLOB);
     const producer = yaml.slice(yaml.indexOf('      - name: Build and identify candidate'), yaml.indexOf('\n  deploy:'));
     expect(producer.match(/github\.event_name == 'push'/g)).toHaveLength(7);
     expect(producer.match(/github\.ref == 'refs\/heads\/main'/g)).toHaveLength(7);
@@ -116,7 +116,7 @@ describe('release candidate discovery', () => {
 // @ts-expect-error JavaScript fixture
 import { fixture as preflightFixture } from './helpers/releasePreflightFixture.mjs';
 // @ts-expect-error JavaScript helper
-import { assessCandidateMetadata } from '../../../scripts/release-candidate-eligibility.mjs';
+import { assessCandidateMetadata, A2_PAGES_BLOB, A2_HISTORICAL_WORKFLOW_BLOB, A2_QUALIFICATION_STEP, RETRIEVAL_SOURCE_BLOBS } from '../../../scripts/release-candidate-eligibility.mjs';
 // @ts-expect-error JavaScript helper
 import { runPreflight } from '../../../scripts/release-artifact-preflight.mjs';
 // @ts-expect-error JavaScript helper
@@ -220,8 +220,8 @@ describe('shared eligibility and actual selector orchestration', () => {
       expect(() => runPreflight(f.args, { runCommand: f.command, tempRoot: f.root })).toThrow(new RegExp(`${expectedState}`));
     } finally { f.cleanup(); }
   });
-  function orchestrationFixture() {
-    const { f } = metadataFixture();
+  function orchestrationFixture(integrated = false) {
+    const f = preflightFixture({ integrated });
     f.main = f.localMain = f.finalMain = f.source;
     let preflights = 0;
     const git = (...args: string[]) => args[0] === 'rev-list' ? f.source : String(f.command('git', args, {})).trim();
@@ -238,6 +238,49 @@ describe('shared eligibility and actual selector orchestration', () => {
     };
     return { f, opts, preflights: () => preflights };
   }
+  it.each([
+    ['current pair', 'accepted'], ['pre-A2 pair without A2 step', 'accepted'],
+    ['missing A2 step', 'UNVERIFIED'], ['duplicate A2 step', 'UNVERIFIED'],
+    ['skipped A2 step', 'INELIGIBLE'], ['failed A2 step', 'INELIGIBLE'],
+    ['old historical workflow', 'INELIGIBLE'], ['old Pages workflow', 'INELIGIBLE'],
+    ['old Pages spec', 'INELIGIBLE'], ['old seeded journey', 'INELIGIBLE'],
+    ['RQ1-A package', 'INELIGIBLE'], ['modified retrieval helper', 'INELIGIBLE'],
+  ])('checks the A2 transition in discovery and preflight with %s', async (variant, expected) => {
+    const { f, opts, preflights } = orchestrationFixture(true);
+    try {
+      const pages = '.github/workflows/pages.yml';
+      const historical = '.github/workflows/historical-qualification.yml';
+      const priorHistorical = f.blobs[historical];
+      for (const path of [...Object.keys(f.blobs), ...Object.keys(INTEGRATED_SOURCE_BLOBS), ...Object.keys(RETRIEVAL_SOURCE_BLOBS)]) {
+        const bytes = readFileSync(path);
+        f.blobs[path] = createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
+      }
+      expect(f.blobs[historical]).toBe(A2_HISTORICAL_WORKFLOW_BLOB);
+      expect(readFileSync(historical, 'utf8')).toContain(`- name: ${A2_QUALIFICATION_STEP}\n`);
+      const job = f.ciJobs.find((entry: { name: string }) => entry.name === 'historical-qualification / Historical evidence decision');
+      const step = { name: 'Require the A2 decision for current source', status: 'completed', conclusion: 'success' };
+      if (variant !== 'missing A2 step' && variant !== 'pre-A2 pair without A2 step') job.steps.push(step);
+      if (variant === 'duplicate A2 step') job.steps.push({ ...step });
+      if (variant === 'skipped A2 step') step.conclusion = 'skipped';
+      if (variant === 'failed A2 step') step.conclusion = 'failure';
+      if (variant === 'old historical workflow' || variant === 'pre-A2 pair without A2 step') f.blobs[historical] = priorHistorical;
+      if (variant === 'old Pages workflow' || variant === 'pre-A2 pair without A2 step') f.blobs[pages] = 'c0fad04adc0a77d29397c5c0d3a04f012d98a743';
+      if (variant === 'old Pages spec') f.blobs[PAGES_ARTIFACT_SPEC] = INTEGRATED_SOURCE_BLOBS[PAGES_ARTIFACT_SPEC];
+      if (variant === 'old seeded journey') f.blobs[SEEDED_NAVIGATION_SPEC] = INTEGRATED_SOURCE_BLOBS[SEEDED_NAVIGATION_SPEC];
+      if (variant === 'RQ1-A package') f.blobs['package.json'] = RQ1A_BUILD_SOURCE_BLOBS['package.json'];
+      if (variant === 'modified retrieval helper') f.blobs['scripts/retrieve-ci-artifact.mjs'] = 'f'.repeat(40);
+      const discovery = candidateMain(['qualify', '--source', f.source], opts);
+      if (expected === 'accepted') {
+        await expect(discovery).resolves.toMatchObject({ result: { candidate: { status: 'RELEASE_PREFLIGHT_VERIFIED', policy: 'main-ci-integrated-v1' } } });
+        expect(preflights()).toBe(1);
+      } else {
+        await expect(discovery).rejects.toThrow(expected === 'UNVERIFIED' ? 'candidate-evidence-unverified' : 'no-retained-candidate');
+        expect(preflights()).toBe(0);
+        expect(() => runPreflight(f.args, { runCommand: f.command, tempRoot: f.root })).toThrow(`Metadata ${expected}`);
+        expect(f.calls.some((call: string[]) => call.at(-1)?.endsWith('/zip'))).toBe(false);
+      }
+    } finally { f.cleanup(); }
+  });
   function scopedFixture(newer: boolean) {
     const base = orchestrationFixture();
     const { f, opts } = base;
