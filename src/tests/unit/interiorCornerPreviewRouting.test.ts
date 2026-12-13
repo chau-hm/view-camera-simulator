@@ -19,7 +19,7 @@ function resolve(search: string, mode: "free" | "guided" = "free", eligible = tr
 afterEach(() => vi.unstubAllEnvs());
 
 describe("Interior Corner Modernist preview identity", () => {
-  it("accepts explicit V3 unsigned boundary identities and keeps the free default V2", () => {
+  it("accepts explicit V3 unsigned boundary identities and defaults Free Practice to V3", () => {
     vi.stubEnv("DEV", true);
     vi.stubEnv("VITE_INTERIOR_CORNER_BLOCKOUT", "true");
     for (const seed of [0, 0xffff_ffff]) {
@@ -29,7 +29,7 @@ describe("Interior Corner Modernist preview identity", () => {
         id: interiorId, sceneVariation: getInteriorCornerVariationCapability(),
       }, identity)?.identity).toEqual(identity);
     }
-    expect(resolve("")).toMatchObject({ identity: { seed: 77, schemaVersion: 2 } });
+    expect(resolve("")).toMatchObject({ identity: { seed: 77, schemaVersion: 3 } });
     expect(resolve("?seed=0")).toMatchObject({ identity: { seed: 0, schemaVersion: 1 } });
     expect(resolve("?seed=1&sv=2")).toMatchObject({ identity: { seed: 1, schemaVersion: 2 } });
     expect(resolve("?seed=0&sv=3", "guided")).toEqual({ status: "disabled", identity: null });
@@ -37,14 +37,14 @@ describe("Interior Corner Modernist preview identity", () => {
   });
 
   it.each([[true, "false"], [false, "true"], [false, "false"]] as const)(
-    "rejects an explicit V3 identity in DEV=%s, flag=%s without rewriting it",
+    "resolves V3 in DEV=%s with the former flag=%s",
     (dev, flag) => {
       vi.stubEnv("DEV", dev);
       vi.stubEnv("VITE_INTERIOR_CORNER_BLOCKOUT", flag);
-      expect(resolve("?seed=9&sv=3")).toEqual({ status: "unsupported-schema", identity: null });
+      expect(resolve("?seed=9&sv=3")).toMatchObject({ status: "resolved", identity: { seed: 9, schemaVersion: 3 } });
       expect(resolve("?seed=9&sv=0")).toEqual({ status: "invalid-schema", identity: null });
-      expect(resolve("")).toMatchObject({ identity: { seed: 77, schemaVersion: 2 } });
-      expect(getInteriorCornerVariationCapability().supportedSchemaVersions).toEqual([1, 2]);
+      expect(resolve("")).toMatchObject({ identity: { seed: 77, schemaVersion: 3 } });
+      expect(getInteriorCornerVariationCapability().supportedSchemaVersions).toEqual([1, 2, 3]);
     },
   );
 

@@ -16,7 +16,6 @@ import { addModernistLounge } from "./interior-corner/ModernistLounge";
 import { createModernistSurfaceMaterials, mapModernistFloorGrain } from "./interior-corner/ModernistSurfaces";
 import type { ModernistPalette } from "./interior-corner/ModernistParts";
 import type { SceneVariationDescriptor } from "../types/sceneVariation";
-import { isInteriorCornerModernistPreviewEnabled } from "../scenes/interiorCornerModernistPreview";
 import { resolveInteriorCornerModernistVariation } from "../scenes/interiorCornerModernistVariation";
 import { SCENE_VARIATION_SCHEMA_V3 } from "../scenes/sceneVariation";
 import { addModernistCollection } from "./interior-corner/ModernistCollection";
@@ -537,9 +536,9 @@ const addInteriorFurnitureStructure = (
   root.add(structure);
 };
 
-// Both consumers mount the authored preview or a Modernist V3 collection
+// Both consumers mount the authored subject or a Modernist V3 collection
 // through the ordinary registered subject factories.
-const createModernistInteriorCornerPreview = (
+const createModernistInteriorCorner = (
   geometry: InteriorCornerGeometry,
   descriptor?: SceneVariationDescriptor,
 ) => {
@@ -645,12 +644,9 @@ export const createInteriorCornerGroup = (
 ): THREE.Group => {
   const { geometry } = request.presentation;
   const descriptor = request.variationDescriptor;
-  const previewEnabled = import.meta.env.DEV && isInteriorCornerModernistPreviewEnabled();
-  if (descriptor?.identity.schemaVersion === SCENE_VARIATION_SCHEMA_V3) {
-    if (previewEnabled) return createModernistInteriorCornerPreview(geometry, descriptor);
-    throw new RangeError("Interior Corner V3 is available only in the Modernist development preview");
+  if (!descriptor || descriptor.identity.schemaVersion === SCENE_VARIATION_SCHEMA_V3) {
+    return createModernistInteriorCorner(geometry, descriptor);
   }
-  if (previewEnabled && !descriptor) return createModernistInteriorCornerPreview(geometry);
   const propVariationPlan = resolveInteriorCornerPropVariationPlan(request.variationDescriptor);
   const plannedRug = propVariationPlan?.props.find((prop) => prop.kind === "rug");
   const rugColors = plannedRug

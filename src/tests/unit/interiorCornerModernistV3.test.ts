@@ -230,12 +230,12 @@ function expectFallbacksAreWholeRegionsAndValid(plan: InteriorCornerModernistVar
 afterEach(() => vi.unstubAllEnvs());
 
 describe("Interior Corner Modernist V3 planning", () => {
-  it("keeps V3 preview-only and preserves V1/V2 when the preview flag is off", async () => {
+  it("activates V3 without changing V1/V2 or granting V3 to another scene", async () => {
     vi.stubEnv("VITE_INTERIOR_CORNER_BLOCKOUT", "false");
-    expect(getInteriorCornerVariationCapability().supportedSchemaVersions).toEqual([1, 2]);
+    expect(getInteriorCornerVariationCapability()).toMatchObject({ schemaVersion: 3, supportedSchemaVersions: [1, 2, 3] });
     vi.resetModules();
-    const { interiorCornerScene: historicalScene } = await import("../../scenes/definitions/interior-corner");
-    expect(historicalScene.sceneVariation?.supportedSchemaVersions).toEqual([1, 2]);
+    const { interiorCornerScene: activeScene } = await import("../../scenes/definitions/interior-corner");
+    expect(activeScene.sceneVariation).toMatchObject({ schemaVersion: 3, supportedSchemaVersions: [1, 2, 3] });
 
     const unrelatedV3 = () => resolveSceneVariationDescriptor({
       id: "shelf-swing",
@@ -445,7 +445,9 @@ describe("Interior Corner Modernist V3 planning", () => {
 describe("mounted Modernist V3 Observer and Ground Glass subjects", () => {
   it.each(mountedRepresentatives)(
     "mounts $profileId seed $seed ($compositionId) through both registered consumers",
-    ({ profileId, seed, compositionId }) => {
+    async ({ profileId, seed, compositionId }) => {
+      // Allow Vitest's worker RPC to process replies between expensive mounts.
+      await new Promise<void>((resolve) => setImmediate(resolve));
       vi.stubEnv("VITE_INTERIOR_CORNER_BLOCKOUT", "true");
       const plan = planFor(seed);
       expect(plan.profileId).toBe(profileId);

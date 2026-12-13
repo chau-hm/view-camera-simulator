@@ -71,12 +71,12 @@ test("Dream Loop pilot captures teaching and clean observer views", async ({ pag
           mode: "seeded",
           seed: Number(seed),
           schemaVersion: Number(schema),
-          previewEnabled: process.env.VITE_INTERIOR_CORNER_BLOCKOUT === "true",
+          previewEnabled: true,
         }
       : {
           sceneId: manifest.sceneId,
           mode: "canonical",
-          previewEnabled: process.env.VITE_INTERIOR_CORNER_BLOCKOUT === "true",
+          previewEnabled: true,
         }
     : null;
   const canonicalObserveCapture = requestedIdentity?.mode === "canonical";

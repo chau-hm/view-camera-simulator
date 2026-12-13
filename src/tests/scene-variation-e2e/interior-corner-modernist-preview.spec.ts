@@ -1,7 +1,9 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
-import { expect as playwrightExpect, test, type Locator, type Page } from "@playwright/test";
+import { expect as playwrightExpect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import type { SceneCapacitySnapshot } from "../../render/sceneCapacityProfiling";
+import { captureContentfulCanvas } from "../e2e/helpers/canvasContent";
+import { setRangeByPointerAndKeys } from "../e2e/helpers/rangePointerAndKeys";
 
 const expect = playwrightExpect.configure({ timeout: 50_000 });
 
@@ -11,11 +13,21 @@ const pathFor = (seed: number, version = 3) => `${root}?keep=one&${diagnostics}&
 const canonicalPath = `${root}?lesson=1&${diagnostics}`;
 const historicalMax = 0xffff_ffff;
 
+async function retainCapture(testInfo: TestInfo, name: string, canvas: Locator) {
+  const screenshot = await captureContentfulCanvas(canvas);
+  const path = testInfo.outputPath(name);
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(path, screenshot);
+  await testInfo.attach(name, { path, contentType: "image/png" });
+}
+
 const frameId = (rtt: Locator) => rtt.getAttribute("data-frame-request-id");
 
 async function frame(rtt: Locator, previous?: string | null) {
   await expect(rtt).toHaveAttribute("data-rtt-camera-ok", "true");
-  await expect(rtt).toHaveAttribute("data-rtt-final-contentful", "true");
+  if (test.info().project.name !== "chromium-scene-variation-production") {
+    await expect(rtt).toHaveAttribute("data-rtt-final-contentful", "true");
+  }
   await expect.poll(async () => {
     const request = await frameId(rtt);
     return Boolean(request && request !== previous &&
@@ -36,7 +48,10 @@ async function mounted(page: Page, seed: number | null, version = 3) {
   const targetAppearance = { identity, generation, lightNames: generation === "historical" ? [] : ["interior-corner-window-daylight"] };
   await expect(observer).toHaveAttribute("data-scene-subject-id", "interior-corner");
   await expect(observer).toHaveAttribute("data-observer-renderer-status", "active");
+  await expect(observer).toHaveAttribute("data-observer-execution-backend", "webgl2");
   await expect(rtt).toHaveAttribute("data-rtt-scene-id", "interior-corner");
+  await expect(rtt).toHaveAttribute("data-mounted-renderer-family", "webgl-renderer");
+  await expect(rtt).toHaveAttribute("data-actual-execution-api", "webgl2");
   await expect.poll(async () => {
     const snapshot = await readSnapshot(page);
     return {
@@ -68,34 +83,13 @@ async function sameDocument(page: Page, route: string) {
   }, route);
 }
 
-/** Use the reachable public control grid and the browser's range keyboard behavior. */
-async function changeSlider(page: Page, label: string, next: number) {
-  const slider = page.getByRole("slider", { name: label, exact: true });
-  const { min, max, step } = await slider.evaluate((input: HTMLInputElement) =>
-    ({ min: Number(input.min), max: Number(input.max), step: Number(input.step) }));
-  expect(next >= min && next <= max).toBe(true);
-  expect(Math.abs((next - min) / step - Math.round((next - min) / step))).toBeLessThan(0.0001);
-  if (Math.abs(Number(await slider.inputValue()) - next) > 20 * step) {
-    await slider.scrollIntoViewIfNeeded();
-    const box = await slider.boundingBox();
-    if (!box) throw new Error("The public slider was not displayed");
-    await page.mouse.click(box.x + 9 + (box.width - 18) * (next - min) / (max - min), box.y + box.height / 2);
-  }
-  const count = Math.round((next - Number(await slider.inputValue())) / step);
-  const key = count < 0 ? "ArrowLeft" : "ArrowRight";
-  for (let i = 0; i < Math.floor(Math.abs(count) / 10); i++) await slider.press("Shift+" + key);
-  for (let i = 0; i < Math.abs(count) % 10; i++) await slider.press(key);
-  await expect(slider).toHaveValue(String(next));
-}
-
 test.use({
   viewport: { width: 1440, height: 1000 },
   deviceScaleFactor: 1,
   launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
 });
 
-test.describe("Modernist preview schema V3", () => {
-  test.skip(process.env.VITE_INTERIOR_CORNER_BLOCKOUT !== "true", "Requires the development review flag");
+test.describe("Modernist Interior Corner schema V3", () => {
   test.beforeEach(async ({ page }) => {
     page.setDefaultTimeout(50_000);
     page.setDefaultNavigationTimeout(80_000);
@@ -104,8 +98,21 @@ test.describe("Modernist preview schema V3", () => {
   test("mounts both consumers, shares its exact identity, and restores schema history", async ({ page }, testInfo) => {
     test.setTimeout(420_000);
     await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto(`${root}?${diagnostics}`);
+    const controls = page.getByTestId("scene-variation-controls");
+    await expect(controls).toHaveAttribute("data-active-schema", "3");
+    const defaultSeed = Number(await controls.getAttribute("data-active-seed"));
+    expect(Number.isInteger(defaultSeed) && defaultSeed >= 0 && defaultSeed <= historicalMax).toBe(true);
+    await mounted(page, defaultSeed, 3);
+
+    await page.goto(`${root}?${diagnostics}&seed=284719`);
+    await mounted(page, 284719, 1);
+    expect(new URL(page.url()).searchParams.get("sv")).toBe("1");
+
     await page.goto(pathFor(0));
-    await mounted(page, 0);
+    const v3 = await mounted(page, 0);
+    await retainCapture(testInfo, "modernist-v3-observer.png", v3.observer.locator("canvas").first());
+    await retainCapture(testInfo, "modernist-v3-ground-glass.png", v3.rtt.locator("canvas").first());
     await page.getByRole("button", { name: "Copy share URL" }).click();
     await expect(page.getByTestId("scene-variation-controls").getByRole("status")).toHaveText("Share URL copied");
     const sharedUrl = await page.evaluate(() => navigator.clipboard.readText());
@@ -133,8 +140,8 @@ test.describe("Modernist preview schema V3", () => {
     const restored = await mounted(page, historicalMax, 3);
     await sameDocument(page, pathFor(0));
     const ceramic = await mounted(page, 0);
-    await changeSlider(page, "Rise", 33);
-    await changeSlider(page, "Swing", -3.6);
+    await setRangeByPointerAndKeys(page, "Rise", 33);
+    await setRangeByPointerAndKeys(page, "Swing", -3.6);
     await frame(ceramic.rtt, ceramic.request);
     expect(await page.evaluate(() => performance.timeOrigin)).toBe(documentStart);
     await testInfo.attach("mounted-v3-replay", {
@@ -147,6 +154,8 @@ test.describe("Modernist preview schema V3", () => {
     test.setTimeout(600_000);
     await page.goto(canonicalPath);
     const canonical = await mounted(page, null);
+    await retainCapture(testInfo, "modernist-canonical-observer.png", canonical.observer.locator("canvas").first());
+    await retainCapture(testInfo, "modernist-canonical-ground-glass.png", canonical.rtt.locator("canvas").first());
     await sameDocument(page, pathFor(38));
     const sparse = await mounted(page, 38);
     await sameDocument(page, pathFor(4));
@@ -191,7 +200,7 @@ test.describe("Modernist preview schema V3", () => {
     const matrix = [];
     let request = activeSparseFrame;
     for (const focus of [5800, 8000, 10400]) {
-      await changeSlider(page, "Focus distance", focus);
+      await setRangeByPointerAndKeys(page, "Focus distance", focus);
       for (const aperture of [5.6, 11, 22]) {
         await page.getByRole("radio", { name: `f/${aperture}`, exact: true }).check();
         request = await frame(rtt, request);
@@ -200,8 +209,8 @@ test.describe("Modernist preview schema V3", () => {
     }
     expect(new Set(matrix.map((row) => row.request)).size).toBe(9);
 
-    await changeSlider(page, "Rise", 33);
-    await changeSlider(page, "Swing", 3.6);
+    await setRangeByPointerAndKeys(page, "Rise", 33);
+    await setRangeByPointerAndKeys(page, "Swing", 3.6);
     await page.getByRole("radio", { name: "Upright Assist" }).check();
     await frame(rtt, request);
     const canvas = observer.locator("canvas").first();

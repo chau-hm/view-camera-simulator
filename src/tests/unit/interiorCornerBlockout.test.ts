@@ -12,6 +12,7 @@ import { projectWorldPointToFilmPlaneGroundGlass } from "../../render/groundGlas
 import { createRegisteredRttSubject } from "../../render/sceneSubjectRegistry";
 import { toWorld } from "../../render/rttUtils";
 import { interiorCornerScene } from "../../scenes/definitions/interior-corner";
+import { createSceneVariantIdentity, resolveSceneVariationDescriptor } from "../../scenes/sceneVariation";
 import geometry from "../../scenes/interiorCornerGeometry";
 import { INTERIOR_CORNER_PRESENTATION } from "../../scenes/presentation/interiorCorner";
 import { CAMERA_CONSTANTS, DEFAULT_CAMERA_STATE } from "../../utils/constants";
@@ -36,6 +37,13 @@ const previewSubject = () => {
   const root = createInteriorCornerGroup({ presentation: INTERIOR_CORNER_PRESENTATION });
   root.updateMatrixWorld(true);
   return root;
+};
+
+const historicalSubject = () => {
+  const identity = createSceneVariantIdentity("interior-corner", 0, 1);
+  const variationDescriptor = resolveSceneVariationDescriptor(interiorCornerScene, identity);
+  if (!variationDescriptor) throw new Error("Missing historical Interior Corner descriptor");
+  return createInteriorCornerGroup({ presentation: INTERIOR_CORNER_PRESENTATION, variationDescriptor });
 };
 
 const part = (root: THREE.Group, suffix: string) => {
@@ -163,8 +171,7 @@ describe("Interior Corner canonical preview", () => {
 
   it("preserves contact shadows while excluding exact preview ceiling and window members", () => {
     const root = previewSubject();
-    vi.stubEnv(previewFlag, "false");
-    const legacy = createInteriorCornerGroup({ presentation: INTERIOR_CORNER_PRESENTATION });
+    const legacy = historicalSubject();
     try {
       configureTeachingShadowParticipation(root);
       configureTeachingShadowParticipation(legacy);
@@ -301,9 +308,7 @@ describe("Interior Corner canonical preview", () => {
 
   it("preserves the first artwork surface reached by every teaching ray", () => {
     const request = { presentation: INTERIOR_CORNER_PRESENTATION };
-    vi.stubEnv(previewFlag, "false");
-    const legacy = createInteriorCornerGroup(request);
-    vi.stubEnv(previewFlag, "true");
+    const legacy = historicalSubject();
     const preview = createInteriorCornerGroup(request);
     const rtt = createRegisteredRttSubject("interior-corner");
     if (!rtt) throw new Error("Missing registered Ground Glass subject");

@@ -119,17 +119,7 @@ describe("Interior Corner preview lighting ownership", () => {
     expect(rttLightDispose).toHaveBeenCalledOnce();
   });
 
-  it("keeps the preview light out of flag-off and retained seeded subjects", () => {
-    vi.stubEnv("VITE_INTERIOR_CORNER_BLOCKOUT", "false");
-    const flagOff = createRegisteredPair();
-    try {
-      expectPreviewLightAbsent(flagOff.observer);
-      expectPreviewLightAbsent(flagOff.rtt);
-    } finally {
-      disposeRegisteredPair(flagOff.observer, flagOff.rtt);
-    }
-
-    vi.stubEnv("VITE_INTERIOR_CORNER_BLOCKOUT", "true");
+  it("keeps the Modernist light out of retained seeded subjects", () => {
     for (const schemaVersion of [1, 2]) {
       const descriptor = resolveSceneVariationDescriptor(
         interiorCornerScene,
