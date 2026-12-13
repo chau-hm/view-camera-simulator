@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { verifyPinned } from './pages-artifact.mjs';
 import { checkArchive } from './release-artifact-transport.mjs';
 
-import { REPO, MAX_ARCHIVE, WORKFLOWS, INTEGRATED_PAGES_BLOB, INTEGRATED_SOURCE_BLOBS, RETRIEVAL_PAGES_BLOB, RETRIEVAL_SOURCE_BLOBS, CI_STEPS, PRODUCER_STEPS, verifyRun, requireJob, verifyArtifactMetadata, assessCandidateMetadata, validateJobInventory, integratedBuildProfile } from './release-candidate-eligibility.mjs';
+import { REPO, MAX_ARCHIVE, WORKFLOWS, INTEGRATED_PAGES_BLOB, INTEGRATED_SOURCE_BLOBS, RETRIEVAL_PAGES_BLOB, RETRIEVAL_SOURCE_BLOBS, CI_STEPS, PRODUCER_STEPS, verifyRun, requireJob, verifyArtifactMetadata, assessCandidateMetadata, validateJobInventory, isIntegratedPagesBlob, hasRetrievalProfile, integratedBuildProfile } from './release-candidate-eligibility.mjs';
 export { checkArchive, WORKFLOWS, INTEGRATED_PAGES_BLOB, INTEGRATED_SOURCE_BLOBS, RETRIEVAL_PAGES_BLOB, RETRIEVAL_SOURCE_BLOBS, CI_STEPS, PRODUCER_STEPS, verifyRun, requireJob, verifyArtifactMetadata };
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 const fail = (message) => { throw new Error(message); };
@@ -55,8 +55,8 @@ export function runPreflight(args, { runCommand = execFileSync, tempRoot = tmpdi
   try {
     const pagesBlob = git('rev-parse', `${source}:.github/workflows/pages.yml`);
     for (const path of [...Object.keys(WORKFLOWS), ...Object.keys(INTEGRATED_SOURCE_BLOBS), ...Object.keys(RETRIEVAL_SOURCE_BLOBS)]) {
-      if (path in INTEGRATED_SOURCE_BLOBS && ![INTEGRATED_PAGES_BLOB, RETRIEVAL_PAGES_BLOB].includes(pagesBlob)) continue;
-      if (path in RETRIEVAL_SOURCE_BLOBS && pagesBlob !== RETRIEVAL_PAGES_BLOB) continue;
+      if (path in INTEGRATED_SOURCE_BLOBS && !isIntegratedPagesBlob(pagesBlob)) continue;
+      if (path in RETRIEVAL_SOURCE_BLOBS && !hasRetrievalProfile(pagesBlob)) continue;
       blobs[path] = git('rev-parse', `${source}:${path}`);
     }
     for (const path of Object.keys(integratedBuildProfile(blobs) ?? {}))

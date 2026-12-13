@@ -47,7 +47,9 @@ Admission and staging sample the actual public site and read the failed job, dep
 | Pages and sampling succeeded, recording failed or was interrupted | Read status history. Require no binding or exactly one fully authenticated, matching binding. Preserve the failed final outcome in both cases. |
 | Status POST timed out | Inspect by deployment ID, run and job. Never repost or manufacture success. Conflicting or incomplete evidence blocks. |
 
-After cancellation, completed admission and the required successful writer and steps with ordered timestamps can prove a previously issued qualification or complete retention. Missing admission, incomplete upload, draft/tag collision, unfinished retention, absent timestamps, invalidated evidence or a live foreign run fails closed. Cancellation in staging, approval, submission or recording grants no publication success. Treat possible Pages side effects as a separate incident.
+After cancellation, completed admission and the required successful writer and steps with ordered timestamps can prove a previously issued qualification or complete retention. Missing admission, incomplete upload, draft/tag collision, unfinished retention, absent timestamps, invalidated evidence or a live foreign run fails closed. An interrupted publication grants no publication success; treat possible Pages side effects as a separate incident.
+
+A completed attempt-one single-workflow publication can be authenticated even when GitHub records its parent run as cancelled. This narrow retained-archive route requires the complete six-job inventory: admission, preparation, publication and result succeeded; qualification and retention were skipped. Required preparation, protected recheck, deployment, public verification, recording and result steps must be unique, successful and causally ordered. The exact status, bot binding, approval, operation log and retained archive must still authenticate. The parent remains cancelled, and failed, incomplete, legacy or ambiguous executions do not qualify. This observation establishes historical identity; selection still requires current eligibility.
 
 ## Read a completed association
 

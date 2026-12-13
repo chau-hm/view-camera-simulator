@@ -119,6 +119,10 @@ describe("publication boundary", () => {
     expect(Object.keys(jobs)).toEqual(["admit", "qualify", "retain", "prepare", "deploy", "result"]);
     expect(jobs.retain.permissions).toEqual({ actions: "read", contents: "write" });
     for (const name of ["admit", "qualify", "prepare"]) expect(Object.values(jobs[name].permissions).every(v => v === "read")).toBe(true);
+    const qualify = jobs.qualify.steps.find((step: { name?: string }) => step.name === "Qualify exact candidate");
+    for (const variable of ["A2_AUTHORITY_REGISTRY", "A2_HISTORICAL_RELEASE_ASSET_ID", "A2_HISTORICAL_EVIDENCE_ARTIFACT_ID"]) {
+      expect(qualify.env[variable]).toBe('${{ vars.' + variable + ' }}');
+    }
     expect(jobs.deploy.permissions).toEqual({ actions: "read", contents: "read", deployments: "write", pages: "write", "id-token": "write" });
     expect(jobs.deploy.environment.name).toBe("github-pages");
     expect(jobs.deploy.concurrency).toEqual({ group: "production-pages-artifact", "cancel-in-progress": false });

@@ -256,7 +256,11 @@ const ciqOwnerManifest = "fab6acb1750115e8c6b795948d5c5b36786687a6";
 const a2BootstrapManifest = "e283a4355da5bc81a636037f8b4c1a4b126c3a38";
 const qsp1OwnerManifest = "c7b216ebcba56bf4ac75d24fa8b24c6f6c1a7e3f";
 const as2OwnerManifest = "708c150573968ee52db7cf44ba203f2603a999eb";
+const enforcementManifest = "5637b80b67a757427335ac293c8b2820e9789bed";
 const ownerTransitions = [
+  [enforcementManifest, as2OwnerManifest, `    "scripts/require-a2-qualification.mjs",
+    "src/tests/unit/a2Enforcement.test.ts",
+`],
   [as2OwnerManifest, qsp1OwnerManifest,
     '    "scripts/ground-glass-a2/authority-policy.json",\n'],
   [qsp1OwnerManifest, ciqOwnerManifest,
@@ -468,7 +472,7 @@ export function sourceEraOwnership(sourceSha, coverage, { repositoryRoot = proce
   };
   const sourceManifest = git("rev-parse", `${sourceSha}:scripts/historical-evidence-manifest.json`).toString().trim();
   const sourceRouter = git("rev-parse", `${sourceSha}:scripts/historical-evidence-routing.mjs`).toString().trim();
-  if ([a2BootstrapManifest, ciqOwnerManifest, qsp1OwnerManifest, as2OwnerManifest].includes(sourceManifest)) {
+  if ([a2BootstrapManifest, ciqOwnerManifest, qsp1OwnerManifest, as2OwnerManifest, enforcementManifest].includes(sourceManifest)) {
     if (sourceRouter !== "19d87bdc45e8594cbe12990358411ce34b15bc25") throw new Error("source-era-a2-router-unverified");
     const tree = git("rev-parse", `${sourceSha}^{tree}`).toString().trim();
     const workflowBlob = git("rev-parse", `${sourceSha}:.github/workflows/mirror-shift-qualification.yml`).toString().trim();
