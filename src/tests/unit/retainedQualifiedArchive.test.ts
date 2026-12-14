@@ -470,7 +470,7 @@ describe("retained qualified archive content", () => {
   });
 
   it("requires a resolved previous Pages outcome before another publication", () => {
-    const deployments = [{ id: 9, environment: "github-pages" }, { id: 8, environment: "github-pages" }];
+    const deployments = [{ id: 9, environment: "github-pages", created_at: "2026-11-30T00:00:00Z" }, { id: 8, environment: "github-pages", created_at: "2026-11-29T00:00:00Z" }];
     const own = [{ state: "in_progress", created_at: "2026-11-30T00:00:01Z", log_url: "https://github.com/chau-hm/view-camera-simulator/actions/runs/81/job/1" }];
     const prior = [{ state: "success", created_at: "2026-11-29T00:00:01Z", log_url: "https://github.com/chau-hm/view-camera-simulator/actions/runs/80/job/1" }];
     const readApi = (path: string) => path.startsWith("deployments?") ? deployments : path.includes("/9/") ? own : prior;
@@ -485,7 +485,7 @@ describe("retained qualified archive content", () => {
     prior[0].state = "failure"; expect(() => verifyPreviousPagesOutcome("81", { currentJob: "1", readApi })).toThrow("unverified");
     const failedJob = { id: 1, run_id: 80, run_attempt: 1, status: "completed", conclusion: "failure", steps: [{ name: "Deploy approved Pages package", status: "completed", conclusion: "skipped" }] };
     const failedRun = { id: 80, run_attempt: 1, path: ".github/workflows/retained-release.yml", event: "workflow_dispatch", head_branch: "main", repository: { full_name: "chau-hm/view-camera-simulator" }, head_repository: { full_name: "chau-hm/view-camera-simulator" } };
-    const earlier = [{ id: 7, environment: "github-pages" }];
+    const earlier = [{ id: 7, environment: "github-pages", created_at: "2026-11-28T00:00:00Z" }];
     const success = [{ state: "success", created_at: "2026-11-28T00:00:01Z", log_url: "https://github.com/chau-hm/view-camera-simulator/actions/runs/79/job/3" }];
     const withFailedPreparation = (path: string) => path.startsWith("deployments?") ? [...deployments, ...earlier] : path.includes("/9/") ? own : path.includes("/8/") ? prior : path.includes("/7/") ? success : path.startsWith("actions/jobs/") ? failedJob : failedRun;
     expect(verifyPreviousPagesOutcome("81", { currentJob: "1", readApi: withFailedPreparation }).deploymentId).toBe("7");

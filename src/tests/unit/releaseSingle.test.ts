@@ -69,7 +69,7 @@ describe("single release request", () => {
 describe("publication boundary", () => {
   const url = `https://github.com/${repo}/actions/runs/81/job/73`;
   it("rejects intervening success, competing writers and uncertain outcomes", () => {
-    const deployment = { environment: "github-pages", sha: source, id: 12 };
+    const deployment = { environment: "github-pages", sha: source, id: 12, created_at: "2026-07-20T01:20:00Z" };
     const entries = [deployment];
     const repoRef = { full_name: repo };
     const api = (path: string) => path === "actions/jobs/6" ? { id: 6, run_id: 5, run_attempt: 1, status: "completed", conclusion: "success", head_sha: source }
@@ -79,12 +79,12 @@ describe("publication boundary", () => {
       [{ created_at: "2026-07-20T01:20:30Z", state: path.startsWith("deployments/13/") ? "in_progress" : "success",
         log_url: path.startsWith("deployments/13/") ? url : `https://github.com/${repo}/actions/runs/5/job/6` }];
     previous(fresh, context, undefined, api, { canonical: (s: string) => s === source });
-    entries.unshift({ ...deployment, id: 13 });
+    entries.unshift({ ...deployment, id: 13, created_at: "2026-07-20T01:20:20Z" });
     expect(previous(fresh, context, "73", api, { canonical: (s: string) => s === source })).toBe("13");
     expect(() => previous(fresh, context, undefined, api, { canonical: (s: string) => s === source })).toThrow("unresolved");
     deployment.id = 14;
     expect(() => previous(fresh, context, "73", api, { canonical: (s: string) => s === source })).toThrow("intervening");
-    entries.unshift({ ...deployment, id: 15 });
+    entries.unshift({ ...deployment, id: 15, created_at: "2026-07-20T01:20:25Z" });
     expect(() => previous(fresh, context, "73", api, { canonical: (s: string) => s === source })).toThrow("current-unverified");
   });
   it("associates one successful Pages operation with the deployment and reads the status back once", () => {
