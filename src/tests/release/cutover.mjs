@@ -95,7 +95,7 @@ try {
   const { releasePin } = await load('retained-release-workflow');
   const { readReleaseEvidence, verifyDeploymentAssociation } = await load('retained-release');
   const { prepareQualifiedArchive } = await load('retained-qualified-archive');
-  const pending = { id: 12, environment: 'github-pages', sha: main };
+  const pending = { id: 12, environment: 'github-pages', sha: main, created_at: '2026-12-11T00:00:00Z' };
   const readPending = path => {
     if (path === 'deployments?environment=github-pages&per_page=100') return [pending];
     if (path === 'deployments/12') return pending;
