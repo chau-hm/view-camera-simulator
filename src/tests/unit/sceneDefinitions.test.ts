@@ -34,8 +34,8 @@ describe("scene definitions", () => {
     expect(architectureRiseScene.sceneVariation).toEqual({ enabled: true, schemaVersion: 1 });
     expect(interiorCornerScene.sceneVariation).toEqual({
       enabled: true,
-      schemaVersion: 2,
-      supportedSchemaVersions: [1, 2],
+      schemaVersion: 3,
+      supportedSchemaVersions: [1, 2, 3],
     });
     expect(shelfSwingScene.sceneVariation).toEqual({
       enabled: true,

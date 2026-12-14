@@ -225,13 +225,13 @@ describe("scene variation React Router lifecycle", () => {
 
   it("normalizes one implicit seed under StrictMode and preserves other query parameters", async () => {
     const createSeed = vi.fn(() => 284719);
-    renderRoute(["/simulator/free/interior-corner?keep=one&other=two"], createSeed, true);
+    renderRoute(["/simulator/free/interior-corner?keep=one&other=two"], createSeed, true, interiorCornerScene);
 
     await waitFor(() => {
       expect(readRouteState()).toMatchObject({
         pathname: "/simulator/free/interior-corner",
-        search: "?keep=one&other=two&seed=284719&sv=2",
-        identity: { sceneId: "interior-corner", seed: 284719, schemaVersion: 2 },
+        search: "?keep=one&other=two&seed=284719&sv=3",
+        identity: { sceneId: "interior-corner", seed: 284719, schemaVersion: 3 },
         status: "resolved",
       });
     });

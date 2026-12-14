@@ -29,6 +29,28 @@ const SHADOW_RECEIVER_NAME =
 // The retained transparent sapphire would otherwise darken the dial and rear movement.
 const NON_CASTING_SCENE_MESH_NAMES = new Set([
   "interior-corner-ceiling",
+  // The development preview's shallow trim and beams otherwise project
+  // diagonal stripes across all three diagnostic artworks.
+  "interior-corner-preview-upper-trim",
+  "interior-corner-daylight-edge-beam",
+  "interior-corner-ceiling-beam-4000",
+  "interior-corner-ceiling-beam-6300",
+  "interior-corner-ceiling-beam-8600",
+  "interior-corner-ceiling-beam-10760",
+  // Only the vertical preview framing casts long diagonals across the display wall.
+  "interior-corner-window-post-0",
+  "interior-corner-window-post-1",
+  "interior-corner-window-post-2",
+  "interior-corner-window-post-3",
+  "interior-corner-window-post-rebate-0-rear",
+  "interior-corner-window-post-rebate-1-near",
+  "interior-corner-window-post-rebate-1-rear",
+  "interior-corner-window-post-rebate-2-near",
+  "interior-corner-window-post-rebate-2-rear",
+  "interior-corner-window-post-rebate-3-near",
+  // These two preview members project across the rear collector print.
+  "interior-corner-window-head",
+  "interior-corner-window-transom-2440-1",
   "front-sapphire",
   "rear-sapphire",
 ]);

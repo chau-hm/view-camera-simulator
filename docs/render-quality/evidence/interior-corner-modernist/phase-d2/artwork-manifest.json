@@ -1,0 +1,126 @@
+{
+  "generator": "Built-in ImageGen",
+  "processing": "Centred crop to the existing paper ratio. Lanczos resampling and adaptive 256-entry palette selection with no dithering. Bottom-up index rows after the RGBA palette, zlib-compressed and Base64-wrapped for synchronous DataTexture creation.",
+  "artworks": {
+    "near": {
+      "imageGenIdentity": "exec-ba07c7ec-2d5e-4e90-a36c-e4ee7fcd29a5",
+      "sourceDimensionsPx": [
+        1090,
+        1443
+      ],
+      "sourceSha256": "f0be077c2baf4f02bf28a2d2fa4247c4a6d0b8da156897e07dfd899b79c50439",
+      "physicalPaperDimensionsMm": [
+        620,
+        820
+      ],
+      "cropXYWH": [
+        0,
+        0,
+        1090,
+        1442
+      ],
+      "runtimeDimensionsPx": [
+        558,
+        738
+      ],
+      "runtimePath": "src/render/interior-corner/artwork/near.rgba.b64",
+      "runtimeSha256": "31ac42eb16b8a02b1df0de5bfa48b90aba3d756d8813bbe1d1402d4989d8807c",
+      "runtimeBytes": 457284,
+      "zlibBytes": 340128,
+      "rgbaBytes": 1647216,
+      "generationPrompt": "Original flat fine-art print asset for a modernist collector's residence, edge-to-edge image of the actual artwork, perfectly front-on orthographic scan, completely matte diffuse color. No frame, no mat board, no border, no surrounding wall or room, no reflected light, no cast shadow, no type, signature or watermark. Vertical 620:820 portrait. Original Japanese-influenced hand-pulled botanical print on warm unbleached ivory paper. One deliberately asymmetric dark branching stem entering lower-right and angling upper-left with three strong groups of rust-red maple-like foliage, clearly distinct medium and large silhouettes, several tapered branch diagonals and slim veins, paper breathing room. Saturated iron oxide red, muted vermilion and umber, subtle natural fiber texture. Bold readable overall structure under very heavy thumbnail reduction, with detail on closer inspection.",
+      "selection": "First built-in result selected",
+      "retainedOriginal": ".dream-loop/interior-corner/phase-d2/artwork-sources/near.png"
+    },
+    "middle": {
+      "imageGenIdentity": "exec-ef1c7b5e-2c85-4225-a2ab-e54430e9249d",
+      "sourceDimensionsPx": [
+        1077,
+        1461
+      ],
+      "sourceSha256": "f3636f85788e4b9ed1e8148b4713b5854e2583e2bbe5dddac8600d9f14138ef1",
+      "physicalPaperDimensionsMm": [
+        560,
+        760
+      ],
+      "cropXYWH": [
+        0,
+        0,
+        1076,
+        1460
+      ],
+      "runtimeDimensionsPx": [
+        532,
+        722
+      ],
+      "runtimePath": "src/render/interior-corner/artwork/middle.rgba.b64",
+      "runtimeSha256": "cf77b9212667b33e6b1f7da047dc74e2227b467dade57fbede13b48fdc8ab673",
+      "runtimeBytes": 432959,
+      "zlibBytes": 322034,
+      "rgbaBytes": 1536416,
+      "generationPrompt": "Original flat fine-art print asset for a modernist collector's residence, edge-to-edge image of the actual artwork, perfectly front-on orthographic scan, completely matte diffuse color. No frame, no mat board, no border, no surrounding wall or room, no reflected light, no cast shadow, no type, signature or watermark. Vertical 560:760 portrait. Original 1950s modernist block print. Balanced charcoal arch and sweeping curved crescent crossing an offset cream and ochre block, one broad diagonal and several distinct medium-sized interlocking geometric forms. Flat matte paper and subtle uneven hand-printed ink. Annular shapes and angled boundaries remain readable at very small thumbnail sizes. Warm cream, muted ochre, taupe and dark charcoal only. Asymmetric composition and controlled texture. No charts and no straight grid.",
+      "selection": "First built-in result selected",
+      "retainedOriginal": ".dream-loop/interior-corner/phase-d2/artwork-sources/middle.png"
+    },
+    "far": {
+      "imageGenIdentity": "exec-8d695e59-45af-457d-bd9c-ec970c4ef130",
+      "sourceDimensionsPx": [
+        1060,
+        1484
+      ],
+      "sourceSha256": "609e641f8dcb6491410f3b38f8bda8c48651e951bb56d9c066f76303185f3ed6",
+      "physicalPaperDimensionsMm": [
+        500,
+        700
+      ],
+      "cropXYWH": [
+        0,
+        0,
+        1060,
+        1484
+      ],
+      "runtimeDimensionsPx": [
+        500,
+        700
+      ],
+      "runtimePath": "src/render/interior-corner/artwork/far.rgba.b64",
+      "runtimeSha256": "e3a418059eb8d130c9895682dd66f85b68e034b5376785a8ad85c98521442909",
+      "runtimeBytes": 385373,
+      "zlibBytes": 286639,
+      "rgbaBytes": 1400000,
+      "generationPrompt": "Original flat fine-art print asset for a modernist collector's residence, edge-to-edge image of the actual artwork, perfectly front-on orthographic scan, completely matte diffuse color. No frame, no mat board, no border, no surrounding wall or room, no reflected light, no cast shadow, no type, signature or watermark. Vertical 500:700 portrait. Original drypoint and aquatint mountain landscape on warm ivory rag paper. Three strong overlapping asymmetric mountain ridge silhouettes with broad dark foreground spurs from both lower corners, a sharply lit negative valley shape, muted mid-gray ridges, and one sharp charcoal summit upper left. Medium-scale near-horizontal terraces and fine natural hatching subordinate to large gray, charcoal and paper masses. Bold enough to read as landscape with extreme horizontal foreshortening.",
+      "selection": "First built-in result selected",
+      "retainedOriginal": ".dream-loop/interior-corner/phase-d2/artwork-sources/far.png"
+    },
+    "rear": {
+      "imageGenIdentity": "exec-648566db-2b20-4a0b-9bc5-30c49f6d4f2c",
+      "sourceDimensionsPx": [
+        1274,
+        1235
+      ],
+      "sourceSha256": "0082770d4e4ef89cf4f32789e1a261ec24e598ebee2d8e080b8571d6581aa9de",
+      "physicalPaperDimensionsMm": [
+        1832,
+        1632
+      ],
+      "cropXYWH": [
+        0,
+        50,
+        1274,
+        1134
+      ],
+      "runtimeDimensionsPx": [
+        916,
+        816
+      ],
+      "runtimePath": "src/render/interior-corner/artwork/rear.rgba.b64",
+      "runtimeSha256": "720d0dfe0ece8e44c85e2b5235b03dae5d0b01214b2fe7dfac4a60166ad19604",
+      "runtimeBytes": 802255,
+      "zlibBytes": 596717,
+      "rgbaBytes": 2989824,
+      "generationPrompt": "Original flat fine-art print asset for a modernist collector's residence, edge-to-edge image of the actual artwork, perfectly front-on orthographic scan, completely matte diffuse color. No frame, no mat board, no border, no surrounding wall or room, no reflected light, no cast shadow, no type, signature or watermark. Roughly square 1.05:1 composition. Original warm 1960s modernist abstract mixed-media woodcut and layered paper. Quiet mineral ivory and light sandy blocks, a larger irregular muted burnt-sienna area in the upper-right quarter, compact umber-charcoal anchor in lower-left, ochre notes and generous warm neutral negative space. Deliberately off-center rectangles and subtly irregular seams. Gentle hand-rubbed ink on paper, lightly visible pasted layers, reserved artisan palette. No grid labels, no text.",
+      "selection": "First built-in result selected",
+      "retainedOriginal": ".dream-loop/interior-corner/phase-d2/artwork-sources/rear.png"
+    }
+  }
+}

@@ -24,8 +24,10 @@ accepted v1 contract.
 
 A scene opts in through its existing `SceneDefinition`. Interior Corner
 declares `sceneVariation: { enabled: true, schemaVersion: 2,
-supportedSchemaVersions: [1, 2] }`: version 2 is current and version 1 is
-explicitly retained for historical links. Shelf Swing declares
+supportedSchemaVersions: [1, 2] }` in production. The development-only
+Modernist review flag adds V3 to the supported list and retains V2 as the
+default. V3 resolves a designated Modernist collection. Version 1 remains
+available for historical links. Shelf Swing declares
 `sceneVariation: { enabled: true, schemaVersion: 1,
 supportedSchemaVersions: [1, 2] }`: v1 stays current while v2 remains an
 explicit experiment. The route never infers support from the presence of a
@@ -47,12 +49,13 @@ Schema versions are scoped to their scene. Interior Corner schema v1 remains
 the accepted material-only variation contract, and schema v2 adds its
 deterministic decorative-prop plan without changing the v1 material maps or
 subject graph. Shelf Swing schema v1 is a separate props-only plan; schema v2
-adds a curated prop catalog as an explicit experiment. Interior Corner supports
-both and declares v2 current, while Shelf Swing supports v1 and v2 and declares
-v1 current until the visual acceptance gate is met. Unsupported versions fail
-closed and are never mapped to another algorithm.
+adds a curated prop catalog as an explicit experiment. Interior Corner keeps
+V1 and V2 and supports V3 in its Modernist development preview. V3 derives
+a profile, regional compositions and supported placements for Observer and
+Ground Glass. Shelf Swing supports V1 and V2 and declares V1 current. Unsupported
+versions fail closed.
 
-Both versions use a small Mulberry32 stream with explicit unsigned 32-bit
+All supported versions use a small Mulberry32 stream with explicit unsigned 32-bit
 arithmetic. `nextFloat()` returns `[0, 1)`, `nextInt(min, max)` returns an
 inclusive integer interval, and `nextRange(min, max)` returns a half-open
 numeric interval. `pick(items)` needs a non-empty list.
@@ -89,6 +92,11 @@ For an opted-in Free Practice route:
   schema v1.
 - Interior Corner `?seed=284719&sv=2` reproduces the material-plus-props
   schema v2.
+- Interior Corner `?seed=284719&sv=3` reproduces a Modernist collection in the
+  development preview when `VITE_INTERIOR_CORNER_BLOCKOUT=true`. Production
+  reports an unsupported schema for this request. Lesson Observe selects the
+  authored Modernist arrangement in development and the historical canonical
+  arrangement in production.
 - A legacy `?seed=284719` link is interpreted as v1 and replace-normalized to
   include `sv=1` without changing its seed.
 - A missing seed with an explicit supported `sv` generates a seed under that

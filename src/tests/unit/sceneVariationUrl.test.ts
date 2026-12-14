@@ -47,7 +47,8 @@ describe("scene variation URL contract", () => {
   it.each([
     ["?sv=1", { kind: "valid", schemaVersion: 1 }],
     ["?sv=2", { kind: "valid", schemaVersion: 2 }],
-    ["?sv=3", { kind: "unsupported", schemaVersion: 3 }],
+    ["?sv=3", { kind: "valid", schemaVersion: 3 }],
+    ["?sv=4", { kind: "unsupported", schemaVersion: 4 }],
   ])("parses explicit schema version %s", (search, expected) => {
     expect(parseSceneVariationSchemaFromSearch(search)).toEqual(expected);
   });
@@ -107,7 +108,7 @@ describe("scene variation URL contract", () => {
     })).toBeNull();
     expect(createSceneVariantRegenerationLocation({
       mode: "free",
-      scene: { id: "future", sceneVariation: { enabled: true, schemaVersion: 3 } },
+      scene: { id: "future", sceneVariation: { enabled: true, schemaVersion: 4 } },
       location,
       createSeed,
     })).toBeNull();
