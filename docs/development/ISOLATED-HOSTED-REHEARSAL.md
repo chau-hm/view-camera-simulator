@@ -1,6 +1,6 @@
 # Isolated Pages rehearsal
 
-**NOT_RUN.** Owner authorization is required before creation, setup, dispatch or cleanup. This is a manual procedure for one disposable target. Keep the production definition disabled. No rehearsal evidence qualifies an application release.
+**PARTIAL HOSTED.** The disposable target has completed SEED, A → B → retained A rollback, cancellation reuse and a genuine owner rejection. A later C publication has a cancelled parent but an authenticated completed association. The rejected job had no assigned runner or steps; its reader correction requires independent review and a separate hosted resume authorization. Recording failure, incident recovery, revocation replacement and retirement remain unexecuted. Keep both writers disabled. No rehearsal evidence qualifies an application release.
 
 ## R1 — Isolated target setup
 
