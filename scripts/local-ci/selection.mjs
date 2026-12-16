@@ -128,10 +128,107 @@ export function matchesOwnerPath(filePath, pattern) {
   return match(0, 0);
 }
 
+// Reviewed Playwright membership, independent of generic test-source ownership.
+// Keep every applicable environment. Only scene development can run automatically.
+const specialty = new Map();
+function register(directory, names, configuration, project, requirement) {
+  for (const name of names) {
+    const file = directory + "/" + name;
+    const lanes = specialty.get(file) ?? [];
+    lanes.push({ configuration, project, requirement });
+    specialty.set(file, lanes);
+  }
+}
+
+const scene = "src/tests/scene-variation-e2e";
+export const sceneDevelopmentConfig = "playwright.scene-variation.config.ts";
+register(scene, [
+  "free-mode-seeded-materials-wave1.spec.ts",
+  "material-appearance-families-wave1.spec.ts",
+  "interior-corner-seeded-materials.spec.ts",
+  "interior-corner-modernist-preview.spec.ts",
+  "oblique-tabletop-variation.spec.ts",
+], sceneDevelopmentConfig, "chromium", "Development server at / with --with-e2e");
+register(scene, [
+  "free-mode-seeded-materials-wave1-base-production.spec.ts",
+  "architecture-rise-seeded-materials-production.spec.ts",
+  "interior-corner-seeded-materials-production.spec.ts",
+  "interior-corner-modernist-preview.spec.ts",
+  "interior-corner-guided-lesson-production.spec.ts",
+  "interior-corner-seeded-props-production.spec.ts",
+  "shelf-swing-seeded-props-production.spec.ts",
+], "playwright.scene-variation.production.config.ts", "chromium-scene-variation-production", "Production build and Preview at /");
+register(scene, [
+  "free-mode-seeded-materials-wave1-base-production.spec.ts",
+  "architecture-rise-seeded-materials-subpath-production.spec.ts",
+  "interior-corner-seeded-materials-subpath-production.spec.ts",
+  "interior-corner-seeded-props-subpath-production.spec.ts",
+  "shelf-swing-seeded-props-subpath-production.spec.ts",
+], "playwright.scene-variation.subpath-production.config.ts", "chromium-scene-variation-subpath-production", "Production build and Preview at /view-camera-simulator/");
+register("src/tests", [
+  "scene-variation-e2e/pages-artifact.spec.ts",
+  "scene-variation-e2e/architecture-rise-seeded-materials-subpath-production.spec.ts",
+  "e2e/architecture-rise-webgpu-production.spec.ts",
+], "playwright.pages-artifact.config.ts", "chromium-pages-artifact", "Prebuilt VCS_PAGES_ARTIFACT verified against the selected source, tree and payload digest");
+register("src/tests/still-life-studio-e2e", [
+  "still-life-studio-ground-glass-review-fix.spec.ts", "still-life-studio-qualification.spec.ts",
+], "playwright.still-life-studio.config.ts", "chromium-production-preview", "Still Life Studio qualification build and Preview at /");
+
+register("src/tests/still-life-studio-e2e", ["still-life-studio-qualification.spec.ts"],
+  "playwright.still-life-studio.config.ts", "chromium-production-preview", "Still Life Studio seeded share and history with STILL_LIFE_STUDIO_BASE_PATH=/view-camera-simulator/");
+
+const quality = "src/tests/render-quality/e2e";
+register(quality, [
+  "ground-glass-a1-content-compatibility.spec.ts", "ground-glass-a2-clear-edge.spec.ts",
+  "ground-glass-a2-clip-fixture.spec.ts", "ground-glass-a2-tilted-response.spec.ts",
+  "ground-glass-dof-edge.spec.ts", "ground-glass-natural-illumination-gpu.spec.ts",
+  "render-quality-rq3a-capture.spec.ts", "rq3b-nonparallel-illumination-capture.spec.ts",
+  "rq3d-macro-capture-support.spec.ts", "rq3e-macro-oblique-capture.spec.ts",
+  "rq3f-macro-compound-capture.spec.ts", "rq3g-macro-bellows-capture.spec.ts",
+], "playwright.rq3a.config.ts", "chromium", "Dedicated WebGL development fixture or capture with its render-quality gates");
+register(quality, ["ground-glass-webgpu-rq3c-current-nodes.spec.ts"], "playwright.rq3a.config.ts", "chrome-native-webgpu", "Headed native WebGPU with GROUND_GLASS_NATIVE_WEBGPU_REQUIRED=1");
+register(quality, ["macro-tourbillon-reviewfix-capture.spec.ts"], "playwright.macro-tourbillon-hardware.config.ts", "(default)", "Headed hardware Chrome capture");
+register("scripts/render-quality", ["rq2.1-native-m3.spec.ts"], "playwright.rq21.config.ts", "chrome-native-webgpu", "Headed native WebGPU with Raw RTT pilot enabled");
+for (const project of ["chromium", "chrome-native-webgpu"]) {
+  register("scripts/render-quality", ["rq1-capture.spec.ts"], "playwright.rq1.config.ts", project, "RQ capture driver with matching backend and state manifest");
+}
+const benchmarks = "src/tests/benchmarks";
+for (const [spec, config] of [
+  ["anatomy-dimmed-output-mechanism", "anatomy-dimmed-output-mechanism"],
+  ["anatomy-gpu-blend-intermediate", "anatomy-gpu-blend-intermediate"],
+  ["anatomy-material-compatibility", "anatomy-material-audit"],
+  ["anatomy-transparency-output-investigation", "anatomy-transparency-investigation"],
+  ["observer-output-compositing", "experiment"],
+]) {
+  register(benchmarks, [spec + ".spec.ts"], "playwright." + config + ".config.ts", "chrome-native-webgpu", "Headed native WebGPU with OBSERVER_NATIVE_WEBGPU_REQUIRED=1 and the selected audit mode");
+}
+register(benchmarks, ["observer-backend-comparison.bench.ts", "observer-visual-parity.bench.ts"], "playwright.observer-backend-benchmark.config.ts", "chrome-native-webgpu", "Dedicated headed native observer benchmark");
+// These named opt-in cases also live in the ordinary E2E directory.
+register("src/tests/e2e", ["dream-loop-capture.spec.ts"], "playwright.dream-loop.config.ts", "(default)", "Dream Loop capture driver with selected pilot manifest");
+register("src/tests/e2e", ["scene-capacity-benchmark.spec.ts"], "playwright.scene-capacity-benchmark.config.ts", "chromium", "Development scene capacity benchmark");
+register("src/tests/e2e", ["scene-capacity-benchmark.spec.ts"], "playwright.hardware-benchmark.config.ts", "(default)", "Production Preview hardware Chrome benchmark");
+register("src/tests/e2e", ["m7s-learning-drawer-contract.diagnostic.ts"], "playwright.m7s-diagnostic.config.ts", "chromium", "Opt-in M7S learning drawer diagnostic");
+const experiment = "experiments/threejs-transparency-upstream-reproduction";
+register(experiment, ["run.spec.ts", "screenshot-identity.spec.ts"], experiment + "/playwright.config.ts", "(default)", "Isolated headed Chrome reproduction");
+
+export function isSceneDevelopmentSpec(file) {
+  return specialty.get(file)?.some((lane) => lane.configuration === sceneDevelopmentConfig) ?? false;
+}
+
+function specialtyLanes(file) {
+  if (specialty.has(file)) return specialty.get(file);
+  if (/\.(spec|bench)\.[cm]?[jt]sx?$/.test(file) &&
+      !/^src\/tests\/(e2e|mirror-shift-reflection)\/[^/]+\.spec\.ts$/.test(file)) {
+    return [{ configuration: null, project: null, requirement: "Missing specialty browser mapping. Review Playwright configuration and project." }];
+  }
+  return [];
+}
+
 export function resolveOwnerSelection(changedPaths, owners, pathExists) {
   const ownerIds = new Set();
   const tests = new Set();
   const e2eSpecs = new Set();
+  const specialtyRequirements = [];
   const e2eOwnerIdsBySpec = new Map();
   const allDevelopmentE2EOwnerIds = new Set();
   const reasons = [];
@@ -144,10 +241,14 @@ export function resolveOwnerSelection(changedPaths, owners, pathExists) {
   let nativeGpuRequired = false;
   let requiresE2E = false;
 
-  for (const changedPath of changedPaths) {
+  for (const changedPath of new Set(changedPaths)) {
     const matches = owners.filter((owner) =>
       owner.paths.some((pattern) => matchesOwnerPath(changedPath, pattern)) &&
       !owner.excludePaths?.some((pattern) => matchesOwnerPath(changedPath, pattern)));
+    for (const lane of specialtyLanes(changedPath)) {
+      requiresE2E = true;
+      specialtyRequirements.push({ file: changedPath, ownerIds: matches.map((owner) => owner.id), ...lane });
+    }
     if (matches.length === 0) {
       unknownPaths.push(changedPath);
       continue;
@@ -192,7 +293,7 @@ export function resolveOwnerSelection(changedPaths, owners, pathExists) {
       const specOwners = e2eOwnerIdsBySpec.get(changedPath) ?? new Set();
       for (const owner of matches) specOwners.add(owner.id);
       e2eOwnerIdsBySpec.set(changedPath, specOwners);
-    } else if (changedPath.startsWith("src/tests/e2e/")) {
+    } else if (changedPath.startsWith("src/tests/e2e/") && !specialty.has(changedPath)) {
       allDevelopmentE2E = true;
       requiresE2E = true;
       for (const owner of matches) allDevelopmentE2EOwnerIds.add(owner.id);
@@ -200,7 +301,7 @@ export function resolveOwnerSelection(changedPaths, owners, pathExists) {
   }
 
   const staleTests = [...tests].filter((testPath) => !pathExists(testPath));
-  const staleSpecs = [...e2eSpecs].filter((specPath) => !pathExists(specPath));
+  const staleSpecs = [...new Set([...e2eSpecs, ...specialtyRequirements.map(({ file }) => file)])].filter((specPath) => !pathExists(specPath));
   if (staleTests.length > 0 || staleSpecs.length > 0) {
     fullVitest = true;
     reasons.push({ path: "owner-manifest", owner: "stale-owner-reference", reason: "Missing mapped test path; full Vitest fallback selected." });
@@ -215,7 +316,10 @@ export function resolveOwnerSelection(changedPaths, owners, pathExists) {
     ownerIds: [...ownerIds].sort(),
     tests: [...tests].sort(),
     e2eSpecs: [...e2eSpecs].sort(),
-    e2eRequirements: [...e2eSpecs].sort().map((file) => ({ file, ownerIds: [...(e2eOwnerIdsBySpec.get(file) ?? [])].sort() })),
+    e2eRequirements: [
+      ...[...e2eSpecs].sort().map((file) => ({ file, ownerIds: [...(e2eOwnerIdsBySpec.get(file) ?? [])].sort() })),
+      ...specialtyRequirements,
+    ],
     allDevelopmentE2EOwnerIds: [...allDevelopmentE2EOwnerIds].sort(),
     reasons,
     unknownPaths,

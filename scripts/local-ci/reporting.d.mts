@@ -1,3 +1,13 @@
+import type { SpecialtyLane } from "./selection.mjs";
+type BrowserRequirement = SpecialtyLane & { file: string; owners: string[] };
+
+export const qualificationContracts: Record<string, {
+  label: string;
+  mode: string;
+  configuration: string;
+  projects: string[];
+}>;
+
 export function evaluateEnvironmentRequirements(input: {
   nodeVersion: string;
   npmVersion: string;
@@ -36,9 +46,9 @@ export function aggregateLocalCiEvidence(input: {
     expectedConfiguration?: string | null;
     actualConfiguration?: string | null;
     nativeBackendAssertion?: { requiredValue?: string; providedValue?: string } | null;
-    counts?: { files?: string[]; passed?: number; failed?: number; skipped?: number; flaky?: number } | "NOT_MEASURED";
+    counts?: { files?: string[]; configFile?: string; projectNames?: string[]; executedCases?: number; passed?: number; failed?: number; skipped?: number; flaky?: number } | "NOT_MEASURED";
   }[];
-  requiredE2EContracts?: { file: string; owners?: ({ id: string } | string)[] }[];
+  requiredE2EContracts?: (SpecialtyLane & { file: string; owners?: ({ id: string } | string)[] })[];
   requestedE2EFiles?: string[];
   scheduledE2EFiles?: string[];
   affectedE2ERequired?: boolean;
@@ -46,6 +56,7 @@ export function aggregateLocalCiEvidence(input: {
   qualificationRequests?: Record<string, { requested: boolean; files?: string[] }>;
 }): {
   qualifications: {
+    sceneDevelopment: "NOT_RUN" | "PASS" | "FAIL" | "INCOMPLETE";
     ordinaryChromium: "NOT_RUN" | "PASS" | "FAIL" | "INCOMPLETE";
     mirrorShiftReflection: "NOT_RUN" | "PASS" | "FAIL" | "INCOMPLETE";
     productionPreview: "NOT_RUN" | "PASS" | "FAIL" | "INCOMPLETE";
@@ -53,13 +64,14 @@ export function aggregateLocalCiEvidence(input: {
     visualEvidence: "NOT_RUN";
   };
   e2eCoverage: {
-    required: { file: string; owners: string[] }[];
+    required: BrowserRequirement[];
+    specialty: (BrowserRequirement & { requested: boolean; scheduled: boolean; executed: boolean; verified: boolean })[];
     requested: string[];
     includeOwnerE2E: boolean;
     scheduled: string[];
     executed: string[];
     verified: string[];
-    missingRequired: { file: string; owners: string[] }[];
+    missingRequired: BrowserRequirement[];
     status: "NOT_REQUIRED" | "PASS" | "INCOMPLETE";
   };
   limitations: string[];

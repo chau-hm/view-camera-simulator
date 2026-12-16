@@ -1757,3 +1757,134 @@ describe("ordinary CI ownership of the local qualification impact report", () =>
     expect(result.observations.every((row: {comparison: string}) => row.comparison === "incomplete")).toBe(true);
   }, 30_000);
 });
+
+describe("affected specialty browser coverage", () => {
+  const directory = "src/tests/scene-variation-e2e";
+  const spec = directory + "/oblique-tabletop-variation.spec.ts";
+  const shared = directory + "/interior-corner-modernist-preview.spec.ts";
+  const pages = directory + "/architecture-rise-seeded-materials-subpath-production.spec.ts";
+  const dev = "playwright.scene-variation.config.ts";
+  const artifact = "playwright.pages-artifact.config.ts";
+
+  it("matches every scene variation membership including shared and prebuilt specs", async () => {
+    const files = (await readdir(directory)).filter((name) => name.endsWith(".spec.ts")).map((name) => directory + "/" + name);
+    const selection = await resolveCheckedInOwnerSelection(files);
+    expect(selection.fullVitest).toBe(true);
+    expect(selection.requiresE2E).toBe(true);
+    expect(selection.e2eRequirements.every((item) => item.configuration && item.project)).toBe(true);
+    for (const [config, project] of [
+      [dev, "chromium"],
+      ["playwright.scene-variation.production.config.ts", "chromium-scene-variation-production"],
+      ["playwright.scene-variation.subpath-production.config.ts", "chromium-scene-variation-subpath-production"],
+      [artifact, "chromium-pages-artifact"],
+    ]) {
+      const source = await readFile(config, "utf8");
+      const expected = files.filter((file) => source.includes('"' + (config === artifact ? file.slice("src/tests/".length) : path.basename(file)) + '"'));
+      expect(expected.length).toBeGreaterThan(0);
+      expect(selection.e2eRequirements.filter((item) => item.configuration === config && item.project === project)
+        .map((item) => item.file).sort()).toEqual(expected.sort());
+    }
+  });
+
+  it("keeps the two Still Life bases distinct and exposes unmapped requirements", async () => {
+    const studio = "src/tests/still-life-studio-e2e/still-life-studio-qualification.spec.ts";
+    const unknown = directory + "/new-lane.spec.ts";
+    const selection = await resolveCheckedInOwnerSelection([studio, unknown], () => true);
+    const coverage = aggregateLocalCiEvidence({
+      sourceStable: true, steps: [{ runner: "vitest", status: "PASS" }],
+      requiredE2EContracts: selection.e2eRequirements, affectedE2ERequired: selection.requiresE2E,
+    }).e2eCoverage;
+    expect(coverage.status).toBe("INCOMPLETE");
+    expect(coverage.missingRequired).toHaveLength(3);
+    expect(coverage.specialty.find((entry) => entry.file === unknown)?.configuration).toBeNull();
+    expect(new Set(coverage.specialty.filter((entry) => entry.file === studio).map((entry) => entry.requirement)).size).toBe(2);
+  });
+
+  it("retains requirements for unknown owners, duplicate changes and deleted or renamed specs", () => {
+    const renamed = directory + "/unknown.spec.ts";
+    const result = resolveOwnerSelection([pages, pages, renamed], [], (file) => file !== pages);
+    expect(result).toMatchObject({ fullVitest: true, requiresE2E: true, incomplete: true, staleSpecs: [pages], unknownPaths: [pages, renamed] });
+    expect(result.e2eRequirements.map((entry) => entry.configuration)).toEqual([
+      "playwright.scene-variation.subpath-production.config.ts", artifact, null,
+    ]);
+  });
+
+  it("does not infer production or native execution from generic coverage", async () => {
+    const native = "src/tests/render-quality/e2e/ground-glass-webgpu-rq3c-current-nodes.spec.ts";
+    const selected = await resolveCheckedInOwnerSelection([pages, native]);
+    for (const artifactIdentity of [undefined, { name: "pages", source: "stale", digest: "wrong" }]) {
+      const step = { ...makePlaywrightStep({ file: pages }), actualConfiguration: artifact,
+        expectedConfiguration: artifact, actualProjects: ["chromium-pages-artifact"], artifactIdentity };
+      const coverage = aggregateLocalCiEvidence({ steps: [step, makePlaywrightStep({ file: native })],
+        sourceStable: true, requiredE2EContracts: selected.e2eRequirements, affectedE2ERequired: true }).e2eCoverage;
+      expect(coverage.status).toBe("INCOMPLETE");
+      expect(coverage.missingRequired).toHaveLength(3);
+      expect(coverage.specialty.every((item) => !item.verified)).toBe(true);
+    }
+  });
+
+  it("requires stable, executed and matching evidence even if a runner claims success", async () => {
+    const selection = await resolveCheckedInOwnerSelection([spec]);
+    const step = {
+      ...makePlaywrightStep({ file: spec }), qualification: "sceneDevelopment", mode: "scene-development",
+      expectedConfiguration: dev, actualConfiguration: dev,
+      counts: { files: [spec], configFile: dev, projectNames: ["chromium"], executedCases: 1, passed: 1, failed: 0, skipped: 0, flaky: 0 },
+    };
+    const aggregate = (steps: typeof step[], sourceStable = true) => aggregateLocalCiEvidence({
+      steps, sourceStable, affectedE2ERequired: true, requiredE2EContracts: selection.e2eRequirements,
+      requestedE2EFiles: [spec], scheduledE2EFiles: [spec],
+    }).e2eCoverage;
+    expect(aggregate([]).specialty[0]).toMatchObject({ requested: true, scheduled: true, executed: false, verified: false });
+    expect(aggregate([step]).status).toBe("PASS");
+    expect(aggregate([step], false).status).toBe("INCOMPLETE");
+    for (const overrides of [
+      { executedCases: 0, passed: 0 }, { skipped: 1 }, { flaky: 1 }, { files: [shared] },
+      { projectNames: ["other"] }, { configFile: "playwright.config.ts" },
+    ]) {
+      expect(aggregate([{ ...step, counts: { ...step.counts, ...overrides } }]).status).toBe("INCOMPLETE");
+    }
+  });
+
+  it("keeps the full Vitest fallback incomplete until the dedicated browser runs", async () => {
+    const fixture = await makeLocalCiRunnerFixture([spec]);
+    const args = ["--mode=affected", "--base", fixture.base];
+    const missing = await executeLocalCi(fixture, args);
+    expect(missing.report.status).toBe("INCOMPLETE");
+    expect(missing.report.steps[0]).toMatchObject({ runner: "vitest", status: "PASS" });
+    expect(missing.report.execution.e2eCoverage.specialty).toMatchObject([
+      { file: spec, configuration: dev, requested: false, scheduled: false, executed: false, verified: false },
+    ]);
+    const matched = await executeLocalCi(fixture, [...args, "--with-e2e"]);
+    expect(matched.report.status).toBe("PASS");
+    expect(matched.report.execution.e2eCoverage.specialty).toMatchObject([
+      { file: spec, configuration: dev, project: "chromium", requested: true, scheduled: true, executed: true, verified: true },
+    ]);
+  }, 30_000);
+
+  it.each([
+    ["FAKE_PLAYWRIGHT_REPORT_CONFIG", "playwright.config.ts", "INCOMPLETE"],
+    ["FAKE_PLAYWRIGHT_REPORT_PROJECT", "chromium-production-preview", "INCOMPLETE"],
+    ["FAKE_PLAYWRIGHT_STATUS", "skip", "INCOMPLETE"],
+    ["FAKE_PLAYWRIGHT_STATUS", "flaky", "INCOMPLETE"],
+    ["FAKE_PLAYWRIGHT_STATUS", "empty", "INCOMPLETE"],
+    ["FAKE_PLAYWRIGHT_STATUS", "fail", "FAIL"],
+  ])("rejects %s=%s in the affected runner", async (key, value, expected) => {
+    const fixture = await makeLocalCiRunnerFixture([spec]);
+    const { report } = await executeLocalCi(fixture, ["--mode=affected", "--base", fixture.base, "--with-e2e"], { [key]: value });
+    expect(report.status).toBe(expected);
+    expect(report.execution.e2eCoverage.missingRequired).toMatchObject([{ file: spec, configuration: dev }]);
+    expect(report.execution.e2eCoverage.verified).toEqual([]);
+  }, 30_000);
+
+  it("reports both production bases and the prebuilt lane separately from a shared development run", async () => {
+    const fixture = await makeLocalCiRunnerFixture([shared, pages]);
+    const { report } = await executeLocalCi(fixture, ["--mode=affected", "--base", fixture.base, "--with-e2e"]);
+    expect(report.status).toBe("INCOMPLETE");
+    const coverage = report.execution.e2eCoverage;
+    expect(coverage.scheduled).toEqual([shared]);
+    expect(coverage.specialty).toContainEqual(expect.objectContaining({ file: shared, configuration: dev, verified: true }));
+    expect(coverage.missingRequired).toHaveLength(3);
+    expect(coverage.missingRequired).toContainEqual(expect.objectContaining({ file: pages, configuration: artifact }));
+    expect(coverage.missingRequired).toContainEqual(expect.objectContaining({ file: shared, configuration: "playwright.scene-variation.production.config.ts" }));
+  }, 30_000);
+});

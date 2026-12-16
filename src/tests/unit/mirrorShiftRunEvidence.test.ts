@@ -135,11 +135,36 @@ describe("A2 exact seeded source profile", () => {
       expect(() => verifyBrowserSource({ source, tree }, workflow, { runCommand })).toThrow(/dependency:/);
     }
   });
+  it("accepts both complete Local CI generations and rejects every mixed tuple", () => {
+    const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" }).trim();
+    const source = git("rev-parse", "HEAD"), tree = git("rev-parse", "HEAD^{tree}");
+    const workflow = "28cdb0cd1ba372f3ddb357851374fa2dfe610ac2";
+    const previous: Record<string, string> = {
+      "scripts/ci-local.mjs": "7d9bd70b109309c12f534e701c4d95a7aa1e07b4",
+      "scripts/local-ci/selection.mjs": "2fd4b14556e27f3818ae7c77419cd2117626ce06",
+      "scripts/local-ci/reporting.mjs": "4eee685234a6eab396000d9031fc9f1ce9f22da3",
+    };
+    const paths = Object.keys(previous);
+    const current = paths.map((path) => git("hash-object", path));
+    const verify = (mask: number) => verifyBrowserSource({ source, tree }, workflow, {
+      runCommand: (_command: string, args: string[]) => {
+        const path = args.at(-1)!.slice(source.length + 1);
+        const index = paths.indexOf(path);
+        if (index < 0) return git(...args);
+        return mask & (1 << index) ? current[index] : previous[path];
+      },
+    });
+    expect(() => verify(0)).not.toThrow();
+    expect(() => verify(7)).not.toThrow();
+    for (let mask = 1; mask < 7; mask++) expect(() => verify(mask)).toThrow(/dependency:/);
+  });
+
   it("accepts the exact RQ1-A extension and rejects a mixed route, changed test helper, or wrong tree", () => {
     const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" }).trim();
     const source = git("rev-parse", "HEAD"), tree = git("rev-parse", "HEAD^{tree}");
     const workflow = "28cdb0cd1ba372f3ddb357851374fa2dfe610ac2";
     const candidates: Record<string, string> = {
+      "scripts/local-ci/selection.mjs": "2fd4b14556e27f3818ae7c77419cd2117626ce06",
       "package.json": "77fa4ffdc163dd2c66020b42350af128b1d90a61",
       "scripts/local-ci/owners.json": "08ef650b35b5fa63501a6151e10e8904cc50a889",
       "scripts/ci-local.mjs": "ce202075568c5ad01596810d5a2f5d0c6d52b5b4",

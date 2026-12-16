@@ -56,6 +56,13 @@ const A2_OBLIQUE_VARIATION_DEPENDENCIES = { ...A2_SEEDED_DEPENDENCIES,
   'src/render/sceneSubjectRegistry.tsx': '0437d9e0da732841a3cd591a0ae4764122dcf134',
 };
 const RQ1A_SEEDED_DEPENDENCIES = Object.freeze({ ...A2_OBLIQUE_VARIATION_DEPENDENCIES, ...RQ1A_VALIDATION_BLOBS });
+// One exact successor to the oblique profile. Never mix runner generations.
+const SPECIALTY_DEPENDENCIES = Object.freeze({
+  ...A2_OBLIQUE_VARIATION_DEPENDENCIES,
+  "scripts/ci-local.mjs": "78c7fcb4e0a9dda057a978e66478d548c9141d79",
+  "scripts/local-ci/selection.mjs": "b442e24e2ca76500f463869f007e958a5d61cd2f",
+  "scripts/local-ci/reporting.mjs": "71e6d8594012583fa11bb97ceb54435845839c27",
+});
 export const SEEDED_EXTRA_SEEDS = ['1308956167', '2216828045', '2706139994'];
 export function browserProfile(blob) {
   if (blob === REVIEWED_WORKFLOW) return 'legacy';
@@ -73,7 +80,9 @@ export function verifyBrowserSource({ source, tree }, workflowBlob, { cwd = proc
     const evolved = spec === A2_STABILITY_SPEC &&
       registry === A2_OBLIQUE_VARIATION_DEPENDENCIES['src/render/sceneSubjectRegistry.tsx'] &&
       git(`${source}:package.json`) === RQ1A_VALIDATION_BLOBS['package.json'];
-    const dependencies = evolved ? RQ1A_SEEDED_DEPENDENCIES : spec === A2_STABILITY_SPEC
+    const specialty = registry === A2_OBLIQUE_VARIATION_DEPENDENCIES['src/render/sceneSubjectRegistry.tsx'] &&
+      git(`${source}:scripts/ci-local.mjs`) === SPECIALTY_DEPENDENCIES['scripts/ci-local.mjs'];
+    const dependencies = specialty ? SPECIALTY_DEPENDENCIES : evolved ? RQ1A_SEEDED_DEPENDENCIES : spec === A2_STABILITY_SPEC
       ? (registry === A2_OBLIQUE_VARIATION_DEPENDENCIES['src/render/sceneSubjectRegistry.tsx'] ? A2_OBLIQUE_VARIATION_DEPENDENCIES : A2_SEEDED_DEPENDENCIES)
       : SEEDED_DEPENDENCIES;
     for (const [path, expected] of Object.entries(dependencies)) {
