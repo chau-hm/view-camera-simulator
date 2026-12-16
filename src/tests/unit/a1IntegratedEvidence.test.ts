@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { A1_RETAINED_SOURCE_COMMIT, validateA1IntegratedEvidence, verifyA1CurrentEvaluators, verifyA1HistoricalSources } from "../../../scripts/validate-a1-retained-evidence.mjs";
 
@@ -37,6 +37,100 @@ describe("A1 retained source preparation for ordinary tests",()=>{
     expect(log.includes("git fetch ")).toBe(fetch);
     expect(log.includes("vitest\n")).toBe(success);
     expect(result.status===0).toBe(success);
+  });
+});
+
+const rendererInputs = [
+  "src/render/groundGlassRttResources.ts",
+  "src/render/groundGlassDofShaders.ts",
+  "src/render/groundGlassShaderBindings.ts",
+  "src/render/groundGlassDofRenderState.ts",
+];
+
+function producerCheckout() {
+  const root = mkdtempSync(join(tmpdir(), "a1-producer-"));
+  temporary.push(root);
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: root, stdio: "pipe" });
+  git("init", "-q");
+  for (const path of [...Object.keys(json(source, "record.json").sourcePins), "scripts/ground-glass-a1/assess-d6.mjs"]) {
+    if (path === "src/render/GroundGlassRTT.tsx" || path === "src/render/groundGlassDofShaderSources.ts") continue;
+    // Seed these files from the pin so the tests also work after a real renderer change.
+    const bytes = rendererInputs.includes(path)
+      ? execFileSync("git", ["show", `${A1_RETAINED_SOURCE_COMMIT}:${path}`])
+      : readFileSync(path);
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), bytes);
+  }
+  const useHistory = () => {
+    const objects = execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-path", "objects"]);
+    writeFileSync(join(root, ".git/objects/info/alternates"), objects);
+  };
+  // Isolate the checkout without changing the test runner's working directory.
+  const replay = (record = "record.json") => {
+    const result = spawnSync(process.execPath, ["--input-type=module", "-e", `
+      import { validateA1IntegratedEvidence } from ${JSON.stringify(resolve("scripts/validate-a1-retained-evidence.mjs"))};
+      import { readFileSync } from "node:fs";
+      const record = JSON.parse(readFileSync(${JSON.stringify(join(source, record))}, "utf8"));
+      console.log(JSON.stringify(await validateA1IntegratedEvidence(${JSON.stringify(source)}, record)));
+    `], { cwd: root, encoding: "utf8" });
+    if (result.status !== 0) throw new Error(result.stderr);
+    return JSON.parse(result.stdout);
+  };
+  return { root, git, useHistory, replay };
+}
+
+describe("A1 historical renderer inputs", () => {
+  it.each(rendererInputs)("preserves the F1 checkpoint and full decision after %s advances", (path) => {
+    const { root, useHistory, replay } = producerCheckout();
+    useHistory();
+    writeFileSync(join(root, path), "export const nextRenderer = true;\n");
+    for (const record of ["record-f1.json", "record.json"]) {
+      expect(replay(record)).toMatchObject({ integrity: "PASS", contracts: json(source, record).contracts });
+    }
+  });
+
+  it("uses matching checkout bytes and recovers a missing file only from the retained revision", () => {
+    const { root, git, useHistory, replay } = producerCheckout();
+    // Provide the required historical package but no historical renderer tree.
+    for (const [type, suffix] of [["blob", ":.gitattributes"], ["blob", ":package.json"], ["tree", "^{tree}"], ["commit", ""]]) {
+      const input = execFileSync("git", ["cat-file", type, A1_RETAINED_SOURCE_COMMIT + suffix]);
+      execFileSync("git", ["hash-object", "-w", "-t", type, "--stdin"], { cwd: root, input });
+    }
+    const path = rendererInputs[0];
+    git("add", path, "package.json");
+    git("-c", "user.name=A1 test", "-c", "user.email=a1@example.invalid", "commit", "-qm", "unrelated matching copy");
+    const partial = () => replay("record-f1.json");
+    expect(partial().qualification).toBe("PARTIAL");
+    rmSync(join(root, path));
+    expect(partial).toThrow(`A1 historical source unavailable: ${path}`);
+    // Even a matching replacement commit cannot supply the missing tree.
+    git("replace", A1_RETAINED_SOURCE_COMMIT, "HEAD");
+    expect(partial).toThrow(`A1 historical source unavailable: ${path}`);
+    useHistory();
+    expect(partial().qualification).toBe("PARTIAL");
+  });
+
+  it("rejects historical renderer bytes that do not match the original digest", () => {
+    const path = rendererInputs[0];
+    const pins = json(source, "record.json").sourcePins;
+    expect(() => verifyA1HistoricalSources({ [path]: pins[rendererInputs[1]] }))
+      .toThrow(`A1 historical source mismatch: ${path}`);
+  });
+
+  it.each([
+    ["scripts/ground-glass-a1/capture.mjs", "integrated source mismatch"],
+    ["package.json", "A1 evaluator source mismatch"],
+  ])("does not recover changes to %s", (path, reason) => {
+    const { root, useHistory, replay } = producerCheckout();
+    useHistory();
+    writeFileSync(join(root, path), "{}");
+    expect(replay).toThrow(`${reason}: ${path}`);
+  });
+
+  it("rejects a corrupt retained archive even with matching Git history", async () => {
+    const root = fixture();
+    writeFileSync(join(root, "capture-source/GroundGlassRTT.tsx.gz"), "not gzip");
+    await expect(validateA1IntegratedEvidence(root)).rejects.toThrow(/integrated retained source unavailable/);
   });
 });
 
