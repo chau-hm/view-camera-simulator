@@ -172,6 +172,14 @@ const integratedRetainedSources = new Map([
   ["src/render/groundGlassDofShaderSources.ts", "capture-source/groundGlassDofShaderSources.ts.gz"],
 ]);
 
+// Producer-only inputs. Replay never executes these current renderer files.
+const historicalRendererInputs = new Set([
+  "src/render/groundGlassRttResources.ts",
+  "src/render/groundGlassDofShaders.ts",
+  "src/render/groundGlassShaderBindings.ts",
+  "src/render/groundGlassDofRenderState.ts",
+]);
+
 const integratedD6SourcePins = {
   "scripts/ground-glass-a1/capture-d6.mjs":
     "bd4d81c24996a4c03b63213fd116bfcd8bdcd3ce8faa9afc61bba87ede365e6e",
@@ -208,7 +216,8 @@ export function verifyA1HistoricalSources(pins, { revision = A1_RETAINED_SOURCE_
     fail("invalid A1 historical source request");
   let output;
   try {
-    output = execFileSync("git", ["cat-file", "--batch"], {
+    output = execFileSync("git", ["--no-replace-objects", "cat-file", "--batch"], {
+      env: { ...process.env, GIT_NO_LAZY_FETCH: "1" },
       cwd, input: paths.map((path) => `${revision}:${path}\n`).join(""), maxBuffer: 32 * 1024 * 1024,
     });
   } catch {
@@ -287,10 +296,21 @@ export async function validateA1IntegratedEvidence(root, suppliedRecord) {
   // The producer package belongs to the immutable retained source. The
   // package in the running checkout has a separate evaluator identity below.
   const { "package.json": producerPackage, ...producerFiles } = integratedSourcePins;
-  verifyA1HistoricalSources({ "package.json": producerPackage }, { cwd: sourceRoot });
-  for (const [path, sha] of Object.entries(producerFiles))
-    if (digest(readIntegratedSource(path)) !== sha)
+  const historicalPins = { "package.json": producerPackage };
+  for (const [path, sha] of Object.entries(producerFiles)) {
+    if (historicalRendererInputs.has(path)) {
+      try {
+        if (digest(readIntegratedSource(path)) === sha) continue;
+      } catch (error) {
+        if (error.code !== "ENOENT") throw error;
+      }
+      // Authenticate missing or advanced copies in the existing package batch.
+      historicalPins[path] = sha;
+    } else if (digest(readIntegratedSource(path)) !== sha) {
       fail(`integrated source mismatch: ${path}`);
+    }
+  }
+  verifyA1HistoricalSources(historicalPins, { cwd: sourceRoot });
   // These modules are actually executed below; do not reinterpret retained
   // observations if their current evaluator semantics change.
   const evaluatorPaths = ["scripts/ground-glass-a1/pixel-provenance.mjs", "src/tests/e2e/helpers/groundGlassA1Frame.ts", "src/tests/e2e/helpers/groundGlassA1Orientation.ts", "src/tests/render-quality/groundGlassA1OpticalAcceptance.ts", "package.json", "package-lock.json"];
