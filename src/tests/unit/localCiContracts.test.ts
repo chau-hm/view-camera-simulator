@@ -1786,6 +1786,21 @@ describe("affected specialty browser coverage", () => {
     }
   });
 
+  it("keeps the production wrapper uncovered when only the imported ordinary lesson ran", async () => {
+    const lesson = "src/tests/e2e/interior-corner-guided-lesson.spec.ts";
+    const fixture = await makeLocalCiRunnerFixture([lesson]);
+    const { report } = await executeLocalCi(fixture, ["--mode=affected", "--base", fixture.base, "--with-e2e"]);
+    expect(report.qualifications.ordinaryChromium).toBe("PASS");
+    expect(report.execution.e2eCoverage.scheduled).toEqual([lesson]);
+    expect(report.execution.e2eCoverage.missingRequired).toMatchObject([{
+      file: lesson,
+      configuration: "playwright.scene-variation.production.config.ts",
+      project: "chromium-scene-variation-production",
+      requirement: expect.stringContaining("interior-corner-guided-lesson-production.spec.ts"),
+    }]);
+    expect(report.status).toBe("INCOMPLETE");
+  }, 30_000);
+
   it("keeps the two Still Life bases distinct and exposes unmapped requirements", async () => {
     const studio = "src/tests/still-life-studio-e2e/still-life-studio-qualification.spec.ts";
     const unknown = directory + "/new-lane.spec.ts";

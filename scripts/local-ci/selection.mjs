@@ -158,6 +158,10 @@ register(scene, [
   "interior-corner-seeded-props-production.spec.ts",
   "shelf-swing-seeded-props-production.spec.ts",
 ], "playwright.scene-variation.production.config.ts", "chromium-scene-variation-production", "Production build and Preview at /");
+// The production wrapper imports both tests from the ordinary lesson spec.
+register("src/tests/e2e", ["interior-corner-guided-lesson.spec.ts"],
+  "playwright.scene-variation.production.config.ts", "chromium-scene-variation-production",
+  "Production build and Preview at / via src/tests/scene-variation-e2e/interior-corner-guided-lesson-production.spec.ts");
 register(scene, [
   "free-mode-seeded-materials-wave1-base-production.spec.ts",
   "architecture-rise-seeded-materials-subpath-production.spec.ts",

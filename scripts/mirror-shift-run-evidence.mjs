@@ -60,7 +60,7 @@ const RQ1A_SEEDED_DEPENDENCIES = Object.freeze({ ...A2_OBLIQUE_VARIATION_DEPENDE
 const SPECIALTY_DEPENDENCIES = Object.freeze({
   ...A2_OBLIQUE_VARIATION_DEPENDENCIES,
   "scripts/ci-local.mjs": "78c7fcb4e0a9dda057a978e66478d548c9141d79",
-  "scripts/local-ci/selection.mjs": "b442e24e2ca76500f463869f007e958a5d61cd2f",
+  "scripts/local-ci/selection.mjs": "164e90b64fc7c55f3d595a1da3298ab99a15c4b3",
   "scripts/local-ci/reporting.mjs": "71e6d8594012583fa11bb97ceb54435845839c27",
 });
 export const SEEDED_EXTRA_SEEDS = ['1308956167', '2216828045', '2706139994'];
