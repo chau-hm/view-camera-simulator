@@ -233,6 +233,12 @@ describe("release-single actual default transport through rejected history", () 
     const request = () => reconcileSelection({ mode: "retained", source: C_SOURCE, previous: C_DEPLOYMENT,
       release: C_RELEASE, proof: f.descriptorSha }, selected, singleRun, undefined, { invalidations });
     const repository = objectRecord(f.responses[`repos/${REPO}`]);
+    const repositoryId = repository.id;
+    Reflect.deleteProperty(repository, "id");
+    f.refreshFixture();
+    await expect(request()).rejects.toThrow("previous-pages-deployment-unresolved");
+    repository.id = repositoryId;
+
     const owner = objectRecord(repository.owner);
     owner.id = Number(owner.id) + 1;
     f.refreshFixture();
@@ -260,6 +266,12 @@ describe("release-single actual default transport through rejected history", () 
     f.refreshFixture();
     await expect(request()).rejects.toThrow("previous-pages-deployment-unresolved");
     f.rejected.directJob.runner_id = 0;
+
+    const originalStatusId = f.rejected.statuses[1].id;
+    f.rejected.statuses[1].id = f.rejected.statuses[0].id;
+    f.refreshFixture();
+    await expect(request()).rejects.toThrow("previous-pages-deployment-unresolved");
+    f.rejected.statuses[1].id = originalStatusId;
 
     const steps = f.rejected.directJob.steps;
     f.rejected.directJob.steps = [{ name: "Deploy approved Pages package", status: "completed", conclusion: "failure" }];
