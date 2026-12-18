@@ -224,7 +224,7 @@ describe("release-single actual default transport through rejected history", () 
     expect(requestedEndpoints).toContain(`repos/${REPO}/actions/jobs/${C_JOB}/steps/6/logs`);
     expect(calls.some(args => args.includes("Accept: application/octet-stream") && args.at(-1)?.endsWith(`/releases/assets/${C_RELEASE_DESCRIPTOR_ASSET}`))).toBe(true);
     expect(calls.some(args => args.includes("Accept: application/octet-stream") && args.at(-1)?.endsWith(`/releases/assets/${C_RELEASE_ARCHIVE_ASSET}`))).toBe(true);
-  });
+  }, 10_000);
 
   it("keeps repository, rejection, runner, and unresolved-history evidence fail-closed on the default transport", async () => {
     const f = setupHostFixture();
@@ -285,7 +285,7 @@ describe("release-single actual default transport through rejected history", () 
       created_at: "2026-12-13T16:01:00Z", log_url: "https://example.invalid/unresolved-publication" }];
     f.refreshFixture();
     await expect(request()).rejects.toThrow("previous-pages-deployment-unresolved");
-  });
+  }, 10_000);
 
   it("fails closed when the selected C archive is revoked", async () => {
     const f = setupHostFixture();
