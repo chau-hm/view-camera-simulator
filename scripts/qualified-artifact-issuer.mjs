@@ -12,11 +12,15 @@ const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8'
 const json = (data) => Buffer.from(`${JSON.stringify(data, null, 2)}\n`);
 const id = (value) => /^[1-9][0-9]{0,15}$/.test(value ?? '');
 
-export async function issueQualifiedArtifact(ids, { preflight, qualify = qualifyCandidate, browser, findBrowserEvidence,
+export async function issueQualifiedArtifact(ids, { preflight, qualify = qualifyCandidate, browser, findBrowserEvidence, issuerWorkflow = '.github/workflows/qualified-artifact.yml',
   download = (artifactId) => execFileSync('gh', ['api', `repos/${repo}/actions/artifacts/${artifactId}/zip`], { maxBuffer: 128 * 1024 * 1024 }),
   tempRoot = process.env.RUNNER_TEMP } = {}) {
   if (!Array.isArray(ids) || ids.length !== 6 || !/^[a-f0-9]{40}$/.test(ids[0] ?? '') || !ids.slice(1).every(id)) throw new Error('qualified-issuer-invalid-identifiers');
-  // The CLI verifies Release B before invoking this function. Keep the
+  if (issuerWorkflow === '.github/workflows/release-single.yml') {
+    if (process.env.GITHUB_RUN_ATTEMPT !== '1' || process.env.GITHUB_SHA !== ids[0] ||
+        ids[1] !== ids[3] || ids[2] !== ids[4]) throw new Error('qualified-issuer-single-selection');
+  } else if (issuerWorkflow !== '.github/workflows/qualified-artifact.yml') throw new Error('qualified-issuer-workflow');
+  // Both qualification entry points verify Release B before invoking this function. Keep the
   // profile-bearing dependency graph behind that gate.
   const { compatibleQualifiedArtifactPaths, reviewedOwnerPredecessors } = await import('./historical-source-execution.mjs');
   const { runPreflight, checkArchive } = await import('./release-artifact-preflight.mjs');
@@ -76,7 +80,7 @@ export async function issueQualifiedArtifact(ids, { preflight, qualify = qualify
     const record = { schemaVersion: 1, status: 'ARTIFACT_QUALIFIED', repository: repo, source: candidate.source, tree: candidate.tree,
       candidate: candidate.artifact, identity: candidate.identity, ci: candidate.ci, producer: candidate.producer, sourcePolicy: blobs,
       historicalDecision: qualification.historicalDecision, historicalEvidenceSha256: hash(evidence), browserEvidence,
-      issuer: { workflow: '.github/workflows/qualified-artifact.yml', source: process.env.GITHUB_SHA, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT },
+      issuer: { workflow: issuerWorkflow, source: process.env.GITHUB_SHA, runId: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT },
       qualifiedAt: new Date().toISOString(), deploymentAuthorization: 'NOT_GRANTED', deployment: 'NOT_DEPLOYED' };
     writeFileSync(join(stage, 'qualification.json'), evidence, { flag: 'wx', mode: 0o600 });
     writeFileSync(join(stage, 'qualified.json'), json(record), { flag: 'wx', mode: 0o600 });
