@@ -180,7 +180,23 @@ function setupHostFixture() {
   writeFileSync(fixturePath, JSON.stringify({ responses, archivePath, descriptorPath }));
   const refreshFixture = () => writeFileSync(fixturePath, JSON.stringify({ responses, archivePath, descriptorPath }));
   const gh = join(rootPath, "gh");
-  writeFileSync(gh, `#!/usr/bin/env node\nconst fs = require('node:fs');\nconst args = process.argv.slice(2);\nfs.appendFileSync(process.env.R2F4_GH_CALLS, JSON.stringify(args) + '\\n');\nconst endpoint = args.at(-1);\nif (endpoint === 'repos/${REPO}/') { console.error('gh: Not Found (HTTP 404)'); process.exit(1); }\nconst fixture = JSON.parse(fs.readFileSync(process.env.R2F4_GH_FIXTURE, 'utf8'));\nif (endpoint.startsWith('repos/${REPO}/releases/assets/')) { const id = endpoint.split('/').at(-1); process.stdout.write(fs.readFileSync(id === '${C_RELEASE_DESCRIPTOR_ASSET}' ? fixture.descriptorPath : fixture.archivePath)); process.exit(0); }\nif (!Object.prototype.hasOwnProperty.call(fixture.responses, endpoint)) { console.error('unmapped-gh-fixture-endpoint: ' + endpoint); process.exit(1); }\nconst response = fixture.responses[endpoint];\nprocess.stdout.write(typeof response === 'string' ? response : JSON.stringify(response));\n`, { mode: 0o700 });
+  writeFileSync(gh, `#!/usr/bin/env node
+const fs = require('node:fs');
+const args = process.argv.slice(2);
+fs.appendFileSync(process.env.R2F4_GH_CALLS, JSON.stringify(args) + '\\n');
+const endpoint = args.at(-1);
+if (endpoint === 'repos/${REPO}/') { console.error('gh: Not Found (HTTP 404)'); process.exit(1); }
+const fixture = JSON.parse(fs.readFileSync(process.env.R2F4_GH_FIXTURE, 'utf8'));
+if (endpoint.startsWith('repos/${REPO}/releases/assets/')) { const id = endpoint.split('/').at(-1); process.stdout.write(fs.readFileSync(id === '${C_RELEASE_DESCRIPTOR_ASSET}' ? fixture.descriptorPath : fixture.archivePath)); process.exit(0); }
+if (!Object.prototype.hasOwnProperty.call(fixture.responses, endpoint)) { console.error('unmapped-gh-fixture-endpoint: ' + endpoint); process.exit(1); }
+let response = fixture.responses[endpoint];
+if (response.sequence) {
+  const calls = fs.readFileSync(process.env.R2F4_GH_CALLS, 'utf8').trim().split('\\n');
+  response = response.sequence[calls.filter(line => JSON.parse(line).at(-1) === endpoint).length - 1];
+}
+if (response.http === 404) { console.error('gh: Not Found (HTTP 404)'); process.exit(1); }
+process.stdout.write(typeof response === 'string' ? response : JSON.stringify(response));
+`, { mode: 0o700 });
   const git = join(rootPath, "git");
   writeFileSync(git, `#!/bin/sh\ncase "$*" in\n  "rev-list --first-parent refs/remotes/origin/main") printf '%s\\n%s\\n' '${rejected.run.head_sha}' '${C_SOURCE}' ;;\n  "rev-parse ${rejected.run.head_sha}:${WORKFLOW}") printf '%s\\n' '${REJECTED_WRITER_BLOB}' ;;\n  "rev-parse ${C_SOURCE}^{tree}") printf '%s\\n' '${descriptorData.tree}' ;;\n  *) echo "unmapped-git-fixture: $*" >&2; exit 1 ;;\nesac\n`, { mode: 0o700 });
   vi.stubEnv("PATH", `${rootPath}:${process.env.PATH ?? ""}`);
@@ -224,6 +240,34 @@ describe("release-single actual default transport through rejected history", () 
     expect(requestedEndpoints).toContain(`repos/${REPO}/actions/jobs/${C_JOB}/steps/6/logs`);
     expect(calls.some(args => args.includes("Accept: application/octet-stream") && args.at(-1)?.endsWith(`/releases/assets/${C_RELEASE_DESCRIPTOR_ASSET}`))).toBe(true);
     expect(calls.some(args => args.includes("Accept: application/octet-stream") && args.at(-1)?.endsWith(`/releases/assets/${C_RELEASE_ARCHIVE_ASSET}`))).toBe(true);
+  }, 10_000);
+
+  it.each(["stable", "changed", "404"])("checks all pages through the actual gh consumer (%s)", async scenario => {
+    const f = setupHostFixture();
+    const first = `repos/${REPO}/deployments?environment=github-pages&per_page=100`;
+    const second = first + "&page=2";
+    const older = Array.from({ length: 99 }, (_, i) => ({ ...f.cDeployment, id: 1000 + i,
+      created_at: new Date(Date.parse(f.cDeployment.created_at) - 1000 * (i + 1)).toISOString() }));
+    f.responses[first] = [f.rejected.deployment, f.cDeployment, ...older.slice(0, 98)];
+    const tail = older.slice(98);
+    f.responses[second] = scenario === "404" ? { http: 404 } : scenario === "changed"
+      ? { sequence: [tail, [{ ...tail[0], ref: "production" }]] } : tail;
+    f.refreshFixture();
+    const check = reconcileSelection({ mode: "retained", source: C_SOURCE, previous: C_DEPLOYMENT,
+      release: C_RELEASE, proof: f.descriptorSha }, undefined, { runId: "49130000000", source: C_SOURCE }, undefined, { invalidations });
+    if (scenario === "stable") await expect(check).resolves.toEqual({ deployment: undefined });
+    else await expect(check).rejects.toThrow(scenario === "404" ? "HTTP 404" : "inventory-changed");
+    const calls = readFileSync(f.callsPath, "utf8").trim().split("\n").map(line => JSON.parse(line) as string[]);
+    const expected = scenario === "404" ? [first, second] : scenario === "changed"
+      ? [first, second, first, second] : [first, second, first, second, first];
+    expect(calls.slice(0, expected.length)).toEqual(expected.map(path => ["api", "--method", "GET", path]));
+    if (scenario !== "stable") expect(calls).toHaveLength(expected.length);
+    else {
+      expect(calls.filter(call => call.at(-1)?.startsWith(first))).toHaveLength(5);
+      expect(calls[5].at(-1)).toBe(`repos/${REPO}/deployments/${f.rejected.deployment.id}/statuses?per_page=100`);
+      expect(calls.map(call => call.at(-1))).toContain(`repos/${REPO}`);
+      expect(calls.map(call => call.at(-1))).toContain(`repos/${REPO}/actions/jobs/${C_JOB}/steps/6/logs`);
+    }
   }, 10_000);
 
   it("keeps repository, rejection, runner, and unresolved-history evidence fail-closed on the default transport", async () => {
@@ -279,7 +323,7 @@ describe("release-single actual default transport through rejected history", () 
     await expect(request()).rejects.toThrow("previous-pages-deployment-unresolved");
     f.rejected.directJob.steps = steps;
 
-    const incident = { id: 8514999999, sha: "c".repeat(40), environment: "github-pages", created_at: "2026-12-13T16:00:00Z" };
+    const incident = { id: 8514999999, sha: "c".repeat(40), environment: "github-pages", ref: "main", created_at: "2026-12-13T16:00:00Z" };
     f.responses[`repos/${REPO}/deployments?environment=github-pages&per_page=100`] = [incident, f.rejected.deployment, f.cDeployment];
     f.responses[`repos/${REPO}/deployments/${incident.id}/statuses?per_page=100`] = [{ id: 2474999999, state: "failure",
       created_at: "2026-12-13T16:01:00Z", log_url: "https://example.invalid/unresolved-publication" }];

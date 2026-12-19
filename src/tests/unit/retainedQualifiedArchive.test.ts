@@ -113,7 +113,7 @@ describe("retained qualified archive content", () => {
     const policy = { schemaVersion: 1, invalidations: [] as { recordSha256: string; reason: string }[] };
     const singleRun = { runId: "99", source: a.issuerSource };
     const repo = { full_name: "chau-hm/view-camera-simulator" }, environment = "github-pages";
-    const previous = { id: 80, environment, sha: singleRun.source, created_at: "2026-12-09T00:00:00Z" };
+    const previous = { id: 80, environment, sha: singleRun.source, ref: "main", created_at: "2026-12-09T00:00:00Z" };
     const own = { ...previous, id: 90, created_at: "2026-12-10T00:00:00Z" };
     const job = { id: 83, run_id: 82, run_attempt: 1, head_sha: previous.sha, status: "completed", conclusion: "success",
       name: `Publish ${a.tag} / ${a.f.descriptor.contentDigest}`, steps: ["Deploy approved Pages package", "Verify public index bytes", "Record verified deployment"]
@@ -470,7 +470,7 @@ describe("retained qualified archive content", () => {
   });
 
   it("requires a resolved previous Pages outcome before another publication", () => {
-    const deployments = [{ id: 9, environment: "github-pages", created_at: "2026-11-30T00:00:00Z" }, { id: 8, environment: "github-pages", created_at: "2026-11-29T00:00:00Z" }];
+    const deployments = [{ id: 9, environment: "github-pages", sha: "a".repeat(40), ref: "main", created_at: "2026-11-30T00:00:00Z" }, { id: 8, environment: "github-pages", sha: "a".repeat(40), ref: "main", created_at: "2026-11-29T00:00:00Z" }];
     const own = [{ state: "in_progress", created_at: "2026-11-30T00:00:01Z", log_url: "https://github.com/chau-hm/view-camera-simulator/actions/runs/81/job/1" }];
     const prior = [{ state: "success", created_at: "2026-11-29T00:00:01Z", log_url: "https://github.com/chau-hm/view-camera-simulator/actions/runs/80/job/1" }];
     const readApi = (path: string) => path.startsWith("deployments?") ? deployments : path.includes("/9/") ? own : prior;
@@ -485,7 +485,7 @@ describe("retained qualified archive content", () => {
     prior[0].state = "failure"; expect(() => verifyPreviousPagesOutcome("81", { currentJob: "1", readApi })).toThrow("unverified");
     const failedJob = { id: 1, run_id: 80, run_attempt: 1, status: "completed", conclusion: "failure", steps: [{ name: "Deploy approved Pages package", status: "completed", conclusion: "skipped" }] };
     const failedRun = { id: 80, run_attempt: 1, path: ".github/workflows/retained-release.yml", event: "workflow_dispatch", head_branch: "main", repository: { full_name: "chau-hm/view-camera-simulator" }, head_repository: { full_name: "chau-hm/view-camera-simulator" } };
-    const earlier = [{ id: 7, environment: "github-pages", created_at: "2026-11-28T00:00:00Z" }];
+    const earlier = [{ id: 7, environment: "github-pages", sha: "a".repeat(40), ref: "main", created_at: "2026-11-28T00:00:00Z" }];
     const success = [{ state: "success", created_at: "2026-11-28T00:00:01Z", log_url: "https://github.com/chau-hm/view-camera-simulator/actions/runs/79/job/3" }];
     const withFailedPreparation = (path: string) => path.startsWith("deployments?") ? [...deployments, ...earlier] : path.includes("/9/") ? own : path.includes("/8/") ? prior : path.includes("/7/") ? success : path.startsWith("actions/jobs/") ? failedJob : failedRun;
     expect(verifyPreviousPagesOutcome("81", { currentJob: "1", readApi: withFailedPreparation }).deploymentId).toBe("7");
@@ -543,7 +543,7 @@ describe("retained qualified archive content", () => {
     const recovery = { schemaVersion: 1, deploymentId: "8", statusId: "12", environmentState: "failure", runId: "80", attempt: "2", jobId: "55", pagesId, pagesStatus: "deployment_failed", selectedTag, selectedDigest, currentTag, currentReleaseId: "44", currentTagObject: "f".repeat(40), currentArchive: f.descriptor.archiveSha256, currentRecord: f.descriptor.recordSha256, currentDigest: f.descriptor.contentDigest, reason: "Reviewed terminal failure" };
     const retained = { releaseId: "44", tagObjectId: recovery.currentTagObject, archiveAssetId: "45", descriptorSha256: "5".repeat(64), archiveSha256: recovery.currentArchive, descriptor: f.descriptor, archive: f.bytes };
     const publicProof = await verifyRecoveryPublicState(recovery, { verifyRetained: () => retained, tempRoot: tmpdir(), invalidations, checkPublic: (manifest: unknown, options: { requireNoRedirect: boolean }) => verifyPublishedPages(manifest, { ...options, request: async (url: URL) => new Response(readFileSync(join(f.root, "candidate/payload", url.pathname.endsWith(".js") ? "assets/main-abcdef.js" : "index.html"), "utf8")), attempts: 1 }) });
-    const deployments = [{ id: 9, environment: "github-pages", created_at: "2026-12-01T00:00:02Z" }, { id: 8, environment: "github-pages", sha: head, created_at: "2026-12-01T00:00:01Z" }];
+    const deployments = [{ id: 9, environment: "github-pages", sha: "a".repeat(40), ref: "main", created_at: "2026-12-01T00:00:02Z" }, { id: 8, environment: "github-pages", sha: head, ref: "main", created_at: "2026-12-01T00:00:01Z" }];
     const own = [{ id: 13, state: "in_progress", created_at: "2026-12-01T00:00:03Z", log_url: `https://github.com/${repo}/actions/runs/81/job/66` }];
     const previous = [{ id: 12, state: "failure", created_at: "2026-12-01T00:00:02Z", log_url: `https://github.com/${repo}/actions/runs/80/job/55` }];
     const deploy = { name: "Deploy approved Pages package", number: 7, status: "completed", conclusion: "failure" };
@@ -576,19 +576,19 @@ describe("retained qualified archive content", () => {
     expect(() => verifyPreviousPagesOutcome("81", { ...options, readLog: () => "missing" })).toThrow("pages-association-unverified");
     page.status = "deployment_queued"; expect(() => verifyPreviousPagesOutcome("81", options)).toThrow("pages-outcome-unverified"); page.status = "deployment_failed";
     previous[0].state = "in_progress"; expect(() => verifyPreviousPagesOutcome("81", options)).toThrow("incident-changed"); previous[0].state = "failure";
-    deployments.splice(1, 0, { id: 7, environment: "github-pages", created_at: "2026-12-01T00:00:01.500Z" });
+    deployments.splice(1, 0, { id: 7, environment: "github-pages", sha: "a".repeat(40), ref: "main", created_at: "2026-12-01T00:00:01.500Z" });
     expect(() => verifyPreviousPagesOutcome("81", options)).toThrow("recovery-incident-changed"); deployments.splice(1, 1);
     // An interrupted recovery (C) did not publish, so a fresh request (D)
     // must still reconcile the original failed publication (B).
-    deployments.push({ id: 6, environment: "github-pages", sha: head, created_at: "2026-12-01T00:00:00Z" }); // A: prior successful publication.
-    const preparation = { id: 10, environment: "github-pages", created_at: "2026-12-01T00:00:01.700Z" };
+    deployments.push({ id: 6, environment: "github-pages", sha: head, ref: "main", created_at: "2026-12-01T00:00:00Z" }); // A: prior successful publication.
+    const preparation = { id: 10, environment: "github-pages", sha: "a".repeat(40), ref: "main", created_at: "2026-12-01T00:00:01.700Z" };
     const prepStatus = [{ id: 20, state: "failure", created_at: "2026-12-01T00:00:02Z", log_url: `https://github.com/${repo}/actions/runs/82/job/67` }];
     const prepJob = { id: 67, run_id: 82, run_attempt: 1, status: "completed", conclusion: "failure", steps: [{ name: "Deploy approved Pages package", status: "completed", conclusion: "skipped" }] };
     const prepRun = { ...run, id: 82, run_attempt: 1 };
     const retryApi = (endpoint: string) => endpoint.includes("/10/statuses") ? prepStatus : endpoint === "actions/jobs/67" ? prepJob : endpoint === "actions/runs/82/attempts/1" ? prepRun : readApi(endpoint);
     deployments.splice(1, 0, preparation);
     expect(verifyPreviousPagesOutcome("81", { ...options, readApi: retryApi })).toMatchObject({ status: "PREVIOUS_DEPLOYMENT_RECONCILED", deploymentId: "8" });
-    const second = { id: 11, environment: "github-pages", created_at: "2026-12-01T00:00:01.500Z" };
+    const second = { id: 11, environment: "github-pages", sha: "a".repeat(40), ref: "main", created_at: "2026-12-01T00:00:01.500Z" };
     const retryTwice = (endpoint: string) => endpoint.includes("/11/statuses") ? [{ ...prepStatus[0], log_url: `https://github.com/${repo}/actions/runs/83/job/68` }] : endpoint === "actions/jobs/68" ? { ...prepJob, id: 68, run_id: 83 } : endpoint === "actions/runs/83/attempts/1" ? { ...prepRun, id: 83 } : retryApi(endpoint);
     deployments.splice(2, 0, second);
     expect(verifyPreviousPagesOutcome("81", { ...options, readApi: retryTwice }).deploymentId).toBe("8");

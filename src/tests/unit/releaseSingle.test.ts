@@ -69,7 +69,7 @@ describe("single release request", () => {
 describe("publication boundary", () => {
   const url = `https://github.com/${repo}/actions/runs/81/job/73`;
   it("rejects intervening success, competing writers and uncertain outcomes", () => {
-    const deployment = { environment: "github-pages", sha: source, id: 12, created_at: "2026-07-20T01:20:00Z" };
+    const deployment = { environment: "github-pages", sha: source, id: 12, ref: "main", created_at: "2026-07-20T01:20:00Z" };
     const entries = [deployment];
     const repoRef = { full_name: repo };
     const api = (path: string) => path === "actions/jobs/6" ? { id: 6, run_id: 5, run_attempt: 1, status: "completed", conclusion: "success", head_sha: source }
@@ -143,7 +143,7 @@ describe("recovery through the retained release request", () => {
   it("checks the exact incident, terminal operation and current public sample on both sides of approval", async () => {
     const repoRef = { full_name: repo };
     const state = { state: "failure", id: 34, created_at: "2026-10-03T00:00:02Z", environment: "github-pages", log_url: `https://github.com/${repo}/actions/runs/28/job/29` };
-    const failed = { id: 12, sha: source, environment: state.environment, created_at: "2026-10-03T00:00:00Z" };
+    const failed = { id: 12, sha: source, environment: state.environment, ref: "main", created_at: "2026-10-03T00:00:00Z" };
     const current = { ...failed, id: 13, created_at: "2026-10-04T00:00:00Z" };
     const own = { ...state, id: 35, created_at: current.created_at, state: "in_progress", log_url: `https://github.com/${repo}/actions/runs/81/job/73` };
     const steps = ["Deploy approved Pages package", "Verify public index bytes", "Record verified deployment"]
@@ -186,7 +186,25 @@ describe("recovery through the retained release request", () => {
       }) };
     const check = (jobId?: string) => reconcileSelection(req, release, context, jobId, opts);
     for (const plain of [retained, rollback]) await expect(reconcileSelection(plain, release, context, undefined, opts)).rejects.toThrow("unresolved");
+    const inventory = "deployments?environment=github-pages&per_page=100";
+    const history = Array.from({ length: 100 }, (_, i) => ({ ...failed, id: 1000 + i,
+      created_at: new Date(Date.parse(failed.created_at) - 1000 * (i + 1)).toISOString() }));
+    const paged = (scenario: string) => {
+      let tailReads = 0;
+      return reconcileSelection(req, release, context, undefined, { ...opts, api: (path: string) => {
+        if (path === inventory) return [failed, ...history.slice(0, 99)];
+        if (path === inventory + "&page=2") {
+          if (scenario === "missing") throw Error("page unavailable");
+          if (++tailReads === 2 && scenario === "drift") return [];
+          return history.slice(99);
+        }
+        return api(path);
+      } });
+    };
+    await expect(paged("missing")).rejects.toThrow("page unavailable");
+    await expect(paged("drift")).rejects.toThrow("inventory-changed");
     const before = await check();
+    await expect(paged("stable")).resolves.toEqual(before);
     expect(before.incident).toMatchObject({ incidentKind: "recording-unverified", bindingId: "absent", statusId: "34" });
     expect(before.deployment).toBeUndefined();
     entries.unshift(current);

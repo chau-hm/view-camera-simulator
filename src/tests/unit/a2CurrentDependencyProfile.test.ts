@@ -86,6 +86,10 @@ describe("A2 current dependency qualification", () => {
     "playwright.rq3a.config.ts",
     ".github/workflows/mirror-shift-qualification.yml",
     "docs/architecture/environment-readiness/a2-tilted-response-spec.md",
+    "scripts/retained-release.mjs",
+    "src/tests/unit/releaseEvidenceTransport.test.ts",
+    "src/tests/unit/releaseConsumerTransport.integration.test.ts",
+    "src/tests/unit/fixtures/cancelled-c-qualified.zip",
     "src/render/newUnevaluatedRuntime.ts",
   ])("requires fresh qualification when %s is changed or added", (path) => {
     const changed = changedCommit(path);

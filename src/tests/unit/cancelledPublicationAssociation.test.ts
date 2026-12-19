@@ -27,7 +27,7 @@ function fixture() {
     head_branch: "main", repository: { full_name: repository }, head_repository: { full_name: repository },
     event: "workflow_dispatch", status: "completed", conclusion: "cancelled" };
   const workflow = { id: run.workflow_id, path: workflowPath };
-  const deployment = { id: Number(deploymentId), environment: "github-pages", sha: source, created_at: "2026-12-13T11:32:47Z" };
+  const deployment = { id: Number(deploymentId), environment: "github-pages", sha: source, ref: "main", created_at: "2026-12-13T11:32:47Z" };
   const status = (id: number, state: string, created_at: string, description = "") => ({
     id, state, created_at, description, environment: "github-pages", log_url: logUrl, creator: { login: "github-actions[bot]" },
   });
@@ -202,8 +202,8 @@ function rejectedFixture() {
   const publication = rejected.inventory.jobs.find(j => String(j.id) === rejectedJob)!;
   const state = { blob: "7ae47b06901b70677b2ac11fce2a193711cef723", canonical: true, protected: false };
   const requests: string[] = [];
-  const deploymentInventory: { id: number; sha: string; environment: string; created_at: string }[] = [rejected.deployment, c.deployment];
-  const own = { id: 8519999991, sha: singleRun.source, environment: "github-pages", created_at: "2026-12-13T16:00:00Z" };
+  const deploymentInventory: { id: number; sha: string; ref: string; environment: string; created_at: string }[] = [rejected.deployment, c.deployment];
+  const own = { id: 8519999991, sha: singleRun.source, environment: "github-pages", ref: "main", created_at: "2026-12-13T16:00:00Z" };
   const ownStatus = [{ id: 2479999991, state: "in_progress", created_at: "2026-12-13T16:00:01Z",
     log_url: `https://github.com/${repository}/actions/runs/${singleRun.runId}/job/151199999991` }];
   // These current-execution objects are fixture-only and do not claim a real
@@ -285,7 +285,7 @@ describe("authenticated pre-execution owner rejection", () => {
     const f = rejectedFixture();
     // The 14:00 incident is newer than C at 11:32, although this malformed
     // GitHub response lists it after C. It must not be bypassed by early return.
-    f.deploymentInventory.push({ id: 8513000020, sha: "c".repeat(40), environment: "github-pages", created_at: "2026-12-13T14:00:00Z" });
+    f.deploymentInventory.push({ id: 8513000020, sha: "c".repeat(40), environment: "github-pages", ref: "main", created_at: "2026-12-13T14:00:00Z" });
     expect(f.previous).toThrow();
     expect(() => releasePrevious({ mode: "retained", previous: deploymentId }, singleRun, undefined, f.options.readApi, f.options)).toThrow();
     expect(f.requests).not.toContain(`deployments/${deploymentId}`);
@@ -309,7 +309,7 @@ describe("authenticated pre-execution owner rejection", () => {
       if (condition === "invalid timestamp") f.c.deployment.created_at = "not-a-date";
       if (condition === "potentially truncated inventory") {
         for (let index = 0; index < 98; index++) {
-          f.deploymentInventory.push({ id: 8600000000 + index, sha: "c".repeat(40), environment: "github-pages",
+          f.deploymentInventory.push({ id: 8600000000 + index, ref: "main", sha: "c".repeat(40), environment: "github-pages",
             created_at: new Date(Date.parse("2026-12-13T11:00:00Z") - index * 1000).toISOString() });
         }
         expect(f.deploymentInventory).toHaveLength(100);
@@ -419,7 +419,7 @@ describe("earlier incident after an authenticated rejection", () => {
     // precedes the real rejection; it is not claimed as hosted evidence.
     const incidentSource = "c".repeat(40), incidentOperation = "d".repeat(40);
     const selectedTag = `vcs-${sourceA}`, selectedDigest = "b".repeat(64);
-    const incident = { id: 8513000000, environment: "github-pages", sha: incidentSource, created_at: "2026-12-13T14:00:00Z" };
+    const incident = { id: 8513000000, environment: "github-pages", sha: incidentSource, ref: "main", created_at: "2026-12-13T14:00:00Z" };
     const incidentStatus = [{ id: 24700000001, state: "failure", created_at: "2026-12-13T14:01:00Z",
       log_url: `https://github.com/${repository}/actions/runs/49000000001/job/151000000001` }];
     const deploy = { name: "Deploy approved Pages package", number: 7, status: "completed", conclusion: "failure" };
@@ -477,7 +477,7 @@ describe("single-workflow recording incident behind an authenticated rejection",
     const publishedTag = `vcs-${publishedSource}`;
     const publishedDigest = "ec56dba95f72379bdb7eae6634f398f0575d1cc1833afcbf4bef71f4239c0aae";
     const selectedTag = tag, selectedDigest = digest;
-    const incident = { id: 8513000001, environment: "github-pages", sha: incidentSource, created_at: "2026-12-13T14:00:00Z" };
+    const incident = { id: 8513000001, environment: "github-pages", sha: incidentSource, ref: "main", created_at: "2026-12-13T14:00:00Z" };
     const statuses = [{ id: 24700000002, state: "failure", created_at: "2026-12-13T14:01:00Z", environment: "github-pages", description: "",
       log_url: `https://github.com/${repository}/actions/runs/49000000002/job/151000000002` }];
     const steps = ["Deploy approved Pages package", "Verify public index bytes", "Record verified deployment"]
