@@ -72,14 +72,15 @@ The corrected film frame defines the common panel basis at (0, 0, 500) mm. +U po
 
 ## Capture checks
 
-| Main at 26a0670d | Feature at 4e398cfd |
+| Main at 26a0670d | Feature at d77aa68a |
 | --- | --- |
+| ![Previous teaching overlays](base-teaching.webp) | ![Default Observer with teaching overlays](teaching.webp) |
 | ![Previous Observer](base-observer.webp) | ![Observer](observer.webp) |
 | ![Previous Upright](base-neutral.webp) | ![Neutral Upright](neutral.webp) |
 | ![Previous Raw](base-raw.webp) | ![Neutral Raw](raw.webp) |
 | **Joint Raw** | **Joint Upright** |
 | ![Joint Raw](jointRaw.webp) | ![Joint Upright](joint.webp) |
 
-[Capture manifest](manifest.json) records full source revisions, SHA-256 hashes of original PNGs and review WebPs, frame IDs, backend and diagnostics. Matched development runs used Chrome 159.0.8154.108 with ANGLE Metal requested, 1280 × 900 at browser DPR 1, Standard, Three r187, WebGL2 on both surfaces. The 450 × 360 Ground Glass used 574 × 459 internal targets (effective DPR 1.5 and scale .85). Each recorded Ground Glass request completed with matching latest ID and contentful output. No application or optics fallback or page/console errors were observed. Expanded Observer crops use the production build and public orbit controls. Canvas captures hide overlay controls. These are fresh WebGL2 observations. Native WebGPU qualification and historic RQ3F baselines are separate.
+[Capture manifest](manifest.json) records full source revisions, SHA-256 hashes of original PNGs and review WebPs, frame IDs, backend and diagnostics. Matched development runs used Chrome 159.0.8154.108 with ANGLE Metal requested, 1280 × 900 at browser DPR 1, Standard, Three r187, WebGL2 on both surfaces. The 450 × 360 Ground Glass used 574 × 459 internal targets (effective DPR 1.5 and scale .85). Each recorded Ground Glass request completed with matching latest ID and contentful output. No application or optics fallback or page/console errors were observed. Expanded Observer crops use the production build and public orbit controls. The first Observer row retains the default teaching planes. The second row uses the same pose with overlays off. Canvas captures hide overlay controls. The separate Camera inspection preset keeps its earlier orbit for the coverage contour check. These are fresh WebGL2 observations. Native WebGPU qualification and historic RQ3F baselines are separate.
 
 [Pixel measurements](measured.json) compare 144 projected front corners across 12 original 450 × 360 frames. Search ±10 px around each predicted border for leading foil (R > 125, G > 68), excluding ornaments and the notch. Fit four independent least-squares lines, intersect them and extrapolate the 1.5 mm inset from the 62 × 87 mm rule. Raw uses the complementary coordinates on both axes. Maximum corner discrepancy is 0.93 px at joint alignment in either orientation and 1.39 px overall. Pixel quantization, defocus and the narrow-strip affine approximation limit this check. Hidden back corners are checked geometrically. Review images are compressed after measurement.
