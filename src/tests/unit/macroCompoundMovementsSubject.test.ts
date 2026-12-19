@@ -141,7 +141,10 @@ describe("Compound Macro Still Life", () => {
       expect(resources.has(print.metalnessMap!)).toBe(false);
     }
     const releases = Array.from(resources, (resource) => vi.spyOn(resource, "dispose"));
+    const light = rtt.children.find((child) => child instanceof THREE.DirectionalLight)!;
+    const releaseShadow = vi.spyOn(light.shadow, "dispose");
     disposeRegisteredRttSubject(sceneId, rtt);
+    expect(releaseShadow).toHaveBeenCalledTimes(1);
     for (const release of releases) expect(release).toHaveBeenCalledTimes(1);
   });
 });

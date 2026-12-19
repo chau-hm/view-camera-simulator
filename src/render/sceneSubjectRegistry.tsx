@@ -67,7 +67,7 @@ import {
 } from "../scenes/presentation/macroBellowsExtension";
 import { MACRO_DEPTH_OF_FIELD_PRESENTATION } from "../scenes/presentation/macroDepthOfField";
 import { MACRO_OBLIQUE_PLANE_PRESENTATION } from "../scenes/presentation/macroObliquePlane";
-import { MACRO_COMPOUND_MOVEMENTS_PRESENTATION, TUCK_STUDIO_LIGHTING } from "../scenes/presentation/macroCompoundMovements";
+import { MACRO_COMPOUND_MOVEMENTS_PRESENTATION } from "../scenes/presentation/macroCompoundMovements";
 import { CameraMovementsSubject } from "./CameraMovementsSubjectFactory";
 import {
   createCameraMovementLatticeAsset,
@@ -509,8 +509,7 @@ export const sceneSubjectRegistry = {
     rttBounds: MACRO_COMPOUND_MOVEMENTS_PRESENTATION.geometry.macroCompoundMovementsSubjectBoundsMm,
     presentationLighting: {
       targetMm: MACRO_COMPOUND_MOVEMENTS_PRESENTATION.geometry.macroCompoundMovementsLightingTargetMm,
-      keyOffsetWorld: { x: 0.28, y: 0.42, z: -0.55 },
-      profile: TUCK_STUDIO_LIGHTING,
+      keyOffsetWorld: { x: -2.5, y: 3.5, z: -4.5 },
     },
   },
   "view-camera-anatomy": {
