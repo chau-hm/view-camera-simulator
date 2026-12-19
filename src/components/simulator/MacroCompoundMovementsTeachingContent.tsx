@@ -1,123 +1,87 @@
 import { useTranslation } from "react-i18next";
 import { readoutMessageKeys } from "../../i18n/readoutMessageKeys";
 import { simulatorMessageKeys } from "../../i18n/simulatorMessageKeys";
-import type {
-  MacroCompoundMovementsTeachingModel,
-  MacroCompoundMovementsTeachingStage,
-} from "../../scenes/macroCompoundMovementsTeaching";
-import type { FocusTargetStatus } from "../../types/optics";
+import { MACRO_COMPOUND_MOVEMENTS_APERTURE } from "../../scenes/macroCompoundMovementsGeometry";
+import type { MacroCompoundMovementsTeachingModel } from "../../scenes/macroCompoundMovementsTeaching";
 
 type MacroCompoundMovementsTeachingContentProps = {
   model: MacroCompoundMovementsTeachingModel;
   variant: "task" | "feedback";
 };
 
-const stageKeyById: Record<
-  MacroCompoundMovementsTeachingStage,
-  keyof typeof simulatorMessageKeys.freePractice.macroCompoundMovements.stages
-> = {
-  "focus-exploration": "focusExploration",
-  "tilt-only": "tiltOnly",
-  "swing-only": "swingOnly",
-  "compound-alignment": "compoundAlignment",
-  "refine-compound": "refineCompound",
-  aligned: "aligned",
-};
-
-const regionMessageKeyById = {
-  "near-left": "nearLeft",
-  centre: "centre",
-  "far-right": "farRight",
-} as const;
-
-const statusMessageKey = (status: FocusTargetStatus) => {
-  switch (status) {
-    case "sharp":
-      return readoutMessageKeys.focusTargets.sharp;
-    case "acceptable":
-      return readoutMessageKeys.focusTargets.acceptable;
-    default:
-      return readoutMessageKeys.focusTargets.soft;
-  }
-};
-
-const formatSignedDegrees = (degrees: number): string =>
-  `${degrees > 0 ? "+" : ""}${degrees.toFixed(1)}°`;
+const messages = simulatorMessageKeys.freePractice.macroCompoundMovements;
 
 export const MacroCompoundMovementsTeachingContent = ({
   model,
   variant,
 }: MacroCompoundMovementsTeachingContentProps) => {
   const { t } = useTranslation();
-  const messages = simulatorMessageKeys.freePractice.macroCompoundMovements;
-  const stage = messages.stages[stageKeyById[model.stage]];
-  const values = {
-    strongestRegion: t(messages.regions[regionMessageKeyById[model.strongestRegion]]),
-    weakestRegion: t(messages.regions[regionMessageKeyById[model.weakestRegion]]),
-    weakestStatus: t(statusMessageKey(model.statuses[model.weakestRegion])),
-    nearLeftStatus: t(statusMessageKey(model.statuses["near-left"])),
-    centreStatus: t(statusMessageKey(model.statuses.centre)),
-    farRightStatus: t(statusMessageKey(model.statuses["far-right"])),
-    sharpCount: model.sharpCount,
-    tilt: formatSignedDegrees(model.frontTiltDeg),
-    swing: formatSignedDegrees(model.frontSwingDeg),
-    focus: `${model.focusObjectDistanceMm.toFixed(0)} mm`,
-  };
-
-  const dataAttributes = {
-    "data-stage": model.stage,
-    "data-sharp-count": String(model.sharpCount),
-    "data-strongest-region": model.strongestRegion,
-    "data-weakest-region": model.weakestRegion,
-    "data-tilt-neutral": String(model.tiltNeutral),
-    "data-swing-neutral": String(model.swingNeutral),
-    "data-all-sharp": String(model.allSharp),
-  };
-
-  if (variant === "feedback") {
-    return (
-      <section
-        className="macro-compound-teaching macro-compound-teaching--feedback"
-        data-testid="macro-compound-feedback"
-        role="status"
-        aria-live="polite"
-        {...dataAttributes}
-      >
-        <h3>{t(stage.title)}</h3>
-        <p>{t(stage.observe, values)}</p>
-        <p className="macro-compound-teaching__muted">{t(stage.whyItMatters, values)}</p>
-      </section>
-    );
-  }
+  const { stage, projection, patches, sharpCount, wideOpenCount, aperture } = model;
+  const instruction = messages.stages[stage];
+  const feedback = variant === "feedback";
 
   return (
     <section
-      className="macro-compound-teaching"
-      data-testid="macro-compound-teaching"
+      className={
+        feedback
+          ? "macro-compound-teaching macro-compound-teaching--feedback"
+          : "macro-compound-teaching"
+      }
+      data-testid={feedback ? "macro-compound-feedback" : "macro-compound-teaching"}
+      role={feedback ? "status" : undefined}
+      aria-live={feedback ? "polite" : undefined}
       aria-label={t(messages.title)}
-      {...dataAttributes}
+      data-stage={stage}
+      data-sharp-count={sharpCount}
+      data-wide-open-count={wideOpenCount}
+      data-strongest-region={model.strongestRegion}
+      data-corrected={projection.corrected}
+      data-framed={projection.framed}
     >
-      <h3>{t(messages.title)}</h3>
+      <h3>{t(instruction.title)}</h3>
+      {!feedback && <p>{t(messages.goal)}</p>}
+      <p>{t(instruction.action)}</p>
       <div className="macro-compound-teaching__sections">
+        {projection.valid && (
+          <div>
+            <strong>
+              {t(projection.corrected ? messages.corrected : messages.converging)}
+              {" · "}
+              {t(projection.framed ? messages.framed : messages.checkFrame)}
+            </strong>
+            <p>
+              {t(messages.convergence, {
+                vertical: projection.verticalConvergenceDeg.toFixed(2),
+                horizontal: projection.horizontalConvergenceDeg.toFixed(2),
+              })}
+            </p>
+            {feedback && (
+              <p>
+                {t(messages.residuals, {
+                  length: projection.lengthMismatchPercent.toFixed(2),
+                  aspect: projection.aspectErrorPercent.toFixed(2),
+                  shear: projection.shearDeg.toFixed(2),
+                })}
+              </p>
+            )}
+          </div>
+        )}
         <div>
-          <strong>{t(messages.labels.goal)}</strong>
-          <p>{t(messages.goal)}</p>
-        </div>
-        <div>
-          <strong>{t(messages.labels.try)}</strong>
-          <p>{t(stage.try, values)}</p>
-        </div>
-        <div>
-          <strong>{t(messages.labels.observe)}</strong>
-          <p>{t(stage.observe, values)}</p>
-        </div>
-        <div>
-          <strong>{t(messages.labels.whyItMatters)}</strong>
-          <p>{t(stage.whyItMatters, values)}</p>
+          <strong>{t(messages.focus, { aperture, sharpCount })}</strong>
+          {patches.map((patch) => (
+            <p key={patch.region}>
+              {t(messages.regions[patch.region])} ·{" "}
+              {t(readoutMessageKeys.focusTargets[patch.status])}
+              {" · "}
+              {patch.equivalentCoCDiameterMm.toFixed(3)} mm
+            </p>
+          ))}
+          {aperture !== MACRO_COMPOUND_MOVEMENTS_APERTURE && (
+            <p>{t(messages.wideOpen, { wideOpenCount })}</p>
+          )}
         </div>
       </div>
+      <p className="macro-compound-teaching__muted">{t(instruction.why)}</p>
     </section>
   );
 };
-
-export type { MacroCompoundMovementsTeachingContentProps };

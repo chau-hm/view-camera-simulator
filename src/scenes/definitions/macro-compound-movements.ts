@@ -14,7 +14,7 @@ export const macroCompoundMovementsScene: SceneDefinition = {
   id: "macro-compound-movements",
   name: "Macro — Compound Movements",
   description:
-    "Align three separated precision surfaces that vary in both depth and lateral orientation using Front Tilt, Front Swing, and Focus Distance.",
+    "Correct the shape of three playing-card boxes, align focus across their printed details, check framing and explore depth of field.",
   assets: [],
   cameraPreset: {
     focalLengthMm: MACRO_COMPOUND_MOVEMENTS_FOCAL_LENGTH_MM,
@@ -38,24 +38,29 @@ export const macroCompoundMovementsScene: SceneDefinition = {
   },
   focusDistanceRangeMm: MACRO_COMPOUND_MOVEMENTS_FOCUS_DISTANCE_RANGE_MM,
   movementCapabilities: {
-    available: ["frontTiltDeg", "frontSwingDeg"],
+    available: ["frontTiltDeg", "frontSwingDeg", "rearTiltDeg", "rearSwingDeg"],
     hideUnavailableControls: true,
     selectionMode: "multiple",
     defaultMovement: "frontTiltDeg",
   },
   cameraControlPolicy: {
-    aperture: "fixed",
     infinityReset: false,
   },
   macroFocusMetricsCapability: { enabled: true },
   macroTeachingCapability: { kind: "compound-movements" },
   cameraPlacement: macroCompoundMovementsCameraPlacement,
+  // Preserve the rig inspection angle independently of the closer product
+  // view. The previous orbit was 720 mm along (-285, 154, -570) from the
+  // nominal body centre at z = -75 mm.
+  cameraInspectionPlacement: {
+    position: { x: -312.9849375, y: 169.1216855, z: -700.969875 },
+  },
   bounds: macroCompoundMovementsSceneBoundsMm,
   focusTargets: macroCompoundMovementsFocusTargets,
   compositionTargets: [
     {
       id: "macro-compound-critical-surfaces",
-      label: "Canonical compound macro focus surfaces",
+      label: "Three complete tuck boxes",
       worldBounds: macroCompoundMovementsCompositionTargetBounds,
     },
   ],

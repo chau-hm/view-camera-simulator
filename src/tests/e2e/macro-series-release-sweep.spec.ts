@@ -212,8 +212,8 @@ test("Macro Photography cards, route initialization, and state isolation survive
   await returnToScenes(page, documentToken);
   await openSceneCard(page, MACRO_SCENES[3], documentToken);
   const sceneFourFocus = page.getByRole("slider", { name: "Focus distance" });
-  const sceneFourTilt = page.getByRole("slider", { name: "Tilt" });
-  const sceneFourSwing = page.getByRole("slider", { name: "Swing" });
+  const sceneFourTilt = page.getByRole("slider", { name: "Front Tilt" });
+  const sceneFourSwing = page.getByRole("slider", { name: "Front Swing" });
   const sceneFourAperture = page.getByRole("radiogroup", { name: "Aperture" });
   await expect(sceneFourFocus).toHaveValue("500");
   await expect(sceneFourFocus).toHaveAttribute("min", "450");
@@ -225,11 +225,13 @@ test("Macro Photography cards, route initialization, and state isolation survive
   await expect(page.getByRole("slider", { name: "Rise" })).toHaveCount(0);
   await expect(page.getByRole("slider", { name: "Shift" })).toHaveCount(0);
   await expect(sceneFourAperture).toHaveAttribute("data-selected-aperture", "5.6");
-  await expect(sceneFourAperture).toHaveAttribute("aria-disabled", "true");
+  await expect(sceneFourAperture.getByRole("radio", { name: "f/16" })).toBeEnabled();
+  await expect(page.getByRole("slider", { name: "Rear Tilt" })).toHaveValue("0");
+  await expect(page.getByRole("slider", { name: "Rear Swing" })).toHaveValue("0");
   await assertTargetIds(page, TARGET_IDS_BY_SCENE["macro-compound-movements"]);
   await assertRawUprightComplement(page, TARGET_IDS_BY_SCENE["macro-compound-movements"]);
   await page.getByRole("button", { name: "Open Task and Feedback" }).click();
-  await expect(page.getByTestId("macro-compound-teaching")).toHaveAttribute("data-stage", "focus-exploration");
+  await expect(page.getByTestId("macro-compound-teaching")).toHaveAttribute("data-stage", "shape");
 
   await returnToScenes(page, documentToken);
   const language = page.getByRole("combobox", { name: "Language" });

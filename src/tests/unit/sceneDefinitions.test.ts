@@ -63,13 +63,15 @@ describe("scene definitions", () => {
     expect(getAllScenes().length).toBeGreaterThanOrEqual(3);
   });
 
-  it("keeps canonical shift and rear swing dormant outside Lesson 0", () => {
+  it("restricts shift and rear swing to their supported scenes", () => {
     for (const scene of getAllScenes().filter((candidate) =>
       ![viewCameraAnatomyScene.id, stillLifeStudioScene.id].includes(candidate.id),
     )) {
       expect(scene.movementCapabilities?.available ?? []).not.toContain("frontShiftMm");
       expect(scene.movementCapabilities?.available ?? []).not.toContain("rearShiftMm");
-      expect(scene.movementCapabilities?.available ?? []).not.toContain("rearSwingDeg");
+      expect(scene.movementCapabilities?.available.includes("rearSwingDeg") ?? false).toBe(
+        scene.id === "macro-compound-movements",
+      );
     }
   });
 
