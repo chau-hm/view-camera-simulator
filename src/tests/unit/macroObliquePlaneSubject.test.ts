@@ -5,6 +5,7 @@ import {
   disposeMacroObliquePlaneGroup,
 } from "../../render/MacroObliquePlaneSubjectFactory";
 import {
+  MACRO_OBLIQUE_BOARD_OFFSET_X_MM,
   MACRO_OBLIQUE_PLANE_SURFACE_NORMAL,
   MACRO_OBLIQUE_PLANE_SURFACE_CENTER_Z_MM,
   MACRO_OBLIQUE_PLATE_DIMENSIONS_MM,
@@ -35,36 +36,28 @@ describe("Macro Scene 3 planar PCB subject contract", () => {
 
     const plateAssembly = group.getObjectByName("macro-oblique-plane-plate-assembly");
     const basePlate = group.getObjectByName("macro-oblique-base-plate");
-    const fiberglass = group.getObjectByName("macro-oblique-pcb-fiberglass-edge");
+
     expect(plateAssembly).toBeInstanceOf(THREE.Group);
     expect(basePlate).toBeInstanceOf(THREE.Mesh);
-    expect(fiberglass).toBeInstanceOf(THREE.Mesh);
 
-    const renderedNormal = new THREE.Vector3(0, 0, -1).transformDirection(
-      plateAssembly!.matrixWorld,
-    );
+    const renderedNormal = new THREE.Vector3(0, 0, -1).transformDirection(plateAssembly!.matrixWorld);
     expect(renderedNormal.x).toBeCloseTo(MACRO_OBLIQUE_PLANE_SURFACE_NORMAL.x, 10);
     expect(renderedNormal.y).toBeCloseTo(MACRO_OBLIQUE_PLANE_SURFACE_NORMAL.y, 10);
     expect(renderedNormal.z).toBeCloseTo(MACRO_OBLIQUE_PLANE_SURFACE_NORMAL.z, 10);
 
-    const renderedSurfacePoint = new THREE.Vector3(
-      0,
-      0,
-      -MACRO_OBLIQUE_PLATE_DIMENSIONS_MM.thickness * 0.5 / 1000,
-    ).applyMatrix4(plateAssembly!.matrixWorld);
+    const renderedSurfacePoint = new THREE.Vector3(80, -45 + MACRO_OBLIQUE_BOARD_OFFSET_X_MM, 0).applyMatrix4(
+      plateAssembly!.matrixWorld,
+    );
     expect(renderedSurfacePoint.x).toBeCloseTo(0, 10);
     expect(renderedSurfacePoint.y).toBeCloseTo(0, 10);
     expect(renderedSurfacePoint.z).toBeCloseTo(MACRO_OBLIQUE_PLANE_SURFACE_CENTER_Z_MM / 1000, 10);
-
-    const frontFaceZ = (mesh: THREE.Mesh): number => {
-      mesh.geometry.computeBoundingBox();
-      const localFront = mesh.geometry.boundingBox?.min.z;
-      if (localFront === undefined) throw new Error(`${mesh.name} has no bounds`);
-      return new THREE.Vector3(0, 0, localFront).applyMatrix4(mesh.matrixWorld).z;
-    };
-    expect(frontFaceZ(fiberglass as THREE.Mesh)).toBeGreaterThan(
-      frontFaceZ(basePlate as THREE.Mesh) + 1e-4,
-    );
+    expect(MACRO_OBLIQUE_PLATE_DIMENSIONS_MM).toEqual({ x: 90, y: 160, thickness: 1.6 });
+    const pcb = basePlate as THREE.Mesh;
+    pcb.geometry.computeBoundingBox();
+    const size = pcb.geometry.boundingBox!.getSize(new THREE.Vector3());
+    expect(size.x).toBeCloseTo(160, 5);
+    expect(size.y).toBeCloseTo(90, 5);
+    expect(size.z).toBeCloseTo(1.6, 5);
 
     const subjectBounds = new THREE.Box3().setFromObject(group);
     expect(subjectBounds.min.x).toBeGreaterThanOrEqual(macroObliquePlaneSubjectBoundsMm.min.x / 1000 - 1e-6);
@@ -76,73 +69,125 @@ describe("Macro Scene 3 planar PCB subject contract", () => {
 
     for (const target of macroObliquePlaneFocusTargets) {
       for (const sample of [target.worldPosition, ...(target.sampleWorldPositions ?? [])]) {
-        const ray = new THREE.Raycaster(
-          new THREE.Vector3(sample.x / 1000, sample.y / 1000, 0),
-          new THREE.Vector3(0, 0, 1),
-        );
-        const hit = ray.intersectObject(group, true)[0];
-        expect(hit, `${target.id} sample (${sample.x}, ${sample.y}, ${sample.z})`).toBeDefined();
-        expect(hit?.object.name).toBe("macro-oblique-base-plate");
-        expect(hit?.point.z).toBeCloseTo(sample.z / 1000, 6);
+        const point = new THREE.Vector3(sample.x, sample.y, sample.z).multiplyScalar(0.001);
+        const observer = macroObliquePlaneCameraPlacement.position;
+        for (const origin of [
+          new THREE.Vector3(point.x, point.y, 0),
+          new THREE.Vector3(),
+          new THREE.Vector3(observer.x, observer.y, observer.z).multiplyScalar(0.001),
+        ]) {
+          const hit = new THREE.Raycaster(origin, point.clone().sub(origin).normalize()).intersectObject(
+            group,
+            true,
+          )[0];
+          expect(hit?.object.name, JSON.stringify(sample)).toBe("macro-oblique-base-plate");
+          expect(hit.face?.materialIndex).toBe(0);
+          expect(hit.point.distanceTo(point)).toBeCloseTo(0, 6);
+          const normal = hit.face!.normal.clone().transformDirection(hit.object.matrixWorld);
+          expect(normal.distanceTo(renderedNormal)).toBeLessThan(1e-9);
+        }
       }
     }
-
     disposeMacroObliquePlaneGroup(group);
   });
 
-  it("contains asymmetric PCB layers with distinct visual material roles", () => {
+  it("drills both faces and registers the solder, sockets and port interiors to one board", () => {
     const group = createMacroObliquePlaneGroup({ presentation: MACRO_OBLIQUE_PLANE_PRESENTATION });
     group.updateMatrixWorld(true);
-
-    for (const name of [
-      "macro-oblique-pcb-board",
-      "macro-oblique-pcb-pad",
-      "macro-oblique-pcb-via",
-      "macro-oblique-pcb-trace",
-      "macro-oblique-pcb-silkscreen",
-    ]) {
-      const semanticLayer = group.getObjectByName(name);
-      expect(semanticLayer, `${name} is missing`).toBeInstanceOf(THREE.Group);
-      expect(semanticLayer?.children.length, `${name} is empty`).toBeGreaterThan(0);
-    }
-
-    expect(group.getObjectByName("macro-oblique-pcb-j1-footprint-top")).toBeDefined();
-    expect(group.getObjectByName("macro-oblique-pcb-u1-outline-top")).toBeDefined();
-    expect(group.getObjectByName("macro-oblique-pcb-far-footprint-top")).toBeDefined();
-
-    const expectGlyphString = (name: string, glyphs: readonly string[]) => {
-      const label = group.getObjectByName(name);
-      expect(label, `${name} is missing`).toBeInstanceOf(THREE.Group);
-      expect(label?.children.length, `${name} is empty`).toBeGreaterThan(1);
-      for (const glyph of glyphs) {
-        expect(
-          label?.children.some((child) => child.name.includes(`-${glyph}-`)),
-          `${name} is missing ${glyph}`,
-        ).toBe(true);
-      }
+    const pcb = group.getObjectByName("macro-oblique-base-plate") as THREE.Mesh<
+      THREE.ExtrudeGeometry,
+      THREE.MeshStandardMaterial[]
+    >;
+    const [rear, front, edge] = pcb.material;
+    expect(edge.map).toBeNull();
+    expect(rear.map?.image).toMatchObject({ width: 2560, height: 1440 });
+    expect(front.map?.image).toMatchObject({ width: 1920, height: 1080 });
+    expect(rear.map).not.toBe(front.map);
+    expect(rear.emissiveIntensity).toBe(0);
+    expect((pcb.geometry.parameters.shapes as THREE.Shape).holes).toHaveLength(19);
+    const cast = (u: number, v: number, z: number, direction = new THREE.Vector3(0, 0, z < 0 ? 1 : -1)) => {
+      const origin = pcb.localToWorld(new THREE.Vector3(u, -v, z));
+      const hit = new THREE.Raycaster(origin, direction.transformDirection(pcb.matrixWorld)).intersectObject(
+        group,
+        true,
+      )[0];
+      return hit && { key: hit.object.name, point: pcb.worldToLocal(hit.point.clone()) };
     };
-    expectGlyphString("macro-oblique-pcb-j1-label", ["J", "1"]);
-    expectGlyphString("macro-oblique-pcb-tp1-label", ["T", "P", "1"]);
-    expectGlyphString("macro-oblique-pcb-u1-label", ["U", "1"]);
-
-    const board = group.getObjectByName("macro-oblique-base-plate") as THREE.Mesh;
-    const pad = group.getObjectByName("macro-oblique-pcb-connector-pad") as THREE.Mesh;
-    const copperTrace = group.getObjectByName("macro-oblique-pcb-near-bus") as THREE.Mesh;
-    const silkscreen = group.getObjectByName("macro-oblique-pcb-board-outline-top") as THREE.Mesh;
-    const boardMaterial = board.material as THREE.MeshStandardMaterial;
-    const goldMaterial = pad.material as THREE.MeshStandardMaterial;
-    const copperMaterial = copperTrace.material as THREE.MeshStandardMaterial;
-    const silkscreenMaterial = silkscreen.material as THREE.MeshStandardMaterial;
-
-    expect(boardMaterial.metalness).toBeLessThan(0.1);
-    expect(copperMaterial.metalness).toBeGreaterThan(0.5);
-    expect(copperMaterial.metalness).toBeLessThan(goldMaterial.metalness);
-    expect(goldMaterial.metalness).toBeGreaterThan(0.75);
-    expect(silkscreenMaterial.metalness).toBe(0);
-    expect(goldMaterial.roughness).toBeLessThan(copperMaterial.roughness);
-    expect(copperMaterial.roughness).toBeLessThan(boardMaterial.roughness);
-
+    for (const [x, y] of [
+      [11, 13],
+      [83.5, 51.5],
+      [132.5, 82],
+      [147.5, 24.25],
+      [125.96, 2.5],
+      [0.4, 0.4],
+    ]) {
+      expect(cast(x, y, -3)).toBeUndefined();
+      expect(cast(x, y, 22)).toBeUndefined();
+    }
+    const solder = group.getObjectByName("cm5-solder") as THREE.Mesh;
+    solder.geometry.computeBoundingBox();
+    expect(solder.geometry.boundingBox!.min.z).toBeCloseTo(-0.54, 5);
+    expect(solder.geometry.boundingBox!.max.z).toBeLessThanOrEqual(0.011);
+    for (let i = 0; i < 20; i++)
+      for (const y of [36.23, 38.77]) {
+        const x = 8.37 + i * 2.54;
+        expect(cast(x, y, -3)?.key).toBe("cm5-solder");
+        const pin = cast(x, y, 22);
+        expect(pin?.key).toBe("cm5-gold");
+        expect(pin.point.z).toBeCloseTo(10.44, 4);
+      }
+    for (const x of [83, 117]) {
+      expect(cast(x, 25, 22)?.key).toBe("cm5-nylon");
+      expect(cast(x + 0.65, 25, 22)?.key).toBe("cm5-socket");
+    }
+    // Rays into the mouths should travel past the lip before meeting the back wall.
+    for (const [x, z] of [
+      [23, 1.5],
+      [48, 1.5],
+      [74, 6],
+      [93, 2],
+      [93, 10],
+      [108, 0.9],
+      [122, 1],
+    ]) {
+      const hit = cast(x, 95, 1.6 + z, new THREE.Vector3(0, 1, 0));
+      expect(hit?.point.y).toBeGreaterThan(-87);
+      expect(hit?.point.y).toBeLessThan(-68);
+      expect(cast(x, 86, 22)?.key).toBe("cm5-shell");
+    }
+    expect(cast(93, 90, 22)?.point.z).toBeCloseTo(17.17, 4);
+    expect(cast(147.5, 42.25, 22)?.key).toBe("cm5-shell");
+    expect(cast(147.5, 85, 22)?.key).toBe("cm5-nylon");
     disposeMacroObliquePlaneGroup(group);
+  });
+
+  it("disposes every owned surface exactly once without affecting the second view", () => {
+    const create = () => createMacroObliquePlaneGroup({ presentation: MACRO_OBLIQUE_PLANE_PRESENTATION });
+    const observe = (group: THREE.Group) => {
+      const counts = new Map<THREE.BufferGeometry | THREE.Material | THREE.Texture, number>();
+      group.traverse((obj) => {
+        if (!(obj instanceof THREE.Mesh)) return;
+        counts.set(obj.geometry, 0);
+        for (const material of [obj.material].flat()) {
+          counts.set(material, 0);
+          for (const field of Object.values(material))
+            if (field instanceof THREE.Texture) counts.set(field, 0);
+        }
+      });
+      for (const resource of counts.keys())
+        resource.addEventListener("dispose", () => counts.set(resource, counts.get(resource)! + 1));
+      return counts;
+    };
+    const observer = create(),
+      rtt = create();
+    const a = observe(observer),
+      b = observe(rtt);
+    expect(a.size).toBeGreaterThan(0);
+    disposeMacroObliquePlaneGroup(observer);
+    expect(new Set(a.values())).toEqual(new Set([1]));
+    expect(new Set(b.values())).toEqual(new Set([0]));
+    disposeMacroObliquePlaneGroup(rtt);
+    expect(new Set(b.values())).toEqual(new Set([1]));
   });
 
   it("shows each semantic detail region from the default Scene observer", () => {
