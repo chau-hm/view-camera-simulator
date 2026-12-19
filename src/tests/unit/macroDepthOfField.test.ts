@@ -38,12 +38,6 @@ const cameraAt = (
   focusMode: "finite",
 });
 
-const targetById = (id: string) => {
-  const target = macroDepthOfFieldFocusTargets.find((candidate) => candidate.id === id);
-  if (!target) throw new Error(`Missing Macro Scene 2 target: ${id}`);
-  return target;
-};
-
 const physicalMetricsAt = (focusDistanceMm: number, aperture: ApertureValue) => {
   const optics = deriveOpticsState(cameraAt(focusDistanceMm, aperture), macroDepthOfFieldScene);
   return new Map(
@@ -135,7 +129,7 @@ describe("macro-depth-of-field scene", () => {
   });
 
   it("reduces physical CoC monotonically as the aperture closes", () => {
-    const apertures: ApertureValue[] = [5.6, 11, 22, 32];
+    const apertures: ApertureValue[] = [5.6, 8, 11, 16, 22, 32];
     for (const targetId of ["macro-depth-near", "macro-depth-far"]) {
       const metrics = apertures.map((aperture) => physicalMetricsAt(400, aperture).get(targetId)!);
       for (let index = 1; index < metrics.length; index += 1) {
@@ -180,15 +174,25 @@ describe("macro-depth-of-field scene", () => {
     expect(farFocus.get("macro-depth-middle")?.status).toBe("soft");
   });
 
-  it("keeps target geometry samples aligned with their declared depth planes", () => {
-    macroDepthOfFieldFocusTargets.forEach((target) => {
-      const zone = MACRO_DEPTH_FOCUS_ZONE_SPECS.find((candidate) => candidate.id === target.id)!;
-      expect(target.worldPosition.z).toBe(zone.surfaceZMm);
-      target.sampleWorldPositions?.forEach((sample) => {
-        expect(sample.z).toBe(zone.surfaceZMm);
-      });
+  it("keeps real patch depths around exact focus steps and projects them throughout the public range", () => {
+    const points = macroDepthOfFieldFocusTargets.flatMap((target, index) => {
+      const z = [390, 400, 410][index];
+      expect(target.worldPosition.z).toBe(z);
+      const samples = target.sampleWorldPositions ?? [];
+      expect(samples.map((point) => point.z).sort()).toEqual([
+        z - 0.1625, z - 0.1625, z + 0.1625, z + 0.1625,
+      ]);
+      return [target.worldPosition, ...samples];
     });
-    expect(targetById("macro-depth-middle").worldPosition).toEqual({ x: 0, y: 5, z: 400 });
+    for (let focus = 360; focus <= 440; focus += 10) {
+      const optics = deriveOpticsState(cameraAt(focus), macroDepthOfFieldScene);
+      const camera = new THREE.PerspectiveCamera();
+      expect(configureGroundGlassCamera(camera, optics, 0.01, 100).ok).toBe(true);
+      for (const point of points) {
+        const ndc = new THREE.Vector3().copy(point).multiplyScalar(WORLD_SCALE).project(camera);
+        expect(Math.max(Math.abs(ndc.x), Math.abs(ndc.y), Math.abs(ndc.z))).toBeLessThan(1);
+      }
+    }
   });
 
   it("projects the three semantic regions in the PR #183 Raw/Upright raster order", () => {
@@ -341,7 +345,7 @@ describe("macro-depth-of-field scene", () => {
     }
   });
 
-  it("keeps semantic sharpness and horizontal display placement aligned at each depth station", () => {
+  it("keeps semantic sharpness and horizontal display placement aligned at each mechanism depth", () => {
     const cases = [
       { focusDistanceMm: 390, sharpTargetId: "macro-depth-near", expectedUprightColumn: 2 },
       { focusDistanceMm: 400, sharpTargetId: "macro-depth-middle", expectedUprightColumn: 1 },
