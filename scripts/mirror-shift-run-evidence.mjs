@@ -63,6 +63,16 @@ export function browserProfile(blob) {
   return null;
 }
 
+// The release owner adds unit tests only. Bind that exact registry to the
+// corresponding manifest and the complete existing oblique runner profile.
+const releaseOwners = '6d13bb9468cd1b32129afdcb1be0dd7e5f30bb0c';
+const RELEASE_DEPENDENCIES = Object.freeze({
+  ...A2_OBLIQUE_VARIATION_DEPENDENCIES,
+  'scripts/local-ci/owners.json': releaseOwners,
+  'scripts/historical-evidence-manifest.json': 'd35124757b9fa617fe47f6e5c08c3409bf6bfceb',
+  'scripts/historical-evidence-routing.mjs': '19d87bdc45e8594cbe12990358411ce34b15bc25',
+});
+
 export function verifyBrowserSource({ source, tree }, workflowBlob, { cwd = process.cwd(), runCommand = execFileSync } = {}) {
   const git = (ref) => runCommand('git', ['rev-parse', '--verify', ref], { cwd, encoding: 'utf8' }).toString().trim();
   if (!SHA.test(source ?? '') || !SHA.test(tree ?? '') || !browserProfile(workflowBlob) ||
@@ -76,7 +86,9 @@ export function verifyBrowserSource({ source, tree }, workflowBlob, { cwd = proc
     const dependencies = evolved ? RQ1A_SEEDED_DEPENDENCIES : spec === A2_STABILITY_SPEC
       ? (registry === A2_OBLIQUE_VARIATION_DEPENDENCIES['src/render/sceneSubjectRegistry.tsx'] ? A2_OBLIQUE_VARIATION_DEPENDENCIES : A2_SEEDED_DEPENDENCIES)
       : SEEDED_DEPENDENCIES;
-    for (const [path, expected] of Object.entries(dependencies)) {
+    const profile = dependencies === A2_OBLIQUE_VARIATION_DEPENDENCIES &&
+      git(`${source}:scripts/local-ci/owners.json`) === releaseOwners ? RELEASE_DEPENDENCIES : dependencies;
+    for (const [path, expected] of Object.entries(profile)) {
       if (git(`${source}:${path}`) !== expected) throw new Error(`mirror-shift-evidence-unverified:dependency:${path}`);
     }
   }

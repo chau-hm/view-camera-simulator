@@ -167,3 +167,21 @@ describe("A2 exact seeded source profile", () => {
   });
 
 });
+
+it("binds the release owner registry to the exact manifest, router and runner generation", () => {
+  const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" }).trim();
+  const source = git("rev-parse", "HEAD"), tree = git("rev-parse", "HEAD^{tree}");
+  const workflow = "28cdb0cd1ba372f3ddb357851374fa2dfe610ac2";
+  const verify = (changes: Record<string, string>) => verifyBrowserSource({ source, tree }, workflow, {
+    runCommand: (_cmd: string, args: string[]) => changes[args.at(-1)!.slice(source.length + 1)] ?? git(...args),
+  });
+  expect(git("rev-parse", "HEAD:scripts/local-ci/owners.json")).toBe("6d13bb9468cd1b32129afdcb1be0dd7e5f30bb0c");
+  expect(() => verify({})).not.toThrow();
+  for (const key of ["scripts/local-ci/owners.json", "scripts/local-ci/selection.mjs",
+    "scripts/historical-evidence-manifest.json", "scripts/historical-evidence-routing.mjs"]) {
+    expect(() => verify({ [key]: "0".repeat(40) })).toThrow("dependency:" + key);
+  }
+  expect(() => verify({ "scripts/historical-evidence-manifest.json": "5637b80b67a757427335ac293c8b2820e9789bed" }))
+    .toThrow("dependency:scripts/historical-evidence-manifest.json");
+  expect(() => verify({ "package.json": "77fa4ffdc163dd2c66020b42350af128b1d90a61" })).toThrow(/dependency:/);
+});
