@@ -63,6 +63,12 @@ const SPECIALTY_DEPENDENCIES = Object.freeze({
   "scripts/local-ci/selection.mjs": "164e90b64fc7c55f3d595a1da3298ab99a15c4b3",
   "scripts/local-ci/reporting.mjs": "71e6d8594012583fa11bb97ceb54435845839c27",
 });
+// PR #444 changes only the macro-depth-of-field lighting in the registry.
+// This registry requires the entire specialty tuple, even on older runners.
+const HASSELBLAD_DEPENDENCIES = Object.freeze({
+  ...SPECIALTY_DEPENDENCIES,
+  'src/render/sceneSubjectRegistry.tsx': '7b019d78ad2204e3439c10a3ad03326ab2fdab9e',
+});
 export const SEEDED_EXTRA_SEEDS = ['1308956167', '2216828045', '2706139994'];
 export function browserProfile(blob) {
   if (blob === REVIEWED_WORKFLOW) return 'legacy';
@@ -76,15 +82,22 @@ export function verifyBrowserSource({ source, tree }, workflowBlob, { cwd = proc
       git(`${source}^{tree}`) !== tree || git(`${source}:${WORKFLOW}`) !== workflowBlob) throw new Error('mirror-shift-evidence-unverified:source-profile');
   if (browserProfile(workflowBlob) === 'seeded') {
     const spec = git(`${source}:src/tests/e2e/ground-glass-dof-stability.spec.ts`);
-    const registry = spec === A2_STABILITY_SPEC ? git(`${source}:src/render/sceneSubjectRegistry.tsx`) : null;
-    const evolved = spec === A2_STABILITY_SPEC &&
-      registry === A2_OBLIQUE_VARIATION_DEPENDENCIES['src/render/sceneSubjectRegistry.tsx'] &&
-      git(`${source}:package.json`) === RQ1A_VALIDATION_BLOBS['package.json'];
-    const specialty = registry === A2_OBLIQUE_VARIATION_DEPENDENCIES['src/render/sceneSubjectRegistry.tsx'] &&
-      git(`${source}:scripts/ci-local.mjs`) === SPECIALTY_DEPENDENCIES['scripts/ci-local.mjs'];
-    const dependencies = specialty ? SPECIALTY_DEPENDENCIES : evolved ? RQ1A_SEEDED_DEPENDENCIES : spec === A2_STABILITY_SPEC
-      ? (registry === A2_OBLIQUE_VARIATION_DEPENDENCIES['src/render/sceneSubjectRegistry.tsx'] ? A2_OBLIQUE_VARIATION_DEPENDENCIES : A2_SEEDED_DEPENDENCIES)
-      : SEEDED_DEPENDENCIES;
+    let dependencies = SEEDED_DEPENDENCIES;
+    if (spec === A2_STABILITY_SPEC) {
+      const registry = git(`${source}:src/render/sceneSubjectRegistry.tsx`);
+      if (registry === HASSELBLAD_DEPENDENCIES['src/render/sceneSubjectRegistry.tsx']) {
+        dependencies = HASSELBLAD_DEPENDENCIES;
+      } else if (registry === A2_OBLIQUE_VARIATION_DEPENDENCIES['src/render/sceneSubjectRegistry.tsx']) {
+        if (git(`${source}:scripts/ci-local.mjs`) === SPECIALTY_DEPENDENCIES['scripts/ci-local.mjs']) {
+          dependencies = SPECIALTY_DEPENDENCIES;
+        } else {
+          dependencies = git(`${source}:package.json`) === RQ1A_VALIDATION_BLOBS['package.json']
+            ? RQ1A_SEEDED_DEPENDENCIES : A2_OBLIQUE_VARIATION_DEPENDENCIES;
+        }
+      } else {
+        dependencies = A2_SEEDED_DEPENDENCIES;
+      }
+    }
     for (const [path, expected] of Object.entries(dependencies)) {
       if (git(`${source}:${path}`) !== expected) throw new Error(`mirror-shift-evidence-unverified:dependency:${path}`);
     }
