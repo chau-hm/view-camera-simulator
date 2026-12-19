@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { authenticateRetainedArchive, inspectRetainedArchive } from './retained-qualified-archive.mjs';
 import { assertCancelledWriter } from './qualified-artifact-verify.mjs';
@@ -549,38 +550,66 @@ function verifyPreExecutionRejection(entry, statuses, publication, run, { readAp
   }) || failureTime < d.end || failureTime > r.start) invalid();
 }
 
+const deploymentPageSize = 100;
+const maxDeploymentPages = 5;
+
+function deploymentPage(readApi, number) {
+  const endpoint = `deployments?environment=github-pages&per_page=${deploymentPageSize}`;
+  const page = readApi(number === 1 ? endpoint : `${endpoint}&page=${number}`);
+  if (!Array.isArray(page) || page.length > deploymentPageSize) fail('deployment-reconciliation-inventory-invalid');
+  return page.map(entry => ({
+    id: entry?.id, environment: entry?.environment, sha: entry?.sha, ref: entry?.ref, created_at: entry?.created_at,
+  }));
+}
+
+// Keep exactly the identity fields consumed by traversal and association checks.
+// Validate the entire sequence before opening even the newest status history.
+function scanDeployments(readApi) {
+  const entries = [];
+  const seen = new Set();
+  let previous = Infinity;
+  for (let number = 1; number <= maxDeploymentPages; number++) {
+    const page = deploymentPage(readApi, number);
+    for (const entry of page) {
+      if (!id(entry?.id) || seen.has(String(entry.id)) || entry.environment !== 'github-pages' ||
+          typeof entry.sha !== 'string' || !sha(entry.sha) || typeof entry.ref !== 'string' || !entry.ref.trim()) {
+        fail('deployment-reconciliation-inventory-invalid');
+      }
+      const value = entry.created_at;
+      if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)) fail('deployment-reconciliation-order-ambiguous');
+      const created = Date.parse(value);
+      const normalized = value.replace(/(?:\.(\d{1,3}))?Z$/, (_, ms = '') => `.${ms.padEnd(3, '0')}Z`);
+      if (!Number.isFinite(created) || new Date(created).toISOString() !== normalized || created >= previous) fail('deployment-reconciliation-order-ambiguous');
+      previous = created;
+      seen.add(String(entry.id));
+      entries.push(entry);
+    }
+    if (page.length < deploymentPageSize) return entries;
+  }
+  // A full fifth page needs an empty terminal response to prove the 500 bound.
+  if (deploymentPage(readApi, maxDeploymentPages + 1).length) fail('deployment-reconciliation-inventory-limit');
+  return entries;
+}
+
+function deploymentInventory(readApi) {
+  const first = scanDeployments(readApi);
+  if (first.length < deploymentPageSize) return first;
+  // Offset pagination is not atomic. Detect observable drift in two complete
+  // scans and a final head check (at most 6 + 6 + 1 inventory GETs).
+  if (!isDeepStrictEqual(first, scanDeployments(readApi))) fail('deployment-reconciliation-inventory-changed');
+  if (!isDeepStrictEqual(first.slice(0, deploymentPageSize), deploymentPage(readApi, 1))) fail('deployment-reconciliation-inventory-changed');
+  return first;
+}
+
 // Fail closed if the latest earlier Pages deployment has no confirmed success.
 // The environment creates a deployment for the current job before steps run;
 // identify it by GitHub's status log URL and do not confuse it with a previous
 // unresolved publication. An operator must reconcile failures before retrying.
 export function verifyPreviousPagesOutcome(currentRun, { currentJob, singleRun, beforeApproval = false, readApi = api, invalidations, retained, verify, recovery, selectedTag, selectedDigest, publicProof, readLog, sourceWorkflowBlob = (source) => git('rev-parse', `${source}:${singleWorkflow}`), canonical = (source) => git('rev-list', '--first-parent', 'refs/remotes/origin/main').split('\n').includes(source) } = {}) {
   if (!id(currentRun) || (beforeApproval ? !singleRun || currentJob !== undefined : !id(currentJob)) || (singleRun !== undefined && (!singleContext(singleRun) || String(currentRun) !== String(singleRun.runId)))) fail('deployment-reconciliation-run-invalid');
-  const deployments = readApi('deployments?environment=github-pages&per_page=100');
-  if (!Array.isArray(deployments) || deployments.some((entry) => !id(entry?.id) || entry.environment !== 'github-pages') || new Set(deployments.map((entry) => String(entry.id))).size !== deployments.length) fail('deployment-reconciliation-inventory-invalid');
-  // A single-writer traversal must not return an older success before seeing
-  // a newer unresolved deployment hidden by truncation or reordered records.
-  if (singleRun) {
-    if (deployments.length >= 100) fail('deployment-reconciliation-inventory-incomplete');
-    let previous = Infinity;
-    for (const candidate of deployments) {
-      const value = candidate.created_at;
-      if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)) fail('deployment-reconciliation-order-ambiguous');
-      const created = Date.parse(value);
-      const normalized = value.replace(/(?:\.(\d{1,3}))?Z$/, (_, ms = '') => `.${ms.padEnd(3, '0')}Z`);
-      if (!Number.isFinite(created) || new Date(created).toISOString() !== normalized || created >= previous) fail('deployment-reconciliation-order-ambiguous');
-      previous = created;
-    }
-  }
-  if (recovery && !singleRun && deployments.length === 100) fail('recovery-deployment-inventory-incomplete');
-  if (recovery && !singleRun && (deployments.some((entry) => !Number.isFinite(Date.parse(entry.created_at))) || deployments.some((entry, i) => i > 0 && Date.parse(deployments[i - 1].created_at) <= Date.parse(entry.created_at)))) fail('recovery-deployment-order-ambiguous');
+  const deployments = deploymentInventory(readApi);
   let currentDeploymentId;
-  let lastCreated = Infinity;
   for (const entry of deployments) {
-    if (recovery && singleRun) {
-      const created = Date.parse(entry.created_at);
-      if (!Number.isFinite(created) || created >= lastCreated) fail('recovery-deployment-order-ambiguous');
-      lastCreated = created;
-    }
     const statuses = readApi(`deployments/${entry.id}/statuses?per_page=100`);
     if (!Array.isArray(statuses) || !statuses.length || statuses.some((status) => !Number.isFinite(Date.parse(status?.created_at)) || typeof status.state !== 'string' || typeof status.log_url !== 'string')) fail('deployment-reconciliation-status-unavailable');
     const newest = [...statuses].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];

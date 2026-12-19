@@ -15,7 +15,7 @@ type StatusBody = { state: string; environment: string; description: string; log
 type Status = StatusBody & { id: number; created_at: string; creator: { login: string } };
 
 function fixture() {
-  const deployment = { id: 80, environment, sha: workflowSource, created_at: created(1) };
+  const deployment = { id: 80, environment, sha: workflowSource, ref: "main", created_at: created(1) };
   const statuses: Status[] = [];
   const makeStatus = (id: number, state: string, seconds: number): Status => ({
     id, state, environment, description: "", log_url: logUrl, created_at: created(seconds), creator: { login: "github-actions[bot]" },
@@ -189,5 +189,108 @@ describe("completed Pages deployment association", () => {
     f.job.steps.pop();
     expect(f.admit().deploymentId).toBe("80");
     expect(f.audit()).toMatchObject({ deploymentId: "80", workflow: f.run.path });
+  });
+});
+
+const inventory = "deployments?environment=github-pages&per_page=100";
+type Entry = ReturnType<typeof fixture>["deployment"];
+
+function paged(size: number, skipped = 0, incident = -1) {
+  const f = fixture();
+  const entries = Array.from({ length: size }, (_, i) => ({
+    ...f.deployment, id: i === skipped ? 80 : 1000 + i,
+    created_at: new Date(Date.parse(f.deployment.created_at) + (skipped - i) * 1000).toISOString(),
+  }));
+  const reads: string[] = [];
+  const admit = (respond: (page: Entry[], call: number) => unknown = page => page) => {
+    const readApi = (path: string) => {
+      reads.push(path);
+      if (path.startsWith(inventory)) {
+        const number = Number(new URLSearchParams(path.split("?")[1]).get("page") ?? 1);
+        return respond(structuredClone(entries.slice(100 * (number - 1), 100 * number)), reads.length);
+      }
+      const match = /^deployments\/(\d+)\/statuses/.exec(path);
+      if (match && match[1] !== "80") {
+        const i = Number(match[1]);
+        return [{ state: i === 1000 + incident ? "in_progress" : "failure", created_at: created(0), log_url: `https://github.com/${repository}/actions/runs/${i}/job/${i}` }];
+      }
+      const job = /^actions\/jobs\/(1\d{3})$/.exec(path);
+      if (job) return { ...f.job, id: Number(job[1]), run_id: Number(job[1]), conclusion: "failure",
+        steps: [{ name: "Deploy approved Pages package", status: "completed", conclusion: "skipped" }] };
+      const run = /^actions\/runs\/(1\d{3})\/attempts\/1$/.exec(path);
+      if (run) return { ...f.run, id: Number(run[1]), conclusion: "failure" };
+      return f.options.readApi(path);
+    };
+    return verifyPreviousPagesOutcome("99", { ...f.options, beforeApproval: true, readApi });
+  };
+  return { ...f, entries, reads, admit };
+}
+
+describe("bounded deployment inventory before predecessor selection", () => {
+  it.each([[1, 1], [99, 1], [100, 5], [101, 5], [200, 7], [247, 7], [499, 11], [500, 13]])(
+    "authenticates %i records with exactly %i inventory GETs", (size, count) => {
+      const f = paged(size);
+      expect(f.admit().deploymentId).toBe("80");
+      expect(f.reads.filter(path => path.startsWith(inventory))).toHaveLength(count);
+      expect(f.reads[count]).toBe("deployments/80/statuses?per_page=100");
+    },
+  );
+
+  it("rejects any sixth-page record without examining an earlier success", () => {
+    const f = paged(501);
+    expect(() => f.admit()).toThrow("inventory-limit");
+    expect(f.reads).toHaveLength(6);
+    expect(f.reads.at(-1)).toBe(inventory + "&page=6");
+  });
+
+  it.each<[string, (rows: Entry[]) => void]>([
+    ["duplicate within", rows => { rows[2].id = rows[1].id; }],
+    ["duplicate across", rows => { rows[100].id = rows[0].id; }],
+    ["bad ID", rows => { rows[100].id = 0; }],
+    ["malformed SHA", rows => { rows[100].sha = "bad"; }],
+    ["missing ref", rows => { Reflect.deleteProperty(rows[100], "ref"); }],
+    ["wrong environment", rows => { rows[100].environment = "other"; }],
+    ["invalid date", rows => { rows[100].created_at = "2026-02-30T00:00:00Z"; }],
+    ["reordered within", rows => { [rows[1], rows[2]] = [rows[2], rows[1]]; }],
+    ["reordered across", rows => { [rows[99], rows[100]] = [rows[100], rows[99]]; }],
+    ["tie across", rows => { rows[100].created_at = rows[99].created_at.replace(".000Z", "Z"); }],
+  ])("blocks %s before status traversal", (_, mutate) => {
+    const f = paged(101);
+    mutate(f.entries);
+    expect(() => f.admit()).toThrow(/inventory-invalid|order-ambiguous/);
+    expect(f.reads.every(path => path.startsWith(inventory))).toBe(true);
+  });
+
+  it.each<[string, number, (page: Entry[]) => unknown]>([
+    ["missing page", 2, () => undefined],
+    ["non-array", 2, () => ({})],
+    ["oversize page", 2, p => Array(101).fill(p[0])],
+    ["transport", 2, () => { throw Error("transport"); }],
+    ["short first scan", 2, () => []],
+    ["removed terminal record", 4, () => []],
+    ["new terminal record", 4, p => [...p, { ...p[0], id: 5000, created_at: "2026-01-01T00:00:00Z" }]],
+    ["changed ID", 4, p => [{ ...p[0], id: 5000 }]],
+    ["changed SHA", 4, p => [{ ...p[0], sha: source }]],
+    ["changed ref", 4, p => [{ ...p[0], ref: "production" }]],
+    ["changed creation time", 4, p => [{ ...p[0], created_at: "2026-01-01T00:00:00Z" }]],
+    ["different first page", 3, p => p.slice(1)],
+    ["last head drift", 5, p => [{ ...p[0], id: 5000 }, ...p.slice(1)]],
+  ])("rejects %s during bounded scans", (_, at, change) => {
+    const f = paged(101);
+    expect(() => f.admit((p, n) => n === at ? change(p) : p)).toThrow(/inventory-(invalid|changed)|transport/);
+    expect(f.reads.every(path => path.startsWith(inventory))).toBe(true);
+  });
+
+  it("authenticates a publication on page two only after proving every skipped submission", () => {
+    const f = paged(101, 100);
+    expect(f.admit().deploymentId).toBe("80");
+    expect(f.reads).toContain("actions/jobs/1099");
+    expect(f.reads).toContain("actions/runs/82/approvals");
+  });
+
+  it.each([0, 100])("blocks an unresolved incident at offset %i ahead of valid history", offset => {
+    const f = paged(102, 101, offset);
+    expect(() => f.admit()).toThrow("unresolved");
+    expect(f.reads).not.toContain("deployments/80/statuses?per_page=100");
   });
 });
