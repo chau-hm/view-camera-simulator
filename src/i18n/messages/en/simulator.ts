@@ -501,8 +501,8 @@ export const simulatorMessages = {
       stages: {
         shape: {
           title: "Square up the fronts",
-          action: "In Upright Assist, compare the taper of the gold borders and the sharpness of the print. Use Rear Tilt to make the two sides parallel and Rear Swing for the top and bottom. Aim for zero convergence.",
-          why: "The film turns at a fixed viewpoint. Even sharp print can look skewed. The nearer box should still look larger, and side edges can still recede.",
+          action: "Choose Upright Assist, turn on Grid and expand the Ground Glass. Follow the navy box’s outer gold border. Use Rear Tilt until the left and right edges are equally far apart at top and bottom. Use Rear Swing until the top and bottom edges are equally far apart at left and right.",
+          why: "Check both pairs again against the grid. Even sharp print can taper. Turning the film keeps the viewpoint fixed, so the nearer box should still look larger.",
         },
         focus: {
           title: "Focus across the boxes",
@@ -521,13 +521,13 @@ export const simulatorMessages = {
         },
         aligned: {
           title: "Shape, focus and framing aligned",
-          action: "Use the 4× loupe on the sunrise, star and tower. Check the margins around the boxes, then try f/16.",
-          why: "Each selected detail is sharp. Compare the print above and below it to see how little of each box falls within the depth of field.",
+          action: "Check the margins, then turn off Grid. Centre the 4× loupe on the sunrise. Keep focus and movements fixed. Compare the outer rays at f/5.6, f/8 and f/11, then try f/16.",
+          why: "The three scores cover only the selected details. Look beyond the sharp centre to see how much of the print falls within the depth of field.",
         },
         aperture: {
           title: "Explore depth of field",
-          action: "Compare the lettering and borders with f/5.6 using the 4× loupe. Watch the Ground Glass darken as you stop down.",
-          why: "The same alignment works wide open. A smaller opening increases depth of field and lets less light through. The three scores cover only the selected details.",
+          action: "With the 4× loupe in the same spot, switch between f/5.6, f/8 and f/11. Look for gaps between the outer sun rays. Try f/16 to see the Ground Glass darken, then return to f/8 for a brighter view.",
+          why: "Stopping down increases depth of field and lets in less light. The three scores cover only the selected details. This pose also passes at f/5.6.",
         },
         unavailable: {
           title: "Projection unavailable",
