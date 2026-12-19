@@ -1,0 +1,225 @@
+{
+  "schema_version": 2,
+  "baseline_commit": "99f17a7e267a35be0d044086c5618606855f449a",
+  "previous_baseline_commit": "4f3419bdc0a94854ec133a0446ee7128ad07ff8d",
+  "reconciliation_status": "ARP0_REVIEW_READY",
+  "status_gate": "Current PR revision ordinary CI must pass before review readiness is effective.",
+  "items": [
+    {
+      "id": "A0",
+      "disposition": "COMPLETE",
+      "remaining_gap_or_action": "Preserve the historical audit and measurements.",
+      "evidence_references": [
+        "00-executive-summary.md"
+      ]
+    },
+    {
+      "id": "A0.1",
+      "disposition": "COMPLETE",
+      "remaining_gap_or_action": "Keep seeded fixture comparisons and independent subject ownership.",
+      "evidence_references": [
+        "12-architecture-roadmap-reconciliation.md#baseline-closure"
+      ]
+    },
+    {
+      "id": "A1",
+      "disposition": "COMPLETE",
+      "remaining_gap_or_action": "Reuse diagnostic contracts with matched current-source evidence when needed.",
+      "evidence_references": [
+        "12-architecture-roadmap-reconciliation.md#a1-qualification-envelope"
+      ]
+    },
+    {
+      "id": "A2",
+      "disposition": "COMPLETE",
+      "remaining_gap_or_action": "Preserve extended and legacy policies within the recorded qualification envelope.",
+      "evidence_references": [
+        "12-architecture-roadmap-reconciliation.md#a2-policy-witnesses-and-retention"
+      ]
+    },
+    {
+      "id": "A3",
+      "disposition": "RETIRE",
+      "remaining_gap_or_action": "Keep local batches. Optional local fault evidence only after a reproduced ownership problem.",
+      "evidence_references": [
+        "12-architecture-roadmap-reconciliation.md#a3-construction-and-ownership"
+      ]
+    },
+    {
+      "id": "A3-studio",
+      "disposition": "SATISFIED_INDIRECTLY",
+      "remaining_gap_or_action": "Keep the established studio helper within its callers' contract.",
+      "evidence_references": [
+        "12-architecture-roadmap-reconciliation.md#a3-construction-and-ownership"
+      ]
+    },
+    {
+      "id": "A4",
+      "disposition": "DEFER",
+      "remaining_gap_or_action": "No proven common maintenance need across the construction candidates.",
+      "evidence_references": [
+        "12-architecture-roadmap-reconciliation.md#a4-construction-candidates"
+      ]
+    },
+    {
+      "id": "A4-aperture",
+      "disposition": "DEFER",
+      "remaining_gap_or_action": "Revisit a pure interval operation when two callers need the same semantics.",
+      "evidence_references": [
+        "12-architecture-roadmap-reconciliation.md#a4-construction-candidates"
+      ]
+    },
+    {
+      "id": "A4-ground-uv",
+      "disposition": "DEFER",
+      "remaining_gap_or_action": "Revisit pure endpoints only when reuse justifies preserving each surface and UV contract.",
+      "evidence_references": [
+        "12-architecture-roadmap-reconciliation.md#a4-construction-candidates"
+      ]
+    },
+    {
+      "id": "A4-specialized",
+      "disposition": "DEFER",
+      "remaining_gap_or_action": "Keep arches, roofs, glazing, plants and authored furniture local.",
+      "evidence_references": [
+        "12-architecture-roadmap-reconciliation.md#a4-construction-candidates"
+      ]
+    },
+    {
+      "id": "A5",
+      "disposition": "DEFER",
+      "remaining_gap_or_action": "Adopt only one actual qualified mechanism per scene if a benefit appears.",
+      "evidence_references": [
+        "12-architecture-roadmap-reconciliation.md#a5-candidate-scenes"
+      ]
+    },
+    {
+      "id": "A6",
+      "disposition": "DEFER",
+      "remaining_gap_or_action": "Use existing tools. Revisit one blocked required capture if it recurs.",
+      "evidence_references": [
+        "12-architecture-roadmap-reconciliation.md#a6-diagnostic-capability-audit"
+      ]
+    }
+  ],
+  "future_actions": [
+    {
+      "id": "A3-FAULT",
+      "item": "A3",
+      "kind": "evidence",
+      "activation_condition": "A later-bucket ownership problem is reproducible",
+      "scope": "Account for earlier outputs, failed and pending inputs, and exact-once disposal",
+      "separately_authorized": true
+    },
+    {
+      "id": "A3-LOCAL",
+      "item": "A3",
+      "kind": "implementation",
+      "activation_condition": "Fault evidence justifies a local rollback repair",
+      "scope": "Repair one factory's rollback with failure accounting and normal-render equivalence",
+      "separately_authorized": true
+    },
+    {
+      "id": "A4-EVIDENCE",
+      "item": "A4",
+      "kind": "evidence",
+      "activation_condition": "Two practical consumers need matching construction semantics",
+      "scope": "Demonstrate a common input contract and measurable maintenance benefit",
+      "separately_authorized": true
+    },
+    {
+      "id": "A4-SLICE",
+      "item": "A4",
+      "kind": "implementation",
+      "activation_condition": "Candidate evidence justifies one pure operation",
+      "scope": "Preserve dimensions, first hits, seams, UVs, names and ownership in one caller",
+      "separately_authorized": true
+    },
+    {
+      "id": "A5-SLICE",
+      "item": "A5",
+      "kind": "implementation",
+      "activation_condition": "A scene has a specific adopter and demonstrated benefit",
+      "scope": "Adopt one qualified mechanism in one scene with independent rollback",
+      "separately_authorized": true
+    },
+    {
+      "id": "A6-CAPTURE",
+      "item": "A6",
+      "kind": "evidence",
+      "activation_condition": "A required Oblique opposite west facade capture is blocked again",
+      "scope": "Record actual pose, frustum, blocker and matched optical state with existing tools",
+      "separately_authorized": true
+    },
+    {
+      "id": "A6-SLICE",
+      "item": "A6",
+      "kind": "implementation",
+      "activation_condition": "The required capture cannot be maintained by existing descriptors",
+      "scope": "Adapt one test-owned pose with matched draw and blocker evidence",
+      "separately_authorized": true
+    }
+  ],
+  "dependencies": [
+    {
+      "action": "A0.1",
+      "requires": "A0",
+      "kind": "mandatory"
+    },
+    {
+      "action": "A1",
+      "requires": "A0.1",
+      "kind": "mandatory"
+    },
+    {
+      "action": "A2",
+      "requires": "A1",
+      "kind": "mandatory"
+    },
+    {
+      "action": "A3-LOCAL",
+      "requires": "A3-FAULT",
+      "kind": "evidence",
+      "condition": "Fault evidence justifies the local rollback repair"
+    },
+    {
+      "action": "A4-SLICE",
+      "requires": "A4-EVIDENCE",
+      "kind": "evidence",
+      "condition": "Approve evidence for the actual aperture or ground candidate"
+    },
+    {
+      "action": "A5-SLICE",
+      "requires": "A4-SLICE",
+      "kind": "conditional",
+      "condition": "Only when adopting the qualified A4 mechanism"
+    },
+    {
+      "action": "A5-SLICE",
+      "requires": "A3-studio",
+      "kind": "conditional",
+      "condition": "Only when adopting this already qualified contract for the new caller"
+    },
+    {
+      "action": "A6-SLICE",
+      "requires": "A6-CAPTURE",
+      "kind": "evidence",
+      "condition": "Confirm the one needed capture and unresolved descriptor gap"
+    }
+  ],
+  "recommended_next_action": {
+    "type": "no_action",
+    "decision": "No immediate architecture implementation",
+    "triggers": [
+      "A later-bucket ownership problem is reproducible",
+      "Two practical consumers need matching construction semantics",
+      "A required Oblique opposite west facade capture is blocked again"
+    ]
+  },
+  "explicit_exclusions": [
+    "No changes to production simulation, scenes or camera controls",
+    "No renderer migration, new general diagnostic framework or qualification policy change",
+    "No automatic migrations or deployment"
+  ],
+  "metadata_notice": "Planning metadata. Qualification and release decisions use their existing evidence."
+}
