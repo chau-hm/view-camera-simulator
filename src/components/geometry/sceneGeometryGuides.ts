@@ -207,6 +207,11 @@ const targetMessageKeys: Readonly<Record<string, SceneGeometryTargetMessageKeyMa
   "macro-bellows-extension": {
     "tourbillon-watch-dial": simulatorMessageKeys.geometry.macroTourbillonWatchTarget,
   },
+  "macro-compound-movements": {
+    "macro-compound-near-left": simulatorMessageKeys.freePractice.macroCompoundMovements.regions["near-left"],
+    "macro-compound-centre": simulatorMessageKeys.freePractice.macroCompoundMovements.regions.centre,
+    "macro-compound-far-right": simulatorMessageKeys.freePractice.macroCompoundMovements.regions["far-right"],
+  },
   "macro-depth-of-field": {
     "macro-depth-near": simulatorMessageKeys.geometry.macroDepthNearTarget,
     "macro-depth-middle": simulatorMessageKeys.geometry.macroDepthMiddleTarget,

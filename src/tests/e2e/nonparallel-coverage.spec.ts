@@ -128,8 +128,8 @@ test("Macro Compound Movements renders a rotated conic for compound Tilt and Swi
   await expect(rtt).toHaveAttribute("data-rtt-coverage-kind", "parallel-circle");
   await expect(rtt).toHaveAttribute("data-rtt-coverage-enabled", "true");
 
-  await setStepRangeInput(page, "Tilt", 4);
-  await setStepRangeInput(page, "Swing", 4);
+  await setStepRangeInput(page, "Front Tilt", 4);
+  await setStepRangeInput(page, "Front Swing", 4);
   await expect(rtt).toHaveAttribute("data-rtt-coverage-kind", "nonparallel-conic");
   await expect(rtt).toHaveAttribute("data-rtt-coverage-enabled", "true");
   await expect(rtt).toHaveAttribute("data-rtt-coverage-conic-quadratic", /,/);

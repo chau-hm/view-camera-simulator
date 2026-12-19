@@ -1,180 +1,116 @@
 import { describe, expect, it } from "vitest";
 import { deriveOpticsState } from "../../core/optics/deriveOpticsState";
 import { macroBellowsExtensionScene } from "../../scenes/definitions/macro-bellows-extension";
-import { macroCompoundMovementsScene } from "../../scenes/definitions/macro-compound-movements";
+import { macroCompoundMovementsScene as scene } from "../../scenes/definitions/macro-compound-movements";
 import { macroDepthOfFieldScene } from "../../scenes/definitions/macro-depth-of-field";
 import { macroObliquePlaneScene } from "../../scenes/definitions/macro-oblique-plane";
-import {
-  isMacroCompoundMovementsNeutralSwing,
-  isMacroCompoundMovementsNeutralTilt,
-  resolveMacroCompoundMovementsTeaching,
-} from "../../scenes/macroCompoundMovementsTeaching";
+import { macroCompoundMovementsPublicCalibration as joint } from "../../scenes/macroCompoundMovementsGeometry";
+import { resolveMacroCompoundMovementsTeaching as teach } from "../../scenes/macroCompoundMovementsTeaching";
 import type { CameraState } from "../../types/camera";
 import { DEFAULT_CAMERA_STATE } from "../../utils/constants";
 
-const cameraAt = (
-  focusDistanceMm: number,
-  frontTiltDeg = 0,
-  frontSwingDeg = 0,
-): CameraState => ({
+const initial: CameraState = {
   ...DEFAULT_CAMERA_STATE,
-  ...macroCompoundMovementsScene.cameraPreset,
-  activeSceneId: macroCompoundMovementsScene.id,
+  ...scene.cameraPreset,
+  activeSceneId: scene.id,
   mode: "free",
   activeTaskId: null,
-  focusDistanceMm,
-  frontTiltDeg,
-  frontSwingDeg,
-  focusMode: "finite",
-});
-
-const teachingAt = (
-  focusDistanceMm: number,
-  frontTiltDeg = 0,
-  frontSwingDeg = 0,
-) => {
-  const camera = cameraAt(focusDistanceMm, frontTiltDeg, frontSwingDeg);
-  const optics = deriveOpticsState(camera, macroCompoundMovementsScene);
-  return resolveMacroCompoundMovementsTeaching({
-    capability: macroCompoundMovementsScene.macroTeachingCapability,
-    frontTiltDeg,
-    frontSwingDeg,
-    focusObjectDistanceMm: optics.diagnostics.focusObjectDistanceMm,
-    focusTargets: optics.focusTargets,
-  });
+};
+const teachingAt = (settings: Partial<CameraState>) => {
+  const camera = { ...initial, ...settings };
+  return teach(scene, camera, deriveOpticsState(camera, scene));
 };
 
-describe("Macro Scene 4 teaching model", () => {
-  it("is declaratively enabled only for the compound-movements scene", () => {
-    expect(macroCompoundMovementsScene.macroTeachingCapability).toEqual({
-      kind: "compound-movements",
-    });
-    expect(
-      resolveMacroCompoundMovementsTeaching({
-        capability: macroBellowsExtensionScene.macroTeachingCapability,
-        frontTiltDeg: 0,
-        frontSwingDeg: 0,
-        focusObjectDistanceMm: 500,
-        focusTargets: [],
-      }),
-    ).toBeNull();
-    expect(
-      resolveMacroCompoundMovementsTeaching({
-        capability: macroDepthOfFieldScene.macroTeachingCapability,
-        frontTiltDeg: 0,
-        frontSwingDeg: 0,
-        focusObjectDistanceMm: 500,
-        focusTargets: [],
-      }),
-    ).toBeNull();
-    expect(
-      resolveMacroCompoundMovementsTeaching({
-        capability: macroObliquePlaneScene.macroTeachingCapability,
-        frontTiltDeg: 0,
-        frontSwingDeg: 0,
-        focusObjectDistanceMm: 500,
-        focusTargets: [],
-      }),
-    ).toBeNull();
-  });
-
-  it("starts with focus exploration and follows the strongest physical region", () => {
-    const model = teachingAt(500);
-
-    expect(model).toMatchObject({
-      stage: "focus-exploration",
+describe("Compound product photography", () => {
+  it("is limited to the compound macro lesson", () => {
+    for (const other of [
+      macroBellowsExtensionScene,
+      macroDepthOfFieldScene,
+      macroObliquePlaneScene,
+    ]) {
+      expect(teach(other, initial, deriveOpticsState(initial, scene))).toBeNull();
+    }
+    const neutral = teachingAt({});
+    expect(neutral).toMatchObject({
+      stage: "shape",
+      projection: { corrected: false, framed: true },
       strongestRegion: "centre",
-      tiltNeutral: true,
-      swingNeutral: true,
-      allSharp: false,
+      sharpCount: 0,
     });
-    expect(model?.statuses).toEqual({
-      "near-left": "soft",
-      centre: "soft",
-      "far-right": "soft",
-    });
-    expect(isMacroCompoundMovementsNeutralTilt(0)).toBe(true);
-    expect(isMacroCompoundMovementsNeutralSwing(0)).toBe(true);
-    expect(isMacroCompoundMovementsNeutralTilt(0.1)).toBe(false);
-    expect(isMacroCompoundMovementsNeutralSwing(-0.1)).toBe(false);
+    expect(neutral?.patches.map((patch) => patch.status)).toEqual(["soft", "acceptable", "soft"]);
   });
 
-  it("separates the one-axis exploration stages", () => {
-    expect(teachingAt(500, 2, 0)).toMatchObject({
-      stage: "tilt-only",
-      tiltNeutral: false,
-      swingNeutral: true,
-      allSharp: false,
-    });
-    expect(teachingAt(500, 0, -2)).toMatchObject({
-      stage: "swing-only",
-      tiltNeutral: true,
-      swingNeutral: false,
-      allSharp: false,
-    });
-  });
-
-  it("recognizes a real public two-axis refinement state from physical statuses", () => {
-    const model = teachingAt(490, 3.3, -2.7);
-
-    expect(model).toMatchObject({
-      stage: "refine-compound",
-      sharpCount: 2,
-      statuses: {
-        "near-left": "sharp",
-        centre: "sharp",
-        "far-right": "acceptable",
-      },
-      allSharp: false,
-    });
-  });
-
-  it("recognizes the aligned state from all three physical statuses", () => {
-    const model = teachingAt(490, 3.4, -2.8);
-
-    expect(model).toMatchObject({
-      stage: "aligned",
-      sharpCount: 3,
-      statuses: {
-        "near-left": "sharp",
-        centre: "sharp",
-        "far-right": "sharp",
-      },
-      allSharp: true,
-    });
-  });
-
-  it("keeps compound movement states physically descriptive without exposing an answer check", () => {
-    const model = teachingAt(480, 2.9, -3.3);
-
-    expect(model).toMatchObject({
-      stage: "compound-alignment",
-      allSharp: false,
-      tiltNeutral: false,
-      swingNeutral: false,
-    });
-    expect(model?.sharpCount).toBe(0);
-  });
-
-  it("fails closed when canonical focus or target metrics are unavailable", () => {
+  it("distinguishes sharp but skewed print from rectangular but soft fronts", () => {
     expect(
-      resolveMacroCompoundMovementsTeaching({
-        capability: macroCompoundMovementsScene.macroTeachingCapability,
-        frontTiltDeg: 0,
-        frontSwingDeg: 0,
-        focusObjectDistanceMm: null,
-        focusTargets: [],
+      teachingAt({ frontTiltDeg: -1.5, frontSwingDeg: 8.4, focusDistanceMm: 470 }),
+    ).toMatchObject({
+      stage: "shape",
+      projection: { corrected: false, framed: true },
+      sharpCount: 3,
+    });
+    expect(
+      teachingAt({ rearTiltDeg: joint.rearTiltDeg, rearSwingDeg: joint.rearSwingDeg }),
+    ).toMatchObject({
+      stage: "focus",
+      projection: { corrected: true, framed: true },
+      sharpCount: 0,
+    });
+    expect(teachingAt(joint)).toMatchObject({
+      stage: "aligned",
+      projection: { corrected: true, framed: true },
+      sharpCount: 3,
+    });
+  });
+
+  it("checks the same pose wide open when depth of field masks a focus miss", () => {
+    expect(teachingAt({ ...joint, aperture: 16 })).toMatchObject({
+      stage: "aperture",
+      sharpCount: 3,
+      wideOpenCount: 3,
+    });
+    const missed = { ...joint, frontTiltDeg: 3.6 };
+    expect(teachingAt(missed)).toMatchObject({ stage: "focus", sharpCount: 0 });
+    expect(teachingAt({ ...missed, aperture: 16 })).toMatchObject({
+      stage: "reopen",
+      sharpCount: 3,
+      wideOpenCount: 0,
+    });
+  });
+
+  it("withholds success without valid projection, coverage or physical patch data", () => {
+    const camera = { ...initial, ...joint };
+    const optics = deriveOpticsState(camera, scene);
+    expect(
+      teach(scene, camera, {
+        ...optics,
+        filmPlaneCornersWorld: {
+          ...optics.filmPlaneCornersWorld,
+          topLeft: optics.filmPlaneCornersWorld.bottomLeft,
+        },
+      })?.stage,
+    ).toBe("unavailable");
+    expect(
+      teach(scene, camera, {
+        ...optics,
+        groundGlassCoverage: { kind: "neutral", reason: "invalid-coverage" },
+      })?.stage,
+    ).toBe("framing");
+    expect(
+      teach(scene, camera, { ...optics, focusTargets: optics.focusTargets.slice(0, 2) }),
+    ).toBeNull();
+    expect(
+      teach(scene, camera, {
+        ...optics,
+        focusTargets: optics.focusTargets.map((target) => ({
+          ...target,
+          patchEquivalentCoCDiameterMm: null,
+        })),
       }),
     ).toBeNull();
-
-    const optics = deriveOpticsState(cameraAt(500), macroCompoundMovementsScene);
     expect(
-      resolveMacroCompoundMovementsTeaching({
-        capability: macroCompoundMovementsScene.macroTeachingCapability,
-        frontTiltDeg: 0,
-        frontSwingDeg: 0,
-        focusObjectDistanceMm: optics.diagnostics.focusObjectDistanceMm,
-        focusTargets: optics.focusTargets.slice(0, 2),
+      teach(scene, camera, {
+        ...optics,
+        diagnostics: { ...optics.diagnostics, focusObjectDistanceMm: null },
       }),
     ).toBeNull();
   });

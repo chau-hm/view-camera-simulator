@@ -14,7 +14,7 @@ export const macroCompoundMovementsScene: SceneDefinition = {
   id: "macro-compound-movements",
   name: "Macro — Compound Movements",
   description:
-    "Align three separated precision surfaces that vary in both depth and lateral orientation using Front Tilt, Front Swing, and Focus Distance.",
+    "Correct the shape of three playing-card boxes, align focus across their printed details, check framing and explore depth of field.",
   assets: [],
   cameraPreset: {
     focalLengthMm: MACRO_COMPOUND_MOVEMENTS_FOCAL_LENGTH_MM,
@@ -38,13 +38,12 @@ export const macroCompoundMovementsScene: SceneDefinition = {
   },
   focusDistanceRangeMm: MACRO_COMPOUND_MOVEMENTS_FOCUS_DISTANCE_RANGE_MM,
   movementCapabilities: {
-    available: ["frontTiltDeg", "frontSwingDeg"],
+    available: ["frontTiltDeg", "frontSwingDeg", "rearTiltDeg", "rearSwingDeg"],
     hideUnavailableControls: true,
     selectionMode: "multiple",
     defaultMovement: "frontTiltDeg",
   },
   cameraControlPolicy: {
-    aperture: "fixed",
     infinityReset: false,
   },
   macroFocusMetricsCapability: { enabled: true },
@@ -55,7 +54,7 @@ export const macroCompoundMovementsScene: SceneDefinition = {
   compositionTargets: [
     {
       id: "macro-compound-critical-surfaces",
-      label: "Canonical compound macro focus surfaces",
+      label: "Three complete tuck boxes",
       worldBounds: macroCompoundMovementsCompositionTargetBounds,
     },
   ],
