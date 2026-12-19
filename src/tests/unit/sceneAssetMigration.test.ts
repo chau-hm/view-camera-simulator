@@ -183,9 +183,7 @@ const semanticResults = () => ({
           ...DEFAULT_CAMERA_STATE,
           ...scene.cameraPreset,
           activeSceneId: scene.id,
-          focusDistanceMm: 490,
-          frontTiltDeg: 3.4,
-          frontSwingDeg: -2.8,
+          ...macroCompoundMovementsGeometry.macroCompoundMovementsPublicCalibration,
         },
         scene,
       );

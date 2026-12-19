@@ -72,10 +72,10 @@ export const scenesMessages = {
   macroCompoundMovements: {
     title: "複合微距靜物",
     description:
-      "結合俯仰、搖擺、對焦與光圈，控制同時具有橫向位置與前後深度變化的小型靜物清晰範圍。",
+      "校正三個啤牌盒的投影形狀，對準不同距離的燙金細節，再探索光圈與構圖。",
     topics: {
-      tiltSwing: "俯仰 + 搖擺",
-      compoundMovements: "複合移軸",
+      tiltSwing: "傾斜 + 擺動",
+      compoundMovements: "形狀校正",
       macroFocusControl: "微距對焦控制",
     },
   },
