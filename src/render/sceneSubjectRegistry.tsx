@@ -479,6 +479,14 @@ export const sceneSubjectRegistry = {
     rttBounds: MACRO_DEPTH_OF_FIELD_PRESENTATION.geometry.macroDepthOfFieldSubjectBoundsMm,
     presentationLighting: {
       targetMm: MACRO_DEPTH_OF_FIELD_PRESENTATION.geometry.MACRO_DEPTH_SPECIMEN_CENTER_MM,
+      // Opposing open recesses and the underside see little or no direct key.
+      // Use one fixed fill for this specimen in both views, at every aperture.
+      profile: {
+        ...TEACHING_PRESENTATION_LIGHTING_PROFILE,
+        id: "macro-depth-of-field",
+        fill: { skyColor: "#ffffff", groundColor: "#d1d6de", intensity: 1.35 },
+        key: { ...TEACHING_PRESENTATION_LIGHTING_PROFILE.key, intensity: 1.65 },
+      },
       keyOffsetWorld: { x: -2.5, y: 3.5, z: -2.5 },
     },
   },

@@ -20,13 +20,21 @@ const TARGET_IDS = [
   "macro-depth-far",
 ] as const;
 
-// The specimen is centered and vertically asymmetric (bridge above the three
-// focus stations). These fixed physical-film V samples cross its interior;
-// pairing Raw V with Upright 1-V tests the actual RTT raster without sampling
-// antialiased silhouette edges.
-const SPECIMEN_PROFILE_V = [
-  0.42, 0.44, 0.46, 0.48, 0.50, 0.52, 0.54, 0.56, 0.58,
-] as const;
+// Fixed independent Raw landmarks at 400 mm, with both axes asymmetric.
+// First three are the wheel, flag and carrier centres on the 450 × 360 raster.
+// Sample between pixel boundaries to avoid opposite rounding at exactly 0.5.
+const MECHANISM_POINTS = [
+  { u: 140.55 / 450, v: 145.11 / 360 },
+  { u: 0.501, v: 0.501 },
+  { u: 305.33 / 450, v: 188.30 / 360 },
+  { u: 0.501, v: 0.4 }, // red indicator paint
+  { u: 0.324, v: 0.54 }, // folded handle
+  { u: 0.59, v: 0.56 }, // pierced magazine wheel
+  { u: 0.67, v: 0.35 }, // frame dial
+  { u: 0.45, v: 0.62 }, // movement plate
+  { u: 0.8, v: 0.48 }, // clear of the rounded A12 edge
+  ...[0.42, 0.44, 0.46, 0.48, 0.52, 0.54, 0.56, 0.58].map((v) => ({ u: 0.501, v })),
+];
 
 // These top-origin positions were selected against the actual Architecture
 // Rise Ground Glass raster. They cover its one-sided side return, open
@@ -66,7 +74,22 @@ const captureGroundGlassOutput = async (page: Page, canvas: Locator, path: strin
   });
   expect(hiddenSiblings).toBeGreaterThan(0);
   try {
-    return await canvas.screenshot({ animations: "disabled", path });
+    // As in the RQ3D captures, clip to the painted CSS pixels. Locator
+    // screenshots round outwards at fractional layout origins and can add a
+    // row of frame below the canvas, shifting every mirrored sample by 1 px.
+    const bounds = await canvas.boundingBox();
+    if (!bounds) throw new Error("Ground Glass canvas is not visible");
+    return await page.screenshot({
+      animations: "disabled",
+      path,
+      scale: "css",
+      clip: {
+        x: Math.round(bounds.x),
+        y: Math.round(bounds.y),
+        width: Math.round(bounds.width),
+        height: Math.round(bounds.height),
+      },
+    });
   } finally {
     await page.locator('[data-rtt-capture-previous-visibility]').evaluateAll((elements) => {
       for (const element of elements) {
@@ -182,11 +205,10 @@ test("Macro depth targets, Focus Distribution, and Raw/Upright raster stay align
   const rawPatches = await readCanvasPatches(
     rttCanvas,
     rawRttImage.toString("base64"),
-    SPECIMEN_PROFILE_V.map((v) => ({ u: 0.5, v })),
+    MECHANISM_POINTS,
   );
   await testInfo.attach("macro-depth-of-field-raw-webgl-output", { body: rawRttImage, contentType: "image/png" });
   await page.screenshot({ path: testInfo.outputPath("macro-depth-of-field-raw-rtt.png"), animations: "disabled" });
-  await page.screenshot({ path: testInfo.outputPath("macro-depth-of-field-raw.png") });
 
   await page.getByRole("radio", { name: "Upright Assist" }).check();
   await expect(page.getByTestId("focus-distribution-orientation")).toHaveText("Upright");
@@ -211,8 +233,19 @@ test("Macro depth targets, Focus Distribution, and Raw/Upright raster stay align
   const uprightPatches = await readCanvasPatches(
     rttCanvas,
     uprightRttImage.toString("base64"),
-    SPECIMEN_PROFILE_V.map((v) => ({ u: 0.5, v: 1 - v })),
+    MECHANISM_POINTS.map(({ u, v }) => ({ u: 1 - u, v: 1 - v })),
   );
+  const correct = meanPatchDifference(rawPatches, uprightPatches);
+  for (const wrong of [
+    MECHANISM_POINTS.map(({ u, v }) => ({ u, v: 1 - v })),
+    MECHANISM_POINTS.map(({ u, v }) => ({ u: 1 - u, v })),
+  ]) {
+    const samples = await readCanvasPatches(rttCanvas, uprightRttImage.toString("base64"), wrong);
+    expect(meanPatchDifference(rawPatches, samples)).toBeGreaterThan(correct + 8);
+  }
+  // Anchor orientation to an actual one-sided feature, even if both modes
+  // were accidentally reversed together.
+  expect(rawPatches[3]!.red).toBeGreaterThan(rawPatches[3]!.green + 25);
   await testInfo.attach("macro-depth-of-field-upright-webgl-output", { body: uprightRttImage, contentType: "image/png" });
   await page.screenshot({ path: testInfo.outputPath("macro-depth-of-field-upright-rtt.png"), animations: "disabled" });
   await testInfo.attach("macro-depth-of-field-orientation-samples", {
@@ -231,7 +264,6 @@ test("Macro depth targets, Focus Distribution, and Raw/Upright raster stay align
     expect(Math.abs(raw!.green - upright!.green)).toBeLessThanOrEqual(8);
     expect(Math.abs(raw!.blue - upright!.blue)).toBeLessThanOrEqual(8);
   }
-  await page.screenshot({ path: testInfo.outputPath("macro-depth-of-field-upright.png") });
 });
 
 test("Architecture Rise WebGL raster distinguishes the Raw/Upright X and Y mapping", async ({ page }, testInfo) => {
