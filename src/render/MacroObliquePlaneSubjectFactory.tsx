@@ -30,8 +30,7 @@ function mask(side: "front" | "rear", width: number, height: number) {
     color: 0xffffff,
     metalness: 0.04,
     roughness: 0.52,
-    // The populated side faces away from the teaching key. Keep the same
-    // texture on the macro material's ambient lift so the ink stays legible.
+    // Preserve the component-side print through the material-local ambient lift.
     emissiveIntensity: side === "front" ? 0.16 : 0,
     seed: 101,
     repeat: [12, 7],
@@ -83,12 +82,14 @@ export function createMacroObliquePlaneGroup({ presentation }: MacroObliquePlane
   root.position.z = toWorld(geometry.MACRO_OBLIQUE_PLANE_SURFACE_CENTER_Z_MM);
   root.rotation.x = geometry.MACRO_OBLIQUE_PLANE_SURFACE_ANGLE_RAD;
 
-  // Front drawing coordinates (u, v) use +v down. In portrait +u runs
-  // uphill and +v runs right. z=0 is the real rear cap, +z faces away.
+  // Turn over about local +u, then turn into portrait. In the tilted frame,
+  // (u, -v, z) maps to (datum.v - v, u - datum.u, thickness - z).
+  // Thus the populated cap (z = thickness) is exactly on the teaching plane.
+  const datum = geometry.MACRO_OBLIQUE_BOARD_DATUM_MM;
   const assembly = new THREE.Group();
   assembly.name = "macro-oblique-plane-plate-assembly";
-  assembly.rotation.z = Math.PI / 2;
-  assembly.position.set(toWorld(geometry.MACRO_OBLIQUE_BOARD_OFFSET_X_MM - height / 2), toWorld(-width / 2), 0);
+  assembly.rotation.set(Math.PI, 0, Math.PI / 2, "ZXY");
+  assembly.position.set(toWorld(datum.v), toWorld(-datum.u), toWorld(thickness));
   assembly.scale.setScalar(toWorld(1));
   assembly.add(substrate(width, height, thickness));
   addComponents(assembly, thickness);

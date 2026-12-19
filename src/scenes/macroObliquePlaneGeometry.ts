@@ -85,42 +85,43 @@ export const macroObliquePlaneFocusTargets: FocusTarget[] = MACRO_OBLIQUE_TARGET
   }),
 );
 
-// Physical envelope in board space. Shift only the artwork/solid across the
-// plane so the middle patch clears the RJ45 locator at (79.715, 80.5).
-export const MACRO_OBLIQUE_BOARD_OFFSET_X_MM = 0.35;
-const halfWidth = MACRO_OBLIQUE_PLATE_DIMENSIONS_MM.x / 2;
-const halfLength = MACRO_OBLIQUE_PLATE_DIMENSIONS_MM.y / 2;
+// Drawing coordinates under the optical centre, in mm from the upper left
+// of the populated face. This registration clears the ribbon, GPIO and I/O
+// housings for the fixed grid without changing its uphill direction.
+export const MACRO_OBLIQUE_BOARD_DATUM_MM = { u: 64.48, v: 40.66 } as const;
+const { u, v } = MACRO_OBLIQUE_BOARD_DATUM_MM;
+const { x: width, y: length, thickness } = MACRO_OBLIQUE_PLATE_DIMENSIONS_MM;
 const sin = Math.sin(MACRO_OBLIQUE_PLANE_SURFACE_ANGLE_RAD);
 const cos = Math.cos(MACRO_OBLIQUE_PLANE_SURFACE_ANGLE_RAD);
-const rearDepth = 0.9; // threaded insert flanges
-const frontDepth = MACRO_OBLIQUE_PLATE_DIMENSIONS_MM.thickness + 15.82; // stacked USB
+const rearDepth = thickness + 0.9; // FR4 and threaded insert flanges
+const frontDepth = 15.82; // stacked USB above the calibrated face
 
 /** Rotated board face only, independent of the calibrated sample grid. */
 export const macroObliquePlaneCompositionTargetBounds: Bounds3 = {
   min: {
-    x: MACRO_OBLIQUE_BOARD_OFFSET_X_MM - halfWidth,
-    y: -halfLength * cos,
-    z: MACRO_OBLIQUE_PLANE_SURFACE_CENTER_Z_MM - halfLength * sin,
+    x: v - width,
+    y: -u * cos,
+    z: MACRO_OBLIQUE_PLANE_SURFACE_CENTER_Z_MM - u * sin,
   },
   max: {
-    x: MACRO_OBLIQUE_BOARD_OFFSET_X_MM + halfWidth,
-    y: halfLength * cos,
-    z: MACRO_OBLIQUE_PLANE_SURFACE_CENTER_Z_MM + halfLength * sin,
+    x: v,
+    y: (length - u) * cos,
+    z: MACRO_OBLIQUE_PLANE_SURFACE_CENTER_Z_MM + (length - u) * sin,
   },
 };
 
-/** Include the switch plunger, socket lips and both component depths. */
+/** Include socket lips toward −x, the switch toward +x, and both depths. */
 const face = macroObliquePlaneCompositionTargetBounds;
 export const macroObliquePlaneSubjectBoundsMm: Bounds3 = {
   min: {
-    x: face.min.x - 3.5,
-    y: face.min.y - frontDepth * sin,
-    z: face.min.z - rearDepth * cos,
+    x: face.min.x - 2,
+    y: face.min.y - rearDepth * sin,
+    z: face.min.z - frontDepth * cos,
   },
   max: {
-    x: face.max.x + 2,
-    y: face.max.y + rearDepth * sin,
-    z: face.max.z + frontDepth * cos,
+    x: face.max.x + 3.5,
+    y: face.max.y + frontDepth * sin,
+    z: face.max.z + rearDepth * cos,
   },
 };
 

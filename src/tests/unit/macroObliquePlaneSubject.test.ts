@@ -5,7 +5,8 @@ import {
   disposeMacroObliquePlaneGroup,
 } from "../../render/MacroObliquePlaneSubjectFactory";
 import {
-  MACRO_OBLIQUE_BOARD_OFFSET_X_MM,
+  MACRO_OBLIQUE_BOARD_DATUM_MM,
+  macroObliquePlaneCompositionTargetBounds,
   MACRO_OBLIQUE_PLANE_SURFACE_NORMAL,
   MACRO_OBLIQUE_PLANE_SURFACE_CENTER_Z_MM,
   MACRO_OBLIQUE_PLATE_DIMENSIONS_MM,
@@ -40,14 +41,13 @@ describe("Macro Scene 3 planar PCB subject contract", () => {
     expect(plateAssembly).toBeInstanceOf(THREE.Group);
     expect(basePlate).toBeInstanceOf(THREE.Mesh);
 
-    const renderedNormal = new THREE.Vector3(0, 0, -1).transformDirection(plateAssembly!.matrixWorld);
+    const renderedNormal = new THREE.Vector3(0, 0, 1).transformDirection(plateAssembly!.matrixWorld);
     expect(renderedNormal.x).toBeCloseTo(MACRO_OBLIQUE_PLANE_SURFACE_NORMAL.x, 10);
     expect(renderedNormal.y).toBeCloseTo(MACRO_OBLIQUE_PLANE_SURFACE_NORMAL.y, 10);
     expect(renderedNormal.z).toBeCloseTo(MACRO_OBLIQUE_PLANE_SURFACE_NORMAL.z, 10);
 
-    const renderedSurfacePoint = new THREE.Vector3(80, -45 + MACRO_OBLIQUE_BOARD_OFFSET_X_MM, 0).applyMatrix4(
-      plateAssembly!.matrixWorld,
-    );
+    const { u, v } = MACRO_OBLIQUE_BOARD_DATUM_MM;
+    const renderedSurfacePoint = new THREE.Vector3(u, -v, 1.6).applyMatrix4(plateAssembly!.matrixWorld);
     expect(renderedSurfacePoint.x).toBeCloseTo(0, 10);
     expect(renderedSurfacePoint.y).toBeCloseTo(0, 10);
     expect(renderedSurfacePoint.z).toBeCloseTo(MACRO_OBLIQUE_PLANE_SURFACE_CENTER_Z_MM / 1000, 10);
@@ -58,6 +58,20 @@ describe("Macro Scene 3 planar PCB subject contract", () => {
     expect(size.x).toBeCloseTo(160, 5);
     expect(size.y).toBeCloseTo(90, 5);
     expect(size.z).toBeCloseTo(1.6, 5);
+
+    // Check the populated cap itself, excluding component and edge vertices.
+    const cap = pcb.geometry.groups[1];
+    const frontBounds = new THREE.Box3();
+    for (let i = cap.start; i < cap.start + cap.count; i++) {
+      const vertex = new THREE.Vector3().fromBufferAttribute(pcb.geometry.attributes.position, i);
+      frontBounds.expandByPoint(vertex.applyMatrix4(pcb.matrixWorld).multiplyScalar(1000));
+    }
+    for (const axis of ["x", "y", "z"] as const) {
+      expect(frontBounds.min[axis]).toBeCloseTo(macroObliquePlaneCompositionTargetBounds.min[axis], 5);
+      expect(frontBounds.max[axis]).toBeCloseTo(macroObliquePlaneCompositionTargetBounds.max[axis], 5);
+    }
+    expect(pcb.matrixWorld.determinant()).toBeGreaterThan(0);
+    expect(new THREE.Vector3(1, 0, 0).transformDirection(pcb.matrixWorld).y).toBeGreaterThan(0.95);
 
     const subjectBounds = new THREE.Box3().setFromObject(group);
     expect(subjectBounds.min.x).toBeGreaterThanOrEqual(macroObliquePlaneSubjectBoundsMm.min.x / 1000 - 1e-6);
@@ -81,7 +95,8 @@ describe("Macro Scene 3 planar PCB subject contract", () => {
             true,
           )[0];
           expect(hit?.object.name, JSON.stringify(sample)).toBe("macro-oblique-base-plate");
-          expect(hit.face?.materialIndex).toBe(0);
+          expect(hit.face?.materialIndex).toBe(1);
+          expect(pcb.worldToLocal(hit.point.clone()).z).toBeCloseTo(1.6, 6);
           expect(hit.point.distanceTo(point)).toBeCloseTo(0, 6);
           const normal = hit.face!.normal.clone().transformDirection(hit.object.matrixWorld);
           expect(normal.distanceTo(renderedNormal)).toBeLessThan(1e-9);
