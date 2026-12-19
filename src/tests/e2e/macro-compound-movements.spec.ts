@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFocusDistributionScores } from "./helpers/focusDistribution";
+import { openPinnedLearningDrawer } from "./helpers/learningOverlay";
 import { setStepRangeInput } from "./helpers/stepRangeInput";
 
 const TARGET_IDS = [
@@ -63,7 +64,7 @@ test("Macro 4 teaches compound Tilt + Swing + Focus through the public route", a
   await page.getByRole("button", { name: "Side", exact: true }).click();
   await expect(page.locator("section.geometry-viewport")).toHaveAttribute("data-geometry-view", "side");
 
-  await page.getByRole("button", { name: "Open Task and Feedback" }).click();
+  await openPinnedLearningDrawer(page);
   const teaching = page.getByTestId("macro-compound-teaching");
   await expect(teaching).toHaveAttribute("data-stage", "shape");
   await expect(teaching).toHaveAttribute("data-strongest-region", "centre");

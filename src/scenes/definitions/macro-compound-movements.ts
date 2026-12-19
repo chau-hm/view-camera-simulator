@@ -49,6 +49,12 @@ export const macroCompoundMovementsScene: SceneDefinition = {
   macroFocusMetricsCapability: { enabled: true },
   macroTeachingCapability: { kind: "compound-movements" },
   cameraPlacement: macroCompoundMovementsCameraPlacement,
+  // Preserve the rig inspection angle independently of the closer product
+  // view. The previous orbit was 720 mm along (-285, 154, -570) from the
+  // nominal body centre at z = -75 mm.
+  cameraInspectionPlacement: {
+    position: { x: -312.9849375, y: 169.1216855, z: -700.969875 },
+  },
   bounds: macroCompoundMovementsSceneBoundsMm,
   focusTargets: macroCompoundMovementsFocusTargets,
   compositionTargets: [

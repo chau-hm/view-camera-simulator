@@ -122,6 +122,14 @@ test("Macro Compound Movements renders a rotated conic for compound Tilt and Swi
   await page.goto("/simulator/free/macro-compound-movements?rttDiagnostics=1");
   await prepareCoverageView(page);
 
+  // The larger display extends the translucent focus and DOF planes across
+  // the rig. Isolate the rose outline at the existing inspection landmarks.
+  const overlays = page.getByRole("button", { name: "View overlays" });
+  if (await overlays.isVisible()) await overlays.click();
+  await page.getByRole("button", { name: "Hide Focus plane" }).click();
+  await page.getByRole("button", { name: "Hide DOF region" }).click();
+  if (await overlays.isVisible()) await overlays.click();
+
   const rtt = page.getByTestId("ground-glass-rtt");
   const scene = page.getByTestId("scene-canvas");
   await expect(rtt).toHaveAttribute("data-rtt-final-contentful", "true", { timeout: 60_000 });
