@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { GuidedTaskMessageRef, TaskDefinition } from "../../types/task";
+import type { GuidedTaskMessageRef, TaskDefinition, TaskCriteriaEvaluation } from "../../types/task";
 import "../../i18n";
 import { simulatorMessageKeys } from "../../i18n/simulatorMessageKeys";
 import { guidedTaskMessageKeys } from "../../i18n/guidedTaskMessageKeys";
@@ -18,6 +18,7 @@ import type { MacroCompoundMovementsTeachingModel } from "../../scenes/macroComp
 import { MacroCompoundMovementsTeachingContent } from "./MacroCompoundMovementsTeachingContent";
 
 type TaskPanelProps = {
+  hint?: TaskCriteriaEvaluation;
   task: TaskDefinition | null;
   sceneId?: string;
   showTitle?: boolean;
@@ -28,6 +29,7 @@ type TaskPanelProps = {
 };
 
 export const TaskPanel = ({
+  hint,
   task,
   sceneId,
   showTitle = true,
@@ -91,6 +93,15 @@ export const TaskPanel = ({
         <h3 className="task-summary__title">{translateMessage(guidedCopy.title)}</h3>
         <p className="task-summary__objective">{translateMessage(guidedCopy.objective)}</p>
 
+        {hint?.observation && (
+          <div aria-live="polite">
+            <p>{translateMessage(hint.observation)}</p>
+            <details key={hint.criterionId}>
+              <summary>{t(guidedTaskMessageKeys.compound.hint)}</summary>
+              <p>{translateMessage(hint.message)}</p>
+            </details>
+          </div>
+        )}
         <div className="task-summary__controls">
           <strong>{t(guidedTaskMessageKeys.common.allowedControls)}:</strong>{" "}
           {task.enabledControls.map((c) => (

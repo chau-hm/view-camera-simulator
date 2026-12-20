@@ -15,6 +15,11 @@ type GuidedLessonProgressProps = {
 
 const stageMessageKey = (stage: GuidedLessonStageId): GuidedLessonMessageKey => {
   switch (stage) {
+    case "rearTilt":
+    case "rearSwing":
+    case "frontTilt":
+    case "frontSwing":
+      return guidedLessonMessageKeys.stages[stage];
     case "observe":
       return guidedLessonMessageKeys.stages.observe;
     case "focus":
@@ -121,7 +126,7 @@ export const GuidedLessonProgress = ({
               {isComplete
                 ? t(guidedLessonMessageKeys.common.lessonComplete)
                 : t(
-                    context.stage === "depth-of-field"
+                    context.stage === "depth-of-field" || context.lessonId === "macro-compound-movements"
                       ? guidedLessonMessageKeys.common.lastStagePending
                       : guidedLessonMessageKeys.common.finalChallengePending,
                   )}

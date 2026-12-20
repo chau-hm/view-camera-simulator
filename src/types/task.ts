@@ -1,3 +1,4 @@
+import type { CompoundStage } from "../scenes/macroCompoundLesson";
 import type { CameraState } from "./camera";
 import type { ApertureValue } from "./camera";
 import type { SceneDefinition } from "./scene";
@@ -41,6 +42,8 @@ export type TaskDefinition = {
   sceneId: string;
   mode: "guided" | "free";
   enabledControls: Array<
+    | "rearTilt"
+    | "rearSwing"
     | "rise"
     | "tilt"
     | "swing"
@@ -158,6 +161,7 @@ export type MirrorViewpointRetainedCriterion = {
 };
 
 export type TaskSuccessCriterion =
+  | { type: "macro-compound"; id: string; stage: CompoundStage }
   | FocusTargetsSharpCriterion
   | MovementUsedCriterion
   | FocusUsedCriterion
@@ -179,6 +183,7 @@ export type TaskCriteriaEvaluation = {
   passed: boolean;
   score: number;
   message: GuidedTaskMessageRef;
+  observation?: GuidedTaskMessageRef;
 };
 
 export type TaskEvaluation = {
@@ -195,7 +200,7 @@ export type TaskEvaluation = {
     Partial<
       Pick<
         CameraState,
-        "frontShiftMm" | "rearShiftMm" | "rearSwingDeg" | "mirrorShiftLessonState"
+        "frontShiftMm" | "rearShiftMm" | "rearSwingDeg" | "rearTiltDeg" | "mirrorShiftLessonState"
       >
     >;
 };

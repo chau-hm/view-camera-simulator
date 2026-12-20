@@ -60,6 +60,19 @@ describe("simulator route availability", () => {
   });
 
   it.each([
+    "macro-compound-rear-tilt-01?lesson=1",
+    "macro-compound-front-swing-01?lesson=1",
+    "macro-compound-refine-01",
+    "macro-compound-aperture-01?lesson=1",
+  ])("recovers a fresh compound link at Observe for %s", async task => {
+    renderRoute(`/simulator/guided/macro-compound-movements/${task}`);
+    await waitFor(() => expect(screen.getByTestId("route-location")).toHaveTextContent(
+      "/simulator/free/macro-compound-movements?lesson=1",
+    ));
+    expect(screen.getByTestId("simulator-workspace")).toHaveTextContent("free:macro-compound-movements:none:lesson=true");
+  });
+
+  it.each([
     ["macro-bellows-extension", "free:macro-bellows-extension:none:lesson=false"],
     ["macro-depth-of-field", "free:macro-depth-of-field:none:lesson=false"],
     ["macro-oblique-plane", "free:macro-oblique-plane:none:lesson=false"],

@@ -1,3 +1,5 @@
+import { canEnterCompoundStage } from "../scenes/macroCompoundGuidedLesson";
+import { MACRO_COMPOUND_MOVEMENTS_ID } from "../scenes/macroCompoundMovementsGeometry";
 import { lazy, Suspense, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
@@ -207,6 +209,11 @@ export const SimulatorRoutePage = () => {
     !routeIsValid
   ) {
     return <Navigate to="/scenes" replace />;
+  }
+
+  if (resolvedSceneId === MACRO_COMPOUND_MOVEMENTS_ID && parsedMode === "guided" && taskId &&
+      (!guidedLessonEnabled || !canEnterCompoundStage(camera, lastInitializedRouteKey, taskId))) {
+    return <Navigate to={`/simulator/free/${resolvedSceneId}?lesson=1`} replace />;
   }
 
   if (

@@ -20,6 +20,14 @@ export const feedbackEngine = (
   void _context;
   const copy = getGuidedTaskCopy(task);
 
+  const observation = evaluation.criteria[0]?.observation;
+  if (observation) {
+    return {
+      primaryFeedback: evaluation.status === "passed" ? copy.feedback.passPrimary : copy.feedback.defaultFailPrimary,
+      secondaryFeedback: [observation],
+    };
+  }
+
   if (evaluation.status === "passed") {
     return {
       primaryFeedback: copy.feedback.passPrimary,

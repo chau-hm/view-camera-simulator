@@ -12,6 +12,10 @@ export const guidedLessonMessageKeys = {
     restartLesson: "guidedLesson.common.restartLesson",
   },
   stages: {
+    rearTilt: "guidedLesson.stages.rearTilt",
+    rearSwing: "guidedLesson.stages.rearSwing",
+    frontTilt: "guidedLesson.stages.frontTilt",
+    frontSwing: "guidedLesson.stages.frontSwing",
     observe: "guidedLesson.stages.observe",
     focus: "guidedLesson.stages.focus",
     tilt: "guidedLesson.stages.tilt",
@@ -24,6 +28,12 @@ export const guidedLessonMessageKeys = {
     finalChallenge: "guidedLesson.stages.finalChallenge",
   },
   lessons: {
+    compound: {
+      lessonName: "guidedLesson.lessons.compound.lessonName",
+      observeTitle: "guidedLesson.lessons.compound.observeTitle",
+      observeBody: "guidedLesson.lessons.compound.observeBody",
+      completionBody: "guidedLesson.lessons.compound.completionBody",
+    },
     obliqueArchitecture: {
       lessonName: "guidedLesson.lessons.obliqueArchitecture.lessonName",
       observeTitle: "guidedLesson.lessons.obliqueArchitecture.observeTitle",
@@ -67,6 +77,7 @@ export type GuidedLessonCopyMessageKeys = {
 };
 
 const guidedLessonCopyById: Record<string, GuidedLessonCopyMessageKeys> = {
+  "macro-compound-movements": guidedLessonMessageKeys.lessons.compound,
   "oblique-architecture": guidedLessonMessageKeys.lessons.obliqueArchitecture,
   "architecture-foreground": guidedLessonMessageKeys.lessons.architectureForeground,
   "interior-corner": guidedLessonMessageKeys.lessons.interiorCorner,

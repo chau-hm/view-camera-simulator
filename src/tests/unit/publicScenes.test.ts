@@ -206,8 +206,8 @@ describe("public scene catalog integrity", () => {
     expect(catalogMacroEntries.map(({ id }) => id)).toEqual([...macroSceneIds]);
     expect(catalogMacroEntries.every(({ groupId }) => groupId === "macro-photography")).toBe(true);
     expect(catalogMacroEntries.map(({ availability }) => availability)).toEqual(["available", "available", "available", "available"]);
-    expect(catalogMacroEntries.map(({ availableModes }) => availableModes)).toEqual([["free"], ["free"], ["free"], ["free"]]);
-    expect(catalogMacroEntries.every(({ guidedTaskId, guidedTaskIds, guidedLesson, lesson }) =>
+    expect(catalogMacroEntries.map(({ availableModes }) => availableModes)).toEqual([["free"], ["free"], ["free"], ["free","guided"]]);
+    expect(catalogMacroEntries.slice(0, 3).every(({ guidedTaskId, guidedTaskIds, guidedLesson, lesson }) =>
       guidedTaskId === undefined &&
       guidedTaskIds === undefined &&
       guidedLesson === undefined &&
@@ -216,7 +216,7 @@ describe("public scene catalog integrity", () => {
     expect(macroSceneIds.every((id) => scenePublication[id] === true)).toBe(true);
   });
 
-  it("publishes Macro Scene 4 as Free Practice only", () => {
+  it("publishes Macro Scene 4 with the full seven-stage lesson and Free Practice", () => {
     const entry = publicSceneCatalog.find(
       (candidate) => candidate.id === "macro-compound-movements",
     )!;
@@ -224,12 +224,15 @@ describe("public scene catalog integrity", () => {
     expect(entry).toMatchObject({
       id: "macro-compound-movements",
       availability: "available",
-      availableModes: ["free"],
+      availableModes: ["free", "guided"],
       thumbnailAsset: "assets/macro-compound-movements.webp",
+      guidedTaskId: "macro-compound-aperture-01",
+      guidedLesson: {
+        includeObserveStage: true,
+        taskStageIds: ["rearTilt", "rearSwing", "frontTilt", "frontSwing", "refine", "aperture"],
+      },
     });
-    expect(entry.guidedTaskId).toBeUndefined();
-    expect(entry.guidedTaskIds).toBeUndefined();
-    expect(entry.guidedLesson).toBeUndefined();
+    expect(entry.guidedTaskIds).toHaveLength(6);
     expect(entry.lesson).toBeUndefined();
     expect(
       isValidSimulatorRoute({

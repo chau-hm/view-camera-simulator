@@ -1,3 +1,6 @@
+import { compoundStageFor, compoundMovementControls } from "../scenes/macroCompoundLesson";
+import { MACRO_COMPOUND_MOVEMENTS_ID, MACRO_COMPOUND_MOVEMENTS_APERTURE } from "../scenes/macroCompoundMovementsGeometry";
+import type { GuidedControlId } from "../core/tasks/guidedTaskCopyKeys";
 import { create } from "zustand";
 import { getTaskById } from "../core/tasks/taskRegistry";
 import { clamp } from "../core/math/clamps";
@@ -653,6 +656,32 @@ const createCalibrationSession = (
   };
 };
 
+const inCompoundLesson = (state: AppStore) =>
+  state.camera.activeSceneId === MACRO_COMPOUND_MOVEMENTS_ID &&
+  (state.camera.mode === "guided" || state.lastInitializedRouteKey?.endsWith(":lesson"));
+
+function compoundLocked(state: AppStore, control?: GuidedControlId) {
+  if (!inCompoundLesson(state)) return false;
+  const task = state.camera.activeTaskId && getTaskById(state.camera.activeTaskId);
+  return !control || !task || !task.enabledControls.includes(control);
+}
+
+// Store-level task resets clear only editable values. The public Restart
+// lesson link deliberately returns to neutral Observe instead.
+function resetCompoundStage(state: AppStore) {
+  const preset = getSceneById(MACRO_COMPOUND_MOVEMENTS_ID)!.cameraPreset;
+  const camera = { ...state.camera };
+  for (const field of ["frontTiltDeg", "frontSwingDeg", "rearTiltDeg", "rearSwingDeg"] as const) {
+    if (!compoundLocked(state, compoundMovementControls[field])) camera[field] = 0;
+  }
+  if (!compoundLocked(state, "focusDistance")) {
+    camera.focusDistanceMm = camera.lastFiniteFocusDepthMm = preset.focusDistanceMm;
+  }
+  camera.aperture = MACRO_COMPOUND_MOVEMENTS_APERTURE;
+  return { camera, task: { ...state.task, currentTaskEvaluation: null },
+    sceneResetGeneration: state.sceneResetGeneration + 1 };
+}
+
 export const useAppStore = create<AppStore>((set, get) => ({
   camera: DEFAULT_CAMERA_STATE,
   scene: {
@@ -1174,6 +1203,12 @@ export const useAppStore = create<AppStore>((set, get) => ({
         lessonEntry,
       );
 
+      const compoundLesson = lessonEntry && sceneId === MACRO_COMPOUND_MOVEMENTS_ID;
+      const compoundStage = compoundLesson ? compoundStageFor(taskId) : undefined;
+      const preserveCompound = compoundStage && state.camera.activeSceneId === sceneId &&
+        state.lastInitializedRouteKey?.endsWith(":lesson");
+      const preserveLesson = preserveInteriorCornerLessonState || preserveCompound;
+
       let nextCamera: CameraState = { ...state.camera };
       const routeTask = taskId ? getTaskById(taskId) : undefined;
       const routeMirrorShiftLessonState =
@@ -1200,7 +1235,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
             0
           : 0;
 
-      if (!preserveInteriorCornerLessonState) {
+      if (!preserveLesson) {
         try {
           const scene = getSceneById(sceneId);
           if (scene) {
@@ -1224,7 +1259,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
       }
 
       if (taskId) {
-        if (preserveInteriorCornerLessonState) {
+        if (preserveLesson) {
           nextCamera.activeTaskId = taskId;
         } else {
           try {
@@ -1321,7 +1356,14 @@ export const useAppStore = create<AppStore>((set, get) => ({
         activeTaskId: taskId ?? null,
         frontShiftMm: routeFrontShiftMm,
         rearShiftMm: routeRearShiftMm,
-        rearSwingDeg: routeRearSwingDeg,
+        rearSwingDeg: preserveCompound ? state.camera.rearSwingDeg : routeRearSwingDeg,
+        ...(compoundLesson ? {
+          aperture: MACRO_COMPOUND_MOVEMENTS_APERTURE,
+          ...(!compoundStage ? { gridEnabled: true, groundGlassAssistEnabled: true } : {}),
+          geometryView: compoundStage === "frontSwing" ? "top"
+            : compoundStage === "frontTilt" || !compoundStage ? "side"
+            : nextCamera.geometryView,
+        } : {}),
         viewpointAnchor: "mid",
         cameraRigPlacement:
           sceneId === "mirror-shift"
@@ -1376,6 +1418,11 @@ export const useAppStore = create<AppStore>((set, get) => ({
         ...state.ui,
         mode,
         showOpticalGeometry: resolveInitialOpticalGeometryVisibility(routeTask),
+        ...(compoundLesson ? {
+          geometryView: nextCamera.geometryView,
+          groundGlassAssistEnabled: nextCamera.groundGlassAssistEnabled,
+          gridEnabled: nextCamera.gridEnabled,
+        } : {}),
       };
 
       return {
@@ -1428,7 +1475,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   setSelectedMovement: (movement) =>
     set((state) =>
-      isMovementLocked(state.camera.activeSceneId)
+      compoundLocked(state) || isMovementLocked(state.camera.activeSceneId)
         ? {}
         : {
             camera: {
@@ -1449,7 +1496,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   setRise: (value) =>
     set((state) =>
-      isMovementLocked(state.camera.activeSceneId)
+      compoundLocked(state) || isMovementLocked(state.camera.activeSceneId)
         ? {}
         : {
             ...(state.camera.viewpointAnchor !== "mid" && isCameraMovementsScene(state.camera.activeSceneId)
@@ -1477,7 +1524,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   setTilt: (value) =>
     set((state) =>
-      isMovementLocked(state.camera.activeSceneId)
+      compoundLocked(state, "tilt") || isMovementLocked(state.camera.activeSceneId)
         ? {}
         : {
             ...(state.camera.viewpointAnchor !== "mid" && isCameraMovementsScene(state.camera.activeSceneId)
@@ -1505,7 +1552,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   setSwing: (value) =>
     set((state) =>
-      isMovementLocked(state.camera.activeSceneId)
+      compoundLocked(state, "swing") || isMovementLocked(state.camera.activeSceneId)
         ? {}
         : {
             ...(state.camera.viewpointAnchor !== "mid" && isCameraMovementsScene(state.camera.activeSceneId)
@@ -1533,7 +1580,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   setRearRise: (value) =>
     set((state) =>
-      isMovementLocked(state.camera.activeSceneId)
+      compoundLocked(state) || isMovementLocked(state.camera.activeSceneId)
         ? {}
         : {
             ...(state.camera.viewpointAnchor !== "mid" && isCameraMovementsScene(state.camera.activeSceneId)
@@ -1561,7 +1608,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   setRearShift: (value) =>
     set((state) =>
-      isMovementLocked(state.camera.activeSceneId) ||
+      compoundLocked(state) || isMovementLocked(state.camera.activeSceneId) ||
       !isCanonicalMovementAvailable(state.camera.activeSceneId, "rearShiftMm") ||
       !Number.isFinite(value)
         ? {}
@@ -1585,7 +1632,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   setRearTilt: (value) =>
     set((state) =>
-      isMovementLocked(state.camera.activeSceneId)
+      compoundLocked(state, "rearTilt") || isMovementLocked(state.camera.activeSceneId)
         ? {}
         : {
             ...(state.camera.viewpointAnchor !== "mid" && isCameraMovementsScene(state.camera.activeSceneId)
@@ -1613,7 +1660,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   setRearSwing: (value) =>
     set((state) =>
-      isMovementLocked(state.camera.activeSceneId) ||
+      compoundLocked(state, "rearSwing") || isMovementLocked(state.camera.activeSceneId) ||
       !isCanonicalMovementAvailable(state.camera.activeSceneId, "rearSwingDeg") ||
       !Number.isFinite(value)
         ? {}
@@ -1660,6 +1707,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   setFocusDistance: (value) =>
     set((state) => {
+      if (compoundLocked(state, "focusDistance")) return {};
       if (isFocusDistanceLocked(state.camera.activeSceneId)) return {};
       const resolvedFocusDistanceMm = Number.isFinite(value)
         ? clampFocusDistanceForScene(
@@ -1724,6 +1772,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   setAperture: (value) =>
     set((state) => {
+      if (compoundLocked(state, "aperture")) return {};
       const sceneId = state.camera.activeSceneId;
       const taskId = state.camera.activeTaskId ?? state.task.activeTaskId;
       const taskApertureEnabled =
@@ -1786,6 +1835,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   resetMovements: () =>
     set((state) => {
+      if (inCompoundLesson(state)) return resetCompoundStage(state);
       const sceneId = state.camera.activeSceneId;
       const defaultMovement = resolveDefaultMovement(sceneId);
       const scenePreset = resolveScenePresetReset(sceneId);
@@ -1861,6 +1911,7 @@ export const useAppStore = create<AppStore>((set, get) => ({
 
   restartTask: () =>
     set((state) => {
+      if (inCompoundLesson(state)) return resetCompoundStage(state);
       const activeTask = state.task.activeTaskId
         ? getTaskById(state.task.activeTaskId)
         : undefined;
