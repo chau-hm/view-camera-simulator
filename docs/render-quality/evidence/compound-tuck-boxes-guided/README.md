@@ -1,6 +1,6 @@
 # Compound Macro Still Life guided lesson
 
-Open **Scenes → Compound Macro Still Life → Guided Lesson**. These are full application screenshots from the [public browser test](../../../../src/tests/e2e/macro-compound-guided-lesson.spec.ts), using the source committed as `fc7bf3fbfcf56b756a119def6dd2a726fc18bff3` (src tree `e37e688b841d726fa5362ee6beb53e042ed97c64`). Chrome on macOS, headless with ANGLE Metal, Standard quality, 1440 × 960 CSS pixels, desktop DPR 1. Each screenshot followed the current completed Ground Glass request. WebP delivery copies use cwebp quality 92 with sharp YUV. The drawer scroll position varies with the control under inspection.
+Open **Scenes → Compound Macro Still Life → Guided Lesson**. These are full application screenshots from the [guided flow](../../../../src/tests/e2e/helpers/compoundGuidedLesson.ts), now a step in the [public browser test](../../../../src/tests/e2e/macro-compound-movements.spec.ts). Captures used `fc7bf3fbfcf56b756a119def6dd2a726fc18bff3` (src tree `e37e688b841d726fa5362ee6beb53e042ed97c64`). Chrome on macOS, headless with ANGLE Metal, Standard quality, 1440 × 960 CSS pixels, desktop DPR 1. Each screenshot followed the current completed Ground Glass request. WebP delivery copies use cwebp quality 92 with sharp YUV. The drawer scroll position varies with the control under inspection.
 
 ## Shape before sharpness
 

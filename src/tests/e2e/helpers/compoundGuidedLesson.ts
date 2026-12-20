@@ -1,21 +1,13 @@
-import { expect, test } from "@playwright/test";
-import { getLearningDrawer, openLearningFeedback } from "./helpers/learningOverlay";
-import { setStepRangeInput } from "./helpers/stepRangeInput";
+import { expect, type Page, type TestInfo } from "@playwright/test";
+import { getLearningDrawer, openLearningFeedback } from "./learningOverlay";
+import { setStepRangeInput } from "./stepRangeInput";
 
 const scene = "macro-compound-movements";
 const observe = `/simulator/free/${scene}?lesson=1`;
 const names = ["Rear Tilt", "Rear Swing", "Front Tilt", "Front Swing", "Focus distance"];
 
-test("Compound Macro learns shape, orientation, placement and aperture with public steps", async ({
-  page,
-}, info) => {
-  test.setTimeout(300_000);
+export async function exerciseCompoundGuidedLesson(page: Page, info: TestInfo) {
   await page.setViewportSize({ width: 1440, height: 960 });
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  page.on("console", (m) => {
-    if (m.type() === "error") errors.push(m.text());
-  });
   const drawer = getLearningDrawer(page);
   const slider = (index: number) => page.getByRole("slider", { name: names[index], exact: true });
   const aperture = page.getByRole("radiogroup", { name: "Aperture" });
@@ -194,5 +186,4 @@ test("Compound Macro learns shape, orientation, placement and aperture with publ
   await page.reload();
   await stage(1, []);
   await expect(slider(0)).toHaveValue("0");
-  expect(errors).toEqual([]);
-});
+}
