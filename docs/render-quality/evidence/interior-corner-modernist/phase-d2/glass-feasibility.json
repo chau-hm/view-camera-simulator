@@ -1,0 +1,298 @@
+{
+  "decision": "OPAQUE_TIMBER_FALLBACK_SELECTED",
+  "runtimeBase": "4a5ce1090394d69c1e0a8c1b3775167377168a4c",
+  "candidatePatchSha256": "c63ba911b1f0b2c142227809caf225bc568bea6311ef4d89f5471187d243cb11",
+  "candidatePatchRetainedAt": ".dream-loop/interior-corner/phase-d2/coffee-glass/G1.patch",
+  "candidateMaterial": {
+    "color": "#bfcec5",
+    "opacity": 0.18,
+    "roughness": 0.28,
+    "metalness": 0,
+    "depthTest": true,
+    "depthWrite": false,
+    "shadowCaster": false
+  },
+  "interpretation": "CPU depth rays establish a tabletop/background geometry separation. The mounted WebGL2 trial shows a bright band and weak grazing support. GPU depth readback, architectural glazing and native rendering remain unqualified.",
+  "geometryProbe": {
+    "G0": {
+      "top": {
+        "minimumMm": [
+          -285,
+          -1056,
+          4472.5
+        ],
+        "maximumMm": [
+          845,
+          -1024,
+          5907.5
+        ],
+        "sizeMm": [
+          1130,
+          32,
+          1435
+        ]
+      },
+      "trestleFront": {
+        "minimumMm": [
+          -149.155,
+          -1382,
+          4819
+        ],
+        "maximumMm": [
+          709.155,
+          -1056,
+          4881
+        ],
+        "sizeMm": [
+          858.31,
+          326,
+          62
+        ]
+      },
+      "trestleBack": {
+        "minimumMm": [
+          -149.155,
+          -1382,
+          5499
+        ],
+        "maximumMm": [
+          709.155,
+          -1056,
+          5561
+        ],
+        "sizeMm": [
+          858.31,
+          326,
+          62
+        ]
+      },
+      "scene": {
+        "objectCount": 241,
+        "meshCount": 214,
+        "renderableMeshCount": 214,
+        "instancedMeshCount": 0,
+        "lightCount": 1,
+        "lineCount": 0,
+        "pointsCount": 0,
+        "uniqueGeometryCount": 208,
+        "uniqueMaterialCount": 28,
+        "uniqueTextureCount": 15,
+        "triangleCount": 43612,
+        "instancedTriangleCount": 0,
+        "effectiveTriangleCount": 43612,
+        "renderableEffectiveTriangleCount": 43612
+      },
+      "resetLensRays": [
+        {
+          "sampleMm": [
+            360,
+            -1024,
+            5650
+          ],
+          "top": {
+            "name": "interior-corner-coffee-top",
+            "mm": [
+              360,
+              -1024,
+              5650
+            ]
+          },
+          "nextOpaqueHit": {
+            "name": "interior-corner-floor",
+            "mm": [
+              492.188,
+              -1400,
+              7724.609
+            ]
+          }
+        },
+        {
+          "sampleMm": [
+            280,
+            -1024,
+            5700
+          ],
+          "top": {
+            "name": "interior-corner-coffee-top",
+            "mm": [
+              280,
+              -1024,
+              5700
+            ]
+          },
+          "nextOpaqueHit": {
+            "name": "interior-corner-floor",
+            "mm": [
+              382.813,
+              -1400,
+              7792.969
+            ]
+          }
+        },
+        {
+          "sampleMm": [
+            -130,
+            -1024,
+            5250
+          ],
+          "top": {
+            "name": "interior-corner-coffee-top",
+            "mm": [
+              -130,
+              -1024,
+              5250
+            ]
+          },
+          "nextOpaqueHit": {
+            "name": "interior-corner-rug-pile",
+            "mm": [
+              -175.449,
+              -1382,
+              7085.449
+            ]
+          }
+        }
+      ]
+    },
+    "G1": {
+      "top": {
+        "minimumMm": [
+          -285,
+          -1056,
+          4472.5
+        ],
+        "maximumMm": [
+          845,
+          -1024,
+          5907.5
+        ],
+        "sizeMm": [
+          1130,
+          32,
+          1435
+        ]
+      },
+      "trestleFront": {
+        "minimumMm": [
+          -149.155,
+          -1382,
+          4819
+        ],
+        "maximumMm": [
+          709.155,
+          -1056,
+          4881
+        ],
+        "sizeMm": [
+          858.31,
+          326,
+          62
+        ]
+      },
+      "trestleBack": {
+        "minimumMm": [
+          -149.155,
+          -1382,
+          5499
+        ],
+        "maximumMm": [
+          709.155,
+          -1056,
+          5561
+        ],
+        "sizeMm": [
+          858.31,
+          326,
+          62
+        ]
+      },
+      "scene": {
+        "objectCount": 241,
+        "meshCount": 214,
+        "renderableMeshCount": 214,
+        "instancedMeshCount": 0,
+        "lightCount": 1,
+        "lineCount": 0,
+        "pointsCount": 0,
+        "uniqueGeometryCount": 208,
+        "uniqueMaterialCount": 29,
+        "uniqueTextureCount": 15,
+        "triangleCount": 43612,
+        "instancedTriangleCount": 0,
+        "effectiveTriangleCount": 43612,
+        "renderableEffectiveTriangleCount": 43612
+      },
+      "resetLensRays": [
+        {
+          "sampleMm": [
+            360,
+            -1024,
+            5650
+          ],
+          "top": {
+            "name": "interior-corner-coffee-top-glass-trial",
+            "mm": [
+              360,
+              -1024,
+              5650
+            ]
+          },
+          "nextOpaqueHit": {
+            "name": "interior-corner-floor",
+            "mm": [
+              492.188,
+              -1400,
+              7724.609
+            ]
+          }
+        },
+        {
+          "sampleMm": [
+            280,
+            -1024,
+            5700
+          ],
+          "top": {
+            "name": "interior-corner-coffee-top-glass-trial",
+            "mm": [
+              280,
+              -1024,
+              5700
+            ]
+          },
+          "nextOpaqueHit": {
+            "name": "interior-corner-floor",
+            "mm": [
+              382.813,
+              -1400,
+              7792.969
+            ]
+          }
+        },
+        {
+          "sampleMm": [
+            -130,
+            -1024,
+            5250
+          ],
+          "top": {
+            "name": "interior-corner-coffee-top-glass-trial",
+            "mm": [
+              -130,
+              -1024,
+              5250
+            ]
+          },
+          "nextOpaqueHit": {
+            "name": "interior-corner-rug-pile",
+            "mm": [
+              -175.449,
+              -1382,
+              7085.449
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

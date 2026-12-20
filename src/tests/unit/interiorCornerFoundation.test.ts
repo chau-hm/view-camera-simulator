@@ -368,8 +368,12 @@ describe("Interior Corner scene foundation", () => {
   });
 
   it("builds one shared room subject with stable wall anchors and explicit disposal", () => {
+    const variationDescriptor = resolveSceneVariationDescriptor(
+      interiorCornerScene, createSceneVariantIdentity("interior-corner", 0, 1),
+    );
+    if (!variationDescriptor) throw new Error("Missing historical Interior Corner descriptor");
     const group = createInteriorCornerGroup({
-      presentation: INTERIOR_CORNER_PRESENTATION,
+      presentation: INTERIOR_CORNER_PRESENTATION, variationDescriptor,
     });
 
     expect(group.name).toBe("interior-corner-subject");
@@ -399,7 +403,11 @@ describe("Interior Corner scene foundation", () => {
   });
 
   it("keeps variation support data aligned with the rendered console, bench, and rug surfaces", () => {
-    const group = createInteriorCornerGroup({ presentation: INTERIOR_CORNER_PRESENTATION });
+    const variationDescriptor = resolveSceneVariationDescriptor(
+      interiorCornerScene, createSceneVariantIdentity("interior-corner", 0, 1),
+    );
+    if (!variationDescriptor) throw new Error("Missing historical Interior Corner descriptor");
+    const group = createInteriorCornerGroup({ presentation: INTERIOR_CORNER_PRESENTATION, variationDescriptor });
     const surfaces = [
       ["interior-corner-console-top", furnitureSupportSurfacesMm.consoleTop],
       ["interior-corner-bench-seat", furnitureSupportSurfacesMm.benchSeat],

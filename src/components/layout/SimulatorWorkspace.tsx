@@ -441,21 +441,8 @@ export const SimulatorWorkspace = ({
     ],
   );
   const macroCompoundTeaching = useMemo(
-    () =>
-      resolveMacroCompoundMovementsTeaching({
-        capability: safeScene.macroTeachingCapability,
-        frontTiltDeg: camera.frontTiltDeg,
-        frontSwingDeg: camera.frontSwingDeg,
-        focusObjectDistanceMm: opticsState.diagnostics.focusObjectDistanceMm,
-        focusTargets: opticsState.focusTargets,
-      }),
-    [
-      camera.frontSwingDeg,
-      camera.frontTiltDeg,
-      opticsState.diagnostics.focusObjectDistanceMm,
-      opticsState.focusTargets,
-      safeScene.macroTeachingCapability,
-    ],
+    () => resolveMacroCompoundMovementsTeaching(safeScene, camera, opticsState),
+    [safeScene, camera, opticsState],
   );
   const activeTeachingCaseId = useMemo<CameraMovementPublicCaseId | null>(() => {
     if (
@@ -1017,6 +1004,12 @@ export const SimulatorWorkspace = ({
               {!movementLocked ? (showPublicTeachingControls ? (
                 <div className="sim-section">
                   <CameraMovementTeachingControls />
+                </div>
+              ) : safeScene.macroTeachingCapability?.kind === "compound-movements" ? (
+                <div className="sim-section">
+                  {safeScene.movementCapabilities?.available.map((movement) => (
+                    <SingleMovementControl key={movement} movement={movement} />
+                  ))}
                 </div>
               ) : (safeScene.movementCapabilities?.selectionMode === "single" && selectedMovement) ? (
                 <>

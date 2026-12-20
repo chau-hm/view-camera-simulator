@@ -54,6 +54,25 @@ function enforcementManifestBytes() {
   return prior;
 }
 
+// Recover the earlier reviewed router from the exact activation insertion.
+const priorDreamLoopRouterBytes = () => {
+  const current = readFileSync(routerPath, "utf8");
+  const insertion = `// Activation changes only the current capture expectation. Keep the reviewed
+// preview bundle valid for its original source and require exact bytes for both.
+const dreamLoopProductionCaptureInputs = new Map(dreamLoopCaptureInputs);
+dreamLoopProductionCaptureInputs.set("src/tests/e2e/dream-loop-capture.spec.ts", "95657ad9730d86cec3557624d45003eafeea1d2cceac79bf70e53e010530e3d7");
+`;
+  const newCheck = '[dreamLoopCaptureInputs, dreamLoopProductionCaptureInputs].some((inputs) => hasAuditedInputBytes(inputs, readContent))';
+  const oldCheck = 'hasAuditedInputBytes(dreamLoopCaptureInputs, readContent)';
+  expect(current.split(insertion)).toHaveLength(2);
+  expect(current.split(newCheck)).toHaveLength(2);
+  const previous = Buffer.from(current.replace(insertion, "").replace(newCheck, oldCheck));
+  expect(gitBlob(previous)).toBe(reviewedRouterBlob);
+  return previous;
+};
+
+// Independently recover the old fixture from the three declared rows and check its
+// historical Git ID. This also works in ordinary CI's depth-one checkout.
 function as2ManifestBytes() {
   const text = enforcementManifestBytes().toString("utf8");
   const prior = Buffer.from(text.replace(`    "scripts/require-a2-qualification.mjs",
@@ -141,8 +160,7 @@ it("authenticates CIQ and A2 ordinary ownership additions and preserves every ol
 it("replays the three CIQ inputs with the prior policy and keeps unknown or shared paths conservative", () => {
   const dir = mkdtempSync(join(tmpdir(), "ciq-prior-routing-"));
   try {
-    const router = readFileSync(routerPath);
-    expect(gitBlob(router)).toBe(reviewedRouterBlob);
+    const router = priorDreamLoopRouterBytes();
     writeFileSync(join(dir, "router.mjs"), router);
     writeFileSync(join(dir, "historical-evidence-manifest.json"), bootstrapManifestBytes());
     const program = `import { classifyCompleteChangedPaths as classify } from "./router.mjs";
@@ -258,6 +276,11 @@ describe("exact-source historical validation evidence", () => {
       expect(compatibleSourceRouter(reviewed, dreamLoop)).toBe(true);
       expect(compatibleSourceRouter(reviewed, `0${dreamLoop.slice(1)}`)).toBe(false);
     }
+    const activated = "992bb8f1c27a3034ee506797f959cbb4a1504d85";
+    expect(gitBlob(readFileSync(routerPath))).toBe(activated);
+    expect(compatibleSourceRouter(dreamLoop, activated)).toBe(true);
+    expect(compatibleSourceRouter(mirror, activated)).toBe(true);
+    expect(compatibleSourceRouter("0".repeat(40), activated)).toBe(false);
     expect(compatibleSourceRouter("0".repeat(40), dreamLoop)).toBe(false);
     expect(compatibleSourceRouter("0".repeat(40), mirror)).toBe(false);
     expect(compatibleSourceRouter(current, "0".repeat(40))).toBe(false);
@@ -410,7 +433,7 @@ describe("exact-source historical validation evidence", () => {
   });
 });
 
-it.each(["A2 bootstrap", "CIQ successor", "QSP1 successor", "AS2 successor", "A2 enforcement", "release evidence"])("requires both source-bound Mirror Shift lanes for the %s manifest", (era) => {
+it.each(["A2 bootstrap", "CIQ successor", "QSP1 successor", "AS2 successor", "A2 enforcement preview", "A2 enforcement", "release evidence", "integrated release"])("requires both source-bound Mirror Shift lanes for the %s manifest", (era) => {
   const dir = mkdtempSync(join(tmpdir(), "a2-bootstrap-release-"));
   const git = (...args: string[]) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" }).trim();
   try {
@@ -418,7 +441,15 @@ it.each(["A2 bootstrap", "CIQ successor", "QSP1 successor", "AS2 successor", "A2
     mkdirSync(join(dir, "scripts"));
     mkdirSync(join(dir, ".github/workflows"), { recursive: true });
     for (const path of ["scripts/historical-evidence-manifest.json", "scripts/historical-evidence-routing.mjs", ".github/workflows/mirror-shift-qualification.yml"]) {
-      writeFileSync(join(dir, path), path !== manifestPath || era === "release evidence" ? readFileSync(path) : era === "A2 enforcement" ? enforcementManifestBytes() : era === "AS2 successor" ? as2ManifestBytes() : era === "QSP1 successor" ? qsp1ManifestBytes() : era === "A2 bootstrap" ? bootstrapManifestBytes() : ciqManifestBytes());
+      if (path === routerPath && !["A2 enforcement", "integrated release"].includes(era)) {
+        writeFileSync(join(dir, path), priorDreamLoopRouterBytes());
+      } else {
+        const current = path !== manifestPath || era === "release evidence" || era === "integrated release";
+        writeFileSync(join(dir, path), current ? readFileSync(path) :
+          era.startsWith("A2 enforcement") ? enforcementManifestBytes() :
+          era === "AS2 successor" ? as2ManifestBytes() : era === "QSP1 successor" ? qsp1ManifestBytes() :
+          era === "A2 bootstrap" ? bootstrapManifestBytes() : ciqManifestBytes());
+      }
     }
     git("add", ".");
     git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "--quiet", "-m", "Selected source");
@@ -445,8 +476,21 @@ it.each(["A2 bootstrap", "CIQ successor", "QSP1 successor", "AS2 successor", "A2
       const unavailable = () => { throw new Error("browser evidence should not be requested for an unknown policy"); };
       expect(() => sourceEraOwnership(git("rev-parse", "HEAD"), {}, {
         repositoryRoot: dir, findMirrorEvidence: unavailable, supplementMirrorEvidence: unavailable,
-      })).toThrow(/source-era-(?:ordinary-ci-policy|a2-router)-unverified/);
+      })).toThrow(/source-era-(?:ordinary-ci-policy|a2-router|release-workflow)-unverified/);
     };
+    if (era === "integrated release") {
+      const workflow = ".github/workflows/mirror-shift-qualification.yml";
+      writeFileSync(join(dir, workflow), "unreviewed workflow");
+      git("add", workflow);
+      rejectUnknownTuple();
+      writeFileSync(join(dir, workflow), readFileSync(workflow));
+      git("add", workflow);
+    }
+    if (era === "A2 enforcement" || era === "integrated release") {
+      writeFileSync(join(dir, manifestPath), as2ManifestBytes());
+      rejectUnknownTuple();
+      writeFileSync(join(dir, manifestPath), manifest);
+    }
     writeFileSync(join(dir, manifestPath), Buffer.concat([manifest, Buffer.from("\n")]));
     rejectUnknownTuple();
     writeFileSync(join(dir, manifestPath), manifest);

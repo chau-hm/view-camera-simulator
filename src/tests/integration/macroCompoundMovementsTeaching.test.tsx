@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 import { SimulatorWorkspace } from "../../components/layout/SimulatorWorkspace";
@@ -24,93 +24,70 @@ const renderScene = () =>
     </MemoryRouter>,
   );
 
+const setSlider = (name: string, value: number) =>
+  fireEvent.change(screen.getByRole("slider", { name }), { target: { value: String(value) } });
+
 describe("Macro Scene 4 teaching", () => {
-  it("keeps the teaching stages driven by the three physical regions", async () => {
+  it("shows live shape, focus and framing in the existing task and feedback views", async () => {
     renderScene();
-
     fireEvent.click(await screen.findByRole("button", { name: "Open Task and Feedback" }));
-    const taskView = screen.getByTestId("learning-overlay-task-view");
     const teaching = screen.getByTestId("macro-compound-teaching");
-    const focus = screen.getByRole("slider", { name: "Focus distance" });
-    const tilt = screen.getByRole("slider", { name: "Tilt" });
-    const swing = screen.getByRole("slider", { name: "Swing" });
+    expect(teaching).toHaveTextContent("Check shape");
+    expect(teaching).toHaveTextContent("Full coverage");
+    expect(teaching).toHaveTextContent("Star · Acceptable");
+    expect(teaching).not.toHaveTextContent("490 mm");
 
-    expect(focus).toHaveValue("500");
-    expect(tilt).toHaveValue("0");
-    expect(swing).toHaveValue("0");
-    expect(teaching).toHaveAttribute("data-stage", "focus-exploration");
-    expect(teaching).toHaveAttribute("data-strongest-region", "centre");
-    expect(taskView).toHaveTextContent(/both movements neutral/i);
-    expect(taskView).not.toHaveTextContent("+3.4°");
-    expect(taskView).not.toHaveTextContent("-2.8°");
-    expect(taskView).not.toHaveTextContent("490 mm");
+    setSlider("Front Tilt", -1.5);
+    setSlider("Front Swing", 8.4);
+    setSlider("Focus distance", 470);
+    expect(teaching).toHaveTextContent("Sharp at f/5.6 · 3/3");
+    expect(teaching).toHaveTextContent("Check shape");
+    fireEvent.click(screen.getByRole("button", { name: "Reset movements" }));
 
-    fireEvent.change(tilt, { target: { value: "2" } });
-    await waitFor(() => expect(teaching).toHaveAttribute("data-stage", "tilt-only"));
-    expect(taskView).toHaveTextContent(/one orientation component/i);
-    expect(taskView).toHaveTextContent(/second orientation component/i);
-
-    fireEvent.change(tilt, { target: { value: "0" } });
-    fireEvent.change(swing, { target: { value: "-2" } });
-    await waitFor(() => expect(teaching).toHaveAttribute("data-stage", "swing-only"));
-    expect(taskView).toHaveTextContent(/lateral orientation component/i);
-
-    fireEvent.change(tilt, { target: { value: "2" } });
-    fireEvent.change(focus, { target: { value: "490" } });
-    await waitFor(() => expect(teaching).toHaveAttribute("data-stage", "compound-alignment"));
-    expect(teaching).toHaveAttribute("data-tilt-neutral", "false");
-    expect(teaching).toHaveAttribute("data-swing-neutral", "false");
-    expect(taskView).toHaveTextContent(/two orientation components/i);
-
-    fireEvent.change(tilt, { target: { value: "3.3" } });
-    fireEvent.change(swing, { target: { value: "-2.7" } });
-    await waitFor(() => expect(teaching).toHaveAttribute("data-stage", "refine-compound"));
-    expect(teaching).toHaveAttribute("data-sharp-count", "2");
-    expect(taskView).toHaveTextContent(/public 0.1° Tilt and Swing steps/i);
-
-    fireEvent.change(tilt, { target: { value: "3.4" } });
-    fireEvent.change(swing, { target: { value: "-2.8" } });
-    await waitFor(() => expect(teaching).toHaveAttribute("data-stage", "aligned"));
-    expect(teaching).toHaveAttribute("data-sharp-count", "3");
-    expect(teaching).toHaveAttribute("data-all-sharp", "true");
-    expect(taskView).toHaveTextContent(/all three critical faces/i);
-    expect(taskView).toHaveTextContent(/without relying on extra depth of field/i);
-
+    setSlider("Rear Tilt", 6.9);
+    setSlider("Rear Swing", -7.4);
+    expect(teaching).toHaveTextContent("Shape corrected");
+    expect(teaching).toHaveTextContent("Sharp at f/5.6 · 0/3");
+    setSlider("Front Tilt", 3.4);
+    setSlider("Front Swing", 3.2);
+    setSlider("Focus distance", 490);
+    expect(teaching).toHaveTextContent("Shape, focus and framing aligned");
     fireEvent.click(screen.getByRole("button", { name: "Feedback" }));
     const feedback = screen.getByTestId("macro-compound-feedback");
-    expect(feedback).toHaveAttribute("data-stage", "aligned");
-    expect(feedback).toHaveTextContent(/all Sharp/i);
-    expect(screen.getAllByTestId("macro-compound-feedback")).toHaveLength(1);
+    expect(feedback).toHaveTextContent("right angles 0.00°");
+    expect(feedback).toHaveTextContent("Sharp at f/5.6 · 3/3");
 
-    fireEvent.change(tilt, { target: { value: "3.9" } });
-    await waitFor(() => expect(feedback).toHaveAttribute("data-all-sharp", "false"));
-    expect(feedback).not.toHaveAttribute("data-stage", "aligned");
-
+    fireEvent.click(screen.getByRole("radio", { name: "f/16" }));
+    expect(feedback).toHaveTextContent("Explore depth of field");
+    setSlider("Front Tilt", 3.6);
+    expect(feedback).toHaveTextContent("Sharp at f/16 · 3/3");
+    expect(feedback).toHaveTextContent("At f/5.6 the same settings give 0/3 Sharp.");
+    expect(feedback).toHaveTextContent("Reopen to f/5.6");
     fireEvent.click(screen.getByRole("button", { name: "Reset movements" }));
-    await waitFor(() => expect(tilt).toHaveValue("0"));
-    expect(swing).toHaveValue("0");
-    expect(focus).toHaveValue("500");
-    await waitFor(() => expect(feedback).toHaveAttribute("data-stage", "focus-exploration"));
+    expect(feedback).toHaveTextContent("Check shape");
+    expect(screen.getByRole("radio", { name: "f/5.6" })).toBeChecked();
+    for (const name of ["Front Tilt", "Front Swing", "Rear Tilt", "Rear Swing"]) {
+      expect(screen.getByRole("slider", { name })).toHaveValue("0");
+    }
+    expect(screen.getByRole("slider", { name: "Focus distance" })).toHaveValue("500");
   });
 
-  it("renders the compound teaching copy in zh-HK", async () => {
+  it("teaches the same stages and controls in zh-HK", async () => {
     await i18n.changeLanguage("zh-HK");
     renderScene();
-
     fireEvent.click(await screen.findByRole("button", { name: "開啟任務及回饋" }));
-    const taskView = screen.getByTestId("learning-overlay-task-view");
-    expect(taskView).toHaveTextContent("複合平面對齊練習");
-    expect(taskView).toHaveTextContent("前組傾斜及前組擺動");
-    expect(taskView).toHaveTextContent("兩個移動均保持中立");
-
-    const tilt = screen.getByRole("slider", { name: "傾斜" });
-    const swing = screen.getByRole("slider", { name: "擺動" });
-    const focus = screen.getByRole("slider", { name: "對焦距離" });
-    fireEvent.change(tilt, { target: { value: "3.4" } });
-    fireEvent.change(swing, { target: { value: "-2.8" } });
-    fireEvent.change(focus, { target: { value: "490" } });
-    await waitFor(() => expect(screen.getByTestId("macro-compound-teaching")).toHaveAttribute("data-stage", "aligned"));
-    expect(taskView).toHaveTextContent("全部清晰");
-    expect(taskView).toHaveTextContent("複合平面");
+    const teaching = screen.getByTestId("macro-compound-teaching");
+    expect(teaching).toHaveTextContent("校正盒面形狀");
+    expect(teaching).toHaveTextContent("完整入鏡");
+    expect(screen.getByTestId("focus-distribution-panel")).toHaveTextContent("高塔");
+    setSlider("後組傾斜", 6.9);
+    setSlider("後組擺動", -7.4);
+    expect(teaching).toHaveTextContent("形狀已校正");
+    setSlider("前組傾斜", 3.4);
+    setSlider("前組擺動", 3.2);
+    setSlider("對焦距離", 490);
+    expect(teaching).toHaveTextContent("形狀、對焦及構圖均達標");
+    fireEvent.click(screen.getByRole("radio", { name: "f/16" }));
+    expect(teaching).toHaveTextContent("收細光圈時對焦屏如何變暗");
   });
 });

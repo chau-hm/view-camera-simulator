@@ -1,0 +1,1144 @@
+{
+  "source": "36f6b711fd4ed3224f94026cb6b20349437ffa54",
+  "browser": "159.0.8154.108",
+  "api": "webgl2",
+  "quality": "Standard",
+  "dpr": 1,
+  "orientation": "Upright Assist",
+  "grid": {
+    "viewport": [
+      1920,
+      1350
+    ],
+    "canvas": [
+      1399,
+      1119
+    ],
+    "cropXYWH": [
+      86,
+      392,
+      412,
+      546
+    ],
+    "mode": "decorative",
+    "fits": {
+      "frontGrid": {
+        "width": 1399,
+        "height": 1119,
+        "left": {
+          "slope": -0.04167,
+          "intercept": 67.35158,
+          "n": 358
+        },
+        "right": {
+          "slope": -0.0278,
+          "intercept": 375.73923,
+          "n": 358
+        },
+        "top": {
+          "slope": -0.00223,
+          "intercept": 45.83753,
+          "n": 169
+        },
+        "bottom": {
+          "slope": 0.01821,
+          "intercept": 492.31119,
+          "n": 258
+        },
+        "leftDriftPx": -14.58437,
+        "sideGapAtY95": 309.70482,
+        "sideGapAtY445": 314.55755,
+        "heightAtX90": 448.31344,
+        "heightAtX340": 453.42395,
+        "sidesDeg": 0.79343,
+        "topBottomDeg": 1.17113
+      },
+      "jointGrid": {
+        "width": 1399,
+        "height": 1119,
+        "left": {
+          "slope": 0,
+          "intercept": 45.5,
+          "n": 358
+        },
+        "right": {
+          "slope": 0,
+          "intercept": 368.5,
+          "n": 358
+        },
+        "top": {
+          "slope": -0.00003,
+          "intercept": 42.51236,
+          "n": 169
+        },
+        "bottom": {
+          "slope": 0,
+          "intercept": 496.5,
+          "n": 258
+        },
+        "leftDriftPx": 0,
+        "sideGapAtY95": 323,
+        "sideGapAtY445": 323,
+        "heightAtX90": 453.99034,
+        "heightAtX340": 453.99785,
+        "sidesDeg": 0,
+        "topBottomDeg": 0.00172
+      }
+    }
+  },
+  "apertures": {
+    "viewport": [
+      1280,
+      900
+    ],
+    "canvas": [
+      450,
+      360
+    ]
+  },
+  "captures": {
+    "neutral": {
+      "file": "neutral.webp",
+      "sourcePngSha256": "7734df1093a124cf0a30ca3d8641cd1b492433fbfc1589e3f368f211a6165566",
+      "webpSha256": "ee1d1e7b68dc6879f5d19a142e14afac28cf4f56ffdbb7949b92cd68fdaf3298",
+      "completedRequest": "gg-mxum5d8t-xbeg4us739r-default-request-4",
+      "internal": [
+        574,
+        459
+      ],
+      "gain": 1.8906250000000007,
+      "centreUv": [
+        0.5,
+        0.5
+      ],
+      "widthMm": 127,
+      "scores": [
+        "0% · Soft",
+        "68% · Acceptable",
+        "0% · Soft"
+      ]
+    },
+    "front": {
+      "file": "front.webp",
+      "sourcePngSha256": "c11792b7163bba093f5ab40bcd612498acbd8495e0da01b3249091ad9ef2a7a7",
+      "webpSha256": "257684b22c7b04205ffb5c38c87a0c1d25adc1e6ff2b7e90ea99292bc804b644",
+      "completedRequest": "gg-mxum5d8t-xbeg4us739r-default-request-25",
+      "internal": [
+        574,
+        459
+      ],
+      "gain": 1.8700167360361772,
+      "centreUv": [
+        0.5,
+        0.5
+      ],
+      "widthMm": 127,
+      "scores": [
+        "85% · Sharp",
+        "88% · Sharp",
+        "89% · Sharp"
+      ]
+    },
+    "rear": {
+      "file": "rear.webp",
+      "sourcePngSha256": "088cb9f1b783d1853b83e1ee5c86d417d9c81aaf8aa746044be414abc8970a16",
+      "webpSha256": "88aaae478b3a801eb46405f922f78bae9b82d50a9334b2cf9dc234ac3c070b8b",
+      "completedRequest": "gg-mxum5d8t-xbeg4us739r-default-request-52",
+      "internal": [
+        574,
+        459
+      ],
+      "gain": 1.8906250000000007,
+      "centreUv": [
+        0.5,
+        0.5
+      ],
+      "widthMm": 127,
+      "scores": [
+        "0% · Soft",
+        "0% · Soft",
+        "0% · Soft"
+      ]
+    },
+    "joint": {
+      "file": "joint.webp",
+      "sourcePngSha256": "614052bb3766f3552a0eecbe52968ed48a292c05ee21c61f2045008897941c73",
+      "webpSha256": "9375aa61705a9aec379bcbd5bcfa302b5fa323df7f5d34e9a4de0c7d1d666b60",
+      "completedRequest": "gg-mxum5d8t-xbeg4us739r-default-request-65",
+      "internal": [
+        574,
+        459
+      ],
+      "gain": 1.8825486165592444,
+      "centreUv": [
+        0.5,
+        0.5
+      ],
+      "widthMm": 127,
+      "scores": [
+        "87% · Sharp",
+        "88% · Sharp",
+        "90% · Sharp"
+      ]
+    },
+    "loupe0-5.6": {
+      "file": "loupe0.webp",
+      "sourcePngSha256": "23e004ff88f00d74d7e19744083e56f3e80da2f23e09ac31595c6f240276de9f",
+      "webpSha256": "4ff0a766a234eed2c41c8c9ff1fc21a12d01600eca1e12681dddcd39851f7dfa",
+      "completedRequest": "gg-mxum5d8t-xbeg4us739r-default-request-66",
+      "internal": [
+        574,
+        459
+      ],
+      "gain": 1.8825486165592444,
+      "centreUv": [
+        0.20931467692057293,
+        0.5685067005359123
+      ],
+      "widthMm": 31.75,
+      "scores": [
+        "87% · Sharp",
+        "88% · Sharp",
+        "90% · Sharp"
+      ]
+    },
+    "loupe1-5.6": {
+      "file": "loupe1.webp",
+      "sourcePngSha256": "f0bde76cb315a7e3996463d5174939002cf14ba958c28c0b55331656053f4a1e",
+      "webpSha256": "5da7f0e87c7db8388d78ab5ccffbd114307634766bb6a8cfd4f7af18d4ecad1a",
+      "completedRequest": "gg-mxum5d8t-xbeg4us739r-default-request-68",
+      "internal": [
+        574,
+        459
+      ],
+      "gain": 1.8825486165592444,
+      "centreUv": [
+        0.5151286824544271,
+        0.3610055014596252
+      ],
+      "widthMm": 31.75,
+      "scores": [
+        "87% · Sharp",
+        "88% · Sharp",
+        "90% · Sharp"
+      ]
+    },
+    "loupe2-5.6": {
+      "file": "loupe2.webp",
+      "sourcePngSha256": "d117f09701fc7554cdccb8d8e3a8e44c5f3c2d1a0b8b8c55fc6e99802f08fa7c",
+      "webpSha256": "b374bf8b60921c514385b3a93f56473abfdb267a27cd990db889cc5db12871f7",
+      "completedRequest": "gg-mxum5d8t-xbeg4us739r-default-request-70",
+      "internal": [
+        574,
+        459
+      ],
+      "gain": 1.8825486165592444,
+      "centreUv": [
+        0.7753560384114584,
+        0.5178930177370734
+      ],
+      "widthMm": 31.75,
+      "scores": [
+        "87% · Sharp",
+        "88% · Sharp",
+        "90% · Sharp"
+      ]
+    },
+    "frame8": {
+      "file": "frame8.webp",
+      "sourcePngSha256": "10d7d873b17a8496c8842740e2b0aa18a1a78cb6558830a0e37e1d9a117a0fde",
+      "webpSha256": "9f860814ed898ee242b4a4b1a42211255c7732d59e63e62c346f938ec1f9d8fc",
+      "completedRequest": "gg-mxum5d8t-xbeg4us739r-default-request-72",
+      "internal": [
+        574,
+        459
+      ],
+      "gain": 0.9224488221140297,
+      "centreUv": [
+        0.5,
+        0.5
+      ],
+      "widthMm": 127,
+      "scores": [
+        "91% · Sharp",
+        "92% · Sharp",
+        "93% · Sharp"
+      ]
+    },
+    "loupe0-8": {
+      "file": "loupe0-8.webp",
+      "sourcePngSha256": "f16f656e1259b752acd3bb581e5556a323ae86329a0d4cc92432481be38a609b",
+      "webpSha256": "3b7b5eebd4b71c1f9e18d90e443aadd5d6489540e2136db94615ed78cfdead68",
+      "completedRequest": "gg-mxum5d8t-xbeg4us739r-default-request-73",
+      "internal": [
+        574,
+        459
+      ],
+      "gain": 0.9224488221140297,
+      "centreUv": [
+        0.20931467692057293,
+        0.5685067005359123
+      ],
+      "widthMm": 31.75,
+      "scores": [
+        "91% · Sharp",
+        "92% · Sharp",
+        "93% · Sharp"
+      ]
+    },
+    "loupe1-8": {
+      "file": "loupe1-8.webp",
+      "sourcePngSha256": "3a4cc8ed6133395acabc087fed1fe66bdb3aa393303fdb070db3f5aac4878f17",
+      "webpSha256": "a9011deba0c163a4dde8604ab92353af98b09e93e3cd3e854ec961f8aebb3e75",
+      "completedRequest": "gg-mxum5d8t-xbeg4us739r-default-request-75",
+      "internal": [
+        574,
+        459
+      ],
+      "gain": 0.9224488221140297,
+      "centreUv": [
+        0.5151286824544271,
+        0.3610055014596252
+      ],
+      "widthMm": 31.75,
+      "scores": [
+        "91% · Sharp",
+        "92% · Sharp",
+        "93% · Sharp"
+      ]
+    },
+    "loupe2-8": {
+      "file": "loupe2-8.webp",
+      "sourcePngSha256": "9526a55d13bf0a6358393938d960335f6da25b7392f91ab777c584cd810bf9e7",
+      "webpSha256": "787e79e60c35f268ef59f7cad6aa7852c538d8badac3d5d77399b0e642c75f42",
+      "completedRequest": "gg-mxum5d8t-xbeg4us739r-default-request-77",
+      "internal": [
+        574,
+        459
+      ],
+      "gain": 0.9224488221140297,
+      "centreUv": [
+        0.7753560384114584,
+        0.5178930177370734
+      ],
+      "widthMm": 31.75,
+      "scores": [
+        "91% · Sharp",
+        "92% · Sharp",
+        "93% · Sharp"
+      ]
+    },
+    "frame11": {
+      "file": "frame11.webp",
+      "sourcePngSha256": "a598c40c7a409df632d2b6250de120453fe2568a1566fc13bcd76f6f9c0b4b2e",
+      "webpSha256": "edeb3d5fc5118e4d488a10339e4991b8a1b1093c3c02aa91f73b93aca3a02e34",
+      "completedRequest": "gg-mxum5d8t-xbeg4us739r-default-request-79",
+      "internal": [
+        574,
+        459
+      ],
+      "gain": 0.48790681500246197,
+      "centreUv": [
+        0.5,
+        0.5
+      ],
+      "widthMm": 127,
+      "scores": [
+        "93% · Sharp",
+        "94% · Sharp",
+        "95% · Sharp"
+      ]
+    },
+    "loupe0-11": {
+      "file": "loupe0-11.webp",
+      "sourcePngSha256": "9750639988a925151e8f0a376d3784abc6772b6fe1bfd302c30ff06fa3e82f91",
+      "webpSha256": "94db9c7ea22aca13ac55eefba7272318bdb7bf1580218066582f8b1e5b60028f",
+      "completedRequest": "gg-mxum5d8t-xbeg4us739r-default-request-80",
+      "internal": [
+        574,
+        459
+      ],
+      "gain": 0.48790681500246197,
+      "centreUv": [
+        0.20931467692057293,
+        0.5685067005359123
+      ],
+      "widthMm": 31.75,
+      "scores": [
+        "93% · Sharp",
+        "94% · Sharp",
+        "95% · Sharp"
+      ]
+    },
+    "loupe1-11": {
+      "file": "loupe1-11.webp",
+      "sourcePngSha256": "9b55b2ba26053b4e49ad754471d2d24b13f699754f223047cb2c96118d107ae5",
+      "webpSha256": "6ac0ba26b8b86b67fe3bb3ebf48519330402b0b4a4ce5928bf2e84f2f9b409d5",
+      "completedRequest": "gg-mxum5d8t-xbeg4us739r-default-request-82",
+      "internal": [
+        574,
+        459
+      ],
+      "gain": 0.48790681500246197,
+      "centreUv": [
+        0.5151286824544271,
+        0.3610055014596252
+      ],
+      "widthMm": 31.75,
+      "scores": [
+        "93% · Sharp",
+        "94% · Sharp",
+        "95% · Sharp"
+      ]
+    },
+    "loupe2-11": {
+      "file": "loupe2-11.webp",
+      "sourcePngSha256": "6f0ceff3a1658a6b6593d0fd7507e8dd3e874b95d4fa1995e504d11a9b5c1121",
+      "webpSha256": "6f2e542400e9071a257914614ad3bcc39b677cf436bd8892457ad577890187b1",
+      "completedRequest": "gg-mxum5d8t-xbeg4us739r-default-request-84",
+      "internal": [
+        574,
+        459
+      ],
+      "gain": 0.48790681500246197,
+      "centreUv": [
+        0.7753560384114584,
+        0.5178930177370734
+      ],
+      "widthMm": 31.75,
+      "scores": [
+        "93% · Sharp",
+        "94% · Sharp",
+        "95% · Sharp"
+      ]
+    },
+    "frame16": {
+      "file": "stopped.webp",
+      "sourcePngSha256": "92399974f857c99630e4c35a58107ca1101228a8ff5aa0d7e0cfb5766983f8a7",
+      "webpSha256": "e0f25ac2b276094baaef4d2138ab7d5d905711056b84a009472d7eaed679cd9d",
+      "completedRequest": "gg-mxum5d8t-xbeg4us739r-default-request-86",
+      "internal": [
+        574,
+        459
+      ],
+      "gain": 0.23061220552850742,
+      "centreUv": [
+        0.5,
+        0.5
+      ],
+      "widthMm": 127,
+      "scores": [
+        "95% · Sharp",
+        "96% · Sharp",
+        "96% · Sharp"
+      ]
+    },
+    "loupe0-16": {
+      "file": "loupe0-16.webp",
+      "sourcePngSha256": "320fca2fc363c898f997c210e1ddf20313da7cd931ddcb4c5259c22136983f99",
+      "webpSha256": "0b3a639f43da46b6924ea06e69a979bef41ffdbab1883950c32195f8fc419b3e",
+      "completedRequest": "gg-mxum5d8t-xbeg4us739r-default-request-87",
+      "internal": [
+        574,
+        459
+      ],
+      "gain": 0.23061220552850742,
+      "centreUv": [
+        0.20931467692057293,
+        0.5685067005359123
+      ],
+      "widthMm": 31.75,
+      "scores": [
+        "95% · Sharp",
+        "96% · Sharp",
+        "96% · Sharp"
+      ]
+    },
+    "loupe1-16": {
+      "file": "stoppedLoupe1.webp",
+      "sourcePngSha256": "6cb9c8de7ec3b7fadb7b8bf93fffbc68670de8e26d0110a50ccbed6ee79e7d7c",
+      "webpSha256": "1df2bbd6c2546ad716943cf67d14935c577bd0412b70f1a14e00c6e572b4fac2",
+      "completedRequest": "gg-mxum5d8t-xbeg4us739r-default-request-89",
+      "internal": [
+        574,
+        459
+      ],
+      "gain": 0.23061220552850742,
+      "centreUv": [
+        0.5151286824544271,
+        0.3610055014596252
+      ],
+      "widthMm": 31.75,
+      "scores": [
+        "95% · Sharp",
+        "96% · Sharp",
+        "96% · Sharp"
+      ]
+    },
+    "loupe2-16": {
+      "file": "loupe2-16.webp",
+      "sourcePngSha256": "4058b4cc7b9f9212da9abe5813937d2bd1b98fca1bedaec78b6722d827251eb4",
+      "webpSha256": "8586d9dcd523dffdfd8cce41e36f62c7523fd56c363bc963c8f3fa827b4a931e",
+      "completedRequest": "gg-mxum5d8t-xbeg4us739r-default-request-91",
+      "internal": [
+        574,
+        459
+      ],
+      "gain": 0.23061220552850742,
+      "centreUv": [
+        0.7753560384114584,
+        0.5178930177370734
+      ],
+      "widthMm": 31.75,
+      "scores": [
+        "95% · Sharp",
+        "96% · Sharp",
+        "96% · Sharp"
+      ]
+    },
+    "miss": {
+      "sourcePngSha256": "60555e0dbd87b04de0b19faf5b1fca66a924f7c9f7040d329f03017ab2543d3c",
+      "completedRequest": "gg-mxum5d8t-xbeg4us739r-default-request-94",
+      "internal": [
+        574,
+        459
+      ],
+      "gain": 0.23080923065893624,
+      "centreUv": [
+        0.5,
+        0.5
+      ],
+      "widthMm": 127,
+      "scores": [
+        "92% · Sharp",
+        "88% · Sharp",
+        "92% · Sharp"
+      ]
+    },
+    "reset": {
+      "file": "reset.webp",
+      "sourcePngSha256": "7734df1093a124cf0a30ca3d8641cd1b492433fbfc1589e3f368f211a6165566",
+      "webpSha256": "ee1d1e7b68dc6879f5d19a142e14afac28cf4f56ffdbb7949b92cd68fdaf3298",
+      "completedRequest": "gg-mxum5d8t-xbeg4us739r-default-request-95",
+      "internal": [
+        574,
+        459
+      ],
+      "gain": 1.8906250000000007,
+      "centreUv": [
+        0.5,
+        0.5
+      ],
+      "widthMm": 127,
+      "scores": [
+        "0% · Soft",
+        "68% · Acceptable",
+        "0% · Soft"
+      ]
+    },
+    "frontGrid": {
+      "file": "frontGrid.webp",
+      "sourcePngSha256": "734bf8ff714f2da636932e5c274abba216e9e42e139e5bc77e9ee91394a99c3e",
+      "webpSha256": "569b21e5fd10f67f8bfc4c9e4eacfcd04d712e1ffd666c347a42abeea86ac8d0",
+      "completedRequest": "gg-mxum6lot-5gemnlz65b-default-request-26",
+      "internal": [
+        1600,
+        1280
+      ],
+      "gain": 1.8700167360361772,
+      "centreUv": [
+        0.5,
+        0.5
+      ],
+      "widthMm": 127,
+      "scores": [
+        "85% · Sharp",
+        "88% · Sharp",
+        "89% · Sharp"
+      ]
+    },
+    "jointGrid": {
+      "file": "jointGrid.webp",
+      "sourcePngSha256": "1739c065e54570116575949cf30248d25ff6f0b2836860d55757c958d5790efd",
+      "webpSha256": "f2a348da597201d850be280018011700f016e2ef77e9084f97d40b9ed654e6fc",
+      "completedRequest": "gg-mxum6lot-5gemnlz65b-default-request-76",
+      "internal": [
+        1600,
+        1280
+      ],
+      "gain": 1.8825486165592444,
+      "centreUv": [
+        0.5,
+        0.5
+      ],
+      "widthMm": 127,
+      "scores": [
+        "87% · Sharp",
+        "88% · Sharp",
+        "90% · Sharp"
+      ]
+    }
+  },
+  "states": {
+    "neutral": {
+      "settings": {
+        "rearTilt": 0,
+        "rearSwing": 0,
+        "frontTilt": 0,
+        "frontSwing": 0,
+        "focus": 500,
+        "aperture": 5.6
+      },
+      "shape": {
+        "horizontalConvergenceDeg": 1.478502,
+        "verticalConvergenceDeg": 0.932473,
+        "lengthMismatchPercent": 2.243592,
+        "aspectErrorPercent": 2.831542,
+        "shearDeg": 2.907662,
+        "valid": true,
+        "corrected": false,
+        "framed": true
+      },
+      "metrics": [
+        {
+          "sharpness": 0,
+          "status": "soft",
+          "equivalentCoCDiameterMm": 0.928821
+        },
+        {
+          "sharpness": 0.682287,
+          "status": "acceptable",
+          "equivalentCoCDiameterMm": 0.031771
+        },
+        {
+          "sharpness": 0,
+          "status": "soft",
+          "equivalentCoCDiameterMm": 0.912029
+        }
+      ],
+      "coverage": "parallel-circle",
+      "fallback": false
+    },
+    "front": {
+      "settings": {
+        "rearTilt": 0,
+        "rearSwing": 0,
+        "frontTilt": -1.5,
+        "frontSwing": 8.4,
+        "focus": 470,
+        "aperture": 5.6
+      },
+      "shape": {
+        "horizontalConvergenceDeg": 1.478502,
+        "verticalConvergenceDeg": 0.932473,
+        "lengthMismatchPercent": 2.243592,
+        "aspectErrorPercent": 2.831542,
+        "shearDeg": 2.907662,
+        "valid": true,
+        "corrected": false,
+        "framed": true
+      },
+      "navy": {
+        "front": [
+          [
+            146.559711,
+            289.344382
+          ],
+          [
+            40.035042,
+            287.358587
+          ],
+          [
+            46.518678,
+            138.687654
+          ],
+          [
+            150.695304,
+            137.94119
+          ]
+        ],
+        "top": 104.1793,
+        "bottom": 106.543176,
+        "left": 148.812244,
+        "right": 151.459664
+      },
+      "metrics": [
+        {
+          "sharpness": 0.845021,
+          "status": "sharp",
+          "equivalentCoCDiameterMm": 0.015498
+        },
+        {
+          "sharpness": 0.881809,
+          "status": "sharp",
+          "equivalentCoCDiameterMm": 0.011819
+        },
+        {
+          "sharpness": 0.885691,
+          "status": "sharp",
+          "equivalentCoCDiameterMm": 0.011431
+        }
+      ],
+      "coverage": "nonparallel-conic",
+      "fallback": false
+    },
+    "rear": {
+      "settings": {
+        "rearTilt": 6.9,
+        "rearSwing": -7.4,
+        "frontTilt": 0,
+        "frontSwing": 0,
+        "focus": 500,
+        "aperture": 5.6
+      },
+      "shape": {
+        "horizontalConvergenceDeg": 0,
+        "verticalConvergenceDeg": 0,
+        "lengthMismatchPercent": 0,
+        "aspectErrorPercent": 0,
+        "shearDeg": 0,
+        "valid": true,
+        "corrected": true,
+        "framed": true
+      },
+      "metrics": [
+        {
+          "sharpness": 0,
+          "status": "soft",
+          "equivalentCoCDiameterMm": 0.474639
+        },
+        {
+          "sharpness": 0,
+          "status": "soft",
+          "equivalentCoCDiameterMm": 0.165969
+        },
+        {
+          "sharpness": 0,
+          "status": "soft",
+          "equivalentCoCDiameterMm": 0.313494
+        }
+      ],
+      "coverage": "nonparallel-conic",
+      "fallback": false
+    },
+    "joint": {
+      "settings": {
+        "rearTilt": 6.9,
+        "rearSwing": -7.4,
+        "frontTilt": 3.4,
+        "frontSwing": 3.2,
+        "focus": 490,
+        "aperture": 5.6
+      },
+      "shape": {
+        "horizontalConvergenceDeg": 0,
+        "verticalConvergenceDeg": 0,
+        "lengthMismatchPercent": 0,
+        "aspectErrorPercent": 0,
+        "shearDeg": 0,
+        "valid": true,
+        "corrected": true,
+        "framed": true
+      },
+      "navy": {
+        "front": [
+          [
+            148.78866,
+            288.477885
+          ],
+          [
+            39.594518,
+            288.477885
+          ],
+          [
+            39.594518,
+            137.285996
+          ],
+          [
+            148.78866,
+            137.285996
+          ]
+        ],
+        "top": 109.194142,
+        "bottom": 109.194142,
+        "left": 151.191889,
+        "right": 151.191889
+      },
+      "metrics": [
+        {
+          "sharpness": 0.869315,
+          "status": "sharp",
+          "equivalentCoCDiameterMm": 0.013069
+        },
+        {
+          "sharpness": 0.881744,
+          "status": "sharp",
+          "equivalentCoCDiameterMm": 0.011826
+        },
+        {
+          "sharpness": 0.896183,
+          "status": "sharp",
+          "equivalentCoCDiameterMm": 0.010382
+        }
+      ],
+      "coverage": "nonparallel-conic",
+      "fallback": false,
+      "offPatch": {
+        "navyRightRay": {
+          "x": 44.86294,
+          "y": 37.177112,
+          "filmCocMm": 0.181424,
+          "uprightPx": [
+            114.960214,
+            199.740193
+          ]
+        },
+        "navyLeftRay": {
+          "x": 20.13706,
+          "y": 37.177112,
+          "filmCocMm": 0.21118,
+          "uprightPx": [
+            73.422964,
+            199.740193
+          ]
+        },
+        "greenEastPoint": {
+          "x": 47.5,
+          "y": 38,
+          "filmCocMm": 0.214843,
+          "uprightPx": [
+            254.919806,
+            129.865802
+          ]
+        },
+        "towerRightTier": {
+          "x": 41.5,
+          "y": 44,
+          "filmCocMm": 0.133498,
+          "uprightPx": [
+            361.287431,
+            193.158153
+          ]
+        }
+      }
+    },
+    "f8": {
+      "settings": {
+        "rearTilt": 6.9,
+        "rearSwing": -7.4,
+        "frontTilt": 3.4,
+        "frontSwing": 3.2,
+        "focus": 490,
+        "aperture": 8
+      },
+      "shape": {
+        "horizontalConvergenceDeg": 0,
+        "verticalConvergenceDeg": 0,
+        "lengthMismatchPercent": 0,
+        "aspectErrorPercent": 0,
+        "shearDeg": 0,
+        "valid": true,
+        "corrected": true,
+        "framed": true
+      },
+      "metrics": [
+        {
+          "sharpness": 0.90852,
+          "status": "sharp",
+          "equivalentCoCDiameterMm": 0.009148
+        },
+        {
+          "sharpness": 0.917221,
+          "status": "sharp",
+          "equivalentCoCDiameterMm": 0.008278
+        },
+        {
+          "sharpness": 0.927328,
+          "status": "sharp",
+          "equivalentCoCDiameterMm": 0.007267
+        }
+      ],
+      "coverage": "nonparallel-conic",
+      "fallback": false,
+      "offPatch": {
+        "navyRightRay": {
+          "x": 44.86294,
+          "y": 37.177112,
+          "filmCocMm": 0.126996,
+          "uprightPx": [
+            114.960214,
+            199.740193
+          ]
+        },
+        "navyLeftRay": {
+          "x": 20.13706,
+          "y": 37.177112,
+          "filmCocMm": 0.147826,
+          "uprightPx": [
+            73.422964,
+            199.740193
+          ]
+        },
+        "greenEastPoint": {
+          "x": 47.5,
+          "y": 38,
+          "filmCocMm": 0.15039,
+          "uprightPx": [
+            254.919806,
+            129.865802
+          ]
+        },
+        "towerRightTier": {
+          "x": 41.5,
+          "y": 44,
+          "filmCocMm": 0.093449,
+          "uprightPx": [
+            361.287431,
+            193.158153
+          ]
+        }
+      }
+    },
+    "f11": {
+      "settings": {
+        "rearTilt": 6.9,
+        "rearSwing": -7.4,
+        "frontTilt": 3.4,
+        "frontSwing": 3.2,
+        "focus": 490,
+        "aperture": 11
+      },
+      "shape": {
+        "horizontalConvergenceDeg": 0,
+        "verticalConvergenceDeg": 0,
+        "lengthMismatchPercent": 0,
+        "aspectErrorPercent": 0,
+        "shearDeg": 0,
+        "valid": true,
+        "corrected": true,
+        "framed": true
+      },
+      "metrics": [
+        {
+          "sharpness": 0.933469,
+          "status": "sharp",
+          "equivalentCoCDiameterMm": 0.006653
+        },
+        {
+          "sharpness": 0.939797,
+          "status": "sharp",
+          "equivalentCoCDiameterMm": 0.00602
+        },
+        {
+          "sharpness": 0.947148,
+          "status": "sharp",
+          "equivalentCoCDiameterMm": 0.005285
+        }
+      ],
+      "coverage": "nonparallel-conic",
+      "fallback": false,
+      "offPatch": {
+        "navyRightRay": {
+          "x": 44.86294,
+          "y": 37.177112,
+          "filmCocMm": 0.092361,
+          "uprightPx": [
+            114.960214,
+            199.740193
+          ]
+        },
+        "navyLeftRay": {
+          "x": 20.13706,
+          "y": 37.177112,
+          "filmCocMm": 0.10751,
+          "uprightPx": [
+            73.422964,
+            199.740193
+          ]
+        },
+        "greenEastPoint": {
+          "x": 47.5,
+          "y": 38,
+          "filmCocMm": 0.109375,
+          "uprightPx": [
+            254.919806,
+            129.865802
+          ]
+        },
+        "towerRightTier": {
+          "x": 41.5,
+          "y": 44,
+          "filmCocMm": 0.067963,
+          "uprightPx": [
+            361.287431,
+            193.158153
+          ]
+        }
+      }
+    },
+    "f16": {
+      "settings": {
+        "rearTilt": 6.9,
+        "rearSwing": -7.4,
+        "frontTilt": 3.4,
+        "frontSwing": 3.2,
+        "focus": 490,
+        "aperture": 16
+      },
+      "shape": {
+        "horizontalConvergenceDeg": 0,
+        "verticalConvergenceDeg": 0,
+        "lengthMismatchPercent": 0,
+        "aspectErrorPercent": 0,
+        "shearDeg": 0,
+        "valid": true,
+        "corrected": true,
+        "framed": true
+      },
+      "metrics": [
+        {
+          "sharpness": 0.95426,
+          "status": "sharp",
+          "equivalentCoCDiameterMm": 0.004574
+        },
+        {
+          "sharpness": 0.95861,
+          "status": "sharp",
+          "equivalentCoCDiameterMm": 0.004139
+        },
+        {
+          "sharpness": 0.963664,
+          "status": "sharp",
+          "equivalentCoCDiameterMm": 0.003634
+        }
+      ],
+      "coverage": "nonparallel-conic",
+      "fallback": false,
+      "offPatch": {
+        "navyRightRay": {
+          "x": 44.86294,
+          "y": 37.177112,
+          "filmCocMm": 0.063498,
+          "uprightPx": [
+            114.960214,
+            199.740193
+          ]
+        },
+        "navyLeftRay": {
+          "x": 20.13706,
+          "y": 37.177112,
+          "filmCocMm": 0.073913,
+          "uprightPx": [
+            73.422964,
+            199.740193
+          ]
+        },
+        "greenEastPoint": {
+          "x": 47.5,
+          "y": 38,
+          "filmCocMm": 0.075195,
+          "uprightPx": [
+            254.919806,
+            129.865802
+          ]
+        },
+        "towerRightTier": {
+          "x": 41.5,
+          "y": 44,
+          "filmCocMm": 0.046724,
+          "uprightPx": [
+            361.287431,
+            193.158153
+          ]
+        }
+      }
+    },
+    "miss": {
+      "settings": {
+        "rearTilt": 6.9,
+        "rearSwing": -7.4,
+        "frontTilt": 3.6,
+        "frontSwing": 3.2,
+        "focus": 490,
+        "aperture": 16
+      },
+      "shape": {
+        "horizontalConvergenceDeg": 0,
+        "verticalConvergenceDeg": 0,
+        "lengthMismatchPercent": 0,
+        "aspectErrorPercent": 0,
+        "shearDeg": 0,
+        "valid": true,
+        "corrected": true,
+        "framed": true
+      },
+      "metrics": [
+        {
+          "sharpness": 0.919961,
+          "status": "sharp",
+          "equivalentCoCDiameterMm": 0.008004
+        },
+        {
+          "sharpness": 0.879501,
+          "status": "sharp",
+          "equivalentCoCDiameterMm": 0.01205
+        },
+        {
+          "sharpness": 0.920884,
+          "status": "sharp",
+          "equivalentCoCDiameterMm": 0.007912
+        }
+      ],
+      "coverage": "nonparallel-conic",
+      "fallback": false
+    },
+    "missWide": {
+      "settings": {
+        "rearTilt": 6.9,
+        "rearSwing": -7.4,
+        "frontTilt": 3.6,
+        "frontSwing": 3.2,
+        "focus": 490,
+        "aperture": 5.6
+      },
+      "shape": {
+        "horizontalConvergenceDeg": 0,
+        "verticalConvergenceDeg": 0,
+        "lengthMismatchPercent": 0,
+        "aspectErrorPercent": 0,
+        "shearDeg": 0,
+        "valid": true,
+        "corrected": true,
+        "framed": true
+      },
+      "metrics": [
+        {
+          "sharpness": 0.771317,
+          "status": "acceptable",
+          "equivalentCoCDiameterMm": 0.022868
+        },
+        {
+          "sharpness": 0.655717,
+          "status": "acceptable",
+          "equivalentCoCDiameterMm": 0.034428
+        },
+        {
+          "sharpness": 0.773954,
+          "status": "acceptable",
+          "equivalentCoCDiameterMm": 0.022605
+        }
+      ],
+      "coverage": "nonparallel-conic",
+      "fallback": false
+    }
+  },
+  "lesson": {
+    "shape-0-en-5.6": "Square up the fronts\n\nChoose Upright Assist, turn on Grid and expand the Ground Glass. Follow the navy box’s outer gold border. Use Rear Tilt until the left and right edges are equally far apart at top and bottom. Use Rear Swing until the top and bottom edges are equally far apart at left and right.\n\nCheck shape · Full coverage\n\nEdge convergence · sides 0.93° · top and bottom 1.48°\n\nLargest errors · opposite lengths 2.24% · proportions 2.83% · right angles 2.91°\n\nSharp at f/5.6 · 0/3 · film CoC\n\nSunrise · Soft · 0.929 mm\n\nStar · Acceptable · 0.032 mm\n\nTower · Soft · 0.912 mm\n\nCheck both pairs again against the grid. Even sharp print can taper. Turning the film keeps the viewpoint fixed, so the nearer box should still look larger.",
+    "shape-0-zh-HK-5.6": "校正盒面形狀\n\n選擇「正立輔助」，開啟「網格」並展開對焦屏。沿深藍色盒面最外圈的金框觀察。調整後組傾斜，令左右兩邊在頂部和底部的間距相同。再調整後組擺動，令上下兩邊在左端和右端的間距相同。\n\n待校正形狀 · 完整入鏡\n\n對邊匯聚角 · 左右 0.93° · 上下 1.48°\n\n最大誤差 · 對邊長度 2.24% · 長寬比例 2.83% · 直角 2.91°\n\nf/5.6 清晰細節 · 0/3 · 底片上的模糊圈直徑\n\n日出 · 模糊 · 0.929 mm\n\n星芒 · 可接受 · 0.032 mm\n\n高塔 · 模糊 · 0.912 mm\n\n對照網格再檢查兩組對邊。即使圖案清晰，金框仍可能一端較窄。轉動底片時視點不變，近處的盒子仍應較大。",
+    "aligned-3-en-5.6": "Shape, focus and framing aligned\n\nCheck the margins, then turn off Grid. Centre the 4× loupe on the sunrise. Keep focus and movements fixed. Compare the outer rays at f/5.6, f/8 and f/11, then try f/16.\n\nShape corrected · Full coverage\n\nEdge convergence · sides 0.00° · top and bottom 0.00°\n\nLargest errors · opposite lengths 0.00% · proportions 0.00% · right angles 0.00°\n\nSharp at f/5.6 · 3/3 · film CoC\n\nSunrise · Sharp · 0.013 mm\n\nStar · Sharp · 0.012 mm\n\nTower · Sharp · 0.010 mm\n\nThe three scores cover only the selected details. Look beyond the sharp centre to see how much of the print falls within the depth of field.",
+    "aligned-3-zh-HK-5.6": "形狀、對焦及構圖均達標\n\n檢查盒子四周的留白，然後關閉網格。把 4× 對焦放大鏡對準日出圖案的中心。保持對焦距離和前後組角度不變，依次用 f/5.6、f/8 和 f/11 比較外圍的光芒，再試用 f/16。\n\n形狀已校正 · 完整入鏡\n\n對邊匯聚角 · 左右 0.00° · 上下 0.00°\n\n最大誤差 · 對邊長度 0.00% · 長寬比例 0.00% · 直角 0.00°\n\nf/5.6 清晰細節 · 3/3 · 底片上的模糊圈直徑\n\n日出 · 清晰 · 0.013 mm\n\n星芒 · 清晰 · 0.012 mm\n\n高塔 · 清晰 · 0.010 mm\n\n三個分數只反映指定細節的清晰度。從清晰的中心往外看，觀察有多少印刷細節落在景深內。",
+    "aperture-3-en-8": "Explore depth of field\n\nWith the 4× loupe in the same spot, switch between f/5.6, f/8 and f/11. Look for gaps between the outer sun rays. Try f/16 to see the Ground Glass darken, then return to f/8 for a brighter view.\n\nShape corrected · Full coverage\n\nEdge convergence · sides 0.00° · top and bottom 0.00°\n\nLargest errors · opposite lengths 0.00% · proportions 0.00% · right angles 0.00°\n\nSharp at f/8 · 3/3 · film CoC\n\nSunrise · Sharp · 0.009 mm\n\nStar · Sharp · 0.008 mm\n\nTower · Sharp · 0.007 mm\n\nAt f/5.6 the same settings give 3/3 Sharp.\n\nStopping down increases depth of field and lets in less light. The three scores cover only the selected details. This pose also passes at f/5.6.",
+    "aperture-3-zh-HK-8": "探索景深\n\n保持 4× 對焦放大鏡的位置不變，在 f/5.6、f/8 和 f/11 之間切換，細看日出圖案外圍光芒之間的空隙。試用 f/16，留意收細光圈時對焦屏如何變暗，再回到較明亮的 f/8。\n\n形狀已校正 · 完整入鏡\n\n對邊匯聚角 · 左右 0.00° · 上下 0.00°\n\n最大誤差 · 對邊長度 0.00% · 長寬比例 0.00% · 直角 0.00°\n\nf/8 清晰細節 · 3/3 · 底片上的模糊圈直徑\n\n日出 · 清晰 · 0.009 mm\n\n星芒 · 清晰 · 0.008 mm\n\n高塔 · 清晰 · 0.007 mm\n\n保持相同設定，改用 f/5.6 時有 3/3 處清晰。\n\n收細光圈會增加景深，但會減少入光量。三個分數只反映指定細節的清晰度。目前的設定在 f/5.6 也達標。",
+    "reopen-3-en-16": "Check focus wide open\n\nReopen to f/5.6. Hold the rear settings and refine Front Tilt, Front Swing and Focus distance.\n\nShape corrected · Full coverage\n\nEdge convergence · sides 0.00° · top and bottom 0.00°\n\nLargest errors · opposite lengths 0.00% · proportions 0.00% · right angles 0.00°\n\nSharp at f/16 · 3/3 · film CoC\n\nSunrise · Sharp · 0.008 mm\n\nStar · Sharp · 0.012 mm\n\nTower · Sharp · 0.008 mm\n\nAt f/5.6 the same settings give 0/3 Sharp.\n\nStopping down can hide missed focus. Compare the sharp counts at both apertures."
+  }
+}

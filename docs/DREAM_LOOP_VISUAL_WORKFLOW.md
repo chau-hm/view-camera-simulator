@@ -70,6 +70,17 @@ The harness opens the existing `View overlays` menu when the responsive collapse
 
 Both outputs, sidecars, and Playwright output remain under the selected manifest's ignored `.dream-loop/<pilot-id>/` directory. The canvas screenshots exclude navigation, controls, tasks, feedback, Ground Glass, and 2D Geometry. Ground Glass Processed, Raw, and Upright remain separate regression views; they are not optimization targets.
 
+Interior Corner uses the public Lesson Observe route for authored canonical captures. A fresh lesson starts at the authored camera settings and locks the photographic controls during Observe. The harness verifies those values and resets the Observer view with the public control.
+
+Set the development preview flag to capture the Modernist authored room or an explicit V3 variant.
+
+```bash
+VITE_INTERIOR_CORNER_BLOCKOUT=true npm run dream-loop:capture -- --pilot interior-corner
+VITE_INTERIOR_CORNER_BLOCKOUT=true npm run dream-loop:capture -- --pilot interior-corner --seed 0 --schema 3
+```
+
+Use both numbered arguments to capture V1 or V2. Numbered captures are stored under the pilot's ignored `seeded/v<schema>-<seed>/` directory. The sidecars record the requested route and identity, resolved browser route, preview activation, and the registered subject's mounted appearance. Capture requires the expected route status, matching subject identity, renderable content inside the registered root, and the expected preview daylight. Unrelated pilot commands keep their existing route behavior.
+
 ## Baseline and target
 
 1. Record the worker’s clean baseline commit. Use the selected pilot and public route to confirm scene identity and actual reset state. Keep both Observer screenshots, their sidecars, hashes and mounted-subject evidence.

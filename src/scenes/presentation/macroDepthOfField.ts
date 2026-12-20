@@ -1,6 +1,6 @@
 import * as geometry from "../macroDepthOfFieldGeometry";
 
-/** Canonical renderer-neutral station and focus-zone data for the Macro DOF subject. */
+/** Canonical renderer-neutral body frame and focus-zone data for the Macro DOF subject. */
 export type MacroDepthOfFieldPresentation = Readonly<{
   sceneId: "macro-depth-of-field";
   geometry: typeof geometry;

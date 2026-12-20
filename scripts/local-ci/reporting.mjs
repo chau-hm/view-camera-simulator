@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { isSceneDevelopmentSpec, sceneDevelopmentConfig } from "./selection.mjs";
 import { mirrorShiftReflectionConfig } from "./mirror-shift-browser.mjs";
 
 export function evaluateEnvironmentRequirements(input) {
@@ -46,11 +47,12 @@ export function applyRunnerEvidenceStatus(commandStatus, runner, counts) {
   return "PASS";
 }
 
-const qualificationContracts = {
-  ordinaryChromium: { mode: "ordinary-chromium", configuration: "playwright.config.ts", projects: ["chromium", "chromium-renderer-serial"] },
-  mirrorShiftReflection: { mode: "mirror-shift-reflection", configuration: mirrorShiftReflectionConfig, projects: ["chromium"] },
-  productionPreview: { mode: "production-preview", configuration: "playwright.production.config.ts", projects: ["chromium-production-preview"] },
-  nativeWebGpu: { mode: "native-webgpu", configuration: "playwright.config.ts", projects: ["chrome-native-webgpu"] },
+export const qualificationContracts = {
+  sceneDevelopment: { label: "Scene variation development", mode: "scene-development", configuration: sceneDevelopmentConfig, projects: ["chromium"] },
+  ordinaryChromium: { label: "Chromium", mode: "ordinary-chromium", configuration: "playwright.config.ts", projects: ["chromium", "chromium-renderer-serial"] },
+  mirrorShiftReflection: { label: "Mirror Shift WebGL", mode: "mirror-shift-reflection", configuration: mirrorShiftReflectionConfig, projects: ["chromium"] },
+  productionPreview: { label: "production preview", mode: "production-preview", configuration: "playwright.production.config.ts", projects: ["chromium-production-preview"] },
+  nativeWebGpu: { label: "native WebGPU", mode: "native-webgpu", configuration: "playwright.config.ts", projects: ["chrome-native-webgpu"] },
 };
 
 function uniqueSortedPaths(paths) {
@@ -74,6 +76,9 @@ function hasMatchingPlaywrightEvidence(step, qualification, expectedFile) {
   if (!Array.isArray(actualProjects) || actualProjects.length === 0 || actualProjects.some((project) => !contract.projects.includes(project))) return false;
   if (!Array.isArray(selected) || selected.length !== 1 || selected[0] !== expectedFile) return false;
   if (!counts || !Array.isArray(counts.files) || counts.files.length !== 1 || counts.files[0] !== expectedFile) return false;
+  if (qualification === "sceneDevelopment" && (!isSceneDevelopmentSpec(expectedFile) ||
+      counts.configFile !== contract.configuration || counts.projectNames?.length !== 1 ||
+      counts.projectNames[0] !== "chromium" || !(counts.executedCases > 0))) return false;
   if (qualification === "nativeWebGpu" && (!nativeAssertion || nativeAssertion.requiredValue !== "1" || nativeAssertion.providedValue !== "1")) return false;
   return true;
 }
@@ -112,18 +117,39 @@ export function aggregateLocalCiEvidence(input) {
   const playwrightSteps = steps.filter((step) => step.runner === "playwright");
   const required = (input.requiredE2EContracts ?? []).map((contract) => ({
     file: contract.file,
-    owners: [...new Set((contract.owners ?? []).map((owner) => typeof owner === "string" ? owner : owner.id).filter(Boolean))].sort(),
+    ...(Object.hasOwn(contract, "configuration") ? { configuration: contract.configuration, project: contract.project, requirement: contract.requirement } : {}),
+    owners: [...new Set((contract.owners ?? contract.ownerIds ?? []).map((owner) => typeof owner === "string" ? owner : owner.id).filter(Boolean))].sort(),
   })).sort((left, right) => left.file.localeCompare(right.file));
   const requested = uniqueSortedPaths(input.requestedE2EFiles ?? []);
   const scheduled = uniqueSortedPaths(input.scheduledE2EFiles ?? []);
+  // File summaries cannot distinguish two qualifications of the same spec.
+  // Never import external production, native or candidate-artifact evidence.
+  const specialty = [];
+  const missingRequired = required.filter((contract) => {
+    if (!Object.hasOwn(contract, "configuration")) {
+      return !sourceStable || !playwrightSteps.some((step) => hasVerifiedPlaywrightEvidence(step, step.qualification, contract.file));
+    }
+    const { file, configuration, project } = contract;
+    const supported = configuration === sceneDevelopmentConfig && project === "chromium" && isSceneDevelopmentSpec(file);
+    const matches = supported ? playwrightSteps.filter((step) => hasMatchingPlaywrightEvidence(step, "sceneDevelopment", file)) : [];
+    const verified = sourceStable && matches.some((step) => hasVerifiedPlaywrightEvidence(step, "sceneDevelopment", file));
+    specialty.push({
+      ...contract,
+      requested: supported && (requested.includes(file) || input.includeOwnerE2E === true),
+      scheduled: supported && scheduled.includes(file),
+      executed: matches.length > 0,
+      verified,
+    });
+    return !verified;
+  });
   const executed = uniqueSortedPaths(playwrightSteps
-    .filter((step) => step.runnerEvidenceValid === true)
-    .flatMap((step) => step.testFilesSelected ?? []));
+    .filter((step) => hasMatchingPlaywrightEvidence(step, step.qualification, step.testFilesSelected?.[0]) &&
+      (step.counts.passed > 0 || step.counts.failed > 0 || step.counts.skipped > 0))
+    .flatMap((step) => step.testFilesSelected));
   const verified = uniqueSortedPaths(playwrightSteps
-    .filter((step) => sourceStable && step.status === "PASS" && step.runnerEvidenceValid === true && step.qualificationEvidence?.valid === true)
-    .flatMap((step) => step.testFilesSelected ?? []));
-  const verifiedSet = new Set(verified);
-  const missingRequired = required.filter((contract) => !verifiedSet.has(contract.file));
+    .filter((step) => sourceStable && hasVerifiedPlaywrightEvidence(step, step.qualification, step.testFilesSelected?.[0]) &&
+      !missingRequired.some(({ file }) => file === step.testFilesSelected[0]))
+    .flatMap((step) => step.testFilesSelected));
   const requiredButUnmapped = input.affectedE2ERequired === true && required.length === 0;
   const e2eCoverageStatus = input.affectedE2ERequired !== true
     ? "NOT_REQUIRED"
@@ -136,11 +162,16 @@ export function aggregateLocalCiEvidence(input) {
   }
   if (requiredButUnmapped) limitations.push("Affected ownership requires browser validation but no required E2E spec mapping is available.");
   for (const contract of missingRequired) {
+    if (Object.hasOwn(contract, "configuration")) {
+      limitations.push(`Unverified specialty browser contract: ${contract.file} (${contract.configuration ?? "unmapped"}, ${contract.project ?? "unknown project"}). ${contract.requirement}.`);
+      continue;
+    }
     limitations.push(`Affected browser contract is not verified: ${contract.file}${contract.owners.length > 0 ? ` (owner: ${contract.owners.join(", ")})` : ""}.`);
   }
 
   const requests = input.qualificationRequests ?? {};
   const qualifications = {
+    sceneDevelopment: aggregateQualification(requests.sceneDevelopment, "sceneDevelopment", steps, sourceStable),
     ordinaryChromium: aggregateQualification(requests.ordinaryChromium, "ordinaryChromium", steps, sourceStable),
     mirrorShiftReflection: aggregateQualification(requests.mirrorShiftReflection, "mirrorShiftReflection", steps, sourceStable),
     productionPreview: aggregateQualification(requests.productionPreview, "productionPreview", steps, sourceStable),
@@ -157,6 +188,7 @@ export function aggregateLocalCiEvidence(input) {
     qualifications,
     e2eCoverage: {
       required,
+      specialty,
       requested,
       includeOwnerE2E: input.includeOwnerE2E === true,
       scheduled,

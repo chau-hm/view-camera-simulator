@@ -122,50 +122,119 @@ describe("PR #411 seeded browser evidence", () => {
 });
 
 describe("A2 exact seeded source profile", () => {
-  it("accepts the pinned A2 and canonical sources and rejects mutated A2 dependencies", () => {
-    const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" }).trim();
-    const workflow = "28cdb0cd1ba372f3ddb357851374fa2dfe610ac2";
-    for (const ref of ["HEAD", "7d781fc9592dc976c7c6185ca4228167abfda0f4", "bd116ad2eb40959d298e6fa78c24a8907b1bdf37"]) {
+  const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" }).trim();
+  const workflow = "28cdb0cd1ba372f3ddb357851374fa2dfe610ac2";
+  const pinned = {
+    source: "7d781fc9592dc976c7c6185ca4228167abfda0f4",
+    tree: "32cb5792d0a51bb7da439b0bf42f5d7c2caba165",
+  };
+  const registry = "src/render/sceneSubjectRegistry.tsx";
+  const oblique = "0437d9e0da732841a3cd591a0ae4764122dcf134";
+  const hasselblad = "7b019d78ad2204e3439c10a3ad03326ab2fdab9e";
+  const specialty = {
+    "scripts/ci-local.mjs": "78c7fcb4e0a9dda057a978e66478d548c9141d79",
+    "scripts/local-ci/selection.mjs": "164e90b64fc7c55f3d595a1da3298ab99a15c4b3",
+    "scripts/local-ci/reporting.mjs": "71e6d8594012583fa11bb97ceb54435845839c27",
+  };
+  const rq1a = {
+    [registry]: oblique,
+    "package.json": "77fa4ffdc163dd2c66020b42350af128b1d90a61",
+    "scripts/local-ci/owners.json": "08ef650b35b5fa63501a6151e10e8904cc50a889",
+    "scripts/ci-local.mjs": "ce202075568c5ad01596810d5a2f5d0c6d52b5b4",
+    "scripts/local-ci/reporting.mjs": "17f8e55ffab2ae1da58d9cae3cf3c3174c396936",
+  };
+
+  // Overlay only the reviewed deltas on the A2 source fetched by CI. Cache
+  // immutable Git reads across the matrix, never HEAD or verifier decisions.
+  const reads = new Map<string, string>();
+  const verifyFixture = (overrides: Record<string, string>) => verifyBrowserSource(pinned, workflow, {
+    runCommand: (_command, args) => {
+      const ref = args.at(-1)!;
+      const path = ref.startsWith(`${pinned.source}:`) ? ref.slice(pinned.source.length + 1) : "";
+      if (Object.hasOwn(overrides, path)) return overrides[path];
+      if (!reads.has(ref)) reads.set(ref, git(...args));
+      return reads.get(ref)!;
+    },
+  });
+
+  it("verifies committed HEAD, pinned A2 and canonical seeded sources directly from Git", () => {
+    for (const ref of ["HEAD", pinned.source, "bd116ad2eb40959d298e6fa78c24a8907b1bdf37"]) {
       const source = git("rev-parse", ref), tree = git("rev-parse", `${ref}^{tree}`);
       expect(() => verifyBrowserSource({ source, tree }, workflow)).not.toThrow();
     }
-    const source = git("rev-parse", "HEAD"), tree = git("rev-parse", "HEAD^{tree}");
-    for (const path of ["src/tests/e2e/helpers/groundGlassStabilityTap.ts", "src/render/GroundGlassRenderSurface.tsx", "src/render/groundGlassFrameRequest.ts", "src/render/sceneSubjectRegistry.tsx"]) {
-      const runCommand = (_command: string, args: string[]) => args.at(-1) === `${source}:${path}` ? "0".repeat(40) : git(...args);
-      expect(() => verifyBrowserSource({ source, tree }, workflow, { runCommand })).toThrow(/dependency:/);
+  });
+
+  it("binds the workflow, source and tree to the same commit", () => {
+    const canonical = "bd116ad2eb40959d298e6fa78c24a8907b1bdf37";
+    expect(() => verifyBrowserSource({ ...pinned, source: canonical }, workflow)).toThrow(/source-profile/);
+    expect(() => verifyBrowserSource({ ...pinned, tree: "0".repeat(40) }, workflow)).toThrow(/source-profile/);
+    expect(() => verifyBrowserSource(pinned, blob)).toThrow(/source-profile/); // recognized legacy workflow
+    expect(() => verifyBrowserSource(pinned, "0".repeat(40))).toThrow(/source-profile/);
+  });
+
+  it("preserves both oblique runners but admits only the complete specialty runner for the 2000FC", () => {
+    const entries = Object.entries(specialty);
+    for (let mask = 0; mask < 8; mask++) {
+      const runner = Object.fromEntries(entries.filter((_, index) => mask & (1 << index)));
+      const historical = () => verifyFixture({ ...runner, [registry]: oblique });
+      const successor = () => verifyFixture({ ...runner, [registry]: hasselblad });
+      if (mask === 0 || mask === 7) expect(historical).not.toThrow();
+      else expect(historical).toThrow(/dependency:/);
+      if (mask === 7) expect(successor).not.toThrow();
+      else expect(successor).toThrow(/dependency:/);
+    }
+    expect(() => verifyFixture({ ...rq1a, [registry]: hasselblad })).toThrow(/dependency:/);
+  });
+
+  it("rejects unreviewed registries, routing changes and altered A2 dependencies", () => {
+    for (const path of [registry, "scripts/local-ci/owners.json", "src/tests/e2e/helpers/groundGlassStabilityTap.ts",
+      "src/render/GroundGlassRenderSurface.tsx", "src/render/groundGlassFrameRequest.ts"]) {
+      for (const profile of [{}, { ...specialty, [registry]: hasselblad }]) {
+        expect(() => verifyFixture({ ...profile, [path]: "0".repeat(40) })).toThrow(/dependency:/);
+      }
     }
   });
-  it("accepts the exact RQ1-A extension and rejects a mixed route, changed test helper, or wrong tree", () => {
-    const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" }).trim();
-    const source = git("rev-parse", "HEAD"), tree = git("rev-parse", "HEAD^{tree}");
-    const workflow = "28cdb0cd1ba372f3ddb357851374fa2dfe610ac2";
-    const candidates: Record<string, string> = {
-      "package.json": "77fa4ffdc163dd2c66020b42350af128b1d90a61",
-      "scripts/local-ci/owners.json": "08ef650b35b5fa63501a6151e10e8904cc50a889",
-      "scripts/ci-local.mjs": "ce202075568c5ad01596810d5a2f5d0c6d52b5b4",
-      "scripts/local-ci/reporting.mjs": "17f8e55ffab2ae1da58d9cae3cf3c3174c396936",
+
+  it("keeps each release owner on its exact registry, router and complete runner", () => {
+    const manifest = "scripts/historical-evidence-manifest.json";
+    const router = "scripts/historical-evidence-routing.mjs";
+    const owners = "scripts/local-ci/owners.json";
+    const release = {
+      [manifest]: "d35124757b9fa617fe47f6e5c08c3409bf6bfceb",
+      [registry]: oblique,
+      [owners]: "6d13bb9468cd1b32129afdcb1be0dd7e5f30bb0c",
+      [router]: "19d87bdc45e8594cbe12990358411ce34b15bc25",
     };
-    const resolver = (overrides: Record<string, string> = {}) => (_command: string, args: string[]) => {
-      const ref = args.at(-1)!;
-      const path = ref.slice(source.length + 1);
-      return overrides[path] ?? candidates[path] ?? git(...args);
+    const integrated = {
+      ...release, ...specialty, [registry]: hasselblad,
+      [owners]: "01790f6d60aaa3668b9537bb6c17e226e7018fae",
+      [router]: "992bb8f1c27a3034ee506797f959cbb4a1504d85",
     };
-    expect(() => verifyBrowserSource({ source, tree }, workflow, { runCommand: resolver() })).not.toThrow();
-    for (const [path, blob] of Object.entries({
+    for (const profile of [release, integrated]) {
+      expect(() => verifyFixture(profile)).not.toThrow();
+      for (const field of [registry, owners, router]) {
+        const other = profile === release ? integrated : release;
+        expect(() => verifyFixture({ ...profile, [field]: other[field as keyof typeof release] })).toThrow(/dependency:/);
+      }
+      expect(() => verifyFixture({ ...profile, [owners]: "f67d3f8ed08756771e4226d7acd7be3d11a6852f" })).toThrow(/dependency:/);
+      expect(() => verifyFixture({ ...profile, [manifest]: "5637b80b67a757427335ac293c8b2820e9789bed" })).toThrow(/dependency:/);
+    }
+    for (const path of Object.keys(specialty)) {
+      expect(() => verifyFixture({ ...integrated, [path]: git("rev-parse", `${pinned.source}:${path}`) })).toThrow(/dependency:/);
+    }
+    expect(() => verifyFixture({ ...release, ...specialty })).toThrow(/dependency:/);
+  });
+
+  it("accepts the exact RQ1-A extension and rejects a mixed route or changed test helper", () => {
+    expect(() => verifyFixture(rq1a)).not.toThrow();
+    for (const [path, value] of Object.entries({
       "scripts/local-ci/owners.json": "f67d3f8ed08756771e4226d7acd7be3d11a6852f",
       "src/tests/e2e/helpers/groundGlassStabilityTap.ts": "0".repeat(40),
     })) {
-      expect(() => verifyBrowserSource({ source, tree }, workflow, { runCommand: resolver({ [path]: blob }) }))
-        .toThrow(new RegExp(`dependency:${path.replaceAll(".", "\\.")}`));
+      expect(() => verifyFixture({ ...rq1a, [path]: value })).toThrow(`dependency:${path}`);
     }
-    expect(() => verifyBrowserSource({ source, tree }, workflow, { runCommand: resolver({ "package.json": "f".repeat(40) }) }))
-      .toThrow(/dependency:/);
-    expect(() => verifyBrowserSource({ source, tree: "0".repeat(40) }, workflow, { runCommand: resolver() }))
-      .toThrow(/source-profile/);
-    expect(() => verifyBrowserSource({ source, tree }, "0".repeat(40), { runCommand: resolver() }))
-      .toThrow(/source-profile/);
+    expect(() => verifyFixture({ ...rq1a, "package.json": "f".repeat(40) })).toThrow(/dependency:/);
   });
-
 });
 
 it("binds the release owner registry to the exact manifest, router and runner generation", () => {
@@ -175,7 +244,7 @@ it("binds the release owner registry to the exact manifest, router and runner ge
   const verify = (changes: Record<string, string>) => verifyBrowserSource({ source, tree }, workflow, {
     runCommand: (_cmd: string, args: string[]) => changes[args.at(-1)!.slice(source.length + 1)] ?? git(...args),
   });
-  expect(git("rev-parse", "HEAD:scripts/local-ci/owners.json")).toBe("6d13bb9468cd1b32129afdcb1be0dd7e5f30bb0c");
+  expect(git("rev-parse", "HEAD:scripts/local-ci/owners.json")).toBe("01790f6d60aaa3668b9537bb6c17e226e7018fae");
   expect(() => verify({})).not.toThrow();
   for (const key of ["scripts/local-ci/owners.json", "scripts/local-ci/selection.mjs",
     "scripts/historical-evidence-manifest.json", "scripts/historical-evidence-routing.mjs"]) {

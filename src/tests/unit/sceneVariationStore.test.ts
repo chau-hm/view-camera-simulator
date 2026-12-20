@@ -161,7 +161,7 @@ describe("scene variation store lifecycle", () => {
     const result = useAppStore.getState().resolveSceneVariantRoute({
       mode: "free",
       sceneId: "interior-corner",
-      capability: { enabled: true, schemaVersion: 3 },
+      capability: { enabled: true, schemaVersion: 4 },
       routeKey: "future-version",
       seed: { kind: "valid", seed: 19 },
       createSeed,

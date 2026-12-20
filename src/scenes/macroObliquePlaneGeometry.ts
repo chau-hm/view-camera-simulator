@@ -32,9 +32,9 @@ export const MACRO_OBLIQUE_PLANE_SURFACE_NORMAL = {
 } as const;
 
 export const MACRO_OBLIQUE_PLATE_DIMENSIONS_MM = {
-  x: 112,
-  y: 112,
-  thickness: 2.4,
+  x: 90,
+  y: 160,
+  thickness: 1.6,
 } as const;
 
 export const MACRO_OBLIQUE_PLATE_CENTER_MM = {
@@ -85,17 +85,43 @@ export const macroObliquePlaneFocusTargets: FocusTarget[] = MACRO_OBLIQUE_TARGET
   }),
 );
 
-/** Bounds for the rendered plate and its shallow relief / rear support. */
-export const macroObliquePlaneSubjectBoundsMm: Bounds3 = {
+// Drawing coordinates under the optical centre, in mm from the upper left
+// of the populated face. This registration clears the ribbon, GPIO and I/O
+// housings for the fixed grid without changing its uphill direction.
+export const MACRO_OBLIQUE_BOARD_DATUM_MM = { u: 64.48, v: 40.66 } as const;
+const { u, v } = MACRO_OBLIQUE_BOARD_DATUM_MM;
+const { x: width, y: length, thickness } = MACRO_OBLIQUE_PLATE_DIMENSIONS_MM;
+const sin = Math.sin(MACRO_OBLIQUE_PLANE_SURFACE_ANGLE_RAD);
+const cos = Math.cos(MACRO_OBLIQUE_PLANE_SURFACE_ANGLE_RAD);
+const rearDepth = thickness + 0.9; // FR4 and threaded insert flanges
+const frontDepth = 15.82; // stacked USB above the calibrated face
+
+/** Rotated board face only, independent of the calibrated sample grid. */
+export const macroObliquePlaneCompositionTargetBounds: Bounds3 = {
   min: {
-    x: -62,
-    y: -62,
-    z: macroObliquePlaneSurfaceZAtY(-62) - 0.8,
+    x: v - width,
+    y: -u * cos,
+    z: MACRO_OBLIQUE_PLANE_SURFACE_CENTER_Z_MM - u * sin,
   },
   max: {
-    x: 62,
-    y: 62,
-    z: macroObliquePlaneSurfaceZAtY(62) + MACRO_OBLIQUE_PLATE_DIMENSIONS_MM.thickness + 2.8,
+    x: v,
+    y: (length - u) * cos,
+    z: MACRO_OBLIQUE_PLANE_SURFACE_CENTER_Z_MM + (length - u) * sin,
+  },
+};
+
+/** Include socket lips toward −x, the switch toward +x, and both depths. */
+const face = macroObliquePlaneCompositionTargetBounds;
+export const macroObliquePlaneSubjectBoundsMm: Bounds3 = {
+  min: {
+    x: face.min.x - 2,
+    y: face.min.y - rearDepth * sin,
+    z: face.min.z - frontDepth * cos,
+  },
+  max: {
+    x: face.max.x + 3.5,
+    y: face.max.y + frontDepth * sin,
+    z: face.max.z + rearDepth * cos,
   },
 };
 
@@ -109,8 +135,3 @@ export const macroObliquePlaneCameraPlacement = {
   position: { x: -280, y: 150, z: -220 },
   target: { x: 0, y: 0, z: 300 },
 } as const;
-
-export const macroObliquePlaneCompositionTargetBounds: Bounds3 = {
-  min: { x: -56, y: -56, z: macroObliquePlaneSurfaceZAtY(-56) },
-  max: { x: 56, y: 56, z: macroObliquePlaneSurfaceZAtY(56) },
-};

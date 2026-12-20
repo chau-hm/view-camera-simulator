@@ -113,6 +113,10 @@ const dreamLoopCaptureInputs = new Map([
   ["src/tests/helpers/dreamLoopCaptureReadiness.ts", "3fc0064f08ab1458cb88b70c21b708c079d53cbc5d507ad8d4a0e5a0a337f0a3"],
   ["src/tests/unit/dreamLoopCaptureReadiness.test.ts", "5dd3339257d26c5f9707bd8f0bcc4a8d264e0e4929fa6fce7ebf617bcbd8e2aa"],
 ]);
+// Activation changes only the current capture expectation. Keep the reviewed
+// preview bundle valid for its original source and require exact bytes for both.
+const dreamLoopProductionCaptureInputs = new Map(dreamLoopCaptureInputs);
+dreamLoopProductionCaptureInputs.set("src/tests/e2e/dream-loop-capture.spec.ts", "95657ad9730d86cec3557624d45003eafeea1d2cceac79bf70e53e010530e3d7");
 const readCheckoutContent = (file) => readFileSync(resolve(process.cwd(), file));
 
 function hasAuditedInputBytes(inputs, readContent) {
@@ -213,7 +217,7 @@ export function classifyChangedPaths(changedPaths, options = {}) {
   const pathClassifications = new Map();
   const readContent = options.readContent ?? readCheckoutContent;
   const dreamLoopCaptureAudited = paths.some((path) => dreamLoopCaptureInputs.has(path)) &&
-    hasAuditedInputBytes(dreamLoopCaptureInputs, readContent);
+    [dreamLoopCaptureInputs, dreamLoopProductionCaptureInputs].some((inputs) => hasAuditedInputBytes(inputs, readContent));
   let broad = false;
   let unverified = false;
 

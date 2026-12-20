@@ -740,8 +740,9 @@ describe("scene subject registry", () => {
     expect(group?.getObjectByName("interior-corner-floor")).toBeInstanceOf(THREE.Mesh);
     expect(group?.getObjectByName("interior-corner-back-wall")).toBeInstanceOf(THREE.Mesh);
     expect(group?.getObjectByName("interior-corner-receding-side-wall")).toBeInstanceOf(THREE.Mesh);
-    expect(group?.getObjectByName("interior-corner-room-corner")).toBeInstanceOf(THREE.Mesh);
-    expect(group?.getObjectByName("interior-corner-side-cornice")).toBeInstanceOf(THREE.Mesh);
+    expect(group?.userData.appearanceGeneration).toBe("modernist-canonical");
+    expect(group?.getObjectByName("interior-corner-ceiling")).toBeInstanceOf(THREE.Mesh);
+    expect(group?.getObjectByName("interior-corner-daylight-edge-beam")).toBeInstanceOf(THREE.Mesh);
     expect(group?.getObjectByName("interior-corner-wall-detail-interior-wall-near")).toBeInstanceOf(THREE.Group);
     expect(group?.getObjectByName("interior-corner-wall-detail-interior-wall-middle")).toBeInstanceOf(THREE.Group);
     expect(group?.getObjectByName("interior-corner-wall-detail-interior-wall-far")).toBeInstanceOf(THREE.Group);
@@ -752,6 +753,20 @@ describe("scene subject registry", () => {
     const spies = collectDisposableSpies(group!);
     disposeRegisteredRttSubject("interior-corner", group!);
     spies.forEach((spy) => expect(spy).toHaveBeenCalledTimes(1));
+
+    const descriptor = resolveSceneVariationDescriptor(
+      interiorCornerScene, createSceneVariantIdentity("interior-corner", 0, 1),
+    );
+    if (!descriptor) throw new Error("Missing historical Interior Corner descriptor");
+    const historical = createRegisteredRttSubject("interior-corner", { variationDescriptor: descriptor });
+    if (!historical) throw new Error("Missing historical Ground Glass subject");
+    try {
+      expect(historical.userData.appearanceGeneration).toBe("historical");
+      expect(historical.getObjectByName("interior-corner-room-corner")).toBeInstanceOf(THREE.Mesh);
+      expect(historical.getObjectByName("interior-corner-side-cornice")).toBeInstanceOf(THREE.Mesh);
+    } finally {
+      disposeRegisteredRttSubject("interior-corner", historical);
+    }
   });
 
   it("composes one world-owned Interior Corner practical with the shared presentation rig on both surfaces", () => {
@@ -807,9 +822,9 @@ describe("scene subject registry", () => {
       );
       expect(observerSubject.getObjectsByProperty("type", "PointLight")).toHaveLength(0);
       expect(groundGlassSubject.getObjectsByProperty("type", "PointLight")).toHaveLength(0);
-      for (const [scene, rig] of [
-        [observerScene, observerRig],
-        [groundGlassScene, groundGlassRig],
+      for (const [scene, rig, subject] of [
+        [observerScene, observerRig, observerSubject],
+        [groundGlassScene, groundGlassRig, groundGlassSubject],
       ] as const) {
         const lights = collectLights(scene);
         const practicalLights = lights.filter(
@@ -817,7 +832,10 @@ describe("scene subject registry", () => {
         );
         const shadowCastingLights = lights.filter((light) => light.castShadow);
 
-        expect(lights).toHaveLength(3);
+        expect(lights).toHaveLength(4);
+        const daylight = subject.getObjectByName("interior-corner-window-daylight");
+        expect(daylight).toBeInstanceOf(THREE.DirectionalLight);
+        expect(lights).toContain(daylight);
         expect(lights).toContain(rig.fillLight);
         expect(lights).toContain(rig.keyLight);
         expect(practicalLights).toHaveLength(1);

@@ -1,0 +1,2354 @@
+{
+  "target": {
+    "filename": "Warm Modernist Gallery Living Room.png",
+    "size": [
+      1448,
+      1086
+    ],
+    "sha256": "00dc6d77b99ac1e47411e8e365890f7a675d77b71c1f7487fb6857f1445e4069"
+  },
+  "configuration": {
+    "browser": "Chromium",
+    "renderer": "WebGL2 SwiftShader",
+    "viewport": {
+      "width": 1440,
+      "height": 1000,
+      "dpr": 1
+    },
+    "lighting": "Shared teaching key and Phase C room light. L1 and selected D.1 also mount a preview-owned fill."
+  },
+  "registers": {
+    "c": {
+      "observations": [],
+      "warnings": [
+        "warning: [WebGL]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+        "warning: THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+        "warning: [WebGL]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+      ],
+      "frames": {
+        "observer-default": {
+          "revision": "717d111d9ce554291900f7abcd5057dfb84d8164",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            514,
+            411
+          ],
+          "sha256": "ceea9a65df5a4141a32091ab8a3463844c34153a1eb699cdd1f6dc0f78b19384",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "observer-clean": {
+          "revision": "717d111d9ce554291900f7abcd5057dfb84d8164",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            514,
+            411
+          ],
+          "sha256": "60a0e719fc22ffaea56c579fc664c3d6d588d9a8a790b32a4eb5f3a544ffa8be",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "observer-expanded": {
+          "revision": "717d111d9ce554291900f7abcd5057dfb84d8164",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            1074,
+            763
+          ],
+          "sha256": "805d4d05912d9e195dfd525ced0f9f2325593e7c068cfb1fb6c9eff0a24ea57e",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": null,
+          "previewMode": null,
+          "rttDiagnostics": {}
+        },
+        "observer-orbit": {
+          "revision": "717d111d9ce554291900f7abcd5057dfb84d8164",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            1074,
+            763
+          ],
+          "sha256": "52900412f4174a801d56ac70f484ed5bbf0d683c8d810a25f3ac9675d9d88b52",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-10.297589,2.131900,-0.974515",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": null,
+          "previewMode": null,
+          "rttDiagnostics": {}
+        },
+        "observer-camera-focus": {
+          "revision": "717d111d9ce554291900f7abcd5057dfb84d8164",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            514,
+            411
+          ],
+          "sha256": "afa6ed93ebe3a547ff8d243b39ca1b89c900659b5a0631a179cb5eef385d3b7f",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-0.354355,0.103039,-0.693236",
+          "observerTarget": "0.000000,0.000000,-0.075000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "glass-raw": {
+          "revision": "717d111d9ce554291900f7abcd5057dfb84d8164",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            514,
+            412
+          ],
+          "sha256": "c20550f3c5dae2ae5c4b473872b187163e4f1f8c70d80afcf49d034f9e580bd6",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-0.354355,0.103039,-0.693236",
+          "observerTarget": "0.000000,0.000000,-0.075000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "glass-upright": {
+          "revision": "717d111d9ce554291900f7abcd5057dfb84d8164",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            514,
+            412
+          ],
+          "sha256": "39bbd427b030eece0e45cd322fdd979adc25a53b4a01353e0c91f45a45e22b6e",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-0.354355,0.103039,-0.693236",
+          "observerTarget": "0.000000,0.000000,-0.075000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "upright",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "glass-upright-expanded": {
+          "revision": "717d111d9ce554291900f7abcd5057dfb84d8164",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            962,
+            770
+          ],
+          "sha256": "bd2c53f5a28e2fd259a55d4c0f157846965694ef1295c6a35dfe80a54d4fba60",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": null,
+          "observerTarget": null,
+          "observerBackend": null,
+          "groundGlassBackend": "webgl2",
+          "previewMode": "upright",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "guided-observe": {
+          "revision": "717d111d9ce554291900f7abcd5057dfb84d8164",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?lesson=1&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            1440,
+            1000
+          ],
+          "sha256": "6347c860f24d37f2847cc1bd3ab09be549e4d0fcec682e8d06d31d9dc497573d",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "guided-rise": {
+          "revision": "717d111d9ce554291900f7abcd5057dfb84d8164",
+          "route": "/view-camera-simulator/simulator/guided/interior-corner/interior-corner-compose-01?lesson=1",
+          "size": [
+            514,
+            412
+          ],
+          "sha256": "a274a49a245319b65ed443b815f7d96e716957605448275717378e613de8290a",
+          "camera": {
+            "Rise": "33",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0.6496062992125986,-1.0016447368421053,-1,0,0,-0.020016447368421054,0"
+          }
+        },
+        "guided-opposite-swing": {
+          "revision": "717d111d9ce554291900f7abcd5057dfb84d8164",
+          "route": "/view-camera-simulator/simulator/guided/interior-corner/interior-corner-swing-01?lesson=1",
+          "size": [
+            514,
+            412
+          ],
+          "sha256": "1cc0cbd7d2eca406aac6788023a3e5c6a90aebaa9cc4fe994c8aacd078422be4",
+          "camera": {
+            "Rise": "33",
+            "Swing": "-3.6",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.1444298914332666",
+            "data-rtt-projection-matrix": "2.4025920539925294,0,0,0,0,3.0032400674906623,0,0,0,0.6496062992125986,-1.0016447368421053,-1,0,0,-0.020016447368421054,0"
+          }
+        },
+        "guided-aligned": {
+          "revision": "717d111d9ce554291900f7abcd5057dfb84d8164",
+          "route": "/view-camera-simulator/simulator/guided/interior-corner/interior-corner-refine-01?lesson=1",
+          "size": [
+            514,
+            412
+          ],
+          "sha256": "1cc0ed3f221c2f3bd2e0cd0d6e35ec09a84a2ba4c5a6138a6179398b5d53b211",
+          "camera": {
+            "Rise": "33",
+            "Swing": "3.6",
+            "Focus distance": "38140"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14016488163469354",
+            "data-rtt-projection-matrix": "2.3668519951740894,0,0,0,0,2.9585649939676117,0,0,0,0.6496062992125984,-1.0016447368421053,-1,0,0,-0.020016447368421054,0"
+          }
+        },
+        "guided-focus-distribution": {
+          "revision": "717d111d9ce554291900f7abcd5057dfb84d8164",
+          "route": "/view-camera-simulator/simulator/guided/interior-corner/interior-corner-refine-01?lesson=1",
+          "size": [
+            544,
+            220
+          ],
+          "sha256": "a1edfb1ba47248fb5dfc5a9f48a0c854b8a47354e858e41d98fde641e231f2fe",
+          "camera": {
+            "Rise": "33",
+            "Swing": "3.6",
+            "Focus distance": "38140"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14016488163469354",
+            "data-rtt-projection-matrix": "2.3668519951740894,0,0,0,0,2.9585649939676117,0,0,0,0.6496062992125984,-1.0016447368421053,-1,0,0,-0.020016447368421054,0"
+          }
+        },
+        "guided-complete": {
+          "revision": "717d111d9ce554291900f7abcd5057dfb84d8164",
+          "route": "/view-camera-simulator/simulator/guided/interior-corner/interior-corner-aperture-01?lesson=1",
+          "size": [
+            1440,
+            1000
+          ],
+          "sha256": "ed1e59b50a585272b7de98df9cf49386ac58c0efb642ad41bf7580d6473efc19",
+          "camera": {
+            "Rise": "33",
+            "Swing": "3.6",
+            "Focus distance": "38140"
+          },
+          "aperture": "11",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14016488163469354",
+            "data-rtt-projection-matrix": "2.3668519951740894,0,0,0,0,2.9585649939676117,0,0,0,0.6496062992125984,-1.0016447368421053,-1,0,0,-0.020016447368421054,0"
+          }
+        },
+        "seed-v1-0": {
+          "revision": "717d111d9ce554291900f7abcd5057dfb84d8164",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=0&sv=1",
+          "size": [
+            514,
+            411
+          ],
+          "sha256": "6dc6a99aaf617759342ee556a1a97b9b9913b6f1326d91a39a69520f77c1ac4a",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "seed-v1-1": {
+          "revision": "717d111d9ce554291900f7abcd5057dfb84d8164",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=1&sv=1",
+          "size": [
+            514,
+            411
+          ],
+          "sha256": "ce1fea3ce84bf85692b3a5b767a59c4cc6da408e43a23d4bae57a7507162b860",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "seed-v1-284719": {
+          "revision": "717d111d9ce554291900f7abcd5057dfb84d8164",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=284719&sv=1",
+          "size": [
+            514,
+            411
+          ],
+          "sha256": "469119af9ef81e7893af53d013d752a578bfe5537dbcb6b9ad00fe00b959009c",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "seed-glass-v1-284719": {
+          "revision": "717d111d9ce554291900f7abcd5057dfb84d8164",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=284719&sv=1",
+          "size": [
+            514,
+            412
+          ],
+          "sha256": "729f5f8ed6a43ed3ab3be3e80f8330f93e4c7b4ccc7cf116aa220a3d6ed37a2e",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "seed-v1-4294967295": {
+          "revision": "717d111d9ce554291900f7abcd5057dfb84d8164",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=4294967295&sv=1",
+          "size": [
+            514,
+            411
+          ],
+          "sha256": "33964484440aadacd92275866826511db06edc30e0482fa2c64b1d96b3bc040e",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "seed-v2-0": {
+          "revision": "717d111d9ce554291900f7abcd5057dfb84d8164",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=0&sv=2",
+          "size": [
+            514,
+            411
+          ],
+          "sha256": "65c3731c11a5b0bcb5fa58dccecb633493ce3acdfab72fb08c6dd7eac21c7976",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "seed-v2-1": {
+          "revision": "717d111d9ce554291900f7abcd5057dfb84d8164",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=1&sv=2",
+          "size": [
+            514,
+            411
+          ],
+          "sha256": "83df49bf5552e6c096eaf57926e7a112dc1bfedcb06717a06c516e36a33b61c5",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "seed-v2-284719": {
+          "revision": "717d111d9ce554291900f7abcd5057dfb84d8164",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=284719&sv=2",
+          "size": [
+            514,
+            411
+          ],
+          "sha256": "47f19a45e74bf7a6771a44689fa3a25bc52cad63ce03f3a4b7bb693002acb606",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "seed-glass-v2-284719": {
+          "revision": "717d111d9ce554291900f7abcd5057dfb84d8164",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=284719&sv=2",
+          "size": [
+            514,
+            412
+          ],
+          "sha256": "94eef4bec88da90927f59b4497482e306acb18946ec298dc704a92f61e33d71a",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "seed-v2-4294967295": {
+          "revision": "717d111d9ce554291900f7abcd5057dfb84d8164",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=4294967295&sv=2",
+          "size": [
+            514,
+            411
+          ],
+          "sha256": "7d1c9fc5eb3ffe8df44961ad781437e4f74d89004e4490b3e0c84fcc227ce698",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        }
+      }
+    },
+    "w1": {
+      "observations": [],
+      "warnings": [
+        "warning: [WebGL]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+        "warning: THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+        "warning: [WebGL]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+      ],
+      "frames": {
+        "observer-default": {
+          "revision": "cef9b4ef3c8974ea4d074b5a203d8324b4600107",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            514,
+            411
+          ],
+          "sha256": "1bb5af5c8e76572993965776e5808212a228a0172016801ffc447d58a837ab38",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "observer-clean": {
+          "revision": "cef9b4ef3c8974ea4d074b5a203d8324b4600107",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            514,
+            411
+          ],
+          "sha256": "a7150ccdf26a37dbbe023f02b80c77794ccc86d0cc49d9c6e170d3b87c19f649",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "observer-expanded": {
+          "revision": "cef9b4ef3c8974ea4d074b5a203d8324b4600107",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            1074,
+            763
+          ],
+          "sha256": "448d953622432c74ef98b3e06a733257b231a6e19f6da093f8c85a6e2c95ca04",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": null,
+          "previewMode": null,
+          "rttDiagnostics": {}
+        },
+        "observer-orbit": {
+          "revision": "cef9b4ef3c8974ea4d074b5a203d8324b4600107",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            1074,
+            763
+          ],
+          "sha256": "7c25ae33a8088a72ed394621397356cd1a708a66bde4b2a543b8f8b487af327e",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-10.297589,2.131900,-0.974515",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": null,
+          "previewMode": null,
+          "rttDiagnostics": {}
+        },
+        "observer-camera-focus": {
+          "revision": "cef9b4ef3c8974ea4d074b5a203d8324b4600107",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            514,
+            411
+          ],
+          "sha256": "fd01e836f94ca7d96a72ec39a5764d3388b8cc07dbd7ed050356fa0d44809a81",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-0.354355,0.103039,-0.693236",
+          "observerTarget": "0.000000,0.000000,-0.075000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "glass-raw": {
+          "revision": "cef9b4ef3c8974ea4d074b5a203d8324b4600107",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            514,
+            412
+          ],
+          "sha256": "801f95fbd29e7de60d22ccd08946bcdd47deeb6fbc2748fe341742dbe4a1dc58",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-0.354355,0.103039,-0.693236",
+          "observerTarget": "0.000000,0.000000,-0.075000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "glass-upright": {
+          "revision": "cef9b4ef3c8974ea4d074b5a203d8324b4600107",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            514,
+            412
+          ],
+          "sha256": "e6db05f706048c6004da10151caa4795dee2fe36a9324835b0b94911437ff32d",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-0.354355,0.103039,-0.693236",
+          "observerTarget": "0.000000,0.000000,-0.075000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "upright",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "glass-upright-expanded": {
+          "revision": "cef9b4ef3c8974ea4d074b5a203d8324b4600107",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            962,
+            770
+          ],
+          "sha256": "31b9609dd047d33ff8331a1cfda06fc373289ee18855665395f1926539c038e3",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": null,
+          "observerTarget": null,
+          "observerBackend": null,
+          "groundGlassBackend": "webgl2",
+          "previewMode": "upright",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        }
+      }
+    },
+    "l0": {
+      "observations": [],
+      "warnings": [
+        "warning: [WebGL]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+        "warning: THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+        "warning: [WebGL]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+      ],
+      "frames": {
+        "observer-default": {
+          "revision": "bc672fe9ace9675bc91cf1606c863b9c423c8230",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            514,
+            411
+          ],
+          "sha256": "57858ed52f15f43c20a39eaceac6f9586754d4e7eae50245255f8807a8ced24f",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "observer-clean": {
+          "revision": "bc672fe9ace9675bc91cf1606c863b9c423c8230",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            514,
+            411
+          ],
+          "sha256": "2dba4d9a883c594b748db993f600935523e1385bfa8030de90e7b541526db15a",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "observer-expanded": {
+          "revision": "bc672fe9ace9675bc91cf1606c863b9c423c8230",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            1074,
+            763
+          ],
+          "sha256": "bef85594bf4e12bfd67d651741879d68d61afb7bec73a71303ffbf1bae1a96a6",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": null,
+          "previewMode": null,
+          "rttDiagnostics": {}
+        },
+        "observer-orbit": {
+          "revision": "bc672fe9ace9675bc91cf1606c863b9c423c8230",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            1074,
+            763
+          ],
+          "sha256": "df9bb106c7cb4c323ba7cb3203ae10fd3c0a7f673ad2ca029fbeaa4e40683443",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-10.297589,2.131900,-0.974515",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": null,
+          "previewMode": null,
+          "rttDiagnostics": {}
+        },
+        "observer-camera-focus": {
+          "revision": "bc672fe9ace9675bc91cf1606c863b9c423c8230",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            514,
+            411
+          ],
+          "sha256": "fd01e836f94ca7d96a72ec39a5764d3388b8cc07dbd7ed050356fa0d44809a81",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-0.354355,0.103039,-0.693236",
+          "observerTarget": "0.000000,0.000000,-0.075000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "glass-raw": {
+          "revision": "bc672fe9ace9675bc91cf1606c863b9c423c8230",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            514,
+            412
+          ],
+          "sha256": "06b36ee6cf6abaddfc895d0abd07beff31e5c5961aebb8ec4b9428ade52ddc46",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-0.354355,0.103039,-0.693236",
+          "observerTarget": "0.000000,0.000000,-0.075000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "glass-upright": {
+          "revision": "bc672fe9ace9675bc91cf1606c863b9c423c8230",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            514,
+            412
+          ],
+          "sha256": "ce8e261b78225f5b1ec04faed1b34e147f187714043b1cbb3ddf7af2b4bb36fe",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-0.354355,0.103039,-0.693236",
+          "observerTarget": "0.000000,0.000000,-0.075000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "upright",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "glass-upright-expanded": {
+          "revision": "bc672fe9ace9675bc91cf1606c863b9c423c8230",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            962,
+            770
+          ],
+          "sha256": "98ab86de451fb96285cbe8eb243d24dbd97ebf6b93a58f5a5aa7ab97ec22521a",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": null,
+          "observerTarget": null,
+          "observerBackend": null,
+          "groundGlassBackend": "webgl2",
+          "previewMode": "upright",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "glass-upright-f11": {
+          "revision": "bc672fe9ace9675bc91cf1606c863b9c423c8230",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            514,
+            412
+          ],
+          "sha256": "4c96284de8afebac3288863f4e48176de3806ec63f5535d9a4e4e5f2490046c1",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "11",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "upright",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        }
+      }
+    },
+    "l1": {
+      "observations": [],
+      "warnings": [
+        "warning: [WebGL]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+        "warning: THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+        "warning: [WebGL]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+      ],
+      "frames": {
+        "observer-default": {
+          "revision": "3596f5dde055d56dce76535f6adfa377e9082095",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            514,
+            411
+          ],
+          "sha256": "3af57e24930c2c099344c301299df9a7c9c625ef1a045f6d8423a0b498c7af9a",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "observer-clean": {
+          "revision": "3596f5dde055d56dce76535f6adfa377e9082095",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            514,
+            411
+          ],
+          "sha256": "90f0978c1e426e73bc4131b15a517cce8b1a4586e394aa0d39b568a0704314e1",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "observer-expanded": {
+          "revision": "3596f5dde055d56dce76535f6adfa377e9082095",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            1074,
+            763
+          ],
+          "sha256": "224482754854c6947ab6405b57b9cb52eaf45ec3ddf5fb94254de3589c89735e",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": null,
+          "previewMode": null,
+          "rttDiagnostics": {}
+        },
+        "observer-orbit": {
+          "revision": "3596f5dde055d56dce76535f6adfa377e9082095",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            1074,
+            763
+          ],
+          "sha256": "f4665bda83f691b98ce791a93af8920a82cdb2929538ed044af6118e95e461ad",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-10.297589,2.131900,-0.974515",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": null,
+          "previewMode": null,
+          "rttDiagnostics": {}
+        },
+        "observer-camera-focus": {
+          "revision": "3596f5dde055d56dce76535f6adfa377e9082095",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            514,
+            411
+          ],
+          "sha256": "40f1db9e2da3705177ae667d35ab3b1b867fa7e0a20fb78a100b3368d6c9ea82",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-0.354355,0.103039,-0.693236",
+          "observerTarget": "0.000000,0.000000,-0.075000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "glass-raw": {
+          "revision": "3596f5dde055d56dce76535f6adfa377e9082095",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            514,
+            412
+          ],
+          "sha256": "2c1cd5845d7b82ab122eca268cd09cfd4b07261bc7d8c6ee4f11f1303f875a62",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-0.354355,0.103039,-0.693236",
+          "observerTarget": "0.000000,0.000000,-0.075000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "glass-upright": {
+          "revision": "3596f5dde055d56dce76535f6adfa377e9082095",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            514,
+            412
+          ],
+          "sha256": "4401725da8e2d8b2e9788f4f7d1619e42c74d8a3e10531433523c611270fed3f",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-0.354355,0.103039,-0.693236",
+          "observerTarget": "0.000000,0.000000,-0.075000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "upright",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "glass-upright-expanded": {
+          "revision": "3596f5dde055d56dce76535f6adfa377e9082095",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            962,
+            770
+          ],
+          "sha256": "268b2aa9ece85ef48f3aa34c174d6ed7433042e8e7c9764192f9b99a4f05e9d5",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": null,
+          "observerTarget": null,
+          "observerBackend": null,
+          "groundGlassBackend": "webgl2",
+          "previewMode": "upright",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "glass-upright-f11": {
+          "revision": "3596f5dde055d56dce76535f6adfa377e9082095",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            514,
+            412
+          ],
+          "sha256": "15827e349be50e08efd90f6188749047e47d01d86c39148580080b15872d7da3",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "11",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "upright",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        }
+      }
+    },
+    "d1": {
+      "observations": [],
+      "warnings": [
+        "warning: [WebGL]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+        "warning: THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+        "warning: [WebGL]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+      ],
+      "frames": {
+        "observer-default": {
+          "revision": "4a5ce1090394d69c1e0a8c1b3775167377168a4c",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            514,
+            411
+          ],
+          "sha256": "e0673ffb0a4ea719c596359908ea83f9c065c589216548c9c5a51a558842e51b",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "observer-clean": {
+          "revision": "4a5ce1090394d69c1e0a8c1b3775167377168a4c",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            514,
+            411
+          ],
+          "sha256": "eb8026172e3dae21a002973575ee4d1b4e8411aeb6d3786ead3ae55c6264a404",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "observer-expanded": {
+          "revision": "4a5ce1090394d69c1e0a8c1b3775167377168a4c",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            1074,
+            763
+          ],
+          "sha256": "c6558ab93373b0bd765b80e7307dbe6f98a17fe650c806df993a6f0d47123d7f",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": null,
+          "previewMode": null,
+          "rttDiagnostics": {}
+        },
+        "observer-orbit": {
+          "revision": "4a5ce1090394d69c1e0a8c1b3775167377168a4c",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            1074,
+            763
+          ],
+          "sha256": "4ac03e85380f91b4f79a008f275641802993c792d26d9c70c009b11435309c2d",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-10.297589,2.131900,-0.974515",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": null,
+          "previewMode": null,
+          "rttDiagnostics": {}
+        },
+        "observer-camera-focus": {
+          "revision": "4a5ce1090394d69c1e0a8c1b3775167377168a4c",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            514,
+            411
+          ],
+          "sha256": "3829914e4fce812f264739f6716d9575119b434dde459f57353809d8a0bd20df",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-0.354355,0.103039,-0.693236",
+          "observerTarget": "0.000000,0.000000,-0.075000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "glass-raw": {
+          "revision": "4a5ce1090394d69c1e0a8c1b3775167377168a4c",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            514,
+            412
+          ],
+          "sha256": "41e05502342b1ff6f1f038339f7923d900d62f4af0336f6ba8a22c3a75e0b379",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-0.354355,0.103039,-0.693236",
+          "observerTarget": "0.000000,0.000000,-0.075000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "glass-upright": {
+          "revision": "4a5ce1090394d69c1e0a8c1b3775167377168a4c",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            514,
+            412
+          ],
+          "sha256": "addf66d476d03520d70dfe4a84123ae7eacab1d2cca74fdf1ae289128eb5f4f0",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-0.354355,0.103039,-0.693236",
+          "observerTarget": "0.000000,0.000000,-0.075000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "upright",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "glass-upright-expanded": {
+          "revision": "4a5ce1090394d69c1e0a8c1b3775167377168a4c",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            962,
+            770
+          ],
+          "sha256": "85eb4d100c64290dc0cddba286ebed93db82976ae0d07a941a5729ab4691e85e",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": null,
+          "observerTarget": null,
+          "observerBackend": null,
+          "groundGlassBackend": "webgl2",
+          "previewMode": "upright",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "glass-upright-f11": {
+          "revision": "4a5ce1090394d69c1e0a8c1b3775167377168a4c",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sv=0&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            514,
+            412
+          ],
+          "sha256": "128fce53c4f9c08d75465c29bef700347300ff08ccdbb464c8220e3c7e62f89f",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "11",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "upright",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "guided-observe": {
+          "revision": "4a5ce1090394d69c1e0a8c1b3775167377168a4c",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?lesson=1&sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1",
+          "size": [
+            1440,
+            1000
+          ],
+          "sha256": "8ee411757621d5779437ac873d1131d6b15271d70673c6c18ef72e8b992555b1",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "guided-rise": {
+          "revision": "4a5ce1090394d69c1e0a8c1b3775167377168a4c",
+          "route": "/view-camera-simulator/simulator/guided/interior-corner/interior-corner-compose-01?lesson=1",
+          "size": [
+            514,
+            412
+          ],
+          "sha256": "a18ca5610fca366010231bb06cbdb7ccd7823130d299a25e23cb4119d27bbca4",
+          "camera": {
+            "Rise": "33",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0.6496062992125986,-1.0016447368421053,-1,0,0,-0.020016447368421054,0"
+          }
+        },
+        "guided-opposite-swing": {
+          "revision": "4a5ce1090394d69c1e0a8c1b3775167377168a4c",
+          "route": "/view-camera-simulator/simulator/guided/interior-corner/interior-corner-swing-01?lesson=1",
+          "size": [
+            514,
+            412
+          ],
+          "sha256": "11f055232e82d508c0d9aa58370b37f7b1aced2192ea5eba718aea08835cd3e3",
+          "camera": {
+            "Rise": "33",
+            "Swing": "-3.6",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.1444298914332666",
+            "data-rtt-projection-matrix": "2.4025920539925294,0,0,0,0,3.0032400674906623,0,0,0,0.6496062992125986,-1.0016447368421053,-1,0,0,-0.020016447368421054,0"
+          }
+        },
+        "guided-aligned": {
+          "revision": "4a5ce1090394d69c1e0a8c1b3775167377168a4c",
+          "route": "/view-camera-simulator/simulator/guided/interior-corner/interior-corner-refine-01?lesson=1",
+          "size": [
+            514,
+            412
+          ],
+          "sha256": "cac35588f68423f84ac6c1a9c3dcae75d51a927cd9005ddc4be677f547b3bf13",
+          "camera": {
+            "Rise": "33",
+            "Swing": "3.6",
+            "Focus distance": "38140"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14016488163469354",
+            "data-rtt-projection-matrix": "2.3668519951740894,0,0,0,0,2.9585649939676117,0,0,0,0.6496062992125984,-1.0016447368421053,-1,0,0,-0.020016447368421054,0"
+          }
+        },
+        "guided-focus-distribution": {
+          "revision": "4a5ce1090394d69c1e0a8c1b3775167377168a4c",
+          "route": "/view-camera-simulator/simulator/guided/interior-corner/interior-corner-refine-01?lesson=1",
+          "size": [
+            544,
+            220
+          ],
+          "sha256": "a1edfb1ba47248fb5dfc5a9f48a0c854b8a47354e858e41d98fde641e231f2fe",
+          "camera": {
+            "Rise": "33",
+            "Swing": "3.6",
+            "Focus distance": "38140"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14016488163469354",
+            "data-rtt-projection-matrix": "2.3668519951740894,0,0,0,0,2.9585649939676117,0,0,0,0.6496062992125984,-1.0016447368421053,-1,0,0,-0.020016447368421054,0"
+          }
+        },
+        "guided-complete": {
+          "revision": "4a5ce1090394d69c1e0a8c1b3775167377168a4c",
+          "route": "/view-camera-simulator/simulator/guided/interior-corner/interior-corner-aperture-01?lesson=1",
+          "size": [
+            1440,
+            1000
+          ],
+          "sha256": "bcfbfe23cde06b3b6cd96b22695d4efe6f32693aeb070e72ab4057a17657fb78",
+          "camera": {
+            "Rise": "33",
+            "Swing": "3.6",
+            "Focus distance": "38140"
+          },
+          "aperture": "11",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14016488163469354",
+            "data-rtt-projection-matrix": "2.3668519951740894,0,0,0,0,2.9585649939676117,0,0,0,0.6496062992125984,-1.0016447368421053,-1,0,0,-0.020016447368421054,0"
+          }
+        },
+        "guided-restarted": {
+          "revision": "4a5ce1090394d69c1e0a8c1b3775167377168a4c",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?lesson=1",
+          "size": [
+            1440,
+            1000
+          ],
+          "sha256": "f57c25071e937df59a624e17c9ec4e4ac5f204f6e5b66cfda38383f4e11616a4",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0"
+          }
+        },
+        "seed-v1-0": {
+          "revision": "4a5ce1090394d69c1e0a8c1b3775167377168a4c",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=0&sv=1",
+          "size": [
+            514,
+            411
+          ],
+          "sha256": "6dc6a99aaf617759342ee556a1a97b9b9913b6f1326d91a39a69520f77c1ac4a",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "seed-v1-1": {
+          "revision": "4a5ce1090394d69c1e0a8c1b3775167377168a4c",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=1&sv=1",
+          "size": [
+            514,
+            411
+          ],
+          "sha256": "ce1fea3ce84bf85692b3a5b767a59c4cc6da408e43a23d4bae57a7507162b860",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "seed-v1-284719": {
+          "revision": "4a5ce1090394d69c1e0a8c1b3775167377168a4c",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=284719&sv=1",
+          "size": [
+            514,
+            411
+          ],
+          "sha256": "469119af9ef81e7893af53d013d752a578bfe5537dbcb6b9ad00fe00b959009c",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "seed-glass-v1-284719": {
+          "revision": "4a5ce1090394d69c1e0a8c1b3775167377168a4c",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=284719&sv=1",
+          "size": [
+            514,
+            412
+          ],
+          "sha256": "729f5f8ed6a43ed3ab3be3e80f8330f93e4c7b4ccc7cf116aa220a3d6ed37a2e",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "seed-v1-4294967295": {
+          "revision": "4a5ce1090394d69c1e0a8c1b3775167377168a4c",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=4294967295&sv=1",
+          "size": [
+            514,
+            411
+          ],
+          "sha256": "33964484440aadacd92275866826511db06edc30e0482fa2c64b1d96b3bc040e",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "seed-v2-0": {
+          "revision": "4a5ce1090394d69c1e0a8c1b3775167377168a4c",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=0&sv=2",
+          "size": [
+            514,
+            411
+          ],
+          "sha256": "65c3731c11a5b0bcb5fa58dccecb633493ce3acdfab72fb08c6dd7eac21c7976",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "seed-v2-1": {
+          "revision": "4a5ce1090394d69c1e0a8c1b3775167377168a4c",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=1&sv=2",
+          "size": [
+            514,
+            411
+          ],
+          "sha256": "83df49bf5552e6c096eaf57926e7a112dc1bfedcb06717a06c516e36a33b61c5",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "seed-v2-284719": {
+          "revision": "4a5ce1090394d69c1e0a8c1b3775167377168a4c",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=284719&sv=2",
+          "size": [
+            514,
+            411
+          ],
+          "sha256": "47f19a45e74bf7a6771a44689fa3a25bc52cad63ce03f3a4b7bb693002acb606",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "seed-glass-v2-284719": {
+          "revision": "4a5ce1090394d69c1e0a8c1b3775167377168a4c",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=284719&sv=2",
+          "size": [
+            514,
+            412
+          ],
+          "sha256": "94eef4bec88da90927f59b4497482e306acb18946ec298dc704a92f61e33d71a",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        },
+        "seed-v2-4294967295": {
+          "revision": "4a5ce1090394d69c1e0a8c1b3775167377168a4c",
+          "route": "/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&rttDiagnostics=1&dofProfiling=1&seed=4294967295&sv=2",
+          "size": [
+            514,
+            411
+          ],
+          "sha256": "7d1c9fc5eb3ffe8df44961ad781437e4f74d89004e4490b3e0c84fcc227ce698",
+          "camera": {
+            "Rise": "0",
+            "Swing": "0",
+            "Focus distance": "8000"
+          },
+          "aperture": "5.6",
+          "quality": "standard",
+          "observerPose": "-6.600000,2.900000,-5.600000",
+          "observerTarget": "0.450000,0.850000,6.700000",
+          "observerBackend": "webgl2",
+          "groundGlassBackend": "webgl2",
+          "previewMode": "raw",
+          "rttDiagnostics": {
+            "data-actual-execution-api": "webgl2",
+            "data-rtt-camera-ok": "true",
+            "data-rtt-projection-determinant": "-0.14500158182454642",
+            "data-rtt-projection-matrix": "2.407342394302623,0,0,0,0,3.0091779928782794,0,0,0,0,-1.0016447368421053,-1,0,0,-0.020016447368421054,0",
+            "data-rtt-raw-contentful": "true",
+            "data-rtt-final-contentful": "true"
+          }
+        }
+      }
+    }
+  },
+  "details": [
+    {
+      "name": "detail-window",
+      "revision": "4a5ce1090394d69c1e0a8c1b3775167377168a4c",
+      "route": "http://127.0.0.1:4400/view-camera-simulator/simulator/free/interior-corner?sv=0&rttDiagnostics=1&sceneCapacityProfiling=1",
+      "sizePx": [
+        1074,
+        763
+      ],
+      "observerPose": [
+        1.2,
+        1.35,
+        7
+      ],
+      "observerTarget": [
+        -2.72,
+        1.12,
+        9.45
+      ],
+      "backend": "webgl2",
+      "poseKind": "mounted inspection only",
+      "sha256": "57b98dc5ab0de633fe1dafc3d7f222b7f572c57f753c33e57718673f55de7e1a"
+    },
+    {
+      "name": "detail-garden",
+      "revision": "4a5ce1090394d69c1e0a8c1b3775167377168a4c",
+      "route": "http://127.0.0.1:4400/view-camera-simulator/simulator/free/interior-corner?sv=0&rttDiagnostics=1&sceneCapacityProfiling=1",
+      "sizePx": [
+        1074,
+        763
+      ],
+      "observerPose": [
+        -6.4,
+        1.85,
+        8.3
+      ],
+      "observerTarget": [
+        -4.02,
+        -0.25,
+        10.05
+      ],
+      "backend": "webgl2",
+      "poseKind": "mounted inspection only",
+      "sha256": "e4ac96891c3bf033ef0a69204418260a61814af2fcc4d5cbe219cf5389a723ba"
+    },
+    {
+      "name": "detail-elevated",
+      "revision": "4a5ce1090394d69c1e0a8c1b3775167377168a4c",
+      "route": "http://127.0.0.1:4400/view-camera-simulator/simulator/free/interior-corner?sv=0&rttDiagnostics=1&sceneCapacityProfiling=1",
+      "sizePx": [
+        1074,
+        763
+      ],
+      "observerPose": [
+        -9.8,
+        5.5,
+        -1.8
+      ],
+      "observerTarget": [
+        -0.3,
+        1,
+        7.2
+      ],
+      "backend": "webgl2",
+      "poseKind": "mounted inspection only",
+      "sha256": "7b94d19f12e1e523d727b2b85da77cc19d1ed156a17aef3354c9bb879465fd7f"
+    }
+  ],
+  "jointBefore": {
+    "name": "detail-garden",
+    "revision": "7c2459ab95866a08253f9e75bb073c9c746c2394",
+    "route": "http://127.0.0.1:4400/view-camera-simulator/simulator/free/interior-corner?sv=0&rttDiagnostics=1&sceneCapacityProfiling=1",
+    "sizePx": [
+      1074,
+      763
+    ],
+    "observerPose": [
+      -6.4,
+      1.85,
+      8.3
+    ],
+    "observerTarget": [
+      -4.02,
+      -0.25,
+      10.05
+    ],
+    "backend": "webgl2",
+    "poseKind": "mounted inspection only",
+    "sha256": "6955505433bf2149042800c11c23848b102cb8595166b6a6159bacb17eb3572a"
+  },
+  "replay": [
+    {
+      "name": "seed-v1-0",
+      "phaseCSha": "6dc6a99aaf617759342ee556a1a97b9b9913b6f1326d91a39a69520f77c1ac4a",
+      "phaseD1Sha": "6dc6a99aaf617759342ee556a1a97b9b9913b6f1326d91a39a69520f77c1ac4a",
+      "identical": true
+    },
+    {
+      "name": "seed-v1-1",
+      "phaseCSha": "ce1fea3ce84bf85692b3a5b767a59c4cc6da408e43a23d4bae57a7507162b860",
+      "phaseD1Sha": "ce1fea3ce84bf85692b3a5b767a59c4cc6da408e43a23d4bae57a7507162b860",
+      "identical": true
+    },
+    {
+      "name": "seed-v1-284719",
+      "phaseCSha": "469119af9ef81e7893af53d013d752a578bfe5537dbcb6b9ad00fe00b959009c",
+      "phaseD1Sha": "469119af9ef81e7893af53d013d752a578bfe5537dbcb6b9ad00fe00b959009c",
+      "identical": true
+    },
+    {
+      "name": "seed-glass-v1-284719",
+      "phaseCSha": "729f5f8ed6a43ed3ab3be3e80f8330f93e4c7b4ccc7cf116aa220a3d6ed37a2e",
+      "phaseD1Sha": "729f5f8ed6a43ed3ab3be3e80f8330f93e4c7b4ccc7cf116aa220a3d6ed37a2e",
+      "identical": true
+    },
+    {
+      "name": "seed-v1-4294967295",
+      "phaseCSha": "33964484440aadacd92275866826511db06edc30e0482fa2c64b1d96b3bc040e",
+      "phaseD1Sha": "33964484440aadacd92275866826511db06edc30e0482fa2c64b1d96b3bc040e",
+      "identical": true
+    },
+    {
+      "name": "seed-v2-0",
+      "phaseCSha": "65c3731c11a5b0bcb5fa58dccecb633493ce3acdfab72fb08c6dd7eac21c7976",
+      "phaseD1Sha": "65c3731c11a5b0bcb5fa58dccecb633493ce3acdfab72fb08c6dd7eac21c7976",
+      "identical": true
+    },
+    {
+      "name": "seed-v2-1",
+      "phaseCSha": "83df49bf5552e6c096eaf57926e7a112dc1bfedcb06717a06c516e36a33b61c5",
+      "phaseD1Sha": "83df49bf5552e6c096eaf57926e7a112dc1bfedcb06717a06c516e36a33b61c5",
+      "identical": true
+    },
+    {
+      "name": "seed-v2-284719",
+      "phaseCSha": "47f19a45e74bf7a6771a44689fa3a25bc52cad63ce03f3a4b7bb693002acb606",
+      "phaseD1Sha": "47f19a45e74bf7a6771a44689fa3a25bc52cad63ce03f3a4b7bb693002acb606",
+      "identical": true
+    },
+    {
+      "name": "seed-glass-v2-284719",
+      "phaseCSha": "94eef4bec88da90927f59b4497482e306acb18946ec298dc704a92f61e33d71a",
+      "phaseD1Sha": "94eef4bec88da90927f59b4497482e306acb18946ec298dc704a92f61e33d71a",
+      "identical": true
+    },
+    {
+      "name": "seed-v2-4294967295",
+      "phaseCSha": "7d1c9fc5eb3ffe8df44961ad781437e4f74d89004e4490b3e0c84fcc227ce698",
+      "phaseD1Sha": "7d1c9fc5eb3ffe8df44961ad781437e4f74d89004e4490b3e0c84fcc227ce698",
+      "identical": true
+    }
+  ],
+  "sheets": [
+    {
+      "file": "architectural-comparison.jpg",
+      "sha256": "0168347d2388a74e6d3477cfb76db7957168f6f42824b3c80db134d0d5f0f6d6"
+    },
+    {
+      "file": "daylight-comparison.jpg",
+      "sha256": "199bf06f8369712080314a8159cc47836c8648f8be029fc2aa02e7fca6a4eb42"
+    },
+    {
+      "file": "construction-details.jpg",
+      "sha256": "aec273efdc19df9a7b3c63c78df56ab6c1823c69ededed9ea2ecb07b575b66ee"
+    },
+    {
+      "file": "ground-glass-and-lesson.jpg",
+      "sha256": "c829aef60bdbcc3e86cd19a62d858169201cd80d88cd8e682a47e6e39c8f00c5"
+    }
+  ]
+}
