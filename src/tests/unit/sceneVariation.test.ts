@@ -103,7 +103,7 @@ describe("scene variation deterministic core", () => {
       "test-interior",
       "materials",
       "bench-seat",
-      3,
+      4,
     )).toThrow(UnsupportedSceneVariationSchemaError);
     expect(createSceneVariantIdentity("test-interior", 19, 2).schemaVersion).not.toBe(
       createSceneVariantIdentity("test-interior", 19, 1).schemaVersion,
@@ -166,7 +166,7 @@ describe("scene variation deterministic core", () => {
     )).toThrow(/not supported by the scene capability/);
     expect(() => resolveSceneVariationDescriptor(
       variationScene,
-      createSceneVariantIdentity("test-interior", 5, 3),
+      createSceneVariantIdentity("test-interior", 5, 4),
     )).toThrow(UnsupportedSceneVariationSchemaError);
     expect(() => resolveSceneVariationDescriptor(
       variationScene,

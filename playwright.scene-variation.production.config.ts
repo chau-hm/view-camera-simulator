@@ -8,6 +8,8 @@ export default defineConfig({
     "free-mode-seeded-materials-wave1-base-production.spec.ts",
     "architecture-rise-seeded-materials-production.spec.ts",
     "interior-corner-seeded-materials-production.spec.ts",
+    "interior-corner-modernist-preview.spec.ts",
+    "interior-corner-guided-lesson-production.spec.ts",
     "interior-corner-seeded-props-production.spec.ts",
     "shelf-swing-seeded-props-production.spec.ts",
   ],

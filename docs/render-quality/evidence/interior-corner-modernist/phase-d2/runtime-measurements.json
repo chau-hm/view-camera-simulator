@@ -1,0 +1,942 @@
+{
+  "source": "7d55605ea304d1dc42a6dd681330886ef6f086ce",
+  "performance": [
+    {
+      "revision": "4a5ce1090394d69c1e0a8c1b3775167377168a4c",
+      "backend": "Chromium WebGL2 with SwiftShader",
+      "observerCadence": {
+        "count": 30,
+        "p50Ms": 201.09999999999854,
+        "p95Ms": 216.8000000000011
+      },
+      "constructionCpuMs": {
+        "count": 15,
+        "p50Ms": 13.899999976158142,
+        "p95Ms": 21.799999952316284
+      },
+      "snapshot": {
+        "sceneId": "interior-corner",
+        "viewportSubject": {
+          "objectCount": 242,
+          "meshCount": 214,
+          "renderableMeshCount": 214,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 208,
+          "uniqueMaterialCount": 28,
+          "uniqueTextureCount": 15,
+          "triangleCount": 43612,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 43612,
+          "renderableEffectiveTriangleCount": 43612
+        },
+        "rttSubject": {
+          "objectCount": 241,
+          "meshCount": 214,
+          "renderableMeshCount": 214,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 208,
+          "uniqueMaterialCount": 28,
+          "uniqueTextureCount": 15,
+          "triangleCount": 43612,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 43612,
+          "renderableEffectiveTriangleCount": 43612
+        },
+        "rendererResources": {
+          "geometries": 208,
+          "textures": 26
+        },
+        "visualPipeline": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "frameCadence": {
+          "p50Ms": 201.39999997615814,
+          "p95Ms": 241.90000009536743,
+          "approxFps": 4.269733283965216,
+          "count": 45
+        },
+        "groundGlass": {
+          "sceneId": "interior-corner",
+          "renderQuality": "standard",
+          "internalResolution": [
+            655,
+            524
+          ],
+          "gatherResolution": [
+            655,
+            524
+          ],
+          "gatherScale": 1,
+          "sampleCount": 32,
+          "maximumCoCRadiusPx": 60,
+          "cocStorageFormat": "half-float-mm",
+          "footprintRepresentation": "local-affine-ellipse",
+          "dofTechnique": "physical-coc-near-far-oriented-gather",
+          "previewMode": "raw",
+          "rawDebug": false,
+          "devicePixelRatio": 1.5,
+          "enabled": true,
+          "profilingBackend": "gpu-query",
+          "timingUnit": "gpu-ms",
+          "frame": {
+            "latestMs": 199,
+            "averageMs": 234.20666666825613,
+            "p50Ms": 201.39999997615814,
+            "p95Ms": 241.90000009536743,
+            "count": 45
+          },
+          "approxFps": 4.269733283965216,
+          "groundGlassGpu": {
+            "latestMs": 168.964125,
+            "averageMs": 169.7173942195122,
+            "p50Ms": 164.719876,
+            "p95Ms": 175.092166,
+            "count": 41
+          },
+          "physicalDofGpu": {
+            "latestMs": 135.515875,
+            "averageMs": 138.5084836097561,
+            "p50Ms": 137.143959,
+            "p95Ms": 152.452875,
+            "count": 41
+          },
+          "groundGlassCpuSubmit": null,
+          "physicalDofCpuSubmit": null,
+          "profilingDiagnostics": {
+            "gpuQueryState": "active",
+            "framesAttempted": 49,
+            "framesAccepted": 49,
+            "framesRejectedCapacity": 0,
+            "framesInvalidated": 3,
+            "framesCompletedGpu": 42,
+            "queriesBegun": 245,
+            "queriesBeginFailed": 0,
+            "queriesEnded": 245,
+            "queriesEndFailed": 0,
+            "queriesPolled": 855,
+            "queriesCompleted": 210,
+            "queriesUnavailable": 645,
+            "disjointEvents": 0,
+            "queriesDiscardedDisjoint": 0,
+            "queriesDroppedOwnership": 0,
+            "pendingQueries": 20,
+            "queryPoolSize": 24,
+            "availableQuerySlots": 4,
+            "pendingFrames": 4,
+            "sessionResets": 3,
+            "lastResetReason": "measurement-key-change",
+            "lastRejectedReason": null,
+            "lastGpuQueryError": null
+          },
+          "passes": {
+            "sceneRenderMs": {
+              "latestMs": 33.44825,
+              "averageMs": 31.208910609756103,
+              "p50Ms": 19.313917,
+              "p95Ms": 36.044833,
+              "count": 41
+            },
+            "cocFootprintMs": {
+              "latestMs": 4.493084,
+              "averageMs": 4.821808829268293,
+              "p50Ms": 4.411166,
+              "p95Ms": 4.939875,
+              "count": 41
+            },
+            "farGatherMs": {
+              "latestMs": 48.475666,
+              "averageMs": 49.344314097560975,
+              "p50Ms": 48.624417,
+              "p95Ms": 51.614875,
+              "count": 41
+            },
+            "nearGatherMs": {
+              "latestMs": 81.0795,
+              "averageMs": 82.45874075609755,
+              "p50Ms": 82.663334,
+              "p95Ms": 84.885917,
+              "count": 41
+            },
+            "compositeMs": {
+              "latestMs": 1.467625,
+              "averageMs": 1.8836199268292677,
+              "p50Ms": 1.470917,
+              "p95Ms": 1.7225,
+              "count": 41
+            }
+          }
+        }
+      }
+    },
+    {
+      "revision": "7d55605ea304d1dc42a6dd681330886ef6f086ce",
+      "backend": "Chromium WebGL2 with SwiftShader",
+      "observerCadence": {
+        "count": 30,
+        "p50Ms": 206,
+        "p95Ms": 227.60000000000036
+      },
+      "constructionCpuMs": {
+        "count": 15,
+        "p50Ms": 15.200000047683716,
+        "p95Ms": 16.90000009536743
+      },
+      "snapshot": {
+        "sceneId": "interior-corner",
+        "viewportSubject": {
+          "objectCount": 234,
+          "meshCount": 206,
+          "renderableMeshCount": 206,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 200,
+          "uniqueMaterialCount": 40,
+          "uniqueTextureCount": 36,
+          "triangleCount": 43516,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 43516,
+          "renderableEffectiveTriangleCount": 43516
+        },
+        "rttSubject": {
+          "objectCount": 233,
+          "meshCount": 206,
+          "renderableMeshCount": 206,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 200,
+          "uniqueMaterialCount": 40,
+          "uniqueTextureCount": 36,
+          "triangleCount": 43516,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 43516,
+          "renderableEffectiveTriangleCount": 43516
+        },
+        "rendererResources": {
+          "geometries": 200,
+          "textures": 47
+        },
+        "visualPipeline": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "frameCadence": {
+          "p50Ms": 208.89999997615814,
+          "p95Ms": 254.89999997615814,
+          "approxFps": 4.037648832213595,
+          "count": 45
+        },
+        "groundGlass": {
+          "sceneId": "interior-corner",
+          "renderQuality": "standard",
+          "internalResolution": [
+            655,
+            524
+          ],
+          "gatherResolution": [
+            655,
+            524
+          ],
+          "gatherScale": 1,
+          "sampleCount": 32,
+          "maximumCoCRadiusPx": 60,
+          "cocStorageFormat": "half-float-mm",
+          "footprintRepresentation": "local-affine-ellipse",
+          "dofTechnique": "physical-coc-near-far-oriented-gather",
+          "previewMode": "raw",
+          "rawDebug": false,
+          "devicePixelRatio": 1.5,
+          "enabled": true,
+          "profilingBackend": "gpu-query",
+          "timingUnit": "gpu-ms",
+          "frame": {
+            "latestMs": 209.20000004768372,
+            "averageMs": 247.6688888894187,
+            "p50Ms": 208.89999997615814,
+            "p95Ms": 254.89999997615814,
+            "count": 45
+          },
+          "approxFps": 4.037648832213595,
+          "groundGlassGpu": {
+            "latestMs": 158.46616699999998,
+            "averageMs": 163.52389639024392,
+            "p50Ms": 158.40262700000002,
+            "p95Ms": 189.52554100000003,
+            "count": 41
+          },
+          "physicalDofGpu": {
+            "latestMs": 137.454417,
+            "averageMs": 136.3206524390244,
+            "p50Ms": 136.39245900000003,
+            "p95Ms": 138.262125,
+            "count": 41
+          },
+          "groundGlassCpuSubmit": null,
+          "physicalDofCpuSubmit": null,
+          "profilingDiagnostics": {
+            "gpuQueryState": "active",
+            "framesAttempted": 50,
+            "framesAccepted": 50,
+            "framesRejectedCapacity": 0,
+            "framesInvalidated": 4,
+            "framesCompletedGpu": 42,
+            "queriesBegun": 250,
+            "queriesBeginFailed": 0,
+            "queriesEnded": 250,
+            "queriesEndFailed": 0,
+            "queriesPolled": 875,
+            "queriesCompleted": 210,
+            "queriesUnavailable": 665,
+            "disjointEvents": 0,
+            "queriesDiscardedDisjoint": 0,
+            "queriesDroppedOwnership": 0,
+            "pendingQueries": 20,
+            "queryPoolSize": 24,
+            "availableQuerySlots": 4,
+            "pendingFrames": 4,
+            "sessionResets": 3,
+            "lastResetReason": "measurement-key-change",
+            "lastRejectedReason": null,
+            "lastGpuQueryError": null
+          },
+          "passes": {
+            "sceneRenderMs": {
+              "latestMs": 21.01175,
+              "averageMs": 27.20324395121951,
+              "p50Ms": 22.048209,
+              "p95Ms": 53.048583,
+              "count": 41
+            },
+            "cocFootprintMs": {
+              "latestMs": 4.343625,
+              "averageMs": 4.393153390243903,
+              "p50Ms": 4.380375,
+              "p95Ms": 4.480666,
+              "count": 41
+            },
+            "farGatherMs": {
+              "latestMs": 49.351292,
+              "averageMs": 48.546080268292684,
+              "p50Ms": 48.297167,
+              "p95Ms": 50.166625,
+              "count": 41
+            },
+            "nearGatherMs": {
+              "latestMs": 82.569875,
+              "averageMs": 81.95592585365854,
+              "p50Ms": 82.304917,
+              "p95Ms": 83.628583,
+              "count": 41
+            },
+            "compositeMs": {
+              "latestMs": 1.189625,
+              "averageMs": 1.425492926829268,
+              "p50Ms": 1.466083,
+              "p95Ms": 1.589833,
+              "count": 41
+            }
+          }
+        }
+      }
+    }
+  ],
+  "initialAdmissionAndTextures": [
+    {
+      "revision": "4a5ce1090394d69c1e0a8c1b3775167377168a4c",
+      "firstAcceptedFrame": {
+        "ms": 6863.199999928474,
+        "id": "gg-mxey81pz-bzom1qgukma-default-request-2"
+      },
+      "metrics": {
+        "textureCount": 15,
+        "baseBytes": 983040,
+        "mipBytes": 1310700,
+        "artwork": [],
+        "textures": [
+          {
+            "name": "",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": "srgb"
+          },
+          {
+            "name": "",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": ""
+          },
+          {
+            "name": "",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": ""
+          },
+          {
+            "name": "",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": "srgb"
+          },
+          {
+            "name": "",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": ""
+          },
+          {
+            "name": "",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": ""
+          },
+          {
+            "name": "",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": "srgb"
+          },
+          {
+            "name": "",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": ""
+          },
+          {
+            "name": "",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": ""
+          },
+          {
+            "name": "",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": "srgb"
+          },
+          {
+            "name": "",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": ""
+          },
+          {
+            "name": "",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": ""
+          },
+          {
+            "name": "",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": "srgb"
+          },
+          {
+            "name": "",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": ""
+          },
+          {
+            "name": "",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": ""
+          }
+        ]
+      },
+      "browser": "Chromium WebGL2 SwiftShader",
+      "renderQualitySetting": "initial app quality"
+    },
+    {
+      "revision": "7d55605ea304d1dc42a6dd681330886ef6f086ce",
+      "firstAcceptedFrame": {
+        "ms": 5366.799999952316,
+        "id": "gg-mxey87kq-6q7023ll3o4-default-request-2"
+      },
+      "metrics": {
+        "textureCount": 36,
+        "baseBytes": 11179984,
+        "mipBytes": 14903492,
+        "artwork": [
+          {
+            "name": "interior-corner-print-near",
+            "width": 558,
+            "height": 738,
+            "bytes": 1647216,
+            "mipBytes": 2194988,
+            "colorSpace": "srgb"
+          },
+          {
+            "name": "interior-corner-print-middle",
+            "width": 532,
+            "height": 722,
+            "bytes": 1536416,
+            "mipBytes": 2047840,
+            "colorSpace": "srgb"
+          },
+          {
+            "name": "interior-corner-print-far",
+            "width": 500,
+            "height": 700,
+            "bytes": 1400000,
+            "mipBytes": 1866020,
+            "colorSpace": "srgb"
+          },
+          {
+            "name": "interior-corner-print-rear",
+            "width": 916,
+            "height": 816,
+            "bytes": 2989824,
+            "mipBytes": 3985964,
+            "colorSpace": "srgb"
+          }
+        ],
+        "textures": [
+          {
+            "name": "interior-corner-preview-floor-color",
+            "width": 512,
+            "height": 512,
+            "bytes": 1048576,
+            "mipBytes": 1398100,
+            "colorSpace": "srgb"
+          },
+          {
+            "name": "interior-corner-preview-floor-normal",
+            "width": 256,
+            "height": 256,
+            "bytes": 262144,
+            "mipBytes": 349524,
+            "colorSpace": ""
+          },
+          {
+            "name": "interior-corner-preview-floor-roughness",
+            "width": 256,
+            "height": 256,
+            "bytes": 262144,
+            "mipBytes": 349524,
+            "colorSpace": ""
+          },
+          {
+            "name": "interior-corner-preview-plaster-color",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": "srgb"
+          },
+          {
+            "name": "interior-corner-preview-plaster-normal",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": ""
+          },
+          {
+            "name": "interior-corner-preview-plaster-roughness",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": ""
+          },
+          {
+            "name": "interior-corner-print-near",
+            "width": 558,
+            "height": 738,
+            "bytes": 1647216,
+            "mipBytes": 2194988,
+            "colorSpace": "srgb"
+          },
+          {
+            "name": "interior-corner-print-middle",
+            "width": 532,
+            "height": 722,
+            "bytes": 1536416,
+            "mipBytes": 2047840,
+            "colorSpace": "srgb"
+          },
+          {
+            "name": "interior-corner-print-far",
+            "width": 500,
+            "height": 700,
+            "bytes": 1400000,
+            "mipBytes": 1866020,
+            "colorSpace": "srgb"
+          },
+          {
+            "name": "interior-corner-preview-walnut-color",
+            "width": 256,
+            "height": 256,
+            "bytes": 262144,
+            "mipBytes": 349524,
+            "colorSpace": "srgb"
+          },
+          {
+            "name": "interior-corner-preview-walnut-normal",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": ""
+          },
+          {
+            "name": "interior-corner-preview-walnut-roughness",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": ""
+          },
+          {
+            "name": "",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": "srgb"
+          },
+          {
+            "name": "",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": ""
+          },
+          {
+            "name": "",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": ""
+          },
+          {
+            "name": "",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": "srgb"
+          },
+          {
+            "name": "",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": ""
+          },
+          {
+            "name": "",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": ""
+          },
+          {
+            "name": "",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": "srgb"
+          },
+          {
+            "name": "",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": ""
+          },
+          {
+            "name": "",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": ""
+          },
+          {
+            "name": "interior-corner-print-rear",
+            "width": 916,
+            "height": 816,
+            "bytes": 2989824,
+            "mipBytes": 3985964,
+            "colorSpace": "srgb"
+          },
+          {
+            "name": "interior-corner-preview-leather-color",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": "srgb"
+          },
+          {
+            "name": "interior-corner-preview-leather-normal",
+            "width": 64,
+            "height": 64,
+            "bytes": 16384,
+            "mipBytes": 21844,
+            "colorSpace": ""
+          },
+          {
+            "name": "interior-corner-preview-leather-roughness",
+            "width": 64,
+            "height": 64,
+            "bytes": 16384,
+            "mipBytes": 21844,
+            "colorSpace": ""
+          },
+          {
+            "name": "interior-corner-preview-weave-color",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": "srgb"
+          },
+          {
+            "name": "interior-corner-preview-weave-normal",
+            "width": 64,
+            "height": 64,
+            "bytes": 16384,
+            "mipBytes": 21844,
+            "colorSpace": ""
+          },
+          {
+            "name": "interior-corner-preview-weave-roughness",
+            "width": 64,
+            "height": 64,
+            "bytes": 16384,
+            "mipBytes": 21844,
+            "colorSpace": ""
+          },
+          {
+            "name": "",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": "srgb"
+          },
+          {
+            "name": "",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": ""
+          },
+          {
+            "name": "",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": ""
+          },
+          {
+            "name": "",
+            "width": 256,
+            "height": 256,
+            "bytes": 262144,
+            "mipBytes": 349524,
+            "colorSpace": "srgb"
+          },
+          {
+            "name": "",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": "srgb"
+          },
+          {
+            "name": "",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": ""
+          },
+          {
+            "name": "",
+            "width": 128,
+            "height": 128,
+            "bytes": 65536,
+            "mipBytes": 87380,
+            "colorSpace": ""
+          },
+          {
+            "name": "",
+            "width": 8,
+            "height": 64,
+            "bytes": 2048,
+            "mipBytes": 2748,
+            "colorSpace": "srgb"
+          }
+        ]
+      },
+      "browser": "Chromium WebGL2 SwiftShader",
+      "renderQualitySetting": "initial app quality"
+    }
+  ],
+  "lifecycle": {
+    "previewOwner": "ground-glass-rtt-owner-_r_2_",
+    "previewRequest": "gg-mxey71s2-1ka8k70mgx9j-default-request-9",
+    "previewRemountedOwner": "ground-glass-rtt-owner-_r_4_",
+    "previewRemountedRequest": "gg-mxey71s2-1ka8k70mgx9j-default-request-13",
+    "previewCanvasesDetached": true,
+    "oldGeneration": 1,
+    "newGeneration": 2,
+    "renderer": "gg-mxey71s2-1ka8k70mgx9j-default-generation-1",
+    "oldRequest": "gg-mxey71s2-1ka8k70mgx9j-default-request-2",
+    "newRequest": "gg-mxey71s2-1ka8k70mgx9j-default-request-3",
+    "backRequest": "gg-mxey71s2-1ka8k70mgx9j-default-request-4",
+    "forwardRequest": "gg-mxey71s2-1ka8k70mgx9j-default-request-5",
+    "oldOwner": "ground-glass-rtt-owner-_r_0_",
+    "reenteredOwner": "ground-glass-rtt-owner-_r_4_",
+    "newSeed": "4021819737",
+    "warnings": [
+      "[WebGL]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.",
+      "[WebGL]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+    ]
+  },
+  "assetIsolation": {
+    "source": "7d55605ea304d1dc42a6dd681330886ef6f086ce",
+    "productionFiles": 58,
+    "productionBytes": 14624782,
+    "artworkLiteralMatches": [],
+    "artworkPayloadFiles": [],
+    "devArtworkAssetCount": 4,
+    "devArtworkBytes": 2077871,
+    "previewFlagDuringBuild": true
+  },
+  "productionPreview": {
+    "buildWithPreviewFlag": true,
+    "issues": [],
+    "result": [
+      {
+        "url": "http://127.0.0.1:4428/view-camera-simulator/simulator/free/interior-corner?lesson=1&sceneCapacityProfiling=1",
+        "expectedMeshes": 72,
+        "observer": 72,
+        "groundGlass": 72,
+        "acceptedFrame": "gg-mxey94ur-qc6438gryq9-default-request-2"
+      },
+      {
+        "url": "http://127.0.0.1:4428/view-camera-simulator/simulator/free/interior-corner?seed=284719&sv=2&sceneCapacityProfiling=1",
+        "expectedMeshes": 76,
+        "observer": 76,
+        "groundGlass": 76,
+        "acceptedFrame": "gg-mxey9ax5-6bbytg4n645-default-request-2"
+      }
+    ]
+  }
+}

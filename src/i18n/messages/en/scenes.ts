@@ -73,10 +73,10 @@ export const scenesMessages = {
   macroCompoundMovements: {
     title: "Compound Macro Still Life",
     description:
-      "Combine tilt, swing, focusing, and aperture to control sharpness across a small still life extending both laterally and in depth.",
+      "Correct the shape of three playing-card boxes, focus on gold details at different depths, then explore aperture and framing.",
     topics: {
       tiltSwing: "Tilt + Swing",
-      compoundMovements: "Compound Movements",
+      compoundMovements: "Shape Correction",
       macroFocusControl: "Macro Focus Control",
     },
   },

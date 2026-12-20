@@ -8,7 +8,8 @@ import {
   openPinnedLearningDrawer,
   openLearningFeedback,
 } from "./helpers/learningOverlay";
-import { setRangeDirect } from "./helpers/rangeInput";
+import { setRangeByPointerAndKeys } from "../helpers/interiorCornerRangeInput";
+import { captureContentfulCanvas } from "../helpers/interiorCornerCanvas";
 import { setStepRangeInput } from "./helpers/stepRangeInput";
 
 const expectLessonStage = async (page: Page, step: string, label: string) => {
@@ -39,7 +40,15 @@ const expectGroundGlassMounted = async (page: Page) => {
 const expectGroundGlassReady = async (page: Page) => {
   const rtt = page.getByTestId("ground-glass-rtt");
   await expectGroundGlassMounted(page);
-  await expect(rtt).toHaveAttribute("data-rtt-final-contentful", "true", { timeout: 60_000 });
+  if (test.info().project.name === "chromium-production-preview" || test.info().project.name === "chromium-scene-variation-production") {
+    await expect.poll(async () => {
+      const request = await rtt.getAttribute("data-frame-request-id");
+      return Boolean(request && request === await rtt.getAttribute("data-last-completed-request-id"));
+    }, { timeout: 60_000 }).toBe(true);
+    await captureContentfulCanvas(rtt.locator("canvas").first());
+  } else {
+    await expect(rtt).toHaveAttribute("data-rtt-final-contentful", "true", { timeout: 60_000 });
+  }
 };
 
 const isAllowedEnvironmentConsoleMessage = (message: string) =>
@@ -140,6 +149,11 @@ test("Interior Corner completes the public Compose → Swing → Refine → Aper
   await expect(page.getByLabel("Focus distance")).toHaveValue("8000");
   await expect(page.getByLabel("Focus distance")).toBeDisabled();
   await expect(page.getByRole("radiogroup", { name: "Aperture" })).toBeDisabled();
+  await setStepRangeInput(page, "Swing", -3.6);
+  await expectLearningFeedbackNotCompleted(page);
+  const wrongDirection = await openLearningFeedback(page);
+  await expect(wrongDirection).toContainText("Focus-plane orientation is not yet toward the receding wall");
+  await getLearningOverlay(page).getByRole("button", { name: "Task", exact: true }).click();
   await setStepRangeInput(page, "Swing", 3.6);
   await inspectCompletedFeedbackAndReturnToTask(page);
 
@@ -155,10 +169,8 @@ test("Interior Corner completes the public Compose → Swing → Refine → Aper
   await expect(page.getByLabel("Focus distance")).toBeEnabled();
   await expect(page.getByRole("radiogroup", { name: "Aperture" })).toBeDisabled();
   await expectLearningFeedbackNotCompleted(page);
-  // Focus is still changed through the rendered public range input. The
-  // shared helper dispatches the native input event once instead of sending
-  // thousands of slow key events through the WebGL render loop.
-  await setRangeDirect(page, "Focus distance", 38140);
+  // Use the rendered public range input and its reachable step grid.
+  await setRangeByPointerAndKeys(page, "Focus distance", 38140);
   await inspectCompletedFeedbackAndReturnToTask(page);
 
   await page.getByRole("link", { name: "Continue" }).click();
@@ -200,15 +212,13 @@ test("Interior Corner keeps the solved focus state when returning to Swing", asy
 
   await page.getByRole("link", { name: "Continue" }).click();
   await expectLessonStage(page, "Step 3 of 5", "Front Swing");
-  // The accepted 3.6° value is on the public 0.1° grid. Dispatch it once in
-  // this backward-navigation regression so the WebGL render loop does not
-  // spend several seconds processing each intermediate slider keypress.
-  await setRangeDirect(page, "Swing", 3.6);
+  // The accepted 3.6° value is on the public 0.1° grid.
+  await setRangeByPointerAndKeys(page, "Swing", 3.6);
   await inspectCompletedFeedbackAndReturnToTask(page);
 
   await page.getByRole("link", { name: "Continue" }).click();
   await expectLessonStage(page, "Step 4 of 5", "Refine Focus");
-  await setRangeDirect(page, "Focus distance", 38140);
+  await setRangeByPointerAndKeys(page, "Focus distance", 38140);
   await inspectCompletedFeedbackAndReturnToTask(page);
 
   await page.getByRole("link", { name: "Continue" }).click();

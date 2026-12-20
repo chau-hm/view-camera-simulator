@@ -69,6 +69,27 @@ Running full Vitest does not prove required browser or native-GPU behavior. Thes
 
 This is a path-to-contract map, not a complete dependency graph. In the WebGPU tree, the direct complete paths are limited to contracts with specific Unit owners; the adapter and test seam remain provisional, and other source files fall back through the broad provisional owner. A shared change outside its known paths uses the safe fallback. Reviewers should add or broaden an owner when an import/data-flow relationship shows that a mapped contract can be affected.
 
+## Changed specialty Playwright specs
+
+Affected keeps the usual Vitest fallback. Read `execution.e2eCoverage.specialty` for each required file, configuration, project and execution requirement. The same file can need several environments. The runner records requests and scheduling separately from matching execution and source-stable verification. An unverified lane keeps coverage incomplete even if another lane passes. Missing mappings and deleted paths also remain incomplete.
+
+Use `npm run ci:local:affected -- --base origin/main --with-e2e` for the scene development lane. For one development spec, use `npm run ci:local:focused -- --e2e-spec src/tests/scene-variation-e2e/oblique-tabletop-variation.spec.ts`. Focused results do not transfer into another Affected report.
+
+The following table lists the reviewed memberships under `src/tests/scene-variation-e2e/`. Append `.spec.ts` to each name. All four lanes use Chromium without a mandatory native WebGPU backend.
+
+| Configuration and project | Specs | Execution |
+| --- | --- | --- |
+| `playwright.scene-variation.config.ts` · `chromium` | free-mode-seeded-materials-wave1, material-appearance-families-wave1, interior-corner-seeded-materials, interior-corner-modernist-preview, oblique-tabletop-variation | Development at `/`, supported locally |
+| `playwright.scene-variation.production.config.ts` · `chromium-scene-variation-production` | free-mode-seeded-materials-wave1-base-production, architecture-rise-seeded-materials-production, interior-corner-seeded-materials-production, interior-corner-modernist-preview, interior-corner-guided-lesson-production, interior-corner-seeded-props-production, shelf-swing-seeded-props-production | Production build and Preview at `/` |
+| `playwright.scene-variation.subpath-production.config.ts` · `chromium-scene-variation-subpath-production` | free-mode-seeded-materials-wave1-base-production, architecture-rise-seeded-materials-subpath-production, interior-corner-seeded-materials-subpath-production, interior-corner-seeded-props-subpath-production, shelf-swing-seeded-props-subpath-production | Production build and Preview at `/view-camera-simulator/` |
+| `playwright.pages-artifact.config.ts` · `chromium-pages-artifact` | pages-artifact, architecture-rise-seeded-materials-subpath-production | Pinned prebuilt Pages candidate served under the deployment subpath. This config also covers `src/tests/e2e/architecture-rise-webgpu-production.spec.ts`. |
+
+The Interior Corner production wrapper imports `src/tests/e2e/interior-corner-guided-lesson.spec.ts`. Changing that ordinary spec also requires the root production run through `interior-corner-guided-lesson-production.spec.ts`. A passing development run leaves the production requirement open.
+
+For the two production Preview configs, use `npm run test:e2e -- --config=<config> --project=<project> --workers=1 <spec-path>`. The Pages lane requires the existing candidate workflow with source, tree and payload verification around the run. Affected neither creates candidates nor imports standalone evidence.
+
+The [selector](../../scripts/local-ci/selection.mjs) also identifies the Still Life qualification builds, render-quality captures, opt-in diagnostics, hardware benchmarks and isolated experiments. These remain manual and unverified locally. Use their existing drivers and feature gates. Mirror Shift retains its dedicated WebGL route. When adding a specialty spec, check the applicable configurations with Playwright discovery and update the selector and its membership tests together.
+
 ## Reports and result meanings
 
 Each invocation writes to an ignored, worktree-local directory:

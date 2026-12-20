@@ -12,6 +12,12 @@ export interface LocalCiOptions {
   help: boolean;
 }
 
+export interface SpecialtyLane {
+  configuration?: string | null;
+  project?: string | null;
+  requirement?: string;
+}
+
 export interface TestOwner {
   id: string;
   label?: string;
@@ -28,6 +34,8 @@ export interface TestOwner {
   incompleteReason?: string;
 }
 
+export const sceneDevelopmentConfig: string;
+export function isSceneDevelopmentSpec(file: string): boolean;
 export function parseLocalCiArgs(argv: string[]): LocalCiOptions;
 export function nativeWebGpuAssertionForSpec(spec: string): { environmentKey: string; requiredValue: "1" } | null;
 export function matchesOwnerPath(filePath: string, pattern: string): boolean;
@@ -35,7 +43,7 @@ export function resolveOwnerSelection(changedPaths: string[], owners: TestOwner[
   ownerIds: string[];
   tests: string[];
   e2eSpecs: string[];
-  e2eRequirements: { file: string; ownerIds: string[] }[];
+  e2eRequirements: (SpecialtyLane & { file: string; ownerIds: string[] })[];
   allDevelopmentE2EOwnerIds: string[];
   reasons: { path: string; owner: string; reason: string }[];
   unknownPaths: string[];

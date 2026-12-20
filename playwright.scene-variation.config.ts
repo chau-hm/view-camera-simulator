@@ -8,6 +8,7 @@ export default defineConfig({
     "free-mode-seeded-materials-wave1.spec.ts",
     "material-appearance-families-wave1.spec.ts",
     "interior-corner-seeded-materials.spec.ts",
+    "interior-corner-modernist-preview.spec.ts",
     "oblique-tabletop-variation.spec.ts",
   ],
   timeout: 30_000,

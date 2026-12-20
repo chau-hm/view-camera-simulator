@@ -115,6 +115,33 @@ describe("historical evidence change routing", () => {
     }
   });
 
+  it("assigns the full release and cutover increment without provisional fallback", () => {
+    const qualification = [
+      "scripts/qualified-artifact-issuer.mjs", "scripts/qualified-artifact-verify.mjs",
+      "scripts/release-artifact-qualify.mjs", "scripts/release-candidate-eligibility.mjs",
+    ];
+    const paths = [...qualification, "docs/development/ISOLATED-HOSTED-REHEARSAL.md",
+      "docs/development/RELEASE_CUTOVER.md", "src/tests/release/cutover.mjs"];
+    const { owners } = JSON.parse(readFileSync("scripts/local-ci/owners.json", "utf8"));
+    for (const path of paths) {
+      const selected = resolveOwnerSelection([path], owners, p => ts.sys.fileExists(p));
+      expect(selected, path).toMatchObject({
+        ownerIds: expect.arrayContaining(["release-evidence"]), unknownPaths: [], provisionalPaths: [],
+        staleTests: [], incompleteReasons: [],
+      });
+      if (path === "src/tests/release/cutover.mjs") expect(selected.fullVitest).toBe(true);
+      else expect(selected.tests).toEqual(expect.arrayContaining([
+        "src/tests/unit/qualifiedArtifactVerify.test.ts", "src/tests/unit/releaseArtifactQualification.test.ts",
+        "src/tests/unit/releaseCandidate.test.ts", "src/tests/unit/a2Enforcement.test.ts",
+      ]));
+    }
+    for (const path of qualification) {
+      expect(classifyCompleteChangedPaths([path]), path).toMatchObject({
+        decision: "QUALIFIED", families: allFamilies, broad: true,
+      });
+    }
+  });
+
   it("keeps ordinary application changes outside the frozen archive lane", () => {
     expect(classifyChangedPaths(["src/components/simulator/SceneViewport.tsx"])).toMatchObject({
       decision: "NOT_APPLICABLE",

@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { findExecutedMirrorShiftRun } from "./mirror-shift-run-evidence.mjs";
+import { browserProfile, findExecutedMirrorShiftRun } from "./mirror-shift-run-evidence.mjs";
 import { executeMirrorShiftSupplement } from "./mirror-shift-supplement.mjs";
 import { HISTORICAL_EVIDENCE_MANIFEST } from "./historical-evidence-routing.mjs";
 
@@ -24,8 +24,11 @@ export function compatibleSourceRouter(sourceBlob, trustedBlob) {
   // The Dream Loop transition adds current ownership. Selected older sources
   // still execute their own router and the same retained validator closure.
   const dreamLoopRouter = "19d87bdc45e8594cbe12990358411ce34b15bc25";
-  if (trustedBlob === dreamLoopRouter && sourceBlob === mirrorRouter) return true;
-  const checkedRouter = trustedBlob === dreamLoopRouter ? mirrorRouter : trustedBlob;
+  const activatedRouter = "992bb8f1c27a3034ee506797f959cbb4a1504d85";
+  if (trustedBlob === activatedRouter && sourceBlob === dreamLoopRouter) return true;
+  const reviewedTrusted = trustedBlob === activatedRouter ? dreamLoopRouter : trustedBlob;
+  if (reviewedTrusted === dreamLoopRouter && sourceBlob === mirrorRouter) return true;
+  const checkedRouter = reviewedTrusted === dreamLoopRouter ? mirrorRouter : reviewedTrusted;
   return (originalRouters.includes(sourceBlob) && checkedRouter === auditedRouter) ||
     ([...originalRouters, auditedRouter].includes(sourceBlob) && checkedRouter === mirrorRouter);
 }
@@ -496,9 +499,18 @@ export function sourceEraOwnership(sourceSha, coverage, { repositoryRoot = proce
   const sourceManifest = git("rev-parse", `${sourceSha}:scripts/historical-evidence-manifest.json`).toString().trim();
   const sourceRouter = git("rev-parse", `${sourceSha}:scripts/historical-evidence-routing.mjs`).toString().trim();
   if ([a2BootstrapManifest, ciqOwnerManifest, qsp1OwnerManifest, as2OwnerManifest, enforcementManifest, releaseEvidenceManifest].includes(sourceManifest)) {
-    if (sourceRouter !== "19d87bdc45e8594cbe12990358411ce34b15bc25") throw new Error("source-era-a2-router-unverified");
+    const activatedCaptureRouter = [enforcementManifest, releaseEvidenceManifest].includes(sourceManifest) &&
+      sourceRouter === "992bb8f1c27a3034ee506797f959cbb4a1504d85";
+    if (sourceRouter !== "19d87bdc45e8594cbe12990358411ce34b15bc25" && !activatedCaptureRouter) {
+      throw new Error("source-era-a2-router-unverified");
+    }
     const tree = git("rev-parse", `${sourceSha}^{tree}`).toString().trim();
     const workflowBlob = git("rev-parse", `${sourceSha}:.github/workflows/mirror-shift-qualification.yml`).toString().trim();
+    // Both release eras use the seeded workflow. Its verifier binds the
+    // router, owner registry and complete runner tuple on reuse and supplement.
+    if (sourceManifest === releaseEvidenceManifest && browserProfile(workflowBlob) !== "seeded") {
+      throw new Error("source-era-release-workflow-unverified");
+    }
     const reused = findMirrorEvidence({ source: sourceSha, tree, workflowBlob });
     if (reused && (reused.status !== "MIRROR_SHIFT_SOURCE_RUN_VERIFIED" || reused.source !== sourceSha ||
         reused.tree !== tree || reused.reflection !== "EXECUTED" || !["EXECUTED", "NOT_APPLICABLE_TO_PUSH"].includes(reused.sharedGather))) {

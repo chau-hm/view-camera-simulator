@@ -1,0 +1,1636 @@
+{
+  "definition": "Measured from matched mounted display RGB values. The UI grid is present and fixed. These regions are descriptive and do not measure subject radiance or optical sharpness.",
+  "uprightStandardRegionsXYXY": {
+    "near-print": [
+      1,
+      41,
+      14,
+      54
+    ],
+    "middle-print": [
+      66,
+      48,
+      78,
+      86
+    ],
+    "far-print": [
+      112,
+      84,
+      118,
+      113
+    ],
+    "teaching-wall": [
+      32,
+      121,
+      92,
+      262
+    ],
+    "rear-print": [
+      247,
+      110,
+      345,
+      194
+    ],
+    "floor-highlight": [
+      151,
+      289,
+      246,
+      301
+    ],
+    "table-vase": [
+      196,
+      307,
+      209,
+      321
+    ]
+  },
+  "uprightExpandedRegionsXYXY": {
+    "near-print": [
+      2,
+      66,
+      29,
+      91
+    ],
+    "middle-print": [
+      126,
+      88,
+      145,
+      166
+    ],
+    "far-print": [
+      208,
+      157,
+      222,
+      212
+    ],
+    "teaching-wall": [
+      60,
+      226,
+      172,
+      490
+    ],
+    "rear-print": [
+      462,
+      206,
+      646,
+      364
+    ],
+    "floor-highlight": [
+      282,
+      540,
+      459,
+      563
+    ],
+    "table-vase": [
+      365,
+      574,
+      390,
+      599
+    ]
+  },
+  "diagnostic": {
+    "baseline": {
+      "sizePx": [
+        962,
+        770
+      ],
+      "regions": {
+        "near-print": {
+          "medianLumaCode": 200.45,
+          "p10LumaCode": 101.36,
+          "p90LumaCode": 206.38,
+          "p90MinusP10": 105.02,
+          "anyChannelAtLeast250": 0.6904,
+          "allChannelsAtLeast250": 0.0,
+          "medianRedMinusBlueCode": 136
+        },
+        "middle-print": {
+          "medianLumaCode": 123.33,
+          "p10LumaCode": 86.32,
+          "p90LumaCode": 246.46,
+          "p90MinusP10": 160.14,
+          "anyChannelAtLeast250": 0.3273,
+          "allChannelsAtLeast250": 0.0,
+          "medianRedMinusBlueCode": 114.0
+        },
+        "far-print": {
+          "medianLumaCode": 57.08,
+          "p10LumaCode": 25.97,
+          "p90LumaCode": 154.49,
+          "p90MinusP10": 128.52,
+          "anyChannelAtLeast250": 0.0195,
+          "allChannelsAtLeast250": 0.0,
+          "medianRedMinusBlueCode": 33.0
+        },
+        "teaching-wall": {
+          "medianLumaCode": 249.95,
+          "p10LumaCode": 226.53,
+          "p90LumaCode": 251.88,
+          "p90MinusP10": 25.35,
+          "anyChannelAtLeast250": 0.8998,
+          "allChannelsAtLeast250": 0.0,
+          "medianRedMinusBlueCode": 60.0
+        },
+        "rear-print": {
+          "medianLumaCode": 167.28,
+          "p10LumaCode": 61.68,
+          "p90LumaCode": 227.41,
+          "p90MinusP10": 165.73,
+          "anyChannelAtLeast250": 0.5413,
+          "allChannelsAtLeast250": 0.0,
+          "medianRedMinusBlueCode": 155.0
+        },
+        "floor-highlight": {
+          "medianLumaCode": 144.68,
+          "p10LumaCode": 123.84,
+          "p90LumaCode": 171.02,
+          "p90MinusP10": 47.18,
+          "anyChannelAtLeast250": 0.2948,
+          "allChannelsAtLeast250": 0.0,
+          "medianRedMinusBlueCode": 163
+        },
+        "table-vase": {
+          "medianLumaCode": 217.19,
+          "p10LumaCode": 119.62,
+          "p90LumaCode": 252.7,
+          "p90MinusP10": 133.08,
+          "anyChannelAtLeast250": 0.456,
+          "allChannelsAtLeast250": 0.0,
+          "medianRedMinusBlueCode": 66
+        }
+      }
+    },
+    "world-point-isolated": {
+      "sizePx": [
+        962,
+        770
+      ],
+      "regions": {
+        "near-print": {
+          "medianLumaCode": 182.23,
+          "p10LumaCode": 88.83,
+          "p90LumaCode": 187.51,
+          "p90MinusP10": 98.68,
+          "anyChannelAtLeast250": 0.0059,
+          "allChannelsAtLeast250": 0.0,
+          "medianRedMinusBlueCode": 135
+        },
+        "middle-print": {
+          "medianLumaCode": 94.38,
+          "p10LumaCode": 66.14,
+          "p90LumaCode": 211.23,
+          "p90MinusP10": 145.09,
+          "anyChannelAtLeast250": 0.1761,
+          "allChannelsAtLeast250": 0.0,
+          "medianRedMinusBlueCode": 115.0
+        },
+        "far-print": {
+          "medianLumaCode": 50.59,
+          "p10LumaCode": 21.93,
+          "p90LumaCode": 137.25,
+          "p90MinusP10": 115.32,
+          "anyChannelAtLeast250": 0.0078,
+          "allChannelsAtLeast250": 0.0,
+          "medianRedMinusBlueCode": 24.0
+        },
+        "teaching-wall": {
+          "medianLumaCode": 192.2,
+          "p10LumaCode": 182.87,
+          "p90LumaCode": 202.04,
+          "p90MinusP10": 19.17,
+          "anyChannelAtLeast250": 0.0246,
+          "allChannelsAtLeast250": 0.0,
+          "medianRedMinusBlueCode": 97.0
+        },
+        "rear-print": {
+          "medianLumaCode": 127.85,
+          "p10LumaCode": 47.9,
+          "p90LumaCode": 174.66,
+          "p90MinusP10": 126.76,
+          "anyChannelAtLeast250": 0.0,
+          "allChannelsAtLeast250": 0.0,
+          "medianRedMinusBlueCode": 134.0
+        },
+        "floor-highlight": {
+          "medianLumaCode": 101.93,
+          "p10LumaCode": 96.03,
+          "p90LumaCode": 106.28,
+          "p90MinusP10": 10.25,
+          "anyChannelAtLeast250": 0.0,
+          "allChannelsAtLeast250": 0.0,
+          "medianRedMinusBlueCode": 109
+        },
+        "table-vase": {
+          "medianLumaCode": 215.86,
+          "p10LumaCode": 117.55,
+          "p90LumaCode": 252.62,
+          "p90MinusP10": 135.07,
+          "anyChannelAtLeast250": 0.4464,
+          "allChannelsAtLeast250": 0.0,
+          "medianRedMinusBlueCode": 66
+        }
+      }
+    },
+    "teaching-key-isolated": {
+      "sizePx": [
+        962,
+        770
+      ],
+      "regions": {
+        "near-print": {
+          "medianLumaCode": 132.18,
+          "p10LumaCode": 66.53,
+          "p90LumaCode": 137.67,
+          "p90MinusP10": 71.14,
+          "anyChannelAtLeast250": 0.0,
+          "allChannelsAtLeast250": 0.0,
+          "medianRedMinusBlueCode": 102
+        },
+        "middle-print": {
+          "medianLumaCode": 84.63,
+          "p10LumaCode": 59.01,
+          "p90LumaCode": 185.33,
+          "p90MinusP10": 126.32,
+          "anyChannelAtLeast250": 0.0769,
+          "allChannelsAtLeast250": 0.0,
+          "medianRedMinusBlueCode": 118.0
+        },
+        "far-print": {
+          "medianLumaCode": 38.53,
+          "p10LumaCode": 15.01,
+          "p90LumaCode": 100.55,
+          "p90MinusP10": 85.54,
+          "anyChannelAtLeast250": 0.0,
+          "allChannelsAtLeast250": 0.0,
+          "medianRedMinusBlueCode": 19.0
+        },
+        "teaching-wall": {
+          "medianLumaCode": 215.43,
+          "p10LumaCode": 178.59,
+          "p90LumaCode": 246.45,
+          "p90MinusP10": 67.86,
+          "anyChannelAtLeast250": 0.6779,
+          "allChannelsAtLeast250": 0.0,
+          "medianRedMinusBlueCode": 109.0
+        },
+        "rear-print": {
+          "medianLumaCode": 103.54,
+          "p10LumaCode": 35.78,
+          "p90LumaCode": 151.66,
+          "p90MinusP10": 115.88,
+          "anyChannelAtLeast250": 0.0,
+          "allChannelsAtLeast250": 0.0,
+          "medianRedMinusBlueCode": 118.0
+        },
+        "floor-highlight": {
+          "medianLumaCode": 95.21,
+          "p10LumaCode": 76.36,
+          "p90LumaCode": 130.27,
+          "p90MinusP10": 53.91,
+          "anyChannelAtLeast250": 0.0155,
+          "allChannelsAtLeast250": 0.0,
+          "medianRedMinusBlueCode": 110
+        },
+        "table-vase": {
+          "medianLumaCode": 103.36,
+          "p10LumaCode": 54.36,
+          "p90LumaCode": 153.65,
+          "p90MinusP10": 99.29,
+          "anyChannelAtLeast250": 0.0016,
+          "allChannelsAtLeast250": 0.0,
+          "medianRedMinusBlueCode": 42
+        }
+      }
+    }
+  },
+  "candidates": {
+    "l0": {
+      "glass-upright": {
+        "sizePx": [
+          514,
+          412
+        ],
+        "regions": {
+          "near-print": {
+            "medianLumaCode": 203.86,
+            "p10LumaCode": 92.8,
+            "p90LumaCode": 207.88,
+            "p90MinusP10": 115.08,
+            "anyChannelAtLeast250": 0.7456,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 135
+          },
+          "middle-print": {
+            "medianLumaCode": 126.31,
+            "p10LumaCode": 70.75,
+            "p90LumaCode": 233.35,
+            "p90MinusP10": 162.6,
+            "anyChannelAtLeast250": 0.3114,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 116.0
+          },
+          "far-print": {
+            "medianLumaCode": 83.81,
+            "p10LumaCode": 28.83,
+            "p90LumaCode": 155.34,
+            "p90MinusP10": 126.51,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 38.0
+          },
+          "teaching-wall": {
+            "medianLumaCode": 249.95,
+            "p10LumaCode": 226.85,
+            "p90LumaCode": 251.96,
+            "p90MinusP10": 25.11,
+            "anyChannelAtLeast250": 0.9028,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 60.0
+          },
+          "rear-print": {
+            "medianLumaCode": 168.21,
+            "p10LumaCode": 63.34,
+            "p90LumaCode": 226.99,
+            "p90MinusP10": 163.65,
+            "anyChannelAtLeast250": 0.5429,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 156.0
+          },
+          "floor-highlight": {
+            "medianLumaCode": 146.32,
+            "p10LumaCode": 126.63,
+            "p90LumaCode": 170.3,
+            "p90MinusP10": 43.67,
+            "anyChannelAtLeast250": 0.2737,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 162.0
+          },
+          "table-vase": {
+            "medianLumaCode": 216.43,
+            "p10LumaCode": 121.62,
+            "p90LumaCode": 252.62,
+            "p90MinusP10": 131.0,
+            "anyChannelAtLeast250": 0.478,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 60.0
+          }
+        }
+      },
+      "glass-upright-expanded": {
+        "sizePx": [
+          962,
+          770
+        ],
+        "regions": {
+          "near-print": {
+            "medianLumaCode": 200.45,
+            "p10LumaCode": 101.36,
+            "p90LumaCode": 206.38,
+            "p90MinusP10": 105.02,
+            "anyChannelAtLeast250": 0.6904,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 136
+          },
+          "middle-print": {
+            "medianLumaCode": 123.33,
+            "p10LumaCode": 86.32,
+            "p90LumaCode": 246.46,
+            "p90MinusP10": 160.14,
+            "anyChannelAtLeast250": 0.3273,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 114.0
+          },
+          "far-print": {
+            "medianLumaCode": 57.08,
+            "p10LumaCode": 25.97,
+            "p90LumaCode": 154.49,
+            "p90MinusP10": 128.52,
+            "anyChannelAtLeast250": 0.0195,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 33.0
+          },
+          "teaching-wall": {
+            "medianLumaCode": 249.95,
+            "p10LumaCode": 226.53,
+            "p90LumaCode": 251.88,
+            "p90MinusP10": 25.35,
+            "anyChannelAtLeast250": 0.8998,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 60.0
+          },
+          "rear-print": {
+            "medianLumaCode": 167.28,
+            "p10LumaCode": 61.68,
+            "p90LumaCode": 227.41,
+            "p90MinusP10": 165.73,
+            "anyChannelAtLeast250": 0.5413,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 155.0
+          },
+          "floor-highlight": {
+            "medianLumaCode": 144.68,
+            "p10LumaCode": 123.84,
+            "p90LumaCode": 171.02,
+            "p90MinusP10": 47.18,
+            "anyChannelAtLeast250": 0.2948,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 163
+          },
+          "table-vase": {
+            "medianLumaCode": 217.19,
+            "p10LumaCode": 119.62,
+            "p90LumaCode": 252.7,
+            "p90MinusP10": 133.08,
+            "anyChannelAtLeast250": 0.456,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 66
+          }
+        }
+      },
+      "glass-upright-f11": {
+        "sizePx": [
+          514,
+          412
+        ],
+        "regions": {
+          "near-print": {
+            "medianLumaCode": 53.95,
+            "p10LumaCode": 24.21,
+            "p90LumaCode": 55.8,
+            "p90MinusP10": 31.59,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 42
+          },
+          "middle-print": {
+            "medianLumaCode": 33.75,
+            "p10LumaCode": 17.94,
+            "p90LumaCode": 66.7,
+            "p90MinusP10": 48.76,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 38.5
+          },
+          "far-print": {
+            "medianLumaCode": 21.76,
+            "p10LumaCode": 7.21,
+            "p90LumaCode": 41.08,
+            "p90MinusP10": 33.87,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 10.0
+          },
+          "teaching-wall": {
+            "medianLumaCode": 79.58,
+            "p10LumaCode": 66.16,
+            "p90LumaCode": 90.61,
+            "p90MinusP10": 24.45,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 48.0
+          },
+          "rear-print": {
+            "medianLumaCode": 45.62,
+            "p10LumaCode": 16.44,
+            "p90LumaCode": 65.83,
+            "p90MinusP10": 49.39,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 50.0
+          },
+          "floor-highlight": {
+            "medianLumaCode": 38.64,
+            "p10LumaCode": 32.81,
+            "p90LumaCode": 55.43,
+            "p90MinusP10": 22.62,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 42.0
+          },
+          "table-vase": {
+            "medianLumaCode": 59.85,
+            "p10LumaCode": 35.73,
+            "p90LumaCode": 83.17,
+            "p90MinusP10": 47.44,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 25.0
+          }
+        }
+      },
+      "glass-upright-f22": {
+        "sizePx": [
+          514,
+          412
+        ],
+        "regions": {
+          "near-print": {
+            "medianLumaCode": 13.68,
+            "p10LumaCode": 6.2,
+            "p90LumaCode": 13.89,
+            "p90MinusP10": 7.69,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 10
+          },
+          "middle-print": {
+            "medianLumaCode": 8.55,
+            "p10LumaCode": 4.48,
+            "p90LumaCode": 17.67,
+            "p90MinusP10": 13.19,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 10.0
+          },
+          "far-print": {
+            "medianLumaCode": 5.35,
+            "p10LumaCode": 1.93,
+            "p90LumaCode": 10.41,
+            "p90MinusP10": 8.48,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 3.0
+          },
+          "teaching-wall": {
+            "medianLumaCode": 19.82,
+            "p10LumaCode": 16.68,
+            "p90LumaCode": 38.09,
+            "p90MinusP10": 21.41,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 12.0
+          },
+          "rear-print": {
+            "medianLumaCode": 12.03,
+            "p10LumaCode": 3.82,
+            "p90LumaCode": 28.16,
+            "p90MinusP10": 24.34,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 13.0
+          },
+          "floor-highlight": {
+            "medianLumaCode": 9.39,
+            "p10LumaCode": 8.04,
+            "p90LumaCode": 31.8,
+            "p90MinusP10": 23.76,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 11.0
+          },
+          "table-vase": {
+            "medianLumaCode": 16.26,
+            "p10LumaCode": 8.99,
+            "p90LumaCode": 30.89,
+            "p90MinusP10": 21.9,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 6.0
+          }
+        }
+      }
+    },
+    "l1": {
+      "glass-upright": {
+        "sizePx": [
+          514,
+          412
+        ],
+        "regions": {
+          "near-print": {
+            "medianLumaCode": 238.63,
+            "p10LumaCode": 112.05,
+            "p90LumaCode": 243.36,
+            "p90MinusP10": 131.31,
+            "anyChannelAtLeast250": 0.7751,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 102
+          },
+          "middle-print": {
+            "medianLumaCode": 143.36,
+            "p10LumaCode": 82.81,
+            "p90LumaCode": 245.43,
+            "p90MinusP10": 162.62,
+            "anyChannelAtLeast250": 0.4035,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 121.0
+          },
+          "far-print": {
+            "medianLumaCode": 101.54,
+            "p10LumaCode": 34.39,
+            "p90LumaCode": 183.77,
+            "p90MinusP10": 149.38,
+            "anyChannelAtLeast250": 0.0115,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 40.0
+          },
+          "teaching-wall": {
+            "medianLumaCode": 253.14,
+            "p10LumaCode": 250.47,
+            "p90LumaCode": 255.0,
+            "p90MinusP10": 4.53,
+            "anyChannelAtLeast250": 0.9264,
+            "allChannelsAtLeast250": 0.2421,
+            "medianRedMinusBlueCode": 17.0
+          },
+          "rear-print": {
+            "medianLumaCode": 177.03,
+            "p10LumaCode": 67.9,
+            "p90LumaCode": 239.73,
+            "p90MinusP10": 171.83,
+            "anyChannelAtLeast250": 0.5736,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 154.0
+          },
+          "floor-highlight": {
+            "medianLumaCode": 140.93,
+            "p10LumaCode": 120.72,
+            "p90LumaCode": 167.22,
+            "p90MinusP10": 46.5,
+            "anyChannelAtLeast250": 0.207,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 153.0
+          },
+          "table-vase": {
+            "medianLumaCode": 230.45,
+            "p10LumaCode": 127.34,
+            "p90LumaCode": 254.7,
+            "p90MinusP10": 127.36,
+            "anyChannelAtLeast250": 0.5275,
+            "allChannelsAtLeast250": 0.1154,
+            "medianRedMinusBlueCode": 44.5
+          }
+        }
+      },
+      "glass-upright-expanded": {
+        "sizePx": [
+          962,
+          770
+        ],
+        "regions": {
+          "near-print": {
+            "medianLumaCode": 234.68,
+            "p10LumaCode": 121.23,
+            "p90LumaCode": 241.79,
+            "p90MinusP10": 120.56,
+            "anyChannelAtLeast250": 0.7541,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 104
+          },
+          "middle-print": {
+            "medianLumaCode": 138.61,
+            "p10LumaCode": 102.09,
+            "p90LumaCode": 249.36,
+            "p90MinusP10": 147.27,
+            "anyChannelAtLeast250": 0.4318,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 123.0
+          },
+          "far-print": {
+            "medianLumaCode": 67.79,
+            "p10LumaCode": 29.39,
+            "p90LumaCode": 188.48,
+            "p90MinusP10": 159.09,
+            "anyChannelAtLeast250": 0.0455,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 33.0
+          },
+          "teaching-wall": {
+            "medianLumaCode": 253.14,
+            "p10LumaCode": 228.75,
+            "p90LumaCode": 255.0,
+            "p90MinusP10": 26.25,
+            "anyChannelAtLeast250": 0.9231,
+            "allChannelsAtLeast250": 0.2414,
+            "medianRedMinusBlueCode": 17.0
+          },
+          "rear-print": {
+            "medianLumaCode": 176.14,
+            "p10LumaCode": 66.21,
+            "p90LumaCode": 239.96,
+            "p90MinusP10": 173.75,
+            "anyChannelAtLeast250": 0.5751,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 153.0
+          },
+          "floor-highlight": {
+            "medianLumaCode": 139.36,
+            "p10LumaCode": 118.66,
+            "p90LumaCode": 167.55,
+            "p90MinusP10": 48.89,
+            "anyChannelAtLeast250": 0.2319,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 155
+          },
+          "table-vase": {
+            "medianLumaCode": 227.23,
+            "p10LumaCode": 120.56,
+            "p90LumaCode": 254.63,
+            "p90MinusP10": 134.07,
+            "anyChannelAtLeast250": 0.5248,
+            "allChannelsAtLeast250": 0.1088,
+            "medianRedMinusBlueCode": 54
+          }
+        }
+      }
+    },
+    "l2": {
+      "glass-upright": {
+        "sizePx": [
+          514,
+          412
+        ],
+        "regions": {
+          "near-print": {
+            "medianLumaCode": 238.63,
+            "p10LumaCode": 112.05,
+            "p90LumaCode": 243.36,
+            "p90MinusP10": 131.31,
+            "anyChannelAtLeast250": 0.7751,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 102
+          },
+          "middle-print": {
+            "medianLumaCode": 143.36,
+            "p10LumaCode": 82.81,
+            "p90LumaCode": 245.43,
+            "p90MinusP10": 162.62,
+            "anyChannelAtLeast250": 0.4035,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 121.0
+          },
+          "far-print": {
+            "medianLumaCode": 101.54,
+            "p10LumaCode": 34.39,
+            "p90LumaCode": 183.77,
+            "p90MinusP10": 149.38,
+            "anyChannelAtLeast250": 0.0115,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 40.0
+          },
+          "teaching-wall": {
+            "medianLumaCode": 253.14,
+            "p10LumaCode": 250.47,
+            "p90LumaCode": 255.0,
+            "p90MinusP10": 4.53,
+            "anyChannelAtLeast250": 0.9264,
+            "allChannelsAtLeast250": 0.2421,
+            "medianRedMinusBlueCode": 17.0
+          },
+          "rear-print": {
+            "medianLumaCode": 177.03,
+            "p10LumaCode": 67.9,
+            "p90LumaCode": 239.73,
+            "p90MinusP10": 171.83,
+            "anyChannelAtLeast250": 0.5736,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 154.0
+          },
+          "floor-highlight": {
+            "medianLumaCode": 140.93,
+            "p10LumaCode": 120.72,
+            "p90LumaCode": 167.22,
+            "p90MinusP10": 46.5,
+            "anyChannelAtLeast250": 0.207,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 153.0
+          },
+          "table-vase": {
+            "medianLumaCode": 230.45,
+            "p10LumaCode": 127.34,
+            "p90LumaCode": 254.7,
+            "p90MinusP10": 127.36,
+            "anyChannelAtLeast250": 0.5275,
+            "allChannelsAtLeast250": 0.1154,
+            "medianRedMinusBlueCode": 44.5
+          }
+        }
+      },
+      "glass-upright-expanded": {
+        "sizePx": [
+          962,
+          770
+        ],
+        "regions": {
+          "near-print": {
+            "medianLumaCode": 234.68,
+            "p10LumaCode": 121.23,
+            "p90LumaCode": 241.79,
+            "p90MinusP10": 120.56,
+            "anyChannelAtLeast250": 0.7541,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 104
+          },
+          "middle-print": {
+            "medianLumaCode": 138.61,
+            "p10LumaCode": 102.09,
+            "p90LumaCode": 249.36,
+            "p90MinusP10": 147.27,
+            "anyChannelAtLeast250": 0.4318,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 123.0
+          },
+          "far-print": {
+            "medianLumaCode": 67.79,
+            "p10LumaCode": 29.39,
+            "p90LumaCode": 188.48,
+            "p90MinusP10": 159.09,
+            "anyChannelAtLeast250": 0.0455,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 33.0
+          },
+          "teaching-wall": {
+            "medianLumaCode": 253.14,
+            "p10LumaCode": 228.75,
+            "p90LumaCode": 255.0,
+            "p90MinusP10": 26.25,
+            "anyChannelAtLeast250": 0.9231,
+            "allChannelsAtLeast250": 0.2414,
+            "medianRedMinusBlueCode": 17.0
+          },
+          "rear-print": {
+            "medianLumaCode": 176.14,
+            "p10LumaCode": 66.21,
+            "p90LumaCode": 239.96,
+            "p90MinusP10": 173.75,
+            "anyChannelAtLeast250": 0.5751,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 153.0
+          },
+          "floor-highlight": {
+            "medianLumaCode": 139.36,
+            "p10LumaCode": 118.66,
+            "p90LumaCode": 167.55,
+            "p90MinusP10": 48.89,
+            "anyChannelAtLeast250": 0.2319,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 155
+          },
+          "table-vase": {
+            "medianLumaCode": 227.23,
+            "p10LumaCode": 120.56,
+            "p90LumaCode": 254.63,
+            "p90MinusP10": 134.07,
+            "anyChannelAtLeast250": 0.5248,
+            "allChannelsAtLeast250": 0.1088,
+            "medianRedMinusBlueCode": 54
+          }
+        }
+      }
+    },
+    "materials": {
+      "glass-upright": {
+        "sizePx": [
+          514,
+          412
+        ],
+        "regions": {
+          "near-print": {
+            "medianLumaCode": 203.86,
+            "p10LumaCode": 92.8,
+            "p90LumaCode": 207.88,
+            "p90MinusP10": 115.08,
+            "anyChannelAtLeast250": 0.7456,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 135
+          },
+          "middle-print": {
+            "medianLumaCode": 126.31,
+            "p10LumaCode": 70.75,
+            "p90LumaCode": 233.35,
+            "p90MinusP10": 162.6,
+            "anyChannelAtLeast250": 0.3114,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 116.0
+          },
+          "far-print": {
+            "medianLumaCode": 83.81,
+            "p10LumaCode": 28.83,
+            "p90LumaCode": 155.34,
+            "p90MinusP10": 126.51,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 38.0
+          },
+          "teaching-wall": {
+            "medianLumaCode": 243.74,
+            "p10LumaCode": 212.91,
+            "p90LumaCode": 252.11,
+            "p90MinusP10": 39.2,
+            "anyChannelAtLeast250": 0.7866,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 58.0
+          },
+          "rear-print": {
+            "medianLumaCode": 168.21,
+            "p10LumaCode": 63.34,
+            "p90LumaCode": 226.99,
+            "p90MinusP10": 163.65,
+            "anyChannelAtLeast250": 0.5429,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 156.0
+          },
+          "floor-highlight": {
+            "medianLumaCode": 126.61,
+            "p10LumaCode": 109.04,
+            "p90LumaCode": 154.52,
+            "p90MinusP10": 45.48,
+            "anyChannelAtLeast250": 0.0237,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 115.0
+          },
+          "table-vase": {
+            "medianLumaCode": 145.34,
+            "p10LumaCode": 84.86,
+            "p90LumaCode": 211.3,
+            "p90MinusP10": 126.44,
+            "anyChannelAtLeast250": 0.0989,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 74.5
+          }
+        }
+      },
+      "glass-upright-expanded": {
+        "sizePx": [
+          962,
+          770
+        ],
+        "regions": {
+          "near-print": {
+            "medianLumaCode": 200.45,
+            "p10LumaCode": 101.36,
+            "p90LumaCode": 206.38,
+            "p90MinusP10": 105.02,
+            "anyChannelAtLeast250": 0.6904,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 136
+          },
+          "middle-print": {
+            "medianLumaCode": 123.33,
+            "p10LumaCode": 86.32,
+            "p90LumaCode": 246.46,
+            "p90MinusP10": 160.14,
+            "anyChannelAtLeast250": 0.3273,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 114.0
+          },
+          "far-print": {
+            "medianLumaCode": 57.08,
+            "p10LumaCode": 25.97,
+            "p90LumaCode": 154.49,
+            "p90MinusP10": 128.52,
+            "anyChannelAtLeast250": 0.0195,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 33.0
+          },
+          "teaching-wall": {
+            "medianLumaCode": 244.46,
+            "p10LumaCode": 213.12,
+            "p90LumaCode": 252.11,
+            "p90MinusP10": 38.99,
+            "anyChannelAtLeast250": 0.7874,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 58.0
+          },
+          "rear-print": {
+            "medianLumaCode": 167.28,
+            "p10LumaCode": 61.68,
+            "p90LumaCode": 227.41,
+            "p90MinusP10": 165.73,
+            "anyChannelAtLeast250": 0.5413,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 155.0
+          },
+          "floor-highlight": {
+            "medianLumaCode": 125.05,
+            "p10LumaCode": 107.59,
+            "p90LumaCode": 154.52,
+            "p90MinusP10": 46.93,
+            "anyChannelAtLeast250": 0.043,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 116
+          },
+          "table-vase": {
+            "medianLumaCode": 148.0,
+            "p10LumaCode": 80.3,
+            "p90LumaCode": 210.67,
+            "p90MinusP10": 130.37,
+            "anyChannelAtLeast250": 0.0992,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 73
+          }
+        }
+      }
+    },
+    "r2": {
+      "glass-upright": {
+        "sizePx": [
+          514,
+          412
+        ],
+        "regions": {
+          "near-print": {
+            "medianLumaCode": 222.8,
+            "p10LumaCode": 103.29,
+            "p90LumaCode": 227.88,
+            "p90MinusP10": 124.59,
+            "anyChannelAtLeast250": 0.7692,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 116
+          },
+          "middle-print": {
+            "medianLumaCode": 135.68,
+            "p10LumaCode": 77.23,
+            "p90LumaCode": 242.01,
+            "p90MinusP10": 164.78,
+            "anyChannelAtLeast250": 0.3618,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 117.5
+          },
+          "far-print": {
+            "medianLumaCode": 93.61,
+            "p10LumaCode": 31.83,
+            "p90LumaCode": 171.84,
+            "p90MinusP10": 140.01,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 37.0
+          },
+          "teaching-wall": {
+            "medianLumaCode": 252.03,
+            "p10LumaCode": 227.58,
+            "p90LumaCode": 254.11,
+            "p90MinusP10": 26.53,
+            "anyChannelAtLeast250": 0.8904,
+            "allChannelsAtLeast250": 0.0008,
+            "medianRedMinusBlueCode": 32.0
+          },
+          "rear-print": {
+            "medianLumaCode": 172.87,
+            "p10LumaCode": 65.57,
+            "p90LumaCode": 233.64,
+            "p90MinusP10": 168.07,
+            "anyChannelAtLeast250": 0.5638,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 156.0
+          },
+          "floor-highlight": {
+            "medianLumaCode": 119.72,
+            "p10LumaCode": 102.0,
+            "p90LumaCode": 147.61,
+            "p90MinusP10": 45.61,
+            "anyChannelAtLeast250": 0.0044,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 108.0
+          },
+          "table-vase": {
+            "medianLumaCode": 151.65,
+            "p10LumaCode": 87.43,
+            "p90LumaCode": 214.34,
+            "p90MinusP10": 126.91,
+            "anyChannelAtLeast250": 0.1099,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 73.0
+          }
+        }
+      },
+      "glass-upright-expanded": {
+        "sizePx": [
+          962,
+          770
+        ],
+        "regions": {
+          "near-print": {
+            "medianLumaCode": 219.3,
+            "p10LumaCode": 113.35,
+            "p90LumaCode": 226.3,
+            "p90MinusP10": 112.95,
+            "anyChannelAtLeast250": 0.7156,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 117
+          },
+          "middle-print": {
+            "medianLumaCode": 132.18,
+            "p10LumaCode": 94.54,
+            "p90LumaCode": 248.17,
+            "p90MinusP10": 153.63,
+            "anyChannelAtLeast250": 0.4244,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 117.0
+          },
+          "far-print": {
+            "medianLumaCode": 62.44,
+            "p10LumaCode": 28.76,
+            "p90LumaCode": 173.49,
+            "p90MinusP10": 144.73,
+            "anyChannelAtLeast250": 0.0312,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 32.0
+          },
+          "teaching-wall": {
+            "medianLumaCode": 252.03,
+            "p10LumaCode": 227.64,
+            "p90LumaCode": 254.11,
+            "p90MinusP10": 26.47,
+            "anyChannelAtLeast250": 0.8901,
+            "allChannelsAtLeast250": 0.0006,
+            "medianRedMinusBlueCode": 32.0
+          },
+          "rear-print": {
+            "medianLumaCode": 171.93,
+            "p10LumaCode": 63.89,
+            "p90LumaCode": 234.21,
+            "p90MinusP10": 170.32,
+            "anyChannelAtLeast250": 0.564,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 155.0
+          },
+          "floor-highlight": {
+            "medianLumaCode": 118.14,
+            "p10LumaCode": 101.11,
+            "p90LumaCode": 147.61,
+            "p90MinusP10": 46.5,
+            "anyChannelAtLeast250": 0.0226,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 108
+          },
+          "table-vase": {
+            "medianLumaCode": 151.44,
+            "p10LumaCode": 81.01,
+            "p90LumaCode": 214.54,
+            "p90MinusP10": 133.53,
+            "anyChannelAtLeast250": 0.096,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 70
+          }
+        }
+      },
+      "glass-upright-f11": {
+        "sizePx": [
+          514,
+          412
+        ],
+        "regions": {
+          "near-print": {
+            "medianLumaCode": 60.8,
+            "p10LumaCode": 26.5,
+            "p90LumaCode": 62.14,
+            "p90MinusP10": 35.64,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 44
+          },
+          "middle-print": {
+            "medianLumaCode": 37.03,
+            "p10LumaCode": 19.94,
+            "p90LumaCode": 73.74,
+            "p90MinusP10": 53.8,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 40.0
+          },
+          "far-print": {
+            "medianLumaCode": 24.47,
+            "p10LumaCode": 8.14,
+            "p90LumaCode": 46.08,
+            "p90MinusP10": 37.94,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 10.0
+          },
+          "teaching-wall": {
+            "medianLumaCode": 74.0,
+            "p10LumaCode": 61.87,
+            "p90LumaCode": 83.41,
+            "p90MinusP10": 21.54,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 24.0
+          },
+          "rear-print": {
+            "medianLumaCode": 47.34,
+            "p10LumaCode": 17.23,
+            "p90LumaCode": 67.96,
+            "p90MinusP10": 50.73,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 51.0
+          },
+          "floor-highlight": {
+            "medianLumaCode": 31.27,
+            "p10LumaCode": 26.5,
+            "p90LumaCode": 49.54,
+            "p90MinusP10": 23.04,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 28.0
+          },
+          "table-vase": {
+            "medianLumaCode": 43.65,
+            "p10LumaCode": 24.46,
+            "p90LumaCode": 57.47,
+            "p90MinusP10": 33.01,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 19.0
+          }
+        }
+      },
+      "glass-upright-f22": {
+        "sizePx": [
+          514,
+          412
+        ],
+        "regions": {
+          "near-print": {
+            "medianLumaCode": 14.89,
+            "p10LumaCode": 6.62,
+            "p90LumaCode": 15.61,
+            "p90MinusP10": 8.99,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 11
+          },
+          "middle-print": {
+            "medianLumaCode": 9.45,
+            "p10LumaCode": 4.77,
+            "p90LumaCode": 19.67,
+            "p90MinusP10": 14.9,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 10.0
+          },
+          "far-print": {
+            "medianLumaCode": 6.14,
+            "p10LumaCode": 2.0,
+            "p90LumaCode": 11.48,
+            "p90MinusP10": 9.48,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 3.0
+          },
+          "teaching-wall": {
+            "medianLumaCode": 18.34,
+            "p10LumaCode": 15.2,
+            "p90LumaCode": 37.03,
+            "p90MinusP10": 21.83,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 6.0
+          },
+          "rear-print": {
+            "medianLumaCode": 12.82,
+            "p10LumaCode": 4.54,
+            "p90LumaCode": 28.16,
+            "p90MinusP10": 23.62,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 13.0
+          },
+          "floor-highlight": {
+            "medianLumaCode": 7.83,
+            "p10LumaCode": 6.7,
+            "p90LumaCode": 31.16,
+            "p90MinusP10": 24.46,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 7.0
+          },
+          "table-vase": {
+            "medianLumaCode": 11.2,
+            "p10LumaCode": 6.06,
+            "p90LumaCode": 29.82,
+            "p90MinusP10": 23.76,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 5.0
+          }
+        }
+      }
+    },
+    "r3": {
+      "glass-upright": {
+        "sizePx": [
+          514,
+          412
+        ],
+        "regions": {
+          "near-print": {
+            "medianLumaCode": 222.8,
+            "p10LumaCode": 103.29,
+            "p90LumaCode": 227.88,
+            "p90MinusP10": 124.59,
+            "anyChannelAtLeast250": 0.7692,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 116
+          },
+          "middle-print": {
+            "medianLumaCode": 135.68,
+            "p10LumaCode": 77.23,
+            "p90LumaCode": 242.01,
+            "p90MinusP10": 164.78,
+            "anyChannelAtLeast250": 0.3618,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 117.5
+          },
+          "far-print": {
+            "medianLumaCode": 93.61,
+            "p10LumaCode": 31.83,
+            "p90LumaCode": 171.84,
+            "p90MinusP10": 140.01,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 37.0
+          },
+          "teaching-wall": {
+            "medianLumaCode": 214.18,
+            "p10LumaCode": 185.21,
+            "p90LumaCode": 237.52,
+            "p90MinusP10": 52.31,
+            "anyChannelAtLeast250": 0.627,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 98.0
+          },
+          "rear-print": {
+            "medianLumaCode": 172.87,
+            "p10LumaCode": 65.57,
+            "p90LumaCode": 233.64,
+            "p90MinusP10": 168.07,
+            "anyChannelAtLeast250": 0.5638,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 156.0
+          },
+          "floor-highlight": {
+            "medianLumaCode": 119.72,
+            "p10LumaCode": 102.0,
+            "p90LumaCode": 147.61,
+            "p90MinusP10": 45.61,
+            "anyChannelAtLeast250": 0.0044,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 108.0
+          },
+          "table-vase": {
+            "medianLumaCode": 151.65,
+            "p10LumaCode": 87.43,
+            "p90LumaCode": 214.34,
+            "p90MinusP10": 126.91,
+            "anyChannelAtLeast250": 0.1099,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 73.0
+          }
+        }
+      },
+      "glass-upright-expanded": {
+        "sizePx": [
+          962,
+          770
+        ],
+        "regions": {
+          "near-print": {
+            "medianLumaCode": 219.3,
+            "p10LumaCode": 113.35,
+            "p90LumaCode": 226.3,
+            "p90MinusP10": 112.95,
+            "anyChannelAtLeast250": 0.7156,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 117
+          },
+          "middle-print": {
+            "medianLumaCode": 132.18,
+            "p10LumaCode": 94.54,
+            "p90LumaCode": 248.17,
+            "p90MinusP10": 153.63,
+            "anyChannelAtLeast250": 0.4244,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 117.0
+          },
+          "far-print": {
+            "medianLumaCode": 62.44,
+            "p10LumaCode": 28.76,
+            "p90LumaCode": 173.49,
+            "p90MinusP10": 144.73,
+            "anyChannelAtLeast250": 0.0312,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 32.0
+          },
+          "teaching-wall": {
+            "medianLumaCode": 214.18,
+            "p10LumaCode": 185.42,
+            "p90LumaCode": 237.52,
+            "p90MinusP10": 52.1,
+            "anyChannelAtLeast250": 0.6269,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 98.0
+          },
+          "rear-print": {
+            "medianLumaCode": 171.93,
+            "p10LumaCode": 63.89,
+            "p90LumaCode": 234.21,
+            "p90MinusP10": 170.32,
+            "anyChannelAtLeast250": 0.564,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 155.0
+          },
+          "floor-highlight": {
+            "medianLumaCode": 118.14,
+            "p10LumaCode": 101.11,
+            "p90LumaCode": 147.61,
+            "p90MinusP10": 46.5,
+            "anyChannelAtLeast250": 0.0226,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 108
+          },
+          "table-vase": {
+            "medianLumaCode": 151.44,
+            "p10LumaCode": 81.01,
+            "p90LumaCode": 214.54,
+            "p90MinusP10": 133.53,
+            "anyChannelAtLeast250": 0.096,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 70
+          }
+        }
+      },
+      "glass-upright-f11": {
+        "sizePx": [
+          514,
+          412
+        ],
+        "regions": {
+          "near-print": {
+            "medianLumaCode": 60.8,
+            "p10LumaCode": 26.5,
+            "p90LumaCode": 62.14,
+            "p90MinusP10": 35.64,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 44
+          },
+          "middle-print": {
+            "medianLumaCode": 37.03,
+            "p10LumaCode": 19.94,
+            "p90LumaCode": 73.74,
+            "p90MinusP10": 53.8,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 40.0
+          },
+          "far-print": {
+            "medianLumaCode": 24.47,
+            "p10LumaCode": 8.14,
+            "p90LumaCode": 46.08,
+            "p90MinusP10": 37.94,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 10.0
+          },
+          "teaching-wall": {
+            "medianLumaCode": 57.98,
+            "p10LumaCode": 48.57,
+            "p90LumaCode": 66.24,
+            "p90MinusP10": 17.67,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 30.0
+          },
+          "rear-print": {
+            "medianLumaCode": 47.34,
+            "p10LumaCode": 17.23,
+            "p90LumaCode": 67.96,
+            "p90MinusP10": 50.73,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 51.0
+          },
+          "floor-highlight": {
+            "medianLumaCode": 31.27,
+            "p10LumaCode": 26.5,
+            "p90LumaCode": 49.54,
+            "p90MinusP10": 23.04,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 28.0
+          },
+          "table-vase": {
+            "medianLumaCode": 43.65,
+            "p10LumaCode": 24.46,
+            "p90LumaCode": 57.47,
+            "p90MinusP10": 33.01,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 19.0
+          }
+        }
+      },
+      "glass-upright-f22": {
+        "sizePx": [
+          514,
+          412
+        ],
+        "regions": {
+          "near-print": {
+            "medianLumaCode": 14.89,
+            "p10LumaCode": 6.62,
+            "p90LumaCode": 15.61,
+            "p90MinusP10": 8.99,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 11
+          },
+          "middle-print": {
+            "medianLumaCode": 9.45,
+            "p10LumaCode": 4.77,
+            "p90LumaCode": 19.67,
+            "p90MinusP10": 14.9,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 10.0
+          },
+          "far-print": {
+            "medianLumaCode": 6.14,
+            "p10LumaCode": 2.0,
+            "p90LumaCode": 11.48,
+            "p90MinusP10": 9.48,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 3.0
+          },
+          "teaching-wall": {
+            "medianLumaCode": 14.55,
+            "p10LumaCode": 12.34,
+            "p90LumaCode": 34.74,
+            "p90MinusP10": 22.4,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 8.0
+          },
+          "rear-print": {
+            "medianLumaCode": 12.82,
+            "p10LumaCode": 4.54,
+            "p90LumaCode": 28.16,
+            "p90MinusP10": 23.62,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 13.0
+          },
+          "floor-highlight": {
+            "medianLumaCode": 7.83,
+            "p10LumaCode": 6.7,
+            "p90LumaCode": 31.16,
+            "p90MinusP10": 24.46,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 7.0
+          },
+          "table-vase": {
+            "medianLumaCode": 11.2,
+            "p10LumaCode": 6.06,
+            "p90LumaCode": 29.82,
+            "p90MinusP10": 23.76,
+            "anyChannelAtLeast250": 0.0,
+            "allChannelsAtLeast250": 0.0,
+            "medianRedMinusBlueCode": 5.0
+          }
+        }
+      }
+    }
+  },
+  "round3VsRound2ExactRgb": {
+    "glass-upright": {
+      "near-print": true,
+      "middle-print": true,
+      "far-print": true,
+      "teaching-wall": false,
+      "rear-print": true,
+      "floor-highlight": true,
+      "table-vase": true
+    },
+    "glass-upright-expanded": {
+      "near-print": true,
+      "middle-print": true,
+      "far-print": true,
+      "teaching-wall": false,
+      "rear-print": true,
+      "floor-highlight": true,
+      "table-vase": true
+    },
+    "glass-upright-f11": {
+      "near-print": true,
+      "middle-print": true,
+      "far-print": true,
+      "teaching-wall": false,
+      "rear-print": true,
+      "floor-highlight": true,
+      "table-vase": true
+    },
+    "glass-upright-f22": {
+      "near-print": true,
+      "middle-print": true,
+      "far-print": true,
+      "teaching-wall": false,
+      "rear-print": true,
+      "floor-highlight": true,
+      "table-vase": true
+    }
+  }
+}

@@ -114,6 +114,21 @@ describe("Dream Loop pilot guard", () => {
       expect(manifest.writeScope.allowedPaths).toEqual([
         manifest.implementationPath,
         ...(pilotId === "architecture-rise" ? ["src/render/architecture-rise/environment/**"] : []),
+        ...(pilotId === "interior-corner" ? [
+          "src/render/interior-corner/ModernistParts.ts",
+          "src/render/interior-corner/ModernistCredenza.ts",
+          "src/render/interior-corner/ModernistLounge.ts",
+          "src/render/interior-corner/ModernistAccents.ts",
+          "src/render/interior-corner/ModernistCollection.ts",
+          "src/render/interior-corner/ModernistDaylight.ts",
+          "src/render/interior-corner/ModernistGarden.ts",
+          "src/render/interior-corner/ModernistArtwork.ts",
+          "src/render/interior-corner/ModernistSurfaces.ts",
+          "src/render/interior-corner/artwork/near.rgba.b64",
+          "src/render/interior-corner/artwork/middle.rgba.b64",
+          "src/render/interior-corner/artwork/far.rgba.b64",
+          "src/render/interior-corner/artwork/rear.rgba.b64",
+        ] : []),
         ".dream-loop/**",
       ]);
       expect(manifest.capture.outputPath.startsWith(".dream-loop/" + pilotId + "/")).toBe(true);

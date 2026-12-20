@@ -141,6 +141,51 @@ describe("scene capacity collector", () => {
     invisibleMaterial.dispose();
   });
 
+  it("collects branch identity, light and renderable content from the live tagged group", () => {
+    const root = new THREE.Group();
+    const subject = new THREE.Group();
+    subject.name = "interior-corner-subject";
+    subject.userData = {
+      appearanceGeneration: "modernist-v3",
+      modernistProfileId: "gallery",
+      sceneVariantIdentity: { sceneId: "interior-corner", seed: 42, schemaVersion: 3 },
+    };
+    const geometry = makeIndexedQuad();
+    const material = new THREE.MeshBasicMaterial();
+    const ownLight = new THREE.DirectionalLight();
+    ownLight.name = "interior-corner-window-daylight";
+    const otherLight = new THREE.PointLight();
+    otherLight.name = "teaching-light";
+    subject.add(new THREE.Mesh(geometry, material), ownLight);
+    root.add(subject, new THREE.Mesh(geometry, material), otherLight);
+
+    const metrics = collectSceneGraphCapacity(root);
+
+    expect(metrics.renderableMeshCount).toBe(2);
+    expect(metrics.mountedAppearance).toEqual({
+      generation: "modernist-v3",
+      rootName: subject.name,
+      identity: { sceneId: "interior-corner", seed: 42, schemaVersion: 3 },
+      profileId: "gallery",
+      renderableMeshCount: 1,
+      lightNames: [ownLight.name],
+    });
+
+    const staleSubject = subject.clone();
+    root.add(staleSubject);
+    expect(collectSceneGraphCapacity(root).mountedAppearance).toBeUndefined();
+    staleSubject.visible = false;
+    expect(collectSceneGraphCapacity(root).mountedAppearance?.renderableMeshCount).toBe(1);
+    subject.clear();
+    expect(collectSceneGraphCapacity(root).mountedAppearance?.renderableMeshCount).toBe(0);
+    expect(collectSceneGraphCapacity(root).renderableMeshCount).toBe(1);
+
+    geometry.dispose();
+    material.dispose();
+    ownLight.dispose();
+    otherLight.dispose();
+  });
+
   it("reads renderer resource counts without presenting them as byte memory", () => {
     expect(
       readSceneCapacityRendererResources({ info: { memory: { geometries: 7, textures: 3 } } }),

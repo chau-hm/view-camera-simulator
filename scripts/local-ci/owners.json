@@ -500,6 +500,13 @@
       "label": "Release evidence transport, authentication and deployment history",
       "paths": [
         "docs/development/SINGLE_RELEASE.md",
+        "docs/development/ISOLATED-HOSTED-REHEARSAL.md",
+        "docs/development/RELEASE_CUTOVER.md",
+        "src/tests/release/cutover.mjs",
+        "scripts/qualified-artifact-issuer.mjs",
+        "scripts/qualified-artifact-verify.mjs",
+        "scripts/release-artifact-qualify.mjs",
+        "scripts/release-candidate-eligibility.mjs",
         ".github/workflows/release-single.yml.disabled",
         "scripts/mirror-shift-run-evidence.mjs",
         "scripts/historical-source-execution.mjs",
@@ -540,6 +547,9 @@
         "src/tests/unit/releaseArtifactPreflight.test.ts",
         "src/tests/unit/deployQualifiedInventory.test.ts",
         "src/tests/unit/qualifiedArtifactVerify.test.ts",
+        "src/tests/unit/releaseArtifactQualification.test.ts",
+        "src/tests/unit/releaseCandidate.test.ts",
+        "src/tests/unit/a2Enforcement.test.ts",
         "src/tests/unit/historicalEvidenceRouting.test.ts"
       ],
       "reason": "Exercise the actual release consumer, approval and incident verification, historical associations, archive integrity and explicit evidence routing. Hosted qualification remains separate."

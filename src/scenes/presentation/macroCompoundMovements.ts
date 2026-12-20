@@ -1,6 +1,6 @@
 import * as geometry from "../macroCompoundMovementsGeometry";
 
-/** Canonical renderer-neutral compound planes, station surfaces, and focus samples. */
+/** Canonical renderer-neutral box transforms, display surfaces, and focus samples. */
 export type MacroCompoundMovementsPresentation = Readonly<{
   sceneId: "macro-compound-movements";
   geometry: typeof geometry;

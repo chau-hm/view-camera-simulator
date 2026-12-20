@@ -18,6 +18,8 @@ import {
 } from "../../render/ShelfSwingSubjectFactory";
 import architectureGeometry from "../../scenes/architectureForegroundGeometry";
 import interiorGeometry from "../../scenes/interiorCornerGeometry";
+import { interiorCornerScene } from "../../scenes/definitions/interior-corner";
+import { createSceneVariantIdentity, resolveSceneVariationDescriptor } from "../../scenes/sceneVariation";
 import obliqueGeometry from "../../scenes/obliqueTabletopGeometry";
 import shelfGeometry from "../../scenes/shelfSwingGeometry";
 import { SHELF_SWING_PRESENTATION } from "../../scenes/presentation/shelfSwing";
@@ -68,8 +70,12 @@ describe("scene complexity foundation", () => {
   });
 
   it("adds physical interior furniture structure without changing focus probes", () => {
+    const variationDescriptor = resolveSceneVariationDescriptor(
+      interiorCornerScene, createSceneVariantIdentity("interior-corner", 0, 1),
+    );
+    if (!variationDescriptor) throw new Error("Missing historical Interior Corner descriptor");
     const group = createInteriorCornerGroup({
-      presentation: INTERIOR_CORNER_PRESENTATION,
+      presentation: INTERIOR_CORNER_PRESENTATION, variationDescriptor,
     });
     try {
       expect(group.getObjectByName("interior-corner-furniture-structure")).toBeInstanceOf(

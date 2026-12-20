@@ -1,0 +1,2325 @@
+{
+  "matchedPerformance": [
+    {
+      "revision": "f6fe1917c956dd6a722c5369af17686dc136cc69",
+      "seed": 2,
+      "regeneration": {
+        "acceptedMs": 2932.031833000001,
+        "seed": 470544532
+      },
+      "dimensions": {
+        "width": 1440,
+        "height": 1000,
+        "dpr": 1
+      },
+      "firstAcceptedMs": 10107.9645,
+      "observerCadence": {
+        "count": 30,
+        "p50Ms": 212.79999999999927,
+        "p95Ms": 231.3000000000011
+      },
+      "snapshot": {
+        "sceneId": "interior-corner",
+        "viewportSubject": {
+          "objectCount": 192,
+          "meshCount": 166,
+          "renderableMeshCount": 166,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 160,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 32,
+          "triangleCount": 42356,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 42356,
+          "renderableEffectiveTriangleCount": 42356,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 2,
+              "schemaVersion": 3
+            },
+            "profileId": "ceramic",
+            "renderableMeshCount": 166,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "rttSubject": {
+          "objectCount": 191,
+          "meshCount": 166,
+          "renderableMeshCount": 166,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 160,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 32,
+          "triangleCount": 42356,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 42356,
+          "renderableEffectiveTriangleCount": 42356,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 2,
+              "schemaVersion": 3
+            },
+            "profileId": "ceramic",
+            "renderableMeshCount": 166,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "rendererResources": {
+          "geometries": 160,
+          "textures": 43
+        },
+        "visualPipeline": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "frameCadence": {
+          "p50Ms": 211.39999997615814,
+          "p95Ms": 282.5,
+          "approxFps": 4.160464492737753,
+          "count": 45
+        },
+        "groundGlass": {
+          "sceneId": "interior-corner",
+          "renderQuality": "standard",
+          "internalResolution": [
+            655,
+            524
+          ],
+          "gatherResolution": [
+            655,
+            524
+          ],
+          "gatherScale": 1,
+          "sampleCount": 32,
+          "maximumCoCRadiusPx": 60,
+          "cocStorageFormat": "half-float-mm",
+          "footprintRepresentation": "local-affine-ellipse",
+          "dofTechnique": "physical-coc-near-far-oriented-gather",
+          "previewMode": "raw",
+          "rawDebug": false,
+          "devicePixelRatio": 1.5,
+          "enabled": true,
+          "profilingBackend": "gpu-query",
+          "timingUnit": "gpu-ms",
+          "frame": {
+            "latestMs": 214.80000007152557,
+            "averageMs": 240.3577777783076,
+            "p50Ms": 211.39999997615814,
+            "p95Ms": 282.5,
+            "count": 45
+          },
+          "approxFps": 4.160464492737753,
+          "groundGlassGpu": {
+            "latestMs": 163.084541,
+            "averageMs": 166.0407042195122,
+            "p50Ms": 162.17045900000002,
+            "p95Ms": 179.652082,
+            "count": 41
+          },
+          "physicalDofGpu": {
+            "latestMs": 141.973625,
+            "averageMs": 143.74387699999997,
+            "p50Ms": 141.465,
+            "p95Ms": 155.747085,
+            "count": 41
+          },
+          "groundGlassCpuSubmit": null,
+          "physicalDofCpuSubmit": null,
+          "profilingDiagnostics": {
+            "gpuQueryState": "active",
+            "framesAttempted": 49,
+            "framesAccepted": 49,
+            "framesRejectedCapacity": 0,
+            "framesInvalidated": 3,
+            "framesCompletedGpu": 42,
+            "queriesBegun": 245,
+            "queriesBeginFailed": 0,
+            "queriesEnded": 245,
+            "queriesEndFailed": 0,
+            "queriesPolled": 855,
+            "queriesCompleted": 210,
+            "queriesUnavailable": 645,
+            "disjointEvents": 0,
+            "queriesDiscardedDisjoint": 0,
+            "queriesDroppedOwnership": 0,
+            "pendingQueries": 20,
+            "queryPoolSize": 24,
+            "availableQuerySlots": 4,
+            "pendingFrames": 4,
+            "sessionResets": 3,
+            "lastResetReason": "measurement-key-change",
+            "lastRejectedReason": null,
+            "lastGpuQueryError": null
+          },
+          "passes": {
+            "sceneRenderMs": {
+              "latestMs": 21.110916,
+              "averageMs": 22.296827219512192,
+              "p50Ms": 19.725291,
+              "p95Ms": 37.005958,
+              "count": 41
+            },
+            "cocFootprintMs": {
+              "latestMs": 4.402875,
+              "averageMs": 4.988452292682926,
+              "p50Ms": 4.416666,
+              "p95Ms": 5.180292,
+              "count": 41
+            },
+            "farGatherMs": {
+              "latestMs": 49.3235,
+              "averageMs": 49.83947460975611,
+              "p50Ms": 49.7825,
+              "p95Ms": 51.462041,
+              "count": 41
+            },
+            "nearGatherMs": {
+              "latestMs": 86.759625,
+              "averageMs": 85.43879470731709,
+              "p50Ms": 85.666708,
+              "p95Ms": 88.481125,
+              "count": 41
+            },
+            "compositeMs": {
+              "latestMs": 1.487625,
+              "averageMs": 3.4771553902439036,
+              "p50Ms": 1.488042,
+              "p95Ms": 5.944875,
+              "count": 41
+            }
+          }
+        },
+        "variationRoute": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 2,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        }
+      },
+      "runtime": {
+        "observer": {
+          "observer-renderer-family": "webgl-renderer",
+          "observer-execution-backend": "webgl2",
+          "optical-geometry-visible": "true",
+          "focus-overlay-visible": "true",
+          "dof-overlay-visible": "true"
+        },
+        "rtt": {
+          "actual-execution-api": "webgl2",
+          "preview-mode": null,
+          "rtt-internal-width": "655",
+          "rtt-internal-height": "524",
+          "rtt-effective-dpr": null,
+          "rtt-logical-width": "514",
+          "rtt-logical-height": "411",
+          "rtt-final-target-width": "655",
+          "rtt-final-target-height": "524",
+          "frame-request-id": "gg-mxgdenly-m60x6sundk-default-request-3",
+          "rtt-sanity-state": "1|interior-corner|raw|no-subject-identity|0|0|0.500000|0.500000|1.000000|1.000000|5.6|655|524|0.010000|12.170000|0.000000:0.000000:0.000000|0.000000|0.000000|0.000000:0.000000:0.000000|0.000000:0.000000:0.000000|0.000000:0.000000:0.000000|0.000000:1.000000:0.000000|0.000000:0.000000:1.000000|0.000000:0.000000:0.000000|0.000000:0.000000:1.000000|0.000000:0.000000:-152.866242|0.000000:0.000000:1.000000|0.000000:0.000000:-152.866242|0.000000:0.000000:1.000000|-63.500000:50.800000:-152.866242|63.500000:50.800000:-152.866242|-63.500000:-50.800000:-152.866242|63.500000:-50.800000:-152.866242|0.000000:0.000000:0.000000|0.000000:0.000000:1.000000|parallel-circle|111.063826|0.000000|0.000000|null|null|0.000000:0.000000:8000.000000|0.000000:0.000000:1.000000|0.000000:0.000000:6696.515938|0.000000:0.000000:1.000000|0.000000:0.000000:9933.582582|0.000000:0.000000:1.000000|2.407342,0.000000,0.000000,0.000000,0.000000,3.009178,0.000000,0.000000,0.000000,0.000000,-1.000400,-1.000000,0.000000,0.000000,-20.004001,0.000000|subject-generation:1"
+        },
+        "optics": [
+          [
+            "Rise",
+            "0"
+          ],
+          [
+            "Swing",
+            "0"
+          ],
+          [
+            "Focus distance",
+            "8000"
+          ]
+        ],
+        "aperture": "5.6",
+        "quality": "standard"
+      },
+      "carrier": {
+        "constructionCpuMs": {
+          "count": 15,
+          "p50Ms": 15,
+          "p95Ms": 18
+        },
+        "averagePlanResolutionUs": 16.299999952316284,
+        "lights": [
+          {
+            "name": "interior-corner-window-daylight",
+            "type": "DirectionalLight",
+            "intensity": 0.95,
+            "casts": false
+          }
+        ],
+        "estimatedMipmappedBytes": 14641762,
+        "textureCount": 32,
+        "profile": "ceramic"
+      },
+      "mountedLights": [
+        {
+          "name": "teaching-lighting-fill",
+          "type": "HemisphereLight",
+          "intensity": 0.55,
+          "castShadow": false,
+          "shadowResolution": null
+        },
+        {
+          "name": "teaching-lighting-key",
+          "type": "DirectionalLight",
+          "intensity": 1.15,
+          "castShadow": true,
+          "shadowResolution": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "name": "interior-corner-local-light",
+          "type": "PointLight",
+          "intensity": 5,
+          "castShadow": false,
+          "shadowResolution": null
+        },
+        {
+          "name": "interior-corner-window-daylight",
+          "type": "DirectionalLight",
+          "intensity": 0.95,
+          "castShadow": false,
+          "shadowResolution": null
+        }
+      ]
+    },
+    {
+      "revision": "9ea4217727c5c5ddd338ffc700c0ec465939cbc8",
+      "seed": 2,
+      "regeneration": {
+        "acceptedMs": 3010.8497080000016,
+        "seed": 3539623419
+      },
+      "dimensions": {
+        "width": 1440,
+        "height": 1000,
+        "dpr": 1
+      },
+      "firstAcceptedMs": 8075.173082999998,
+      "observerCadence": {
+        "count": 30,
+        "p50Ms": 211.5,
+        "p95Ms": 220.89999999999964
+      },
+      "snapshot": {
+        "sceneId": "interior-corner",
+        "viewportSubject": {
+          "objectCount": 188,
+          "meshCount": 164,
+          "renderableMeshCount": 164,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 158,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 32,
+          "triangleCount": 39220,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 39220,
+          "renderableEffectiveTriangleCount": 39220,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 2,
+              "schemaVersion": 3
+            },
+            "profileId": "ceramic",
+            "renderableMeshCount": 164,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "rttSubject": {
+          "objectCount": 187,
+          "meshCount": 164,
+          "renderableMeshCount": 164,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 158,
+          "uniqueMaterialCount": 34,
+          "uniqueTextureCount": 32,
+          "triangleCount": 39220,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 39220,
+          "renderableEffectiveTriangleCount": 39220,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 2,
+              "schemaVersion": 3
+            },
+            "profileId": "ceramic",
+            "renderableMeshCount": 164,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "rendererResources": {
+          "geometries": 158,
+          "textures": 43
+        },
+        "visualPipeline": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "frameCadence": {
+          "p50Ms": 209.79999995231628,
+          "p95Ms": 236.89999997615814,
+          "approxFps": 4.1077133728890916,
+          "count": 45
+        },
+        "groundGlass": {
+          "sceneId": "interior-corner",
+          "renderQuality": "standard",
+          "internalResolution": [
+            655,
+            524
+          ],
+          "gatherResolution": [
+            655,
+            524
+          ],
+          "gatherScale": 1,
+          "sampleCount": 32,
+          "maximumCoCRadiusPx": 60,
+          "cocStorageFormat": "half-float-mm",
+          "footprintRepresentation": "local-affine-ellipse",
+          "dofTechnique": "physical-coc-near-far-oriented-gather",
+          "previewMode": "raw",
+          "rawDebug": false,
+          "devicePixelRatio": 1.5,
+          "enabled": true,
+          "profilingBackend": "gpu-query",
+          "timingUnit": "gpu-ms",
+          "frame": {
+            "latestMs": 213.10000002384186,
+            "averageMs": 243.44444444444446,
+            "p50Ms": 209.79999995231628,
+            "p95Ms": 236.89999997615814,
+            "count": 45
+          },
+          "approxFps": 4.1077133728890916,
+          "groundGlassGpu": {
+            "latestMs": 161.09671,
+            "averageMs": 163.8147082195122,
+            "p50Ms": 161.101416,
+            "p95Ms": 172.952917,
+            "count": 41
+          },
+          "physicalDofGpu": {
+            "latestMs": 145.270585,
+            "averageMs": 142.18475695121947,
+            "p50Ms": 141.958791,
+            "p95Ms": 148.259332,
+            "count": 41
+          },
+          "groundGlassCpuSubmit": null,
+          "physicalDofCpuSubmit": null,
+          "profilingDiagnostics": {
+            "gpuQueryState": "active",
+            "framesAttempted": 50,
+            "framesAccepted": 50,
+            "framesRejectedCapacity": 0,
+            "framesInvalidated": 4,
+            "framesCompletedGpu": 42,
+            "queriesBegun": 250,
+            "queriesBeginFailed": 0,
+            "queriesEnded": 250,
+            "queriesEndFailed": 0,
+            "queriesPolled": 875,
+            "queriesCompleted": 210,
+            "queriesUnavailable": 665,
+            "disjointEvents": 0,
+            "queriesDiscardedDisjoint": 0,
+            "queriesDroppedOwnership": 0,
+            "pendingQueries": 20,
+            "queryPoolSize": 24,
+            "availableQuerySlots": 4,
+            "pendingFrames": 4,
+            "sessionResets": 3,
+            "lastResetReason": "measurement-key-change",
+            "lastRejectedReason": null,
+            "lastGpuQueryError": null
+          },
+          "passes": {
+            "sceneRenderMs": {
+              "latestMs": 15.826125,
+              "averageMs": 21.629951268292686,
+              "p50Ms": 19.774375,
+              "p95Ms": 32.895166,
+              "count": 41
+            },
+            "cocFootprintMs": {
+              "latestMs": 4.603917,
+              "averageMs": 4.7758921951219495,
+              "p50Ms": 4.422541,
+              "p95Ms": 7.327625,
+              "count": 41
+            },
+            "farGatherMs": {
+              "latestMs": 52.323542,
+              "averageMs": 50.870072121951225,
+              "p50Ms": 50.360542,
+              "p95Ms": 55.96475,
+              "count": 41
+            },
+            "nearGatherMs": {
+              "latestMs": 86.840292,
+              "averageMs": 84.8517743414634,
+              "p50Ms": 84.776458,
+              "p95Ms": 89.52975,
+              "count": 41
+            },
+            "compositeMs": {
+              "latestMs": 1.502834,
+              "averageMs": 1.6870182926829271,
+              "p50Ms": 1.4815,
+              "p95Ms": 4.562916,
+              "count": 41
+            }
+          }
+        },
+        "variationRoute": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 2,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        }
+      },
+      "runtime": {
+        "observer": {
+          "observer-renderer-family": "webgl-renderer",
+          "observer-execution-backend": "webgl2",
+          "optical-geometry-visible": "true",
+          "focus-overlay-visible": "true",
+          "dof-overlay-visible": "true"
+        },
+        "rtt": {
+          "actual-execution-api": "webgl2",
+          "preview-mode": null,
+          "rtt-internal-width": "655",
+          "rtt-internal-height": "524",
+          "rtt-effective-dpr": null,
+          "rtt-logical-width": "514",
+          "rtt-logical-height": "411",
+          "rtt-final-target-width": "655",
+          "rtt-final-target-height": "524",
+          "frame-request-id": "gg-mxgdf5ab-ctry897lndn-default-request-3",
+          "rtt-sanity-state": "1|interior-corner|raw|no-subject-identity|0|0|0.500000|0.500000|1.000000|1.000000|5.6|655|524|0.010000|12.170000|0.000000:0.000000:0.000000|0.000000|0.000000|0.000000:0.000000:0.000000|0.000000:0.000000:0.000000|0.000000:0.000000:0.000000|0.000000:1.000000:0.000000|0.000000:0.000000:1.000000|0.000000:0.000000:0.000000|0.000000:0.000000:1.000000|0.000000:0.000000:-152.866242|0.000000:0.000000:1.000000|0.000000:0.000000:-152.866242|0.000000:0.000000:1.000000|-63.500000:50.800000:-152.866242|63.500000:50.800000:-152.866242|-63.500000:-50.800000:-152.866242|63.500000:-50.800000:-152.866242|0.000000:0.000000:0.000000|0.000000:0.000000:1.000000|parallel-circle|111.063826|0.000000|0.000000|null|null|0.000000:0.000000:8000.000000|0.000000:0.000000:1.000000|0.000000:0.000000:6696.515938|0.000000:0.000000:1.000000|0.000000:0.000000:9933.582582|0.000000:0.000000:1.000000|2.407342,0.000000,0.000000,0.000000,0.000000,3.009178,0.000000,0.000000,0.000000,0.000000,-1.000400,-1.000000,0.000000,0.000000,-20.004001,0.000000|subject-generation:1"
+        },
+        "optics": [
+          [
+            "Rise",
+            "0"
+          ],
+          [
+            "Swing",
+            "0"
+          ],
+          [
+            "Focus distance",
+            "8000"
+          ]
+        ],
+        "aperture": "5.6",
+        "quality": "standard"
+      },
+      "carrier": {
+        "constructionCpuMs": {
+          "count": 15,
+          "p50Ms": 15.399999976158142,
+          "p95Ms": 17.399999976158142
+        },
+        "averagePlanResolutionUs": 12,
+        "lights": [
+          {
+            "name": "interior-corner-window-daylight",
+            "type": "DirectionalLight",
+            "intensity": 0.95,
+            "casts": false
+          }
+        ],
+        "estimatedMipmappedBytes": 14641762,
+        "textureCount": 32,
+        "profile": "ceramic"
+      },
+      "mountedLights": [
+        {
+          "name": "teaching-lighting-fill",
+          "type": "HemisphereLight",
+          "intensity": 0.55,
+          "castShadow": false,
+          "shadowResolution": null
+        },
+        {
+          "name": "teaching-lighting-key",
+          "type": "DirectionalLight",
+          "intensity": 1.15,
+          "castShadow": true,
+          "shadowResolution": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "name": "interior-corner-local-light",
+          "type": "PointLight",
+          "intensity": 5,
+          "castShadow": false,
+          "shadowResolution": null
+        },
+        {
+          "name": "interior-corner-window-daylight",
+          "type": "DirectionalLight",
+          "intensity": 0.95,
+          "castShadow": false,
+          "shadowResolution": null
+        }
+      ]
+    },
+    {
+      "revision": "9ea4217727c5c5ddd338ffc700c0ec465939cbc8",
+      "seed": 3535,
+      "regeneration": {
+        "acceptedMs": 2852.728332999999,
+        "seed": 1614118693
+      },
+      "dimensions": {
+        "width": 1440,
+        "height": 1000,
+        "dpr": 1
+      },
+      "firstAcceptedMs": 7297.121916999997,
+      "observerCadence": {
+        "count": 30,
+        "p50Ms": 210.6999999999989,
+        "p95Ms": 225.40000000000146
+      },
+      "snapshot": {
+        "sceneId": "interior-corner",
+        "viewportSubject": {
+          "objectCount": 276,
+          "meshCount": 233,
+          "renderableMeshCount": 233,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 227,
+          "uniqueMaterialCount": 37,
+          "uniqueTextureCount": 32,
+          "triangleCount": 41748,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 41748,
+          "renderableEffectiveTriangleCount": 41748,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 3535,
+              "schemaVersion": 3
+            },
+            "profileId": "bibliophile",
+            "renderableMeshCount": 233,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "rttSubject": {
+          "objectCount": 275,
+          "meshCount": 233,
+          "renderableMeshCount": 233,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 227,
+          "uniqueMaterialCount": 37,
+          "uniqueTextureCount": 32,
+          "triangleCount": 41748,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 41748,
+          "renderableEffectiveTriangleCount": 41748,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 3535,
+              "schemaVersion": 3
+            },
+            "profileId": "bibliophile",
+            "renderableMeshCount": 233,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "rendererResources": {
+          "geometries": 227,
+          "textures": 43
+        },
+        "visualPipeline": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "frameCadence": {
+          "p50Ms": 210.80000007152557,
+          "p95Ms": 265.5,
+          "approxFps": 4.16651235140359,
+          "count": 45
+        },
+        "groundGlass": {
+          "sceneId": "interior-corner",
+          "renderQuality": "standard",
+          "internalResolution": [
+            655,
+            524
+          ],
+          "gatherResolution": [
+            655,
+            524
+          ],
+          "gatherScale": 1,
+          "sampleCount": 32,
+          "maximumCoCRadiusPx": 60,
+          "cocStorageFormat": "half-float-mm",
+          "footprintRepresentation": "local-affine-ellipse",
+          "dofTechnique": "physical-coc-near-far-oriented-gather",
+          "previewMode": "raw",
+          "rawDebug": false,
+          "devicePixelRatio": 1.5,
+          "enabled": true,
+          "profilingBackend": "gpu-query",
+          "timingUnit": "gpu-ms",
+          "frame": {
+            "latestMs": 213.70000004768372,
+            "averageMs": 240.00888888835908,
+            "p50Ms": 210.80000007152557,
+            "p95Ms": 265.5,
+            "count": 45
+          },
+          "approxFps": 4.16651235140359,
+          "groundGlassGpu": {
+            "latestMs": 176.51429100000001,
+            "averageMs": 175.7999816341464,
+            "p50Ms": 166.938541,
+            "p95Ms": 179.132251,
+            "count": 41
+          },
+          "physicalDofGpu": {
+            "latestMs": 144.053458,
+            "averageMs": 141.14020629268293,
+            "p50Ms": 141.02829200000002,
+            "p95Ms": 145.673959,
+            "count": 41
+          },
+          "groundGlassCpuSubmit": null,
+          "physicalDofCpuSubmit": null,
+          "profilingDiagnostics": {
+            "gpuQueryState": "active",
+            "framesAttempted": 49,
+            "framesAccepted": 49,
+            "framesRejectedCapacity": 0,
+            "framesInvalidated": 3,
+            "framesCompletedGpu": 42,
+            "queriesBegun": 245,
+            "queriesBeginFailed": 0,
+            "queriesEnded": 245,
+            "queriesEndFailed": 0,
+            "queriesPolled": 860,
+            "queriesCompleted": 210,
+            "queriesUnavailable": 650,
+            "disjointEvents": 0,
+            "queriesDiscardedDisjoint": 0,
+            "queriesDroppedOwnership": 0,
+            "pendingQueries": 20,
+            "queryPoolSize": 24,
+            "availableQuerySlots": 4,
+            "pendingFrames": 4,
+            "sessionResets": 3,
+            "lastResetReason": "measurement-key-change",
+            "lastRejectedReason": null,
+            "lastGpuQueryError": null
+          },
+          "passes": {
+            "sceneRenderMs": {
+              "latestMs": 32.460833,
+              "averageMs": 34.65977534146342,
+              "p50Ms": 27.488958,
+              "p95Ms": 37.916375,
+              "count": 41
+            },
+            "cocFootprintMs": {
+              "latestMs": 4.379375,
+              "averageMs": 4.4443922195121965,
+              "p50Ms": 4.414042,
+              "p95Ms": 4.576667,
+              "count": 41
+            },
+            "farGatherMs": {
+              "latestMs": 50.171333,
+              "averageMs": 49.928320170731716,
+              "p50Ms": 50.091833,
+              "p95Ms": 51.38025,
+              "count": 41
+            },
+            "nearGatherMs": {
+              "latestMs": 88.033167,
+              "averageMs": 84.85870031707319,
+              "p50Ms": 85.095084,
+              "p95Ms": 89.243166,
+              "count": 41
+            },
+            "compositeMs": {
+              "latestMs": 1.469583,
+              "averageMs": 1.908793585365854,
+              "p50Ms": 1.445833,
+              "p95Ms": 1.651333,
+              "count": 41
+            }
+          }
+        },
+        "variationRoute": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 3535,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        }
+      },
+      "runtime": {
+        "observer": {
+          "observer-renderer-family": "webgl-renderer",
+          "observer-execution-backend": "webgl2",
+          "optical-geometry-visible": "true",
+          "focus-overlay-visible": "true",
+          "dof-overlay-visible": "true"
+        },
+        "rtt": {
+          "actual-execution-api": "webgl2",
+          "preview-mode": null,
+          "rtt-internal-width": "655",
+          "rtt-internal-height": "524",
+          "rtt-effective-dpr": null,
+          "rtt-logical-width": "514",
+          "rtt-logical-height": "411",
+          "rtt-final-target-width": "655",
+          "rtt-final-target-height": "524",
+          "frame-request-id": "gg-mxgdfl17-a7mpkr9qwei-default-request-3",
+          "rtt-sanity-state": "1|interior-corner|raw|no-subject-identity|0|0|0.500000|0.500000|1.000000|1.000000|5.6|655|524|0.010000|12.170000|0.000000:0.000000:0.000000|0.000000|0.000000|0.000000:0.000000:0.000000|0.000000:0.000000:0.000000|0.000000:0.000000:0.000000|0.000000:1.000000:0.000000|0.000000:0.000000:1.000000|0.000000:0.000000:0.000000|0.000000:0.000000:1.000000|0.000000:0.000000:-152.866242|0.000000:0.000000:1.000000|0.000000:0.000000:-152.866242|0.000000:0.000000:1.000000|-63.500000:50.800000:-152.866242|63.500000:50.800000:-152.866242|-63.500000:-50.800000:-152.866242|63.500000:-50.800000:-152.866242|0.000000:0.000000:0.000000|0.000000:0.000000:1.000000|parallel-circle|111.063826|0.000000|0.000000|null|null|0.000000:0.000000:8000.000000|0.000000:0.000000:1.000000|0.000000:0.000000:6696.515938|0.000000:0.000000:1.000000|0.000000:0.000000:9933.582582|0.000000:0.000000:1.000000|2.407342,0.000000,0.000000,0.000000,0.000000,3.009178,0.000000,0.000000,0.000000,0.000000,-1.000400,-1.000000,0.000000,0.000000,-20.004001,0.000000|subject-generation:1"
+        },
+        "optics": [
+          [
+            "Rise",
+            "0"
+          ],
+          [
+            "Swing",
+            "0"
+          ],
+          [
+            "Focus distance",
+            "8000"
+          ]
+        ],
+        "aperture": "5.6",
+        "quality": "standard"
+      },
+      "carrier": {
+        "constructionCpuMs": {
+          "count": 15,
+          "p50Ms": 16.800000071525574,
+          "p95Ms": 18.399999976158142
+        },
+        "averagePlanResolutionUs": 18.100000023841858,
+        "lights": [
+          {
+            "name": "interior-corner-window-daylight",
+            "type": "DirectionalLight",
+            "intensity": 0.95,
+            "casts": false
+          }
+        ],
+        "estimatedMipmappedBytes": 14294968,
+        "textureCount": 32,
+        "profile": "bibliophile"
+      },
+      "mountedLights": [
+        {
+          "name": "teaching-lighting-fill",
+          "type": "HemisphereLight",
+          "intensity": 0.55,
+          "castShadow": false,
+          "shadowResolution": null
+        },
+        {
+          "name": "teaching-lighting-key",
+          "type": "DirectionalLight",
+          "intensity": 1.15,
+          "castShadow": true,
+          "shadowResolution": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "name": "interior-corner-local-light",
+          "type": "PointLight",
+          "intensity": 5,
+          "castShadow": false,
+          "shadowResolution": null
+        },
+        {
+          "name": "interior-corner-window-daylight",
+          "type": "DirectionalLight",
+          "intensity": 0.95,
+          "castShadow": false,
+          "shadowResolution": null
+        }
+      ]
+    },
+    {
+      "revision": "9ea4217727c5c5ddd338ffc700c0ec465939cbc8",
+      "seed": 5,
+      "regeneration": {
+        "acceptedMs": 2972.479625000007,
+        "seed": 1493637196
+      },
+      "dimensions": {
+        "width": 1440,
+        "height": 1000,
+        "dpr": 1
+      },
+      "firstAcceptedMs": 8055.444249999993,
+      "observerCadence": {
+        "count": 30,
+        "p50Ms": 212,
+        "p95Ms": 239
+      },
+      "snapshot": {
+        "sceneId": "interior-corner",
+        "viewportSubject": {
+          "objectCount": 227,
+          "meshCount": 193,
+          "renderableMeshCount": 193,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 187,
+          "uniqueMaterialCount": 42,
+          "uniqueTextureCount": 33,
+          "triangleCount": 45484,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 45484,
+          "renderableEffectiveTriangleCount": 45484,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 5,
+              "schemaVersion": 3
+            },
+            "profileId": "eclectic",
+            "renderableMeshCount": 193,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "rttSubject": {
+          "objectCount": 226,
+          "meshCount": 193,
+          "renderableMeshCount": 193,
+          "instancedMeshCount": 0,
+          "lightCount": 1,
+          "lineCount": 0,
+          "pointsCount": 0,
+          "uniqueGeometryCount": 187,
+          "uniqueMaterialCount": 42,
+          "uniqueTextureCount": 33,
+          "triangleCount": 45484,
+          "instancedTriangleCount": 0,
+          "effectiveTriangleCount": 45484,
+          "renderableEffectiveTriangleCount": 45484,
+          "mountedAppearance": {
+            "generation": "modernist-v3",
+            "rootName": "interior-corner-subject",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 5,
+              "schemaVersion": 3
+            },
+            "profileId": "eclectic",
+            "renderableMeshCount": 193,
+            "lightNames": [
+              "interior-corner-window-daylight"
+            ]
+          }
+        },
+        "rendererResources": {
+          "geometries": 187,
+          "textures": 44
+        },
+        "visualPipeline": {
+          "renderer": {
+            "surface": "ground-glass",
+            "activeBackend": "webgl",
+            "colorRenderTarget": {
+              "status": "available",
+              "backend": "webgl",
+              "evidence": "ground-glass-framebuffer-probe"
+            },
+            "shadowMaps": {
+              "status": "active",
+              "type": "pcf"
+            },
+            "toneMapping": {
+              "active": true,
+              "mode": "aces-filmic",
+              "exposure": 1,
+              "outputColorSpace": "srgb"
+            }
+          },
+          "groundGlassPipeline": {
+            "rtt": {
+              "status": "active",
+              "implementation": "webgl-render-target-bundle",
+              "backendCoupling": "webgl"
+            },
+            "dof": {
+              "status": "available",
+              "activeOnProcessedPath": true,
+              "implementation": "custom-glsl-multipass",
+              "backendCoupling": "webgl"
+            }
+          }
+        },
+        "frameCadence": {
+          "p50Ms": 211.5,
+          "p95Ms": 253.90000009536746,
+          "approxFps": 3.995489536282222,
+          "count": 45
+        },
+        "groundGlass": {
+          "sceneId": "interior-corner",
+          "renderQuality": "standard",
+          "internalResolution": [
+            655,
+            524
+          ],
+          "gatherResolution": [
+            655,
+            524
+          ],
+          "gatherScale": 1,
+          "sampleCount": 32,
+          "maximumCoCRadiusPx": 60,
+          "cocStorageFormat": "half-float-mm",
+          "footprintRepresentation": "local-affine-ellipse",
+          "dofTechnique": "physical-coc-near-far-oriented-gather",
+          "previewMode": "raw",
+          "rawDebug": false,
+          "devicePixelRatio": 1.5,
+          "enabled": true,
+          "profilingBackend": "gpu-query",
+          "timingUnit": "gpu-ms",
+          "frame": {
+            "latestMs": 213.29999995231628,
+            "averageMs": 250.28222222063278,
+            "p50Ms": 211.5,
+            "p95Ms": 253.90000009536746,
+            "count": 45
+          },
+          "approxFps": 3.995489536282222,
+          "groundGlassGpu": {
+            "latestMs": 163.02525200000002,
+            "averageMs": 170.77382631707312,
+            "p50Ms": 161.350458,
+            "p95Ms": 180.410834,
+            "count": 41
+          },
+          "physicalDofGpu": {
+            "latestMs": 140.44596,
+            "averageMs": 139.96369314634148,
+            "p50Ms": 139.368125,
+            "p95Ms": 145.463625,
+            "count": 41
+          },
+          "groundGlassCpuSubmit": null,
+          "physicalDofCpuSubmit": null,
+          "profilingDiagnostics": {
+            "gpuQueryState": "active",
+            "framesAttempted": 50,
+            "framesAccepted": 50,
+            "framesRejectedCapacity": 0,
+            "framesInvalidated": 4,
+            "framesCompletedGpu": 42,
+            "queriesBegun": 250,
+            "queriesBeginFailed": 0,
+            "queriesEnded": 250,
+            "queriesEndFailed": 0,
+            "queriesPolled": 875,
+            "queriesCompleted": 210,
+            "queriesUnavailable": 665,
+            "disjointEvents": 0,
+            "queriesDiscardedDisjoint": 0,
+            "queriesDroppedOwnership": 0,
+            "pendingQueries": 20,
+            "queryPoolSize": 24,
+            "availableQuerySlots": 4,
+            "pendingFrames": 4,
+            "sessionResets": 3,
+            "lastResetReason": "measurement-key-change",
+            "lastRejectedReason": null,
+            "lastGpuQueryError": null
+          },
+          "passes": {
+            "sceneRenderMs": {
+              "latestMs": 22.579292,
+              "averageMs": 30.810133170731703,
+              "p50Ms": 21.677834,
+              "p95Ms": 40.331666,
+              "count": 41
+            },
+            "cocFootprintMs": {
+              "latestMs": 4.404292,
+              "averageMs": 4.524433926829268,
+              "p50Ms": 4.403708,
+              "p95Ms": 4.694917,
+              "count": 41
+            },
+            "farGatherMs": {
+              "latestMs": 50.335792,
+              "averageMs": 49.37307019512194,
+              "p50Ms": 49.562375,
+              "p95Ms": 50.97825,
+              "count": 41
+            },
+            "nearGatherMs": {
+              "latestMs": 84.209209,
+              "averageMs": 84.64335568292685,
+              "p50Ms": 84.209209,
+              "p95Ms": 89.098084,
+              "count": 41
+            },
+            "compositeMs": {
+              "latestMs": 1.496667,
+              "averageMs": 1.422833341463415,
+              "p50Ms": 1.477958,
+              "p95Ms": 1.70825,
+              "count": 41
+            }
+          }
+        },
+        "variationRoute": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 5,
+            "schemaVersion": 3
+          },
+          "previewEnabled": true
+        }
+      },
+      "runtime": {
+        "observer": {
+          "observer-renderer-family": "webgl-renderer",
+          "observer-execution-backend": "webgl2",
+          "optical-geometry-visible": "true",
+          "focus-overlay-visible": "true",
+          "dof-overlay-visible": "true"
+        },
+        "rtt": {
+          "actual-execution-api": "webgl2",
+          "preview-mode": null,
+          "rtt-internal-width": "655",
+          "rtt-internal-height": "524",
+          "rtt-effective-dpr": null,
+          "rtt-logical-width": "514",
+          "rtt-logical-height": "411",
+          "rtt-final-target-width": "655",
+          "rtt-final-target-height": "524",
+          "frame-request-id": "gg-mxgdg0c6-eyc8an49p5-default-request-3",
+          "rtt-sanity-state": "1|interior-corner|raw|no-subject-identity|0|0|0.500000|0.500000|1.000000|1.000000|5.6|655|524|0.010000|12.170000|0.000000:0.000000:0.000000|0.000000|0.000000|0.000000:0.000000:0.000000|0.000000:0.000000:0.000000|0.000000:0.000000:0.000000|0.000000:1.000000:0.000000|0.000000:0.000000:1.000000|0.000000:0.000000:0.000000|0.000000:0.000000:1.000000|0.000000:0.000000:-152.866242|0.000000:0.000000:1.000000|0.000000:0.000000:-152.866242|0.000000:0.000000:1.000000|-63.500000:50.800000:-152.866242|63.500000:50.800000:-152.866242|-63.500000:-50.800000:-152.866242|63.500000:-50.800000:-152.866242|0.000000:0.000000:0.000000|0.000000:0.000000:1.000000|parallel-circle|111.063826|0.000000|0.000000|null|null|0.000000:0.000000:8000.000000|0.000000:0.000000:1.000000|0.000000:0.000000:6696.515938|0.000000:0.000000:1.000000|0.000000:0.000000:9933.582582|0.000000:0.000000:1.000000|2.407342,0.000000,0.000000,0.000000,0.000000,3.009178,0.000000,0.000000,0.000000,0.000000,-1.000400,-1.000000,0.000000,0.000000,-20.004001,0.000000|subject-generation:1"
+        },
+        "optics": [
+          [
+            "Rise",
+            "0"
+          ],
+          [
+            "Swing",
+            "0"
+          ],
+          [
+            "Focus distance",
+            "8000"
+          ]
+        ],
+        "aperture": "5.6",
+        "quality": "standard"
+      },
+      "carrier": {
+        "constructionCpuMs": {
+          "count": 15,
+          "p50Ms": 17.59999990463257,
+          "p95Ms": 22.299999952316284
+        },
+        "averagePlanResolutionUs": 24.09999990463257,
+        "lights": [
+          {
+            "name": "interior-corner-window-daylight",
+            "type": "DirectionalLight",
+            "intensity": 0.95,
+            "casts": false
+          }
+        ],
+        "estimatedMipmappedBytes": 14644493,
+        "textureCount": 33,
+        "profile": "eclectic"
+      },
+      "mountedLights": [
+        {
+          "name": "teaching-lighting-fill",
+          "type": "HemisphereLight",
+          "intensity": 0.55,
+          "castShadow": false,
+          "shadowResolution": null
+        },
+        {
+          "name": "teaching-lighting-key",
+          "type": "DirectionalLight",
+          "intensity": 1.15,
+          "castShadow": true,
+          "shadowResolution": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "name": "interior-corner-local-light",
+          "type": "PointLight",
+          "intensity": 5,
+          "castShadow": false,
+          "shadowResolution": null
+        },
+        {
+          "name": "interior-corner-window-daylight",
+          "type": "DirectionalLight",
+          "intensity": 0.95,
+          "castShadow": false,
+          "shadowResolution": null
+        }
+      ]
+    }
+  ],
+  "productionBundleIsolation": {
+    "runtimeSource": "9ea4217727c5c5ddd338ffc700c0ec465939cbc8",
+    "identicalBuildManifests": true,
+    "builds": {
+      "normal": {
+        "files": 60,
+        "bytes": 24496410,
+        "artworkMatches": [],
+        "plannerMatches": []
+      },
+      "flagged": {
+        "files": 60,
+        "bytes": 24496410,
+        "artworkMatches": [],
+        "plannerMatches": []
+      }
+    },
+    "artworkSourceDigests": {
+      "far.rgba.b64": "e3a418059eb8d130c9895682dd66f85b68e034b5376785a8ad85c98521442909",
+      "middle.rgba.b64": "cf77b9212667b33e6b1f7da047dc74e2227b467dade57fbede13b48fdc8ab673",
+      "near.rgba.b64": "31ac42eb16b8a02b1df0de5bfa48b90aba3d756d8813bbe1d1402d4989d8807c",
+      "rear.rgba.b64": "720d0dfe0ece8e44c85e2b5235b03dae5d0b01214b2fe7dfac4a60166ad19604"
+    }
+  },
+  "productionPreview": {
+    "build": "flagged",
+    "issues": [],
+    "result": [
+      {
+        "url": "http://127.0.0.1:4473/view-camera-simulator/simulator/free/interior-corner?lesson=1&sceneCapacityProfiling=1",
+        "route": {
+          "status": "disabled",
+          "identity": null,
+          "previewEnabled": false
+        },
+        "observer": {
+          "generation": "historical",
+          "rootName": "interior-corner-subject",
+          "identity": null,
+          "profileId": null,
+          "renderableMeshCount": 72,
+          "lightNames": []
+        },
+        "groundGlass": {
+          "generation": "historical",
+          "rootName": "interior-corner-subject",
+          "identity": null,
+          "profileId": null,
+          "renderableMeshCount": 72,
+          "lightNames": []
+        },
+        "acceptedFrame": "gg-mxgddw4w-aadq2hnz8jt-default-request-2"
+      },
+      {
+        "url": "http://127.0.0.1:4473/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&seed=284719&sv=1",
+        "route": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 284719,
+            "schemaVersion": 1
+          },
+          "previewEnabled": false
+        },
+        "observer": {
+          "generation": "historical",
+          "rootName": "interior-corner-subject",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 284719,
+            "schemaVersion": 1
+          },
+          "profileId": null,
+          "renderableMeshCount": 72,
+          "lightNames": []
+        },
+        "groundGlass": {
+          "generation": "historical",
+          "rootName": "interior-corner-subject",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 284719,
+            "schemaVersion": 1
+          },
+          "profileId": null,
+          "renderableMeshCount": 72,
+          "lightNames": []
+        },
+        "acceptedFrame": "gg-mxgde2ds-pip3mcuhfdn-default-request-2"
+      },
+      {
+        "url": "http://127.0.0.1:4473/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&seed=284719&sv=2",
+        "route": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 284719,
+            "schemaVersion": 2
+          },
+          "previewEnabled": false
+        },
+        "observer": {
+          "generation": "historical",
+          "rootName": "interior-corner-subject",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 284719,
+            "schemaVersion": 2
+          },
+          "profileId": null,
+          "renderableMeshCount": 76,
+          "lightNames": []
+        },
+        "groundGlass": {
+          "generation": "historical",
+          "rootName": "interior-corner-subject",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 284719,
+            "schemaVersion": 2
+          },
+          "profileId": null,
+          "renderableMeshCount": 76,
+          "lightNames": []
+        },
+        "acceptedFrame": "gg-mxgde6p8-tm1mnfws0r-default-request-2"
+      },
+      {
+        "url": "http://127.0.0.1:4473/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&seed=284719&sv=1",
+        "route": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 284719,
+            "schemaVersion": 1
+          },
+          "previewEnabled": false
+        },
+        "observer": {
+          "generation": "historical",
+          "rootName": "interior-corner-subject",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 284719,
+            "schemaVersion": 1
+          },
+          "profileId": null,
+          "renderableMeshCount": 72,
+          "lightNames": []
+        },
+        "groundGlass": {
+          "generation": "historical",
+          "rootName": "interior-corner-subject",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 284719,
+            "schemaVersion": 1
+          },
+          "profileId": null,
+          "renderableMeshCount": 72,
+          "lightNames": []
+        },
+        "acceptedFrame": "gg-mxgdebiv-mt7pnj6i47-default-request-2"
+      },
+      {
+        "url": "http://127.0.0.1:4473/view-camera-simulator/simulator/free/interior-corner?seed=0&sv=3&sceneCapacityProfiling=1",
+        "route": {
+          "status": "unsupported-schema",
+          "identity": null,
+          "previewEnabled": false
+        },
+        "observer": {
+          "generation": "historical",
+          "rootName": "interior-corner-subject",
+          "identity": null,
+          "profileId": null,
+          "renderableMeshCount": 72,
+          "lightNames": []
+        },
+        "groundGlass": {
+          "generation": "historical",
+          "rootName": "interior-corner-subject",
+          "identity": null,
+          "profileId": null,
+          "renderableMeshCount": 72,
+          "lightNames": []
+        },
+        "acceptedFrame": "gg-mxgdefc6-ziz6pdc8q1l-default-request-2"
+      },
+      {
+        "url": "http://127.0.0.1:4473/view-camera-simulator/simulator/free/interior-corner?sceneCapacityProfiling=1&seed=3034264654&sv=2",
+        "route": {
+          "status": "resolved",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 3034264654,
+            "schemaVersion": 2
+          },
+          "previewEnabled": false
+        },
+        "observer": {
+          "generation": "historical",
+          "rootName": "interior-corner-subject",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 3034264654,
+            "schemaVersion": 2
+          },
+          "profileId": null,
+          "renderableMeshCount": 81,
+          "lightNames": []
+        },
+        "groundGlass": {
+          "generation": "historical",
+          "rootName": "interior-corner-subject",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 3034264654,
+            "schemaVersion": 2
+          },
+          "profileId": null,
+          "renderableMeshCount": 81,
+          "lightNames": []
+        },
+        "acceptedFrame": "gg-mxgdej5c-qbjvl3892a-default-request-2"
+      }
+    ]
+  },
+  "attempts": [
+    {
+      "check": "canonical-and-legacy",
+      "exitCode": 0
+    },
+    {
+      "check": "production-preview",
+      "exitCode": 0
+    },
+    {
+      "check": "sparse-dense-capacity",
+      "exitCode": 0
+    },
+    {
+      "check": "official-isolated",
+      "exitCode": 0
+    },
+    {
+      "check": "official-captures",
+      "exitCode": 0
+    },
+    {
+      "check": "canonical-repeat",
+      "exitCode": 0
+    },
+    {
+      "check": "v3-browser",
+      "exitCode": 0
+    }
+  ],
+  "publicBrowser": {
+    "sameProfile": [
+      {
+        "seed": 0,
+        "accepted": "gg-mxgdleim-o7b8rncibhh-default-request-6",
+        "capacity": {
+          "sceneId": "interior-corner",
+          "viewportSubject": {
+            "objectCount": 192,
+            "meshCount": 166,
+            "renderableMeshCount": 166,
+            "instancedMeshCount": 0,
+            "lightCount": 1,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 160,
+            "uniqueMaterialCount": 34,
+            "uniqueTextureCount": 32,
+            "triangleCount": 42356,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 42356,
+            "renderableEffectiveTriangleCount": 42356,
+            "mountedAppearance": {
+              "generation": "modernist-v3",
+              "rootName": "interior-corner-subject",
+              "identity": {
+                "sceneId": "interior-corner",
+                "seed": 0,
+                "schemaVersion": 3
+              },
+              "profileId": "ceramic",
+              "renderableMeshCount": 166,
+              "lightNames": [
+                "interior-corner-window-daylight"
+              ]
+            }
+          },
+          "rttSubject": {
+            "objectCount": 191,
+            "meshCount": 166,
+            "renderableMeshCount": 166,
+            "instancedMeshCount": 0,
+            "lightCount": 1,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 160,
+            "uniqueMaterialCount": 34,
+            "uniqueTextureCount": 32,
+            "triangleCount": 42356,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 42356,
+            "renderableEffectiveTriangleCount": 42356,
+            "mountedAppearance": {
+              "generation": "modernist-v3",
+              "rootName": "interior-corner-subject",
+              "identity": {
+                "sceneId": "interior-corner",
+                "seed": 0,
+                "schemaVersion": 3
+              },
+              "profileId": "ceramic",
+              "renderableMeshCount": 166,
+              "lightNames": [
+                "interior-corner-window-daylight"
+              ]
+            }
+          },
+          "rendererResources": {
+            "geometries": 1,
+            "textures": 11
+          },
+          "visualPipeline": {
+            "renderer": {
+              "surface": "ground-glass",
+              "activeBackend": "webgl",
+              "colorRenderTarget": {
+                "status": "available",
+                "backend": "webgl",
+                "evidence": "ground-glass-framebuffer-probe"
+              },
+              "shadowMaps": {
+                "status": "active",
+                "type": "pcf"
+              },
+              "toneMapping": {
+                "active": true,
+                "mode": "aces-filmic",
+                "exposure": 1,
+                "outputColorSpace": "srgb"
+              }
+            },
+            "groundGlassPipeline": {
+              "rtt": {
+                "status": "active",
+                "implementation": "webgl-render-target-bundle",
+                "backendCoupling": "webgl"
+              },
+              "dof": {
+                "status": "available",
+                "activeOnProcessedPath": true,
+                "implementation": "custom-glsl-multipass",
+                "backendCoupling": "webgl"
+              }
+            }
+          },
+          "frameCadence": {
+            "p50Ms": null,
+            "p95Ms": null,
+            "approxFps": null,
+            "count": 0
+          },
+          "groundGlass": null,
+          "variationRoute": {
+            "status": "resolved",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 0,
+              "schemaVersion": 3
+            },
+            "previewEnabled": true
+          }
+        }
+      },
+      {
+        "seed": 2,
+        "accepted": "gg-mxgdleim-o7b8rncibhh-default-request-7",
+        "capacity": {
+          "sceneId": "interior-corner",
+          "viewportSubject": {
+            "objectCount": 188,
+            "meshCount": 164,
+            "renderableMeshCount": 164,
+            "instancedMeshCount": 0,
+            "lightCount": 1,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 158,
+            "uniqueMaterialCount": 34,
+            "uniqueTextureCount": 32,
+            "triangleCount": 39220,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 39220,
+            "renderableEffectiveTriangleCount": 39220,
+            "mountedAppearance": {
+              "generation": "modernist-v3",
+              "rootName": "interior-corner-subject",
+              "identity": {
+                "sceneId": "interior-corner",
+                "seed": 2,
+                "schemaVersion": 3
+              },
+              "profileId": "ceramic",
+              "renderableMeshCount": 164,
+              "lightNames": [
+                "interior-corner-window-daylight"
+              ]
+            }
+          },
+          "rttSubject": {
+            "objectCount": 187,
+            "meshCount": 164,
+            "renderableMeshCount": 164,
+            "instancedMeshCount": 0,
+            "lightCount": 1,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 158,
+            "uniqueMaterialCount": 34,
+            "uniqueTextureCount": 32,
+            "triangleCount": 39220,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 39220,
+            "renderableEffectiveTriangleCount": 39220,
+            "mountedAppearance": {
+              "generation": "modernist-v3",
+              "rootName": "interior-corner-subject",
+              "identity": {
+                "sceneId": "interior-corner",
+                "seed": 2,
+                "schemaVersion": 3
+              },
+              "profileId": "ceramic",
+              "renderableMeshCount": 164,
+              "lightNames": [
+                "interior-corner-window-daylight"
+              ]
+            }
+          },
+          "rendererResources": {
+            "geometries": 1,
+            "textures": 11
+          },
+          "visualPipeline": {
+            "renderer": {
+              "surface": "ground-glass",
+              "activeBackend": "webgl",
+              "colorRenderTarget": {
+                "status": "available",
+                "backend": "webgl",
+                "evidence": "ground-glass-framebuffer-probe"
+              },
+              "shadowMaps": {
+                "status": "active",
+                "type": "pcf"
+              },
+              "toneMapping": {
+                "active": true,
+                "mode": "aces-filmic",
+                "exposure": 1,
+                "outputColorSpace": "srgb"
+              }
+            },
+            "groundGlassPipeline": {
+              "rtt": {
+                "status": "active",
+                "implementation": "webgl-render-target-bundle",
+                "backendCoupling": "webgl"
+              },
+              "dof": {
+                "status": "available",
+                "activeOnProcessedPath": true,
+                "implementation": "custom-glsl-multipass",
+                "backendCoupling": "webgl"
+              }
+            }
+          },
+          "frameCadence": {
+            "p50Ms": null,
+            "p95Ms": null,
+            "approxFps": null,
+            "count": 0
+          },
+          "groundGlass": null,
+          "variationRoute": {
+            "status": "resolved",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 2,
+              "schemaVersion": 3
+            },
+            "previewEnabled": true
+          }
+        }
+      },
+      {
+        "seed": 0,
+        "accepted": "gg-mxgdleim-o7b8rncibhh-default-request-8",
+        "capacity": {
+          "sceneId": "interior-corner",
+          "viewportSubject": {
+            "objectCount": 192,
+            "meshCount": 166,
+            "renderableMeshCount": 166,
+            "instancedMeshCount": 0,
+            "lightCount": 1,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 160,
+            "uniqueMaterialCount": 34,
+            "uniqueTextureCount": 32,
+            "triangleCount": 42356,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 42356,
+            "renderableEffectiveTriangleCount": 42356,
+            "mountedAppearance": {
+              "generation": "modernist-v3",
+              "rootName": "interior-corner-subject",
+              "identity": {
+                "sceneId": "interior-corner",
+                "seed": 0,
+                "schemaVersion": 3
+              },
+              "profileId": "ceramic",
+              "renderableMeshCount": 166,
+              "lightNames": [
+                "interior-corner-window-daylight"
+              ]
+            }
+          },
+          "rttSubject": {
+            "objectCount": 191,
+            "meshCount": 166,
+            "renderableMeshCount": 166,
+            "instancedMeshCount": 0,
+            "lightCount": 1,
+            "lineCount": 0,
+            "pointsCount": 0,
+            "uniqueGeometryCount": 160,
+            "uniqueMaterialCount": 34,
+            "uniqueTextureCount": 32,
+            "triangleCount": 42356,
+            "instancedTriangleCount": 0,
+            "effectiveTriangleCount": 42356,
+            "renderableEffectiveTriangleCount": 42356,
+            "mountedAppearance": {
+              "generation": "modernist-v3",
+              "rootName": "interior-corner-subject",
+              "identity": {
+                "sceneId": "interior-corner",
+                "seed": 0,
+                "schemaVersion": 3
+              },
+              "profileId": "ceramic",
+              "renderableMeshCount": 166,
+              "lightNames": [
+                "interior-corner-window-daylight"
+              ]
+            }
+          },
+          "rendererResources": {
+            "geometries": 1,
+            "textures": 11
+          },
+          "visualPipeline": {
+            "renderer": {
+              "surface": "ground-glass",
+              "activeBackend": "webgl",
+              "colorRenderTarget": {
+                "status": "available",
+                "backend": "webgl",
+                "evidence": "ground-glass-framebuffer-probe"
+              },
+              "shadowMaps": {
+                "status": "active",
+                "type": "pcf"
+              },
+              "toneMapping": {
+                "active": true,
+                "mode": "aces-filmic",
+                "exposure": 1,
+                "outputColorSpace": "srgb"
+              }
+            },
+            "groundGlassPipeline": {
+              "rtt": {
+                "status": "active",
+                "implementation": "webgl-render-target-bundle",
+                "backendCoupling": "webgl"
+              },
+              "dof": {
+                "status": "available",
+                "activeOnProcessedPath": true,
+                "implementation": "custom-glsl-multipass",
+                "backendCoupling": "webgl"
+              }
+            }
+          },
+          "frameCadence": {
+            "p50Ms": null,
+            "p95Ms": null,
+            "approxFps": null,
+            "count": 0
+          },
+          "groundGlass": null,
+          "variationRoute": {
+            "status": "resolved",
+            "identity": {
+              "sceneId": "interior-corner",
+              "seed": 0,
+              "schemaVersion": 3
+            },
+            "previewEnabled": true
+          }
+        }
+      }
+    ],
+    "matrix": [
+      {
+        "focus": 5800,
+        "aperture": 5.6,
+        "request": "gg-mxgdleim-o7b8rncibhh-default-request-15"
+      },
+      {
+        "focus": 5800,
+        "aperture": 11,
+        "request": "gg-mxgdleim-o7b8rncibhh-default-request-16"
+      },
+      {
+        "focus": 5800,
+        "aperture": 22,
+        "request": "gg-mxgdleim-o7b8rncibhh-default-request-17"
+      },
+      {
+        "focus": 8000,
+        "aperture": 5.6,
+        "request": "gg-mxgdleim-o7b8rncibhh-default-request-21"
+      },
+      {
+        "focus": 8000,
+        "aperture": 11,
+        "request": "gg-mxgdleim-o7b8rncibhh-default-request-23"
+      },
+      {
+        "focus": 8000,
+        "aperture": 22,
+        "request": "gg-mxgdleim-o7b8rncibhh-default-request-24"
+      },
+      {
+        "focus": 10400,
+        "aperture": 5.6,
+        "request": "gg-mxgdleim-o7b8rncibhh-default-request-26"
+      },
+      {
+        "focus": 10400,
+        "aperture": 11,
+        "request": "gg-mxgdleim-o7b8rncibhh-default-request-28"
+      },
+      {
+        "focus": 10400,
+        "aperture": 22,
+        "request": "gg-mxgdleim-o7b8rncibhh-default-request-29"
+      }
+    ],
+    "renderer": "gg-mxgdleim-o7b8rncibhh-default-generation-1",
+    "owner": "ground-glass-rtt-owner-_r_0_",
+    "sparseResources": {
+      "geometries": 1,
+      "textures": 11
+    },
+    "restoredResources": {
+      "geometries": 1,
+      "textures": 11
+    },
+    "replacements": [
+      {
+        "seed": 2432695832,
+        "accepted": "gg-mxgdleim-o7b8rncibhh-default-request-33",
+        "rendererResources": {
+          "geometries": 1,
+          "textures": 11
+        },
+        "mountedAppearance": {
+          "generation": "modernist-v3",
+          "rootName": "interior-corner-subject",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 2432695832,
+            "schemaVersion": 3
+          },
+          "profileId": "nordic",
+          "renderableMeshCount": 167,
+          "lightNames": [
+            "interior-corner-window-daylight"
+          ]
+        }
+      },
+      {
+        "seed": 3069087661,
+        "accepted": "gg-mxgdleim-o7b8rncibhh-default-request-34",
+        "rendererResources": {
+          "geometries": 1,
+          "textures": 11
+        },
+        "mountedAppearance": {
+          "generation": "modernist-v3",
+          "rootName": "interior-corner-subject",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 3069087661,
+            "schemaVersion": 3
+          },
+          "profileId": "ceramic",
+          "renderableMeshCount": 166,
+          "lightNames": [
+            "interior-corner-window-daylight"
+          ]
+        }
+      },
+      {
+        "seed": 2114801220,
+        "accepted": "gg-mxgdleim-o7b8rncibhh-default-request-35",
+        "rendererResources": {
+          "geometries": 1,
+          "textures": 11
+        },
+        "mountedAppearance": {
+          "generation": "modernist-v3",
+          "rootName": "interior-corner-subject",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 2114801220,
+            "schemaVersion": 3
+          },
+          "profileId": "modernist",
+          "renderableMeshCount": 173,
+          "lightNames": [
+            "interior-corner-window-daylight"
+          ]
+        }
+      },
+      {
+        "seed": 3864912392,
+        "accepted": "gg-mxgdleim-o7b8rncibhh-default-request-36",
+        "rendererResources": {
+          "geometries": 1,
+          "textures": 11
+        },
+        "mountedAppearance": {
+          "generation": "modernist-v3",
+          "rootName": "interior-corner-subject",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 3864912392,
+            "schemaVersion": 3
+          },
+          "profileId": "ceramic",
+          "renderableMeshCount": 164,
+          "lightNames": [
+            "interior-corner-window-daylight"
+          ]
+        }
+      },
+      {
+        "seed": 1861170163,
+        "accepted": "gg-mxgdleim-o7b8rncibhh-default-request-37",
+        "rendererResources": {
+          "geometries": 1,
+          "textures": 11
+        },
+        "mountedAppearance": {
+          "generation": "modernist-v3",
+          "rootName": "interior-corner-subject",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 1861170163,
+            "schemaVersion": 3
+          },
+          "profileId": "modernist",
+          "renderableMeshCount": 173,
+          "lightNames": [
+            "interior-corner-window-daylight"
+          ]
+        }
+      },
+      {
+        "seed": 1530417577,
+        "accepted": "gg-mxgdleim-o7b8rncibhh-default-request-38",
+        "rendererResources": {
+          "geometries": 1,
+          "textures": 11
+        },
+        "mountedAppearance": {
+          "generation": "modernist-v3",
+          "rootName": "interior-corner-subject",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 1530417577,
+            "schemaVersion": 3
+          },
+          "profileId": "modernist",
+          "renderableMeshCount": 177,
+          "lightNames": [
+            "interior-corner-window-daylight"
+          ]
+        }
+      },
+      {
+        "seed": 3888974632,
+        "accepted": "gg-mxgdleim-o7b8rncibhh-default-request-39",
+        "rendererResources": {
+          "geometries": 1,
+          "textures": 11
+        },
+        "mountedAppearance": {
+          "generation": "modernist-v3",
+          "rootName": "interior-corner-subject",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 3888974632,
+            "schemaVersion": 3
+          },
+          "profileId": "nordic",
+          "renderableMeshCount": 167,
+          "lightNames": [
+            "interior-corner-window-daylight"
+          ]
+        }
+      },
+      {
+        "seed": 1638450226,
+        "accepted": "gg-mxgdleim-o7b8rncibhh-default-request-40",
+        "rendererResources": {
+          "geometries": 1,
+          "textures": 11
+        },
+        "mountedAppearance": {
+          "generation": "modernist-v3",
+          "rootName": "interior-corner-subject",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 1638450226,
+            "schemaVersion": 3
+          },
+          "profileId": "ceramic",
+          "renderableMeshCount": 164,
+          "lightNames": [
+            "interior-corner-window-daylight"
+          ]
+        }
+      },
+      {
+        "seed": 1137304253,
+        "accepted": "gg-mxgdleim-o7b8rncibhh-default-request-41",
+        "rendererResources": {
+          "geometries": 1,
+          "textures": 11
+        },
+        "mountedAppearance": {
+          "generation": "modernist-v3",
+          "rootName": "interior-corner-subject",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 1137304253,
+            "schemaVersion": 3
+          },
+          "profileId": "eclectic",
+          "renderableMeshCount": 189,
+          "lightNames": [
+            "interior-corner-window-daylight"
+          ]
+        }
+      },
+      {
+        "seed": 912741585,
+        "accepted": "gg-mxgdleim-o7b8rncibhh-default-request-42",
+        "rendererResources": {
+          "geometries": 1,
+          "textures": 11
+        },
+        "mountedAppearance": {
+          "generation": "modernist-v3",
+          "rootName": "interior-corner-subject",
+          "identity": {
+            "sceneId": "interior-corner",
+            "seed": 912741585,
+            "schemaVersion": 3
+          },
+          "profileId": "eclectic",
+          "renderableMeshCount": 174,
+          "lightNames": [
+            "interior-corner-window-daylight"
+          ]
+        }
+      }
+    ]
+  },
+  "affected": {
+    "source": "3738ccfd155554c6a234e9da4d815312b02e9164",
+    "baseSha": "e582eb023498b9bdc4b9cf396d1a2f572cdd2774",
+    "status": "FAIL",
+    "passed": 5270,
+    "failed": 1,
+    "failure": "src/tests/unit/groundGlassA2ReviewFix.test.ts > A2 integrated capture review fixes > accepts only the exact integrated source sets",
+    "e2eCoverage": {
+      "required": [
+        {
+          "file": "src/tests/e2e/dream-loop-capture.spec.ts",
+          "owners": [
+            "test-source-changes"
+          ]
+        },
+        {
+          "file": "src/tests/e2e/scene-switching.spec.ts",
+          "owners": [
+            "renderer-lifecycle",
+            "scene-implementation-incomplete"
+          ]
+        }
+      ],
+      "requested": [],
+      "includeOwnerE2E": false,
+      "scheduled": [],
+      "executed": [],
+      "verified": [],
+      "missingRequired": [
+        {
+          "file": "src/tests/e2e/dream-loop-capture.spec.ts",
+          "owners": [
+            "test-source-changes"
+          ]
+        },
+        {
+          "file": "src/tests/e2e/scene-switching.spec.ts",
+          "owners": [
+            "renderer-lifecycle",
+            "scene-implementation-incomplete"
+          ]
+        }
+      ],
+      "status": "INCOMPLETE"
+    },
+    "runId": "2026-12-09T17-00-46-044Z-12959-b082b8c4"
+  },
+  "historicalObjects": [
+    {
+      "source": "dc9f4983616e7b741e65f2c35fe01f9e8fd15908",
+      "tree": "d2249c0e4e76c6bbfec498eb0f2bb4c0717b5050",
+      "method": "already-present",
+      "verified": "capture-source-blobs"
+    },
+    {
+      "source": "6b95c8d15efd03cea603de8ae27887f9c765edd0",
+      "tree": "6ceff4c3af696cd8047496569523ee9fd441c76e",
+      "method": "already-present",
+      "verified": "capture-source-blobs"
+    },
+    {
+      "source": "7d781fc9592dc976c7c6185ca4228167abfda0f4",
+      "tree": "32cb5792d0a51bb7da439b0bf42f5d7c2caba165",
+      "method": "already-present",
+      "verified": "seeded-browser-profile"
+    },
+    {
+      "source": "bd116ad2eb40959d298e6fa78c24a8907b1bdf37",
+      "tree": "d15f149fe55ae52b5fa0bff540e01ee3f8bdbc80",
+      "method": "already-present",
+      "verified": "seeded-browser-profile"
+    }
+  ]
+}

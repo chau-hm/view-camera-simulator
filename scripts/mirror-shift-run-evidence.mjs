@@ -56,6 +56,19 @@ const A2_OBLIQUE_VARIATION_DEPENDENCIES = { ...A2_SEEDED_DEPENDENCIES,
   'src/render/sceneSubjectRegistry.tsx': '0437d9e0da732841a3cd591a0ae4764122dcf134',
 };
 const RQ1A_SEEDED_DEPENDENCIES = Object.freeze({ ...A2_OBLIQUE_VARIATION_DEPENDENCIES, ...RQ1A_VALIDATION_BLOBS });
+// One exact successor to the oblique profile. Never mix runner generations.
+const SPECIALTY_DEPENDENCIES = Object.freeze({
+  ...A2_OBLIQUE_VARIATION_DEPENDENCIES,
+  "scripts/ci-local.mjs": "78c7fcb4e0a9dda057a978e66478d548c9141d79",
+  "scripts/local-ci/selection.mjs": "164e90b64fc7c55f3d595a1da3298ab99a15c4b3",
+  "scripts/local-ci/reporting.mjs": "71e6d8594012583fa11bb97ceb54435845839c27",
+});
+// PR #444 changes only the macro-depth-of-field lighting in the registry.
+// This registry requires the entire specialty tuple, even on older runners.
+const HASSELBLAD_DEPENDENCIES = Object.freeze({
+  ...SPECIALTY_DEPENDENCIES,
+  'src/render/sceneSubjectRegistry.tsx': '7b019d78ad2204e3439c10a3ad03326ab2fdab9e',
+});
 export const SEEDED_EXTRA_SEEDS = ['1308956167', '2216828045', '2706139994'];
 export function browserProfile(blob) {
   if (blob === REVIEWED_WORKFLOW) return 'legacy';
@@ -73,22 +86,45 @@ const RELEASE_DEPENDENCIES = Object.freeze({
   'scripts/historical-evidence-routing.mjs': '19d87bdc45e8594cbe12990358411ce34b15bc25',
 });
 
+// The integrated owner registry is valid only with the activated capture
+// router and all of #444's registry and specialty runner dependencies.
+const INTEGRATED_RELEASE_DEPENDENCIES = Object.freeze({
+  ...HASSELBLAD_DEPENDENCIES,
+  'scripts/local-ci/owners.json': '01790f6d60aaa3668b9537bb6c17e226e7018fae',
+  'scripts/historical-evidence-manifest.json': RELEASE_DEPENDENCIES['scripts/historical-evidence-manifest.json'],
+  'scripts/historical-evidence-routing.mjs': '992bb8f1c27a3034ee506797f959cbb4a1504d85',
+});
+
 export function verifyBrowserSource({ source, tree }, workflowBlob, { cwd = process.cwd(), runCommand = execFileSync } = {}) {
   const git = (ref) => runCommand('git', ['rev-parse', '--verify', ref], { cwd, encoding: 'utf8' }).toString().trim();
   if (!SHA.test(source ?? '') || !SHA.test(tree ?? '') || !browserProfile(workflowBlob) ||
       git(`${source}^{tree}`) !== tree || git(`${source}:${WORKFLOW}`) !== workflowBlob) throw new Error('mirror-shift-evidence-unverified:source-profile');
   if (browserProfile(workflowBlob) === 'seeded') {
     const spec = git(`${source}:src/tests/e2e/ground-glass-dof-stability.spec.ts`);
-    const registry = spec === A2_STABILITY_SPEC ? git(`${source}:src/render/sceneSubjectRegistry.tsx`) : null;
-    const evolved = spec === A2_STABILITY_SPEC &&
-      registry === A2_OBLIQUE_VARIATION_DEPENDENCIES['src/render/sceneSubjectRegistry.tsx'] &&
-      git(`${source}:package.json`) === RQ1A_VALIDATION_BLOBS['package.json'];
-    const dependencies = evolved ? RQ1A_SEEDED_DEPENDENCIES : spec === A2_STABILITY_SPEC
-      ? (registry === A2_OBLIQUE_VARIATION_DEPENDENCIES['src/render/sceneSubjectRegistry.tsx'] ? A2_OBLIQUE_VARIATION_DEPENDENCIES : A2_SEEDED_DEPENDENCIES)
-      : SEEDED_DEPENDENCIES;
-    const profile = dependencies === A2_OBLIQUE_VARIATION_DEPENDENCIES &&
-      git(`${source}:scripts/local-ci/owners.json`) === releaseOwners ? RELEASE_DEPENDENCIES : dependencies;
-    for (const [path, expected] of Object.entries(profile)) {
+    let dependencies = SEEDED_DEPENDENCIES;
+    const owners = git(`${source}:scripts/local-ci/owners.json`);
+    if (owners === releaseOwners) {
+      dependencies = RELEASE_DEPENDENCIES;
+    } else if (owners === INTEGRATED_RELEASE_DEPENDENCIES['scripts/local-ci/owners.json']) {
+      dependencies = INTEGRATED_RELEASE_DEPENDENCIES;
+    } else if (git(`${source}:scripts/historical-evidence-manifest.json`) === RELEASE_DEPENDENCIES['scripts/historical-evidence-manifest.json']) {
+      throw new Error('mirror-shift-evidence-unverified:dependency:scripts/local-ci/owners.json');
+    } else if (spec === A2_STABILITY_SPEC) {
+      const registry = git(`${source}:src/render/sceneSubjectRegistry.tsx`);
+      if (registry === HASSELBLAD_DEPENDENCIES['src/render/sceneSubjectRegistry.tsx']) {
+        dependencies = HASSELBLAD_DEPENDENCIES;
+      } else if (registry === A2_OBLIQUE_VARIATION_DEPENDENCIES['src/render/sceneSubjectRegistry.tsx']) {
+        if (git(`${source}:scripts/ci-local.mjs`) === SPECIALTY_DEPENDENCIES['scripts/ci-local.mjs']) {
+          dependencies = SPECIALTY_DEPENDENCIES;
+        } else {
+          dependencies = git(`${source}:package.json`) === RQ1A_VALIDATION_BLOBS['package.json']
+            ? RQ1A_SEEDED_DEPENDENCIES : A2_OBLIQUE_VARIATION_DEPENDENCIES;
+        }
+      } else {
+        dependencies = A2_SEEDED_DEPENDENCIES;
+      }
+    }
+    for (const [path, expected] of Object.entries(dependencies)) {
       if (git(`${source}:${path}`) !== expected) throw new Error(`mirror-shift-evidence-unverified:dependency:${path}`);
     }
   }
