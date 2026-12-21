@@ -202,6 +202,8 @@ export type FinalCameraStateLine = {
 };
 
 export function formatFinalCameraState(finalState?: {
+  rearTiltDeg?: number;
+  rearSwingDeg?: number;
   frontRiseMm?: number;
   frontTiltDeg?: number;
   frontSwingDeg?: number;
@@ -218,6 +220,12 @@ export function formatFinalCameraState(finalState?: {
     { labelKey: guidedTaskMessageKeys.controls.focusDistance, value: `${finalState.focusDistanceMm ?? 0} mm` },
     { labelKey: guidedTaskMessageKeys.controls.aperture, value: `f/${finalState.aperture ?? 11}` },
   ];
+  if (finalState.rearTiltDeg !== undefined && finalState.rearSwingDeg !== undefined) {
+    lines.splice(0, 1,
+      { labelKey: guidedTaskMessageKeys.controls.rearTilt, value: `${finalState.rearTiltDeg}°` },
+      { labelKey: guidedTaskMessageKeys.controls.rearSwing, value: `${finalState.rearSwingDeg}°` },
+    );
+  }
   if (finalState.mirrorShiftLessonState || finalState.frontShiftMm !== undefined) {
     lines.push(
       {

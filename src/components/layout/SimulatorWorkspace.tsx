@@ -1,3 +1,5 @@
+import { compoundMovementControls } from "../../scenes/macroCompoundLesson";
+import { MACRO_COMPOUND_MOVEMENTS_ID } from "../../scenes/macroCompoundMovementsGeometry";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -248,7 +250,7 @@ export const SimulatorWorkspace = ({
       // that require a fresh entry. Other free scenes intentionally preserve
       // their in-memory state on leave-and-return.
       if (
-        (guidedLessonEnabled && sceneId !== "interior-corner") ||
+        (guidedLessonEnabled && sceneId !== "interior-corner" && sceneId !== MACRO_COMPOUND_MOVEMENTS_ID) ||
         anatomyLessonEnabled ||
         (sceneId === "understanding-camera-movements" &&
           mode === "free" &&
@@ -347,7 +349,7 @@ export const SimulatorWorkspace = ({
   const activeSceneTitle = publicSceneEntry ? t(publicSceneEntry.titleKey) : sceneId;
   const activeLessonContext = publicSceneEntry?.lesson?.kind === "anatomy"
     ? t(simulatorMessageKeys.headerContext.lesson)
-    : mode === "guided"
+    : mode === "guided" || (guidedLessonEnabled && sceneId === MACRO_COMPOUND_MOVEMENTS_ID)
       ? t(guidedLessonMessageKeys.common.title)
       : t(simulatorMessageKeys.headerContext.freeExploration);
   const isAnatomyLesson = anatomyLessonEnabled && sceneId === "view-camera-anatomy";
@@ -382,6 +384,7 @@ export const SimulatorWorkspace = ({
         : null,
     [guidedLessonEnabled, mode, publicSceneEntry, sceneId, taskId],
   );
+  const compoundLesson = guidedLessonContext?.lessonId === MACRO_COMPOUND_MOVEMENTS_ID;
   const interiorCornerGuidedObserve =
     guidedLessonContext?.lessonId === "interior-corner" &&
     guidedLessonContext.stage === "observe";
@@ -441,8 +444,8 @@ export const SimulatorWorkspace = ({
     ],
   );
   const macroCompoundTeaching = useMemo(
-    () => resolveMacroCompoundMovementsTeaching(safeScene, camera, opticsState),
-    [safeScene, camera, opticsState],
+    () => task ? null : resolveMacroCompoundMovementsTeaching(safeScene, camera, opticsState),
+    [safeScene, camera, opticsState, task],
   );
   const activeTeachingCaseId = useMemo<CameraMovementPublicCaseId | null>(() => {
     if (
@@ -537,7 +540,7 @@ export const SimulatorWorkspace = ({
       return new Set(["focusDistance", "aperture", "geometryView", "grid"]);
     }
 
-    if (interiorCornerGuidedObserve) {
+    if (interiorCornerGuidedObserve || (compoundLesson && !task)) {
       return new Set(["geometryView", "grid"]);
     }
 
@@ -560,12 +563,13 @@ export const SimulatorWorkspace = ({
       if (!apertureLocked) controls.add("aperture");
       return controls;
     }
-    return new Set([...task.enabledControls]);
+    return new Set([...task.enabledControls, ...(compoundLesson ? ["grid"] : [])]);
   }, [
     apertureLocked,
     camera.activeSceneId,
     focusLocked,
     interiorCornerGuidedObserve,
+    compoundLesson,
     mode,
     safeScene,
     task,
@@ -1008,7 +1012,11 @@ export const SimulatorWorkspace = ({
               ) : safeScene.macroTeachingCapability?.kind === "compound-movements" ? (
                 <div className="sim-section">
                   {safeScene.movementCapabilities?.available.map((movement) => (
-                    <SingleMovementControl key={movement} movement={movement} />
+                    <SingleMovementControl
+                      key={movement}
+                      movement={movement}
+                      disabled={compoundLesson && !enabledControls.has(compoundMovementControls[movement] ?? "")}
+                    />
                   ))}
                 </div>
               ) : (safeScene.movementCapabilities?.selectionMode === "single" && selectedMovement) ? (
@@ -1059,16 +1067,16 @@ export const SimulatorWorkspace = ({
                 />
               </div>
 
-              {(interiorCornerGuidedLesson
+              {(interiorCornerGuidedLesson || compoundLesson
                 ? task !== null
                 : !movementLocked || task !== null || safeScene.cameraRigTranslationCapability?.enabled) && (
                 <div className="sim-section reset" style={{ paddingBottom: 0 }}>
                   <div className="sim-section-label">{t(simulatorMessageKeys.controls.resetTitle)}</div>
                   <ResetControls
                     showTitle={false}
-                    showMovementReset={!interiorCornerGuidedLesson && (!movementLocked || safeScene.cameraRigTranslationCapability?.enabled === true)}
+                    showMovementReset={!interiorCornerGuidedLesson && !compoundLesson && (!movementLocked || safeScene.cameraRigTranslationCapability?.enabled === true)}
                     restartHref={
-                      guidedLessonContext?.lessonId === "interior-corner"
+                      interiorCornerGuidedLesson || compoundLesson
                         ? `/simulator/free/${sceneId}?lesson=1`
                         : undefined
                     }

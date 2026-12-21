@@ -15,6 +15,10 @@ export const guidedLessonMessages = {
     restartLesson: "重新開始課程",
   },
   stages: {
+    rearTilt: "後組傾斜",
+    rearSwing: "後組擺動",
+    frontTilt: "前組傾斜",
+    frontSwing: "前組擺動",
     observe: "觀察",
     focus: "對焦",
     tilt: "前組俯仰",
@@ -27,6 +31,12 @@ export const guidedLessonMessages = {
     finalChallenge: "最終挑戰",
   },
   lessons: {
+    compound: {
+      lessonName: "微距紙牌盒",
+      observeTitle: "觀察問題",
+      observeBody: "相機暫時鎖定在 f/5.6。對照格線比較深藍盒的兩對外金邊。三個盒前後錯開，日出、星形和高塔哪處最清晰？",
+      completionBody: "你用後組校正形狀，用前組和對焦距離讓三處細節清晰，再收小光圈增加景深。",
+    },
     obliqueArchitecture: {
       lessonName: "斜向建築攝影引導課程",
       observeTitle: "觀察問題",
