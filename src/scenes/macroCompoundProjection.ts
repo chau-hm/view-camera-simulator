@@ -19,8 +19,10 @@ const limits = {
   aspectErrorPercent: 1,
   shearDeg: 0.6,
 };
+export { limits as tuckProjectionLimits };
 type Residuals = typeof limits;
 const invalid = {
+  topBottomMismatchPercent: NaN,
   valid: false,
   corrected: false,
   framed: false,
@@ -33,7 +35,7 @@ const invalid = {
 
 // Film +Y up. The front's -U,-V corner maps to upper right because the
 // lens inverts both axes. Require this correspondence as well as winding.
-export function measureTuckFace(points: readonly Vec3[]): Residuals | null {
+export function measureTuckFace(points: readonly Vec3[]) {
   if (points.length !== 4 || !points.every(isFiniteVec3)) return null;
   const edges = points.map((p, i) => subtract(points[(i + 1) % 4], p));
   if (edges.some((edge, i) => magnitude(edge) < 1e-6 || cross(edge, edges[(i + 1) % 4]).z <= 0))
@@ -42,6 +44,7 @@ export function measureTuckFace(points: readonly Vec3[]): Residuals | null {
   if (top.x >= 0 || left.y >= 0 || bottom.x <= 0 || right.y <= 0) return null;
   const [a, b, c, d] = edges.map(magnitude);
   return {
+    topBottomMismatchPercent: 200 * Math.abs(a - c) / (a + c),
     horizontalConvergenceDeg: 180 - angleDeg(top, bottom),
     verticalConvergenceDeg: 180 - angleDeg(left, right),
     lengthMismatchPercent: 200 * Math.max(Math.abs(a - c) / (a + c), Math.abs(b - d) / (b + d)),
@@ -102,6 +105,7 @@ export function evaluateTuckBoxProjection(optics: DerivedOpticsState | null | un
     aspectErrorPercent: 0,
     shearDeg: 0,
   };
+  let topBottomMismatchPercent = 0;
   const silhouettes: Vec3[][] = [];
   let framed = !!coverage && coverage.kind !== "neutral";
   for (const box of tuckBoxes) {
@@ -127,6 +131,8 @@ export function evaluateTuckBoxProjection(optics: DerivedOpticsState | null | un
     }
     const metrics = measureTuckFace(points.slice(0, 4));
     if (!metrics) return invalid;
+    // Track just the change in spacing between side edges for Rear Tilt.
+    topBottomMismatchPercent = Math.max(topBottomMismatchPercent, metrics.topBottomMismatchPercent);
     for (const key of Object.keys(limits) as (keyof Residuals)[])
       residuals[key] = Math.max(residuals[key], metrics[key]);
     framed = framed && silhouettes.every((other) => separatedTuckSilhouettes(points, other));
@@ -135,5 +141,5 @@ export function evaluateTuckBoxProjection(optics: DerivedOpticsState | null | un
   const corrected = (Object.keys(limits) as (keyof Residuals)[]).every(
     (key) => residuals[key] <= limits[key],
   );
-  return { ...residuals, valid: true, corrected, framed };
+  return { ...residuals, topBottomMismatchPercent, valid: true, corrected, framed };
 }

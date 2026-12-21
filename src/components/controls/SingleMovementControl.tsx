@@ -15,6 +15,7 @@ import { handleRangeInputKeyboard } from "../../utils/rangeInputKeyboard";
 
 type SingleMovementControlProps = {
   movement: CameraMovementField;
+  disabled?: boolean;
 };
 
 type MovementCategory = "rise" | "shift" | "tilt" | "swing";
@@ -32,6 +33,7 @@ const MOVEMENT_LABEL_KEYS: Record<CameraMovementField, ReadoutMessageKey> = {
 
 export const SingleMovementControl = ({
   movement,
+  disabled = false,
 }: SingleMovementControlProps) => {
   const { t } = useTranslation();
   const value = useAppStore(
@@ -153,6 +155,7 @@ export const SingleMovementControl = ({
       <input
         aria-label={label}
         type="range"
+        disabled={disabled}
         min={min}
         max={max}
         step={step}

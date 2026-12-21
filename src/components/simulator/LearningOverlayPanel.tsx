@@ -342,6 +342,7 @@ export const LearningOverlayPanel = ({
               ) : null}
               {guidedLessonContext?.stage === "observe" ? null : (
                 <TaskPanel
+                  hint={evaluation?.criteria[0]?.observation ? evaluation.criteria[0] : undefined}
                   task={task}
                   sceneId={sceneId}
                   showTitle={false}

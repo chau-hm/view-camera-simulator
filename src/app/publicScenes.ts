@@ -1,3 +1,4 @@
+import { compoundStages, compoundTaskIds, type CompoundStage } from "../scenes/macroCompoundLesson";
 import type { SceneDefinition } from "../types/scene";
 import type { SimulatorMode } from "../types/camera";
 import { getSceneById } from "../scenes/definitions";
@@ -80,6 +81,7 @@ export type PublicSceneId = (typeof publicSceneIds)[number];
 export type SceneAvailability = "available" | "in-development";
 
 export type PublicGuidedLessonTaskStageId =
+  | CompoundStage
   | "focus"
   | "tilt"
   | "swing"
@@ -396,8 +398,15 @@ export const publicSceneCatalog: readonly PublicSceneEntry[] = [
       publicSceneMessageKeys.macroCompoundMovements.topics.macroFocusControl,
     ],
     availability: "available",
-    availableModes: ["free"],
+    availableModes: ["free", "guided"],
     thumbnailAsset: "assets/macro-compound-movements.webp",
+    guidedTaskId: compoundTaskIds.aperture,
+    guidedTaskIds: compoundStages.map(stage => compoundTaskIds[stage]),
+    guidedLesson: {
+      id: "macro-compound-movements",
+      includeObserveStage: true,
+      taskStageIds: compoundStages,
+    },
   },
 ];
 

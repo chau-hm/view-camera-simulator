@@ -12,6 +12,10 @@ export const guidedLessonMessages = {
     restartLesson: "Restart lesson",
   },
   stages: {
+    rearTilt: "Rear Tilt",
+    rearSwing: "Rear Swing",
+    frontTilt: "Front Tilt",
+    frontSwing: "Front Swing",
     observe: "Observe",
     focus: "Focus",
     tilt: "Front Tilt",
@@ -24,6 +28,12 @@ export const guidedLessonMessages = {
     finalChallenge: "Final Challenge",
   },
   lessons: {
+    compound: {
+      lessonName: "Macro tuck boxes",
+      observeTitle: "Observe the problem",
+      observeBody: "Camera locked at f/5.6. Compare opposite outer gold borders on the navy box against the Grid. The boxes sit at different depths. Which looks sharpest, the sunrise, star or tower?",
+      completionBody: "You squared the fronts with the rear standard, placed focus on three details with the front standard and focus distance, then stopped down to gain depth.",
+    },
     obliqueArchitecture: {
       lessonName: "Oblique Architecture Guided Lesson",
       observeTitle: "Observe the Problem",

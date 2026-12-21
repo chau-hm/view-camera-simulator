@@ -1,3 +1,5 @@
+import { MACRO_COMPOUND_MOVEMENTS_ID } from "../../scenes/macroCompoundMovementsGeometry";
+import { evaluateCompoundCriterion } from "./evaluateCompoundCriterion";
 import { feedbackEngine } from "./feedbackEngine";
 import { getCriterionResultMessageRef, getGuidedTaskCopy } from "./guidedTaskCopyKeys";
 import {
@@ -117,6 +119,8 @@ export const evaluateTask = (
 
   const criteria: TaskCriteriaEvaluation[] = task.criteria.map((criterion) => {
     switch (criterion.type) {
+      case "macro-compound":
+        return evaluateCompoundCriterion(criterion.stage, camera, opticsState, guidedCopy.criteria[criterion.id]);
       case "focus-targets-sharp": {
         const passed = evaluateFocusTargets(
           opticsState.focusTargets,
@@ -317,7 +321,9 @@ export const evaluateTask = (
       frontSwingDeg: camera.frontSwingDeg,
       focusDistanceMm: camera.focusDistanceMm,
       aperture: camera.aperture,
-      frontShiftMm: camera.frontShiftMm,
+      ...(task.sceneId === MACRO_COMPOUND_MOVEMENTS_ID
+        ? { rearTiltDeg: camera.rearTiltDeg, rearSwingDeg: camera.rearSwingDeg }
+        : { frontShiftMm: camera.frontShiftMm }),
       mirrorShiftLessonState: camera.mirrorShiftLessonState,
     },
   };
