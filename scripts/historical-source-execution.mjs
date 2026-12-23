@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { findExecutedMirrorShiftRun } from "./mirror-shift-run-evidence.mjs";
+import { browserProfile, findExecutedMirrorShiftRun } from "./mirror-shift-run-evidence.mjs";
 import { executeMirrorShiftSupplement } from "./mirror-shift-supplement.mjs";
 import { HISTORICAL_EVIDENCE_MANIFEST } from "./historical-evidence-routing.mjs";
 
@@ -260,7 +260,30 @@ const a2BootstrapManifest = "e283a4355da5bc81a636037f8b4c1a4b126c3a38";
 const qsp1OwnerManifest = "c7b216ebcba56bf4ac75d24fa8b24c6f6c1a7e3f";
 const as2OwnerManifest = "708c150573968ee52db7cf44ba203f2603a999eb";
 const enforcementManifest = "5637b80b67a757427335ac293c8b2820e9789bed";
+const releaseEvidenceManifest = "d35124757b9fa617fe47f6e5c08c3409bf6bfceb";
 const ownerTransitions = [
+  [releaseEvidenceManifest, enforcementManifest, `    "scripts/retained-release.mjs",
+    "scripts/retained-qualified-archive.mjs",
+    "scripts/retained-release-workflow.mjs",
+    "scripts/release-single.mjs",
+    "scripts/release-run-identity.mjs",
+    "scripts/pages-artifact.mjs",
+    "scripts/verify-published-pages.mjs",
+    "scripts/release-artifact-preflight.mjs",
+    "scripts/deploy-production.mjs",
+    "scripts/deploy-qualified-inventory.mjs",
+    "src/tests/unit/releaseEvidenceTransport.test.ts",
+    "src/tests/unit/releaseConsumerTransport.integration.test.ts",
+    "src/tests/unit/cancelledPublicationAssociation.test.ts",
+    "src/tests/unit/singleDeploymentAssociation.test.ts",
+    "src/tests/unit/retainedQualifiedArchive.test.ts",
+    "src/tests/unit/releaseSingle.test.ts",
+    "src/tests/unit/deployProduction.test.ts",
+    "src/tests/unit/fixtures/cancelled-c-qualified.zip",
+    "src/tests/unit/fixtures/cancelled-publication-c.json",
+    "src/tests/unit/fixtures/rejected-publication-attempt1.json",
+`,
+    '    {"path": "scripts/local-ci/owners.json", "owner": "ordinary-ci:unit-tests"},\n'],
   [enforcementManifest, as2OwnerManifest, `    "scripts/require-a2-qualification.mjs",
     "src/tests/unit/a2Enforcement.test.ts",
 `],
@@ -475,14 +498,19 @@ export function sourceEraOwnership(sourceSha, coverage, { repositoryRoot = proce
   };
   const sourceManifest = git("rev-parse", `${sourceSha}:scripts/historical-evidence-manifest.json`).toString().trim();
   const sourceRouter = git("rev-parse", `${sourceSha}:scripts/historical-evidence-routing.mjs`).toString().trim();
-  if ([a2BootstrapManifest, ciqOwnerManifest, qsp1OwnerManifest, as2OwnerManifest, enforcementManifest].includes(sourceManifest)) {
-    const activatedCaptureRouter = sourceManifest === enforcementManifest &&
+  if ([a2BootstrapManifest, ciqOwnerManifest, qsp1OwnerManifest, as2OwnerManifest, enforcementManifest, releaseEvidenceManifest].includes(sourceManifest)) {
+    const activatedCaptureRouter = [enforcementManifest, releaseEvidenceManifest].includes(sourceManifest) &&
       sourceRouter === "992bb8f1c27a3034ee506797f959cbb4a1504d85";
     if (sourceRouter !== "19d87bdc45e8594cbe12990358411ce34b15bc25" && !activatedCaptureRouter) {
       throw new Error("source-era-a2-router-unverified");
     }
     const tree = git("rev-parse", `${sourceSha}^{tree}`).toString().trim();
     const workflowBlob = git("rev-parse", `${sourceSha}:.github/workflows/mirror-shift-qualification.yml`).toString().trim();
+    // Both release eras use the seeded workflow. Its verifier binds the
+    // router, owner registry and complete runner tuple on reuse and supplement.
+    if (sourceManifest === releaseEvidenceManifest && browserProfile(workflowBlob) !== "seeded") {
+      throw new Error("source-era-release-workflow-unverified");
+    }
     const reused = findMirrorEvidence({ source: sourceSha, tree, workflowBlob });
     if (reused && (reused.status !== "MIRROR_SHIFT_SOURCE_RUN_VERIFIED" || reused.source !== sourceSha ||
         reused.tree !== tree || reused.reflection !== "EXECUTED" || !["EXECUTED", "NOT_APPLICABLE_TO_PUSH"].includes(reused.sharedGather))) {

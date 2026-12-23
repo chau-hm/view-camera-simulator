@@ -40,6 +40,20 @@ const impactInputs = ["qualification-impact.mjs", "qualification-impact.test.mjs
   .map((name) => "scripts/local-ci/" + name);
 const gitBlob = (bytes: Buffer) => createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
 
+// Recover each historical fixture independently of the production transition
+// reader. Check exact Git IDs even in ordinary CI's depth-one checkout.
+function enforcementManifestBytes() {
+  const lines = readFileSync(manifestPath, "utf8").split("\n");
+  const start = lines.indexOf('    "scripts/retained-release.mjs",');
+  expect(start).toBeGreaterThan(0);
+  expect(lines[start + 20]).toBe('    "scripts/release-artifact-transport.mjs",');
+  lines.splice(start, 20);
+  const owner = '    {"path": "scripts/local-ci/owners.json", "owner": "ordinary-ci:unit-tests"},';
+  const prior = Buffer.from(lines.filter(line => line !== owner).join("\n"));
+  expect(gitBlob(prior)).toBe("5637b80b67a757427335ac293c8b2820e9789bed");
+  return prior;
+}
+
 // Recover the earlier reviewed router from the exact activation insertion.
 const priorDreamLoopRouterBytes = () => {
   const current = readFileSync(routerPath, "utf8");
@@ -60,7 +74,7 @@ dreamLoopProductionCaptureInputs.set("src/tests/e2e/dream-loop-capture.spec.ts",
 // Independently recover the old fixture from the three declared rows and check its
 // historical Git ID. This also works in ordinary CI's depth-one checkout.
 function as2ManifestBytes() {
-  const text = readFileSync(manifestPath, "utf8");
+  const text = enforcementManifestBytes().toString("utf8");
   const prior = Buffer.from(text.replace(`    "scripts/require-a2-qualification.mjs",
     "src/tests/unit/a2Enforcement.test.ts",
 `, ""));
@@ -98,12 +112,14 @@ function bootstrapManifestBytes() {
 it("authenticates CIQ and A2 ordinary ownership additions and preserves every older edge", () => {
   const current = readFileSync("scripts/historical-evidence-manifest.json");
   const chain = reviewedOwnerPredecessors(current);
-  expect(gitBlob(current)).toBe("5637b80b67a757427335ac293c8b2820e9789bed");
-  expect(chain[0]?.bytes).toEqual(as2ManifestBytes());
-  expect(chain[1]?.bytes).toEqual(qsp1ManifestBytes());
-  expect(chain[2]?.bytes).toEqual(ciqManifestBytes());
-  expect(chain[3]?.bytes).toEqual(bootstrapManifestBytes());
+  expect(gitBlob(current)).toBe("d35124757b9fa617fe47f6e5c08c3409bf6bfceb");
+  expect(chain[0]?.bytes).toEqual(enforcementManifestBytes());
+  expect(chain[1]?.bytes).toEqual(as2ManifestBytes());
+  expect(chain[2]?.bytes).toEqual(qsp1ManifestBytes());
+  expect(chain[3]?.bytes).toEqual(ciqManifestBytes());
+  expect(chain[4]?.bytes).toEqual(bootstrapManifestBytes());
   expect(chain.map(({ blob }: { blob: string }) => blob)).toEqual([
+    "5637b80b67a757427335ac293c8b2820e9789bed",
     "708c150573968ee52db7cf44ba203f2603a999eb",
     "c7b216ebcba56bf4ac75d24fa8b24c6f6c1a7e3f",
     "fab6acb1750115e8c6b795948d5c5b36786687a6",
@@ -125,6 +141,8 @@ it("authenticates CIQ and A2 ordinary ownership additions and preserves every ol
   expect(compatibleQualifiedArtifactPaths(JSON.parse(text), JSON.parse(reformatted))).toBe(false);
   const profileRow = text.split("\n").find(line => line.includes('"scripts/rq1a-source-profile.mjs"'))!;
   for (const altered of [
+    text.replace("releaseEvidenceTransport.test.ts", "unregisteredEvidence.test.ts"),
+    text.replace("cancelled-c-qualified.zip", "substituted.zip"),
     text.replace('    "scripts/release-artifact-transport.mjs",\n', ""),
     text.replace(profileRow, profileRow.replace("unit-tests", "application-ci")),
     text.replace(profileRow + "\n" + entry, entry + "\n" + profileRow),
@@ -415,7 +433,7 @@ describe("exact-source historical validation evidence", () => {
   });
 });
 
-it.each(["A2 bootstrap", "CIQ successor", "QSP1 successor", "AS2 successor", "A2 enforcement"])("requires both source-bound Mirror Shift lanes for the %s manifest", (era) => {
+it.each(["A2 bootstrap", "CIQ successor", "QSP1 successor", "AS2 successor", "A2 enforcement preview", "A2 enforcement", "release evidence", "integrated release"])("requires both source-bound Mirror Shift lanes for the %s manifest", (era) => {
   const dir = mkdtempSync(join(tmpdir(), "a2-bootstrap-release-"));
   const git = (...args: string[]) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" }).trim();
   try {
@@ -423,10 +441,14 @@ it.each(["A2 bootstrap", "CIQ successor", "QSP1 successor", "AS2 successor", "A2
     mkdirSync(join(dir, "scripts"));
     mkdirSync(join(dir, ".github/workflows"), { recursive: true });
     for (const path of ["scripts/historical-evidence-manifest.json", "scripts/historical-evidence-routing.mjs", ".github/workflows/mirror-shift-qualification.yml"]) {
-      if (path === routerPath && era !== "A2 enforcement") {
+      if (path === routerPath && !["A2 enforcement", "integrated release"].includes(era)) {
         writeFileSync(join(dir, path), priorDreamLoopRouterBytes());
       } else {
-        writeFileSync(join(dir, path), path !== manifestPath || era === "A2 enforcement" ? readFileSync(path) : era === "AS2 successor" ? as2ManifestBytes() : era === "QSP1 successor" ? qsp1ManifestBytes() : era === "A2 bootstrap" ? bootstrapManifestBytes() : ciqManifestBytes());
+        const current = path !== manifestPath || era === "release evidence" || era === "integrated release";
+        writeFileSync(join(dir, path), current ? readFileSync(path) :
+          era.startsWith("A2 enforcement") ? enforcementManifestBytes() :
+          era === "AS2 successor" ? as2ManifestBytes() : era === "QSP1 successor" ? qsp1ManifestBytes() :
+          era === "A2 bootstrap" ? bootstrapManifestBytes() : ciqManifestBytes());
       }
     }
     git("add", ".");
@@ -454,9 +476,17 @@ it.each(["A2 bootstrap", "CIQ successor", "QSP1 successor", "AS2 successor", "A2
       const unavailable = () => { throw new Error("browser evidence should not be requested for an unknown policy"); };
       expect(() => sourceEraOwnership(git("rev-parse", "HEAD"), {}, {
         repositoryRoot: dir, findMirrorEvidence: unavailable, supplementMirrorEvidence: unavailable,
-      })).toThrow(/source-era-(?:ordinary-ci-policy|a2-router)-unverified/);
+      })).toThrow(/source-era-(?:ordinary-ci-policy|a2-router|release-workflow)-unverified/);
     };
-    if (era === "A2 enforcement") {
+    if (era === "integrated release") {
+      const workflow = ".github/workflows/mirror-shift-qualification.yml";
+      writeFileSync(join(dir, workflow), "unreviewed workflow");
+      git("add", workflow);
+      rejectUnknownTuple();
+      writeFileSync(join(dir, workflow), readFileSync(workflow));
+      git("add", workflow);
+    }
+    if (era === "A2 enforcement" || era === "integrated release") {
       writeFileSync(join(dir, manifestPath), as2ManifestBytes());
       rejectUnknownTuple();
       writeFileSync(join(dir, manifestPath), manifest);

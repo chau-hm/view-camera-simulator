@@ -16,6 +16,7 @@ import {
   parseNameStatusZ,
   validateEvidenceOwnershipDeclarations,
 } from "../../../scripts/historical-evidence-routing.mjs";
+import { resolveOwnerSelection } from "../../../scripts/local-ci/selection.mjs";
 import { HISTORICAL_QUALIFICATION_BASELINE } from "../../../scripts/historical-qualification-baseline.mjs";
 
 const allFamilies = HISTORICAL_EVIDENCE_MANIFEST.families
@@ -61,6 +62,86 @@ const runtimeLocalImportClosure = (entryPath: string): string[] => {
 };
 
 describe("historical evidence change routing", () => {
+  it("routes release evidence readers and their exact regression inputs through shared qualification", () => {
+    const paths = [
+      "scripts/retained-release.mjs",
+      "scripts/retained-qualified-archive.mjs",
+      "scripts/retained-release-workflow.mjs",
+      "scripts/release-single.mjs",
+      "scripts/release-run-identity.mjs",
+      "scripts/pages-artifact.mjs",
+      "scripts/verify-published-pages.mjs",
+      "scripts/release-artifact-preflight.mjs",
+      "scripts/deploy-production.mjs",
+      "scripts/deploy-qualified-inventory.mjs",
+      "src/tests/unit/releaseEvidenceTransport.test.ts",
+      "src/tests/unit/releaseConsumerTransport.integration.test.ts",
+      "src/tests/unit/cancelledPublicationAssociation.test.ts",
+      "src/tests/unit/singleDeploymentAssociation.test.ts",
+      "src/tests/unit/retainedQualifiedArchive.test.ts",
+      "src/tests/unit/releaseSingle.test.ts",
+      "src/tests/unit/deployProduction.test.ts",
+      "src/tests/unit/fixtures/cancelled-c-qualified.zip",
+      "src/tests/unit/fixtures/cancelled-publication-c.json",
+      "src/tests/unit/fixtures/rejected-publication-attempt1.json",
+    ];
+    // Check each route alone so a separate broad path cannot conceal a gap.
+    for (const path of paths) {
+      expect(classifyCompleteChangedPaths([path]), path).toMatchObject({
+        decision: "QUALIFIED", families: allFamilies, broad: true,
+        pathOwnership: [{ path, classification: "qualification-infrastructure", unresolved: false,
+          historicalValidators: allFamilies, ordinaryCiOwners: expect.arrayContaining([
+            "ordinary-ci:evidence:check:m7r", "ordinary-ci:evidence:check:m7v",
+          ]) }],
+      });
+    }
+    const { owners } = JSON.parse(readFileSync("scripts/local-ci/owners.json", "utf8"));
+    const selection = resolveOwnerSelection(paths, owners, p => ts.sys.fileExists(p));
+    expect(selection).toMatchObject({
+      ownerIds: expect.arrayContaining(["release-evidence"]), unknownPaths: [], provisionalPaths: [],
+      fullVitest: true, staleTests: [], incompleteReasons: [],
+    });
+    expect(owners).toContainEqual(expect.objectContaining({
+      id: "release-evidence", paths: expect.arrayContaining(paths),
+      tests: expect.arrayContaining(paths.filter(p => p.endsWith(".test.ts"))),
+    }));
+    expect(classifyCompleteChangedPaths(["scripts/local-ci/owners.json"]).pathOwnership).toMatchObject([
+      { classification: "ordinary-ci", ordinaryCiOwners: ["ordinary-ci:unit-tests"] },
+    ]);
+    for (const path of ["src/tests/unit/unregisteredReleaseEvidence.test.ts", "src/tests/unit/fixtures/unknownEvidence.zip"]) {
+      expect(classifyCompleteChangedPaths([...paths, path])).toMatchObject({
+        decision: "UNVERIFIED", reasons: expect.arrayContaining([`unmapped-evidence-verification-dependency:${path}`]),
+      });
+    }
+  });
+
+  it("assigns the full release and cutover increment without provisional fallback", () => {
+    const qualification = [
+      "scripts/qualified-artifact-issuer.mjs", "scripts/qualified-artifact-verify.mjs",
+      "scripts/release-artifact-qualify.mjs", "scripts/release-candidate-eligibility.mjs",
+    ];
+    const paths = [...qualification, "docs/development/ISOLATED-HOSTED-REHEARSAL.md",
+      "docs/development/RELEASE_CUTOVER.md", "src/tests/release/cutover.mjs"];
+    const { owners } = JSON.parse(readFileSync("scripts/local-ci/owners.json", "utf8"));
+    for (const path of paths) {
+      const selected = resolveOwnerSelection([path], owners, p => ts.sys.fileExists(p));
+      expect(selected, path).toMatchObject({
+        ownerIds: expect.arrayContaining(["release-evidence"]), unknownPaths: [], provisionalPaths: [],
+        staleTests: [], incompleteReasons: [],
+      });
+      if (path === "src/tests/release/cutover.mjs") expect(selected.fullVitest).toBe(true);
+      else expect(selected.tests).toEqual(expect.arrayContaining([
+        "src/tests/unit/qualifiedArtifactVerify.test.ts", "src/tests/unit/releaseArtifactQualification.test.ts",
+        "src/tests/unit/releaseCandidate.test.ts", "src/tests/unit/a2Enforcement.test.ts",
+      ]));
+    }
+    for (const path of qualification) {
+      expect(classifyCompleteChangedPaths([path]), path).toMatchObject({
+        decision: "QUALIFIED", families: allFamilies, broad: true,
+      });
+    }
+  });
+
   it("keeps ordinary application changes outside the frozen archive lane", () => {
     expect(classifyChangedPaths(["src/components/simulator/SceneViewport.tsx"])).toMatchObject({
       decision: "NOT_APPLICABLE",

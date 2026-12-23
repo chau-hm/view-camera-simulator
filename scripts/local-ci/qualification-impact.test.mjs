@@ -43,6 +43,7 @@ for (const name of [
   "historical-evidence-manifest.json",
   "historical-source-pins.mjs",
   "release-candidate-eligibility.mjs",
+  "release-run-identity.mjs",
   "mirror-shift-run-evidence.mjs",
   "local-ci/selection.mjs",
   "local-ci/owners.json",
@@ -203,6 +204,7 @@ test("inspection never imports candidate router or executes package hooks and le
   put("scripts/historical-evidence-routing.mjs", markerCode);
   put("scripts/local-ci/selection.mjs", markerCode);
   put(profilePath, markerCode);
+  put("scripts/release-run-identity.mjs", markerCode);
   put("package.json", JSON.stringify({ scripts: { prepare: "touch executed.txt" } }));
   const head = commit("untrusted candidate");
   const before = git(dir, "show-ref", "--head");
@@ -213,6 +215,8 @@ test("inspection never imports candidate router or executes package hooks and le
     trustedBlob: git(install, "rev-parse", policy + ":" + profilePath),
     headBlob: git(dir, "rev-parse", head + ":" + profilePath),
   });
+  assert.equal(r.policyInputs.find(entry => entry.path === "scripts/release-run-identity.mjs").trustedBlob,
+    git(install, "rev-parse", policy + ":scripts/release-run-identity.mjs"));
   const incomplete = report(dir, base, head, [], 2, missingProfilePolicy);
   assert.match(incomplete.error, /rq1a-source-profile\.mjs/);
   assert.equal(existsSync(marker), false);

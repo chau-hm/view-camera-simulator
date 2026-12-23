@@ -16,12 +16,18 @@ const digest = (value) => /^[a-f0-9]{64}$/.test(value ?? '');
 // Content verification only. The caller must first authenticate the descriptor
 // using trusted repository release/retention provenance. A digest in a caller's
 // own descriptor is not qualification or authorization.
-export function inspectRetainedArchive(bytes, descriptor, invalidations, tempRoot = tmpdir()) {
+export function inspectRetainedArchive(bytes, descriptor, invalidations, tempRoot) {
+  const content = authenticateRetainedArchive(bytes, descriptor, invalidations, tempRoot);
+  if (content.qualificationRevoked) fail('retained-record-invalidated');
+  return { ...content, status: 'RETAINED_CONTENT_VERIFIED' };
+}
+
+export function authenticateRetainedArchive(bytes, descriptor, invalidations, tempRoot = tmpdir()) {
   if (!Buffer.isBuffer(bytes) || !descriptor || descriptor.schemaVersion !== 1 || descriptor.repository !== repo ||
       !Number.isSafeInteger(descriptor.archiveSize) || descriptor.archiveSize !== bytes.length || bytes.length > 128 * 1024 * 1024 ||
       !digest(descriptor.archiveSha256) || sha256(bytes) !== descriptor.archiveSha256 || !digest(descriptor.recordSha256)) fail('retained-archive-identity-mismatch');
   if (invalidations?.schemaVersion !== 1 || !Array.isArray(invalidations.invalidations) || invalidations.invalidations.some((entry) => !digest(entry?.recordSha256) || typeof entry.reason !== 'string' || !entry.reason.trim())) fail('retained-invalidation-policy-invalid');
-  if (invalidations.invalidations.some((entry) => entry.recordSha256 === descriptor.recordSha256)) fail('retained-record-invalidated');
+  const qualificationRevoked = invalidations.invalidations.some((entry) => entry.recordSha256 === descriptor.recordSha256);
   const stage = mkdtempSync(join(tempRoot, 'vcs-retained-check-'));
   try {
     const zip = join(stage, 'qualified.zip'), unpacked = join(stage, 'contents');
@@ -36,7 +42,7 @@ export function inspectRetainedArchive(bytes, descriptor, invalidations, tempRoo
         String(record.issuer?.runId) !== String(descriptor.issuerRun) || String(record.issuer?.attempt) !== String(descriptor.issuerAttempt) ||
         record.identity?.contentDigest !== descriptor.contentDigest || record.deploymentAuthorization !== 'NOT_GRANTED' || record.deployment !== 'NOT_DEPLOYED') fail('retained-record-identity-mismatch');
     const identity = verifyPinned(join(unpacked, 'candidate'), record.identity, { sourceCommit: record.source, sourceTree: record.tree }, true);
-    return { status: 'RETAINED_CONTENT_VERIFIED', source: record.source, tree: record.tree, recordSha256: descriptor.recordSha256, identity, candidate: record.candidate, ci: record.ci, producer: record.producer, deploymentAuthorization: 'NOT_GRANTED', deployment: 'NOT_DEPLOYED' };
+    return { status: 'RETAINED_CONTENT_AUTHENTICATED', qualificationRevoked, source: record.source, tree: record.tree, recordSha256: descriptor.recordSha256, identity, candidate: record.candidate, ci: record.ci, producer: record.producer, deploymentAuthorization: 'NOT_GRANTED', deployment: 'NOT_DEPLOYED' };
   } finally { rmSync(stage, { recursive: true, force: true }); }
 }
 
