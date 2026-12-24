@@ -420,7 +420,10 @@ describe("scenes page", () => {
         expect(scopedCard.getByText(i18n.t(topicKey))).toBeInTheDocument();
       });
       if (entry.availability === "available") {
-        expect(scopedCard.getByRole("link")).toHaveAttribute("href", `/simulator/free/${entry.id}`);
+        expect(scopedCard.getByRole("link", { name: i18n.t("common.sceneCard.openScene") })).toHaveAttribute("href", `/simulator/free/${entry.id}`);
+        if (entry.id === "macro-compound-movements") {
+          expect(scopedCard.getByRole("link", { name: i18n.t("common.sceneCard.guidedLesson") })).toHaveAttribute("href", `/simulator/free/${entry.id}?lesson=1`);
+        } else expect(scopedCard.getAllByRole("link")).toHaveLength(1);
       } else {
         expect(scopedCard.getByRole("status")).toHaveTextContent("In development");
         expect(scopedCard.queryByRole("link")).not.toBeInTheDocument();
@@ -489,7 +492,10 @@ describe("scenes page", () => {
         expect(card.getByText(i18n.t(topicKey))).toBeInTheDocument();
       });
       if (entry.availability === "available") {
-        expect(card.getByRole("link")).toHaveAttribute("href", `/simulator/free/${entry.id}`);
+        expect(card.getByRole("link", { name: i18n.t("common.sceneCard.openScene") })).toHaveAttribute("href", `/simulator/free/${entry.id}`);
+        if (entry.id === "macro-compound-movements") {
+          expect(card.getByRole("link", { name: i18n.t("common.sceneCard.guidedLesson") })).toHaveAttribute("href", `/simulator/free/${entry.id}?lesson=1`);
+        } else expect(card.getAllByRole("link")).toHaveLength(1);
       } else {
         expect(card.getByRole("status")).toHaveTextContent("開發中");
         expect(card.queryByRole("link")).not.toBeInTheDocument();

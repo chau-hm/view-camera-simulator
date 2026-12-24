@@ -1,3 +1,4 @@
+import { compoundTasks } from "../../scenes/macroCompoundLesson";
 import type { TaskDefinition } from "../../types/task";
 import { taskRegistry as baseTaskRegistry } from "./baseTaskRegistry";
 import { interiorCornerScene } from "../../scenes/definitions/interior-corner";
@@ -189,6 +190,7 @@ const interiorCornerApertureTask: TaskDefinition = {
 
 export const taskRegistry: Record<string, TaskDefinition> = {
   ...nonInteriorTaskRegistry,
+  ...Object.fromEntries(compoundTasks.map(task => [task.id, task])),
   [interiorCornerComposeTask.id]: interiorCornerComposeTask,
   [interiorCornerSwingTask.id]: interiorCornerSwingTask,
   [interiorCornerRefineTask.id]: interiorCornerRefineTask,

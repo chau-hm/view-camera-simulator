@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { exerciseCompoundGuidedLesson } from "./helpers/compoundGuidedLesson";
 import { readFocusDistributionScores } from "./helpers/focusDistribution";
 import { openPinnedLearningDrawer } from "./helpers/learningOverlay";
 import { setStepRangeInput } from "./helpers/stepRangeInput";
@@ -9,7 +10,7 @@ const TARGET_IDS = [
   "macro-compound-far-right",
 ] as const;
 
-test("Macro 4 teaches compound Tilt + Swing + Focus through the public route", async ({ page }) => {
+test("Macro 4 teaches compound Tilt + Swing + Focus through the public route", async ({ page }, info) => {
   test.setTimeout(240_000);
   const pageErrors: string[] = [];
   const consoleErrors: string[] = [];
@@ -124,6 +125,12 @@ test("Macro 4 teaches compound Tilt + Swing + Focus through the public route", a
   await expect(focus).toHaveValue("500");
   await expect(aperture).toHaveAttribute("data-selected-aperture", "5.6");
   await expect(feedback).toHaveAttribute("data-stage", "shape");
+
+  // Keep the same page and error listeners across both public entry points.
+  test.setTimeout(info.timeout + 300_000);
+  await test.step("Complete the seven-stage Compound Macro Guided Lesson", () =>
+    exerciseCompoundGuidedLesson(page, info),
+  );
 
   expect(pageErrors).toEqual([]);
   expect(consoleErrors).toEqual([]);

@@ -165,7 +165,10 @@ test("Macro Photography cards, route initialization, and state isolation survive
       "href",
       `/simulator/free/${scene.id}`,
     );
-    await expect(card.getByRole("link", { name: /guided/i })).toHaveCount(0);
+    const guided = card.getByRole("link", { name: /guided/i });
+    if (scene.id === "macro-compound-movements") {
+      await expect(guided).toHaveAttribute("href", `/simulator/free/${scene.id}?lesson=1`);
+    } else await expect(guided).toHaveCount(0);
     await expect(card.getByText("In development", { exact: true })).toHaveCount(0);
   }
 

@@ -55,11 +55,15 @@ describe("isValidSimulatorRoute", () => {
     expect(validate({ mode: "free", sceneId })).toBe(true);
   });
 
-  it("accepts Macro Scene 4 Free Practice and rejects Guided", () => {
+  it("accepts Macro Scene 4 Free Practice and only registered tasks", () => {
     const entry = publicEntry("macro-compound-movements");
 
     expect(entry.availability).toBe("available");
-    expect(entry.availableModes).toEqual(["free"]);
+    expect(entry.availableModes).toEqual(["free", "guided"]);
+    for (const taskId of entry.guidedTaskIds!) {
+      expect(validate({ mode: "guided", sceneId: entry.id, taskId })).toBe(true);
+      expect(validate({ mode: "free", sceneId: entry.id, taskId })).toBe(false);
+    }
     expect(validate({ mode: "free", sceneId: "macro-compound-movements" })).toBe(true);
     expect(
       validate({

@@ -1,3 +1,4 @@
+import { compoundStages, compoundTaskIds } from "../../scenes/macroCompoundLesson";
 import tableTiltGeometry from "../../scenes/tableTiltGeometry";
 import shelfSwingGeometry from "../../scenes/shelfSwingGeometry";
 import { guidedTaskMessageKeys, type GuidedTaskMessageKey } from "../../i18n/guidedTaskMessageKeys";
@@ -38,6 +39,22 @@ export type GuidedTaskCopy = {
 const k = guidedTaskMessageKeys;
 
 export const guidedTaskCopyKeyMap: Record<string, GuidedTaskCopyKeyMap> = {
+  ...Object.fromEntries(compoundStages.map(stage => {
+    const id = compoundTaskIds[stage];
+    const copy = k.compound[stage];
+    return [id, {
+      title: copy.title,
+      objective: copy.objective,
+      notes: [copy.note],
+      criteria: { [id]: copy.criterion },
+      feedback: {
+        passPrimary: copy.pass,
+        defaultFailPrimary: copy.fail,
+        primary: { [id]: copy.fail },
+        secondary: { [id]: copy.note },
+      },
+    } satisfies GuidedTaskCopyKeyMap];
+  })),
   "rise-01": {
     title: k.rise.title,
     objective: k.rise.objective,
@@ -869,6 +886,8 @@ export const getCriterionResultMessageRef = (
 ): GuidedTaskMessageRef => {
   const variant = passed ? "pass" : "fail";
   switch (criterion.type) {
+    case "macro-compound":
+      return ref(k.compound[criterion.stage][variant]);
     case "focus-targets-sharp":
       return ref(k.results.focusTargetsSharp[variant]);
     case "movement-used":
