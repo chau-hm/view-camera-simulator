@@ -148,8 +148,8 @@ describe("Release B source-tree consistency", () => {
         "scripts/verify-published-pages.mjs", "scripts/qualified-artifact-invalidations.json"]) {
         copyFileSync(path, join(root, path));
       }
-      // Model a reviewed activation in this fixture only. The project workflow remains dormant.
-      copyFileSync(workflow + ".disabled", join(root, workflow));
+      // Pin the reviewed activation workflow in the isolated fixture.
+      copyFileSync(workflow, join(root, workflow));
       const sha = f.commit();
       f.setCanonical(sha);
       const run = { id: 3, run_attempt: 1, path: ".github/workflows/pages.yml", workflow_id: 304398257,

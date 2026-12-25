@@ -30,7 +30,7 @@ const kept = [producer, 'playwright.pages-artifact.config.ts', 'scripts/extract-
 const transport = 'scripts/release-artifact-transport.mjs';
 // #429 added this release qualification caller; older shared A2 policy stays outside this release-specific count.
 const a2Gate = 'scripts/require-a2-qualification.mjs';
-const added = ['.github/workflows/release-single.yml.disabled', 'scripts/release-single.mjs',
+const added = ['.github/workflows/release-single.yml', 'scripts/release-single.mjs',
   'scripts/release-run-identity.mjs'];
 const blob = (revision, path) => execFileSync('git', ['show', `${revision}:${path}`], { cwd: root });
 function measure(revision, paths) {
