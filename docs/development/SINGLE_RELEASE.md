@@ -1,6 +1,6 @@
 # Single Pages release decision
 
-Dormant review source in [release-single.yml.disabled](../../.github/workflows/release-single.yml.disabled). GitHub has no runnable entry point for this graph. The existing production controls remain in effect. Any change of writer needs separate review, isolated proof and owner authorization.
+The reviewed [single-release workflow](../../.github/workflows/release-single.yml) uses a manual dispatch on canonical main and requires the shared writer flag to be enabled. During activation review the flag stays off. The first production publication requires separate owner authorization.
 
 ## Trust and scope
 

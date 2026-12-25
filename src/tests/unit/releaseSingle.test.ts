@@ -109,10 +109,10 @@ describe("publication boundary", () => {
     expect(() => recordOutcome(args, read, write)).toThrow("unknown outcome");
     expect(write).toHaveBeenCalledTimes(1);
   });
-  it("keeps a dormant, least-privilege graph with no implicit skipped success", () => {
+  it("keeps a manual, least-privilege graph with no implicit skipped success", () => {
     const path = ".github/workflows/release-single.yml";
-    expect(existsSync(path)).toBe(false);
-    const yaml = readFileSync(path + ".disabled", "utf8");
+    expect(existsSync(path + ".disabled")).toBe(false);
+    const yaml = readFileSync(path, "utf8");
     const { jobs, permissions, on } = load(yaml);
     expect(permissions).toEqual({});
     expect(Object.keys(on)).toEqual(["workflow_dispatch"]);
