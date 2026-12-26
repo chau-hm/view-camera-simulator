@@ -82,6 +82,43 @@ function verifyReviewedFile(root, revision, path, identity) {
   }
 }
 
+function verifyToolingTree(root, revision, expectedTree) {
+  const path = "scripts/ground-glass-a2";
+  if (!sha.test(expectedTree ?? "") || a2Git(root, "rev-parse", "--verify", `${revision}:${path}`) !== expectedTree) {
+    throw new Error("a2-r188-tooling-tree-mismatch");
+  }
+  const files = a2Git(root, "ls-tree", "-r", "-z", revision, "--", path).split("\0").filter(Boolean);
+  for (const row of files) {
+    const match = /^(100644|100755) blob ([a-f0-9]{40})\t(scripts\/ground-glass-a2\/[A-Za-z0-9_.-]+)$/.exec(row);
+    if (!match) throw new Error("a2-r188-tooling-object-unverified");
+    const [, mode, blob, file] = match;
+    const stat = lstatSync(join(root, file), { throwIfNoEntry: false });
+    if (!stat?.isFile() || Boolean(stat.mode & 0o111) !== (mode === "100755")) {
+      throw new Error(`a2-r188-tooling-checkout-mismatch:${file}`);
+    }
+    const bytes = readFileSync(join(root, file));
+    if (createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex") !== blob) {
+      throw new Error(`a2-r188-tooling-checkout-mismatch:${file}`);
+    }
+  }
+}
+
+function verifyQualificationInstall(root, threeVersion) {
+  const rapierVersion = threeVersion === "0.188.0" ? "0.21.0" : "0.12.0";
+  const expected = {
+    three: threeVersion,
+    "@types/three": threeVersion,
+    "@dimforge/rapier3d-compat": rapierVersion,
+  };
+  for (const [name, version] of Object.entries(expected)) {
+    const file = join(root, "node_modules", name, "package.json");
+    const stat = lstatSync(file, { throwIfNoEntry: false });
+    if (!stat?.isFile()) throw new Error(`a2-r188-install-unverified:${name}`);
+    const installed = JSON.parse(readFileSync(file, "utf8"));
+    if (installed.name !== name || installed.version !== version) throw new Error(`a2-r188-install-unverified:${name}`);
+  }
+}
+
 function verifyOptionalCheckoutInputs(root, revision, paths) {
   const listing = a2Git(root, "ls-tree", "-z", revision, "--", ...paths);
   const entries = new Map(listing.split("\0").filter(Boolean).map((row) => {
@@ -109,6 +146,8 @@ function verifyCaptureTooling(candidateRoot, source, execution) {
   if (Object.hasOwn(execution?.authority ?? {}, "r188Transition")) {
     if (!transition || !same(transition.candidate, candidate)) throw new Error("a2-r188-candidate-mismatch");
     verifyReviewedFile(authorityRoot, authority, r188EvaluatorPath, transition.evaluator);
+    verifyToolingTree(authorityRoot, authority, transition.toolingTree);
+    verifyToolingTree(candidateRoot, source, transition.toolingTree);
     // The resolver binds this descriptor at the enrolled Git object. Status
     // alone would miss ignored inputs like .env.local or local npm settings.
     const { optionalPaths } = JSON.parse(a2Git(authorityRoot, "show", `${authority}:${authorityPolicyPath}`));
@@ -132,25 +171,28 @@ async function capture(candidateRoot, source, evidenceRoot, scratch, execution) 
   const candidate = verifyCaptureTooling(candidateRoot, source, execution);
   mkdirSync(evidenceRoot, { recursive: true });
   if (readdirSync(evidenceRoot).length) throw new Error("a2-candidate-evidence-directory-not-empty");
-  const captureHistorical = () => captureOriginalObservations(candidateRoot, evidenceRoot, scratch);
   if (execution?.authority.r188Transition) {
+    verifyQualificationInstall(candidateRoot, "0.188.0");
     const { captureR188 } = await import("./source-era-r188.mjs");
-    await captureR188({ candidateRoot, source, evidenceRoot, scratch, captureHistorical, runCandidate: candidateProcess(candidateRoot) });
+    const captureWithReset = resetProducer => captureOriginalObservations(candidateRoot, evidenceRoot, scratch, resetProducer);
+    await captureR188({ captureWithReset });
+    verifyQualificationInstall(candidateRoot, "0.188.0");
     // A candidate process can write observations, including in this directory.
     // The wrapper never overwrites a marker and the clean assessment job
     // reconstructs its expected contents from its own authority resolution.
     writeFileSync(join(evidenceRoot, A2_R188_RAW_MARKER), a2R188Marker(execution, candidate), { flag: "wx" });
     verifyCaptureTooling(candidateRoot, source, execution);
   } else {
-    captureHistorical();
+    captureOriginalObservations(candidateRoot, evidenceRoot, scratch);
     if (!same(checkSource(candidateRoot, source), candidate)) throw new Error("a2-candidate-source-changed-during-capture");
   }
 }
 
-function captureOriginalObservations(candidateRoot, evidenceRoot, scratch) {
+function captureOriginalObservations(candidateRoot, evidenceRoot, scratch,
+  resetProducer = "scripts/ground-glass-a2/capture.mjs") {
   const renderer = sha256(readFileSync(join(candidateRoot, "src/render/GroundGlassRTT.tsx")));
   const run = candidateProcess(candidateRoot);
-  run(["scripts/ground-glass-a2/capture.mjs", candidateRoot, join(evidenceRoot, "reset"), renderer, "transition"]);
+  run([resetProducer, candidateRoot, join(evidenceRoot, "reset"), renderer, "transition"]);
   run(["scripts/ground-glass-a2/capture-tilted.mjs", candidateRoot, join(evidenceRoot, "tilted"), renderer, "capture"]);
   run(["node_modules/playwright/cli.js", "test", "--config=playwright.rq3a.config.ts", "--project=chromium",
     "--workers=1", "--retries=0", `--output=${scratch}`,
@@ -182,6 +224,7 @@ async function assess(candidateRoot, source, evidenceRoot, resultFile, execution
   const raw = rawInventory(evidenceRoot);
   verifyA2R188Inventory(raw, execution, candidate);
   const transition = execution?.authority.r188Transition;
+  if (transition) verifyQualificationInstall(authorityRoot, transition.kind === "same-pair" ? "0.188.0" : "0.187.0");
   const evaluate = transition ? (await import("./source-era-r188.mjs")).assessR188
     : (await import("./candidate-assessment.mjs")).assessA2CandidateEvidence;
   const assessment = await evaluate({ repositoryRoot: candidateRoot, candidateSha: source, candidateTree: candidate.tree, evidenceRoot });

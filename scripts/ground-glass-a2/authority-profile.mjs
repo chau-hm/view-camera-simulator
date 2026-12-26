@@ -318,6 +318,42 @@ function packagePair(git, gitBytes, source) {
   };
 }
 
+function r188CandidateIdentity(repositoryRoot, candidateSource) {
+  const report = classifyA2Candidate({ repositoryRoot, candidateSha: candidateSource });
+  if (report.decision !== "A2_CURRENT_QUALIFICATION_REQUIRED") failTransition("candidate-mismatch");
+  return {
+    source: report.candidateSha, tree: report.candidateTree, parents: report.candidateParents,
+    profile: report.profileId, dependencyDigest: report.dependencyDigest,
+  };
+}
+
+function r188Tooling({ registration, authority, git, gitBytes }) {
+  const evaluator = readBlob(git, gitBytes, authority.executionSha, evaluatorPath);
+  if (!isDeepStrictEqual(registration.evaluator, evaluator)) failTransition("evaluator-unverified");
+  const toolingTree = git("rev-parse", "--verify", `${authority.executionSha}:scripts/ground-glass-a2`);
+  if (!sha.test(toolingTree) || git("cat-file", "-t", toolingTree) !== "tree") failTransition("tooling-unverified");
+  return { evaluator, toolingTree };
+}
+
+function resolveR188SamePair({ registration, authority, candidateSource, repositoryRoot, git, gitBytes, verifyInputs }) {
+  if (!hasOnlyKeys(registration, ["schemaVersion", "scope", "evaluator"]) ||
+      registration.schemaVersion !== 1 || registration.scope !== r188Scope ||
+      !validBlob(registration.evaluator)) failTransition("same-pair-record-invalid");
+  if (!isDeepStrictEqual(packagePair(git, gitBytes, authority.source), reviewedPairs.successor)) {
+    failTransition("same-pair-enrollment-mismatch");
+  }
+  const actualPair = packagePair(git, gitBytes, candidateSource);
+  if (!isDeepStrictEqual(actualPair, reviewedPairs.successor)) failTransition("same-pair-candidate-mismatch");
+  const candidate = r188CandidateIdentity(repositoryRoot, candidateSource);
+  if (git("merge-base", authority.dispatchSha, candidate.source) !== authority.dispatchSha) {
+    failTransition("same-pair-dispatch-not-base");
+  }
+  verifyInputs();
+  const tooling = r188Tooling({ registration, authority, git, gitBytes });
+  const approvalDigest = hashTransitionBytes(JSON.stringify([1, r188Scope, "same-pair", authority, candidate, tooling, actualPair]));
+  return { schemaVersion: 1, kind: "same-pair", candidate, ...tooling, packagePair: actualPair, approvalDigest };
+}
+
 function resolveR188Transition({
   registration, authority, candidateSource, issuedAt, repositoryRoot, git, gitBytes, verifyOtherInputs,
 }) {
@@ -342,14 +378,8 @@ function resolveR188Transition({
   if (dispatchSha !== authority.dispatchSha) failTransition("dispatch-mismatch");
   if (candidateSource === dispatchSha || git("merge-base", dispatchSha, candidateSource) !== dispatchSha) failTransition("dispatch-not-base");
 
-  const report = classifyA2Candidate({ repositoryRoot, candidateSha: candidateSource });
-  const candidate = {
-    source: report.candidateSha, tree: report.candidateTree, parents: report.candidateParents,
-    profile: report.profileId, dependencyDigest: report.dependencyDigest,
-  };
-  if (report.decision !== "A2_CURRENT_QUALIFICATION_REQUIRED" || !isDeepStrictEqual(recorded, candidate)) {
-    failTransition("candidate-mismatch");
-  }
+  const candidate = r188CandidateIdentity(repositoryRoot, candidateSource);
+  if (!isDeepStrictEqual(recorded, candidate)) failTransition("candidate-mismatch");
   if (slot === "canonical" && candidate.parents[0] !== dispatchSha) failTransition("canonical-base-mismatch");
   if (slot === "merge" && !isDeepStrictEqual(candidate.parents, [dispatchSha, registration.feature.candidate.source])) {
     failTransition("merge-parents-mismatch");
@@ -358,12 +388,11 @@ function resolveR188Transition({
   const actualPair = packagePair(git, gitBytes, candidateSource);
   if (!isDeepStrictEqual(actualPair, reviewedPairs.successor)) failTransition("package-pair-mismatch");
   verifyOtherInputs();
-  const evaluator = readBlob(git, gitBytes, authority.executionSha, evaluatorPath);
-  if (!isDeepStrictEqual(registration.evaluator, evaluator)) failTransition("evaluator-unverified");
+  const tooling = r188Tooling({ registration, authority, git, gitBytes });
   const approvalDigest = hashTransitionBytes(JSON.stringify([
-    1, r188Scope, slot, authority, candidate, evaluator, actualPair, startsAt, endsAt,
+    1, r188Scope, slot, authority, candidate, tooling, actualPair, startsAt, endsAt,
   ]));
-  return { schemaVersion: 1, candidate, evaluator, packagePair: actualPair, approvalDigest };
+  return { schemaVersion: 1, kind: "transition", candidate, ...tooling, packagePair: actualPair, approvalDigest };
 }
 
 export function resolveA2Authority({ repositoryRoot, dispatchSha, registry, issuedAt, issuing = false, profileId, candidateSource }) {
@@ -403,8 +432,30 @@ export function resolveA2Authority({ repositoryRoot, dispatchSha, registry, issu
   comparators[policyForSource.comparator](git, selected.source, dispatchSha, policyForSource, readBatch);
   const workflowBlob = git("rev-parse", "--verify", selected.source + ":" + workflow);
   const authority = { profileId: selected.profileId, source: selected.source, dispatchSha, executionSha: selected.source, workflowBlob };
-  if (candidateSource !== undefined && Object.hasOwn(selected, "r188Transition")) {
-    if (!sha.test(candidateSource) || !policyForSource.reviewed) fail("r188-transition-context-invalid");
+  const samePair = Object.hasOwn(selected, "r188SamePair");
+  const transition = Object.hasOwn(selected, "r188Transition");
+  if (samePair && transition) fail("r188-era-ambiguous");
+  if (candidateSource !== undefined && (samePair || transition) && (!sha.test(candidateSource) || !policyForSource.reviewed)) {
+    fail("r188-transition-context-invalid");
+  }
+  if (candidateSource !== undefined && samePair) {
+    const verifyInputs = () => compareGitLsTreeV1(git, selected.source, candidateSource, policyForSource, readBatch);
+    return { ...authority, r188Transition: resolveR188SamePair({ registration: selected.r188SamePair,
+      authority, candidateSource, repositoryRoot, git, gitBytes, verifyInputs }) };
+  }
+  // A known r188 enrollment needs the reviewed same-pair era. Missing the
+  // registration must not resume the legacy evaluator or issue schema 2.
+  if (candidateSource !== undefined && policyForSource.reviewed) {
+    const manifest = git("rev-parse", "--verify", `${authority.source}:package.json`);
+    const lockBlob = git("rev-parse", "--verify", `${authority.source}:package-lock.json`);
+    const resolved = JSON.parse(gitBytes("cat-file", "blob", lockBlob)).packages;
+    if (manifest === reviewedPairs.successor.manifest.blob || lockBlob === reviewedPairs.successor.lock.blob ||
+        resolved?.["node_modules/three"]?.version === "0.188.0" ||
+        resolved?.["node_modules/@types/three"]?.version === "0.188.0") {
+      fail("r188-same-pair-registration-required");
+    }
+  }
+  if (candidateSource !== undefined && transition) {
     const verifyOtherInputs = () => compareGitLsTreeV1(git, selected.source, candidateSource, {
       ...policyForSource, required: policyForSource.required.filter((path) => !r188PackagePaths.includes(path)),
     }, readBatch);

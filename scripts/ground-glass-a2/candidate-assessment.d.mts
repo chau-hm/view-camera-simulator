@@ -3,6 +3,7 @@ export type A2CandidateEvidenceInput = Readonly<{
   candidateSha: string;
   candidateTree: string;
   evidenceRoot: string;
+  sourceEra?: Readonly<{ id: "a2-architecture-foreground-r188-raster/v1" }>;
 }>;
 
 export type A2CandidateEvidenceResult = Readonly<{

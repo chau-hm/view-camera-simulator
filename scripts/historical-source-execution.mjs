@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { browserProfile, findExecutedMirrorShiftRun } from "./mirror-shift-run-evidence.mjs";
+import { A2_R188_BRIDGE_OWNER_MANIFEST, browserProfile, findExecutedMirrorShiftRun } from "./mirror-shift-run-evidence.mjs";
 import { executeMirrorShiftSupplement } from "./mirror-shift-supplement.mjs";
 import { HISTORICAL_EVIDENCE_MANIFEST } from "./historical-evidence-routing.mjs";
 
@@ -262,6 +262,13 @@ const as2OwnerManifest = "708c150573968ee52db7cf44ba203f2603a999eb";
 const enforcementManifest = "5637b80b67a757427335ac293c8b2820e9789bed";
 const releaseEvidenceManifest = "d35124757b9fa617fe47f6e5c08c3409bf6bfceb";
 const ownerTransitions = [
+  [A2_R188_BRIDGE_OWNER_MANIFEST, releaseEvidenceManifest, `    "scripts/ground-glass-a2/assess-transition.mjs",
+    "scripts/ground-glass-a2/capture-reset-r188.mjs",
+    "scripts/ground-glass-a2/r188-raster-profile.mjs",
+    "scripts/ground-glass-a2/raster-visibility.mjs",
+    "scripts/ground-glass-a2/reset-source-era-r188.mjs",
+    "scripts/ground-glass-a2/source-era-r188.mjs",
+`],
   [releaseEvidenceManifest, enforcementManifest, `    "scripts/retained-release.mjs",
     "scripts/retained-qualified-archive.mjs",
     "scripts/retained-release-workflow.mjs",
@@ -498,17 +505,20 @@ export function sourceEraOwnership(sourceSha, coverage, { repositoryRoot = proce
   };
   const sourceManifest = git("rev-parse", `${sourceSha}:scripts/historical-evidence-manifest.json`).toString().trim();
   const sourceRouter = git("rev-parse", `${sourceSha}:scripts/historical-evidence-routing.mjs`).toString().trim();
-  if ([a2BootstrapManifest, ciqOwnerManifest, qsp1OwnerManifest, as2OwnerManifest, enforcementManifest, releaseEvidenceManifest].includes(sourceManifest)) {
-    const activatedCaptureRouter = [enforcementManifest, releaseEvidenceManifest].includes(sourceManifest) &&
+  const bridgeOwnerManifest = sourceManifest === A2_R188_BRIDGE_OWNER_MANIFEST;
+  const releaseEra = sourceManifest === releaseEvidenceManifest || bridgeOwnerManifest;
+  if (releaseEra || [a2BootstrapManifest, ciqOwnerManifest, qsp1OwnerManifest, as2OwnerManifest, enforcementManifest].includes(sourceManifest)) {
+    const activatedCaptureRouter = (releaseEra || sourceManifest === enforcementManifest) &&
       sourceRouter === "992bb8f1c27a3034ee506797f959cbb4a1504d85";
-    if (sourceRouter !== "19d87bdc45e8594cbe12990358411ce34b15bc25" && !activatedCaptureRouter) {
+    const legacyCaptureRouter = !bridgeOwnerManifest && sourceRouter === "19d87bdc45e8594cbe12990358411ce34b15bc25";
+    if (!activatedCaptureRouter && !legacyCaptureRouter) {
       throw new Error("source-era-a2-router-unverified");
     }
     const tree = git("rev-parse", `${sourceSha}^{tree}`).toString().trim();
     const workflowBlob = git("rev-parse", `${sourceSha}:.github/workflows/mirror-shift-qualification.yml`).toString().trim();
-    // Both release eras use the seeded workflow. Its verifier binds the
+    // The release eras use the seeded workflow. Its verifier binds the
     // router, owner registry and complete runner tuple on reuse and supplement.
-    if (sourceManifest === releaseEvidenceManifest && browserProfile(workflowBlob) !== "seeded") {
+    if (releaseEra && browserProfile(workflowBlob) !== "seeded") {
       throw new Error("source-era-release-workflow-unverified");
     }
     const reused = findMirrorEvidence({ source: sourceSha, tree, workflowBlob });

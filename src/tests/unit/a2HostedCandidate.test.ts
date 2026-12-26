@@ -21,6 +21,8 @@ const authority = { profileId: "v1", source: "f".repeat(40), dispatchSha: "9".re
 const execution = { repository: A2_REPOSITORY, authority, runId: 208, attempt: 2 };
 const r188Authority = { ...authority, r188Transition: {
   schemaVersion: 1,
+  kind: "transition" as "transition" | "same-pair",
+  toolingTree: "9".repeat(40),
   candidate,
   evaluator: { blob: "2".repeat(40), sha256: "3".repeat(64) },
   packagePair: {
@@ -119,10 +121,13 @@ function fixture(options: { authority?: HostedAuthority; dispatchSha?: string; i
   const extras: Record<string, string> = selectedAuthority.r188Transition ? { "a2-r188-transition.json": marker } : {};
   const raw = Object.entries({ "frame.bin": rawBytes, ...extras }).map(([path, bytes]) =>
     ({ path, bytes: Buffer.byteLength(bytes), sha256: hash(bytes) })).sort((a, b) => a.path.localeCompare(b.path));
+  const resetTie = { accepted: true, records: ["legacy-reset", "extended-reset", "legacy-return-reset"].map(tag => ({ tag })) };
   const report = { execution: structuredClone(selectedExecution), candidate: structuredClone(candidate), raw, scope: A2_SCOPE,
-    assessment: { accepted: true, issues: [], reset: { accepted: true }, tilted: { accepted: true },
+    assessment: { accepted: true, issues: [], reset: { accepted: true,
+      ...(selectedAuthority.r188Transition ? { application: { transition: { resetTie } } } : {}) }, tilted: { accepted: true },
       candidate: { commitSha: candidate.source, treeSha: candidate.tree, cleanTrackedAndUntrackedSource: true },
-      assessment: { revision: selectedAuthority.executionSha } } };
+      assessment: { revision: selectedAuthority.executionSha,
+        ...(selectedAuthority.r188Transition ? { sourceEra: "a2-architecture-foreground-r188-raster/v1" } : {}) } } };
   const reportBytes = JSON.stringify(report);
   const archives = new Map<number, Buffer>([[71, zip("frame.bin", rawBytes, extras)], [72, zip("a2-assessment.json", reportBytes)]]);
   const receipt = { schemaVersion: selectedAuthority.r188Transition ? 3 : 2, ...structuredClone(selectedExecution), scope: A2_SCOPE,
@@ -296,6 +301,24 @@ describe("A2 hosted artifact admission", () => {
     await expect(fixture({ authority: r188Authority }).verify()).resolves.toMatchObject({
       candidate, authority: r188Authority, rawArtifactId: 71, assessmentArtifactId: 72, receiptArtifactId: 73,
     });
+  });
+  it("requires the real-era assessment and ordered same-transaction proof on the same-pair receipt path", async () => {
+    const enrolled = structuredClone(r188Authority);
+    enrolled.r188Transition.kind = "same-pair";
+    await expect(fixture({ authority: enrolled }).verify()).resolves.toMatchObject({ authority: enrolled });
+    const missingProfile = fixture({ authority: enrolled });
+    delete missingProfile.report.assessment.assessment.sourceEra;
+    missingProfile.retainReport();
+    await expect(missingProfile.verify()).rejects.toThrow("a2-independent-assessment-unverified");
+    const duplicate = fixture({ authority: enrolled });
+    const tags = duplicate.report.assessment.reset.application!.transition.resetTie.records;
+    tags[2].tag = tags[0].tag;
+    duplicate.retainReport();
+    await expect(duplicate.verify()).rejects.toThrow("a2-independent-assessment-unverified");
+    const swappedEra = fixture({ authority: enrolled });
+    swappedEra.receipt.authority.r188Transition!.kind = "transition";
+    swappedEra.retainReceipt();
+    await expect(swappedEra.verify()).rejects.toThrow("a2-hosted-receipt-mismatch");
   });
   it("rejects a schema-v2 receipt for a resolved r188 transition", async () => {
     const f = fixture({ authority: r188Authority });

@@ -56,6 +56,14 @@ const validCandidate = ({ source, tree, parents, profile, dependencyDigest }) =>
   typeof profile === "string" && profile.length > 0 && /^[a-f0-9]{64}$/.test(dependencyDigest ?? "");
 
 export function acceptedA2Assessment(observed, candidate, authority) {
+  if (authority.r188Transition) {
+    const tie = observed?.reset?.application?.transition?.resetTie;
+    if (observed?.assessment?.sourceEra !== "a2-architecture-foreground-r188-raster/v1" ||
+        tie?.accepted !== true || !Array.isArray(tie.records) ||
+        !same(tie.records.map((record) => record?.tag), ["legacy-reset", "extended-reset", "legacy-return-reset"])) {
+      return false;
+    }
+  }
   return observed?.accepted === true && same(observed.issues, []) &&
     observed.reset?.accepted === true && observed.tilted?.accepted === true &&
     observed.candidate?.commitSha === candidate.source && observed.candidate?.treeSha === candidate.tree &&
@@ -72,8 +80,12 @@ function inspectA2HostedEvidence({ candidate, authority, workflowId, run, attemp
     run.display_title !== `A2 qualification ${candidate.source}`) throw new Error("a2-hosted-run-unverified");
 
   const transition = authority.r188Transition;
-  if (Object.hasOwn(authority, "r188Transition") && (!transition || !same(transition.candidate, candidate))) {
-    throw new Error("a2-r188-candidate-mismatch");
+  if (Object.hasOwn(authority, "r188Transition")) {
+    if (!transition || !same(transition.candidate, candidate)) throw new Error("a2-r188-candidate-mismatch");
+    if (transition.schemaVersion !== 1 || !["transition", "same-pair"].includes(transition.kind) ||
+        !SHA.test(transition.toolingTree ?? "") || !/^[a-f0-9]{64}$/.test(transition.approvalDigest ?? "")) {
+      throw new Error("a2-r188-era-identity-unverified");
+    }
   }
   const requiredSteps = new Map([
     ["Capture A2 observations", ["Authenticate enrolled A2 authority", "Verify trusted capture tooling",

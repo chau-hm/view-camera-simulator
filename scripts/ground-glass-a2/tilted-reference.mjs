@@ -687,9 +687,9 @@ const minimumBarycentricCoordinate = (point, triangle) => {
   return Math.min(1 - b1 - b2, b1, b2);
 };
 
-const verifyCellGeometry = ({ cell, observation, frame, camera, depth }) => {
+const verifyCellGeometry = ({ cell, observation, frame, camera, depth, selection }) => {
   if (!Number.isInteger(cell?.row) || !Number.isInteger(cell?.col) || cell.row < 0 || cell.row >= 64 || cell.col < 0 || cell.col >= 80) fail("cell must identify a selected 80 × 64 survey coordinate");
-  const expected = Object.values(A2_TILTED_WITNESS_SELECTION.states[frame.state.name])
+  const expected = Object.values(selection.states[frame.state.name])
     .find((selection) => selection.row === cell.row && selection.col === cell.col);
   if (!expected || cell.pixelX !== expected.pixelX || cell.pixelY !== expected.pixelY || cell.name !== expected.name || cell.faceIndex !== expected.faceIndex) {
     fail("cell does not match the predeclared geometry-only witness selection");
@@ -712,6 +712,7 @@ const verifyCellGeometry = ({ cell, observation, frame, camera, depth }) => {
   const rayHitResidualMm = vlength(vsub(hitMm, closest));
   if (rayHitResidualMm > RAY_HIT_TOLERANCE_MM) fail("independent first hit contradicts the pixel-centre ray");
   const hitForwardDepthMm = vdot(vsub(hitMm, vmul(camera.originM, 1000)), camera.forward);
+  if (expected.analyticDepthM !== undefined && Math.abs(hitForwardDepthMm / 1000 - expected.analyticDepthM) > 0.000002) fail("source-era geometric depth expectation mismatch");
   const triangleMm = cell.triangleWorldM.map((vertex, index) => {
     const result = vmul(arrayVec3(`triangleWorldM[${index}]`, vertex), 1000);
     return result;
@@ -766,10 +767,10 @@ const verifyCellGeometry = ({ cell, observation, frame, camera, depth }) => {
   return { expected, originM, direction, hitMm, hitForwardDepthMm, rayHitResidualMm, triangleDepthSpreadMm, barycentricInterior, projectedHit, recoveredPosition, gpuObserver, observerPositionMm, reconstruction, geometryPosition, geometricLensNormalObjectDistanceMm };
 };
 
-const verifyRecoveredHiddenCell = (observation, cell, expectedStateName) => {
+const verifyRecoveredHiddenCell = (observation, cell, expectedStateName, selection) => {
   const frame = verifyFrame(observation);
   if (frame.state.name !== expectedStateName) fail("legacy clipped witness belongs to a different tilted state");
-  const expected = A2_TILTED_WITNESS_SELECTION.states[expectedStateName].recovered;
+  const expected = selection.states[expectedStateName].recovered;
   if (!cell || cell.kind !== "clipped" || cell.row !== expected.row || cell.col !== expected.col ||
       cell.pixelX !== expected.pixelX || cell.pixelY !== expected.pixelY ||
       cell.name !== expected.name || cell.faceIndex !== expected.faceIndex) {
@@ -906,12 +907,12 @@ const widenOpticsForBoundaryRemainder = (optical, boundaryRemainderMm) => {
 };
 
 /** Evaluate one preselected actual pixel using independent lens-normal and aperture/film geometry. */
-export const evaluateTiltedReferenceWitness = (observation, cell) => {
+export const evaluateTiltedReferenceWitness = (observation, cell, selection = A2_TILTED_WITNESS_SELECTION) => {
   try {
     const frame = verifyFrame(observation);
     const depth = depth01IntervalFromBits(cell?.sampledDepthBits, frame.camera.nearMm, frame.camera.farMm);
     if (cell.normalizedDepth !== undefined && Math.fround(cell.normalizedDepth) !== depth.depth01) fail("sampled depth float contradicts its retained bit pattern");
-    const geometry = verifyCellGeometry({ cell, observation, frame, camera: frame.camera, depth });
+    const geometry = verifyCellGeometry({ cell, observation, frame, camera: frame.camera, depth, selection });
     const geometricRange = evaluatedIntervalOptics(frame, geometry);
     const atHit = evaluateAtPosition(frame, geometry.hitMm);
     const atObserver = evaluateAtPosition(frame, geometry.observerPositionMm);
@@ -1036,18 +1037,18 @@ export const evaluateTiltedReferenceWitness = (observation, cell) => {
   }
 };
 
-export const evaluateTiltedReferencePair = ({ legacy, extended, role }) => {
+export const evaluateTiltedReferencePair = ({ legacy, extended, role }, selection = A2_TILTED_WITNESS_SELECTION) => {
   const legacyResult = role === "recovered"
     ? (() => {
       try {
-        const hidden = verifyRecoveredHiddenCell(legacy?.observation, legacy?.cell, expectedState(legacy?.observation?.tag).name);
+        const hidden = verifyRecoveredHiddenCell(legacy?.observation, legacy?.cell, expectedState(legacy?.observation?.tag).name, selection);
         return { accepted: hidden.accepted, hidden, issues: [] };
       } catch (error) {
         return { accepted: false, issues: [error instanceof Error ? error.message : String(error)] };
       }
     })()
-    : evaluateTiltedReferenceWitness(legacy.observation, legacy.cell);
-  const extendedResult = evaluateTiltedReferenceWitness(extended.observation, extended.cell);
+    : evaluateTiltedReferenceWitness(legacy.observation, legacy.cell, selection);
+  const extendedResult = evaluateTiltedReferenceWitness(extended.observation, extended.cell, selection);
   const issues = [];
   try {
     const legacyFrame = verifyFrame(legacy.observation), extendedFrame = verifyFrame(extended.observation);

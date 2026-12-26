@@ -253,7 +253,17 @@ export const evaluateA2TiltedAggregate = (applicationCaptureDirectory, fixtureOb
   } catch (error) {
     inputIssues.push(`fixture:observation-file-unavailable-or-invalid:${error instanceof Error ? error.message : String(error)}`);
   }
-  const fixture = evaluateA2GroundGlassTiltedResponseObservation(observation);
+  // The pinned fixture evaluator resolves Git operands against its cwd.
+  // Its module and all imports already belong to this authority checkout.
+  // Only this synchronous Git/source verification sees the candidate cwd.
+  let fixture;
+  const assessorCwd = process.cwd();
+  try {
+    if (candidateContext.repositoryRoot) process.chdir(resolve(candidateContext.repositoryRoot));
+    fixture = evaluateA2GroundGlassTiltedResponseObservation(observation);
+  } finally {
+    process.chdir(assessorCwd);
+  }
   const derived = deriveA2TiltedAggregate(application, fixture, candidateContext);
   const issues = [...inputIssues, ...derived.issues];
   return Object.freeze({

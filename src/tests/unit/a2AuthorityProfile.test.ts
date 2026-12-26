@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -39,6 +40,7 @@ type RegistryEntry = {
   endsAt?: string;
   comparisonPolicy?: Record<string, unknown>;
   r188Transition?: Record<string, unknown>;
+  r188SamePair?: Record<string, unknown>;
 };
 type Registry = { activeSource: string; profiles: RegistryEntry[] };
 type GitEdit =
@@ -276,7 +278,7 @@ beforeEach(() => {
   git("update-ref", "refs/remotes/origin/main", v3Source);
 });
 
-afterEach(() => rmSync(fixtureRoot, { recursive: true, force: true }));
+afterEach(() => rm(fixtureRoot, { recursive: true, force: true }));
 afterAll(() => rmSync(originalModuleDir, { recursive: true, force: true }));
 
 describe("source-bound A2 authority comparison", () => {
@@ -1028,6 +1030,48 @@ describe("exact registered Three r188 transition", () => {
       model.registration.feature = model.record(source);
       expect(() => model.resolveCandidate(source), name).toThrow(failure);
     }
+  }, 30_000);
+
+  it("selects the strict same-pair evaluator only for a reviewed r188 enrollment", () => {
+    const model = fixture(exactCandidatePair());
+    const candidate = commitFrom(model.source, [
+      { kind: "put", path: "src/r188-review-fixture.ts", bytes: "export {};\n" },
+    ], "an ordinary r188 candidate");
+    expect(() => model.resolveCandidate(candidate)).toThrow("same-pair-registration-required");
+    model.profile.r188SamePair = {
+      schemaVersion: 1, scope: model.registration.scope, evaluator: { ...model.registration.evaluator },
+    };
+    expect(() => model.resolveCandidate(candidate)).toThrow("r188-era-ambiguous");
+    delete model.profile.r188Transition;
+    const proof = model.resolveCandidate(candidate).r188Transition;
+    expect(proof).toMatchObject({
+      kind: "same-pair", candidate: { source: candidate },
+      toolingTree: git("rev-parse", `${model.source}:scripts/ground-glass-a2`),
+      evaluator: model.registration.evaluator,
+    });
+    expect(model.resolveCandidate(model.source).r188Transition.candidate.source).toBe(model.source);
+
+    const changedTool = commitFrom(model.source, [
+      { kind: "put", path: "scripts/ground-glass-a2/capture.mjs", bytes: "substitute\n" },
+    ], "changed capture");
+    expect(() => model.resolveCandidate(changedTool)).toThrow("closure-mismatch");
+    const altered = commitFrom(model.source, [
+      { kind: "put", path: "package-lock.json", bytes: exactCandidatePair()[1].bytes + "\n" },
+    ], "unreviewed pair");
+    expect(() => model.resolveCandidate(altered)).toThrow("same-pair-candidate-mismatch");
+    model.profile.r188SamePair = { ...model.profile.r188SamePair, evaluator: { ...model.registration.evaluator, blob: "a".repeat(40) } };
+    expect(() => model.resolveCandidate(candidate)).toThrow("evaluator-unverified");
+    model.profile.r188SamePair = { ...model.profile.r188SamePair, scope: "unreviewed-scope" };
+    expect(() => model.resolveCandidate(candidate)).toThrow("same-pair-record-invalid");
+
+    const r187Model = fixture();
+    delete r187Model.profile.r188Transition;
+    r187Model.profile.r188SamePair = { schemaVersion: 1, scope: model.registration.scope, evaluator: model.registration.evaluator };
+    expect(() => r187Model.resolveCandidate(r187Model.source)).toThrow("same-pair-enrollment-mismatch");
+
+    const rewritten = fixture(exactCandidatePair().map(file => ({ ...file, bytes: file.bytes + "\n" })));
+    delete rewritten.profile.r188Transition;
+    expect(() => rewritten.resolveCandidate(rewritten.source)).toThrow("r188-same-pair-registration-required");
   }, 30_000);
 
   it("denies a missing enrolled evaluator and retains exact in-window proof after authority retirement", () => {

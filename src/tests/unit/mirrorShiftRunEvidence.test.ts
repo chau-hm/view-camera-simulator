@@ -210,7 +210,8 @@ describe("A2 exact seeded source profile", () => {
       [owners]: "01790f6d60aaa3668b9537bb6c17e226e7018fae",
       [router]: "992bb8f1c27a3034ee506797f959cbb4a1504d85",
     };
-    for (const profile of [release, integrated]) {
+    const bridge = { ...integrated, [manifest]: "cf0c4031ab39d80f38d24b5ce05ff2afe146f371" };
+    for (const profile of [release, integrated, bridge]) {
       expect(() => verifyFixture(profile)).not.toThrow();
       for (const field of [registry, owners, router]) {
         const other = profile === release ? integrated : release;
@@ -220,8 +221,13 @@ describe("A2 exact seeded source profile", () => {
       expect(() => verifyFixture({ ...profile, [manifest]: "5637b80b67a757427335ac293c8b2820e9789bed" })).toThrow(/dependency:/);
     }
     for (const path of Object.keys(specialty)) {
-      expect(() => verifyFixture({ ...integrated, [path]: git("rev-parse", `${pinned.source}:${path}`) })).toThrow(/dependency:/);
+      for (const profile of [integrated, bridge]) {
+        expect(() => verifyFixture({ ...profile, [path]: git("rev-parse", `${pinned.source}:${path}`) })).toThrow(/dependency:/);
+      }
     }
+    expect(() => verifyFixture({ ...bridge, "package.json": "e6f1be3befa39f5f7540e88f2f17cd527b6bae5d" })).toThrow("dependency:package.json");
+    expect(() => verifyFixture({ ...bridge, "package-lock.json": "3d549e7dcbeb8f897f75235468859ee2ffdaad4b" })).toThrow("dependency:package-lock.json");
+    expect(() => verifyFixture({ ...bridge, ...release, [manifest]: bridge[manifest] })).toThrow(/dependency:/);
     expect(() => verifyFixture({ ...release, ...specialty })).toThrow(/dependency:/);
   });
 
