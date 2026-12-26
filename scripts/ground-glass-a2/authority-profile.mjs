@@ -318,6 +318,15 @@ function packagePair(git, gitBytes, source) {
   };
 }
 
+function declaresR188(git, gitBytes, source) {
+  const manifest = git("rev-parse", "--verify", `${source}:package.json`);
+  const lock = git("rev-parse", "--verify", `${source}:package-lock.json`);
+  if (manifest === reviewedPairs.successor.manifest.blob || lock === reviewedPairs.successor.lock.blob) return true;
+  const resolved = JSON.parse(gitBytes("cat-file", "blob", lock)).packages;
+  return resolved?.["node_modules/three"]?.version === "0.188.0" ||
+    resolved?.["node_modules/@types/three"]?.version === "0.188.0";
+}
+
 function r188CandidateIdentity(repositoryRoot, candidateSource) {
   const report = classifyA2Candidate({ repositoryRoot, candidateSha: candidateSource });
   if (report.decision !== "A2_CURRENT_QUALIFICATION_REQUIRED") failTransition("candidate-mismatch");
@@ -445,15 +454,8 @@ export function resolveA2Authority({ repositoryRoot, dispatchSha, registry, issu
   }
   // A known r188 enrollment needs the reviewed same-pair era. Missing the
   // registration must not resume the legacy evaluator or issue schema 2.
-  if (candidateSource !== undefined && policyForSource.reviewed) {
-    const manifest = git("rev-parse", "--verify", `${authority.source}:package.json`);
-    const lockBlob = git("rev-parse", "--verify", `${authority.source}:package-lock.json`);
-    const resolved = JSON.parse(gitBytes("cat-file", "blob", lockBlob)).packages;
-    if (manifest === reviewedPairs.successor.manifest.blob || lockBlob === reviewedPairs.successor.lock.blob ||
-        resolved?.["node_modules/three"]?.version === "0.188.0" ||
-        resolved?.["node_modules/@types/three"]?.version === "0.188.0") {
-      fail("r188-same-pair-registration-required");
-    }
+  if (candidateSource !== undefined && policyForSource.reviewed && declaresR188(git, gitBytes, authority.source)) {
+    fail("r188-same-pair-registration-required");
   }
   if (candidateSource !== undefined && transition) {
     const verifyOtherInputs = () => compareGitLsTreeV1(git, selected.source, candidateSource, {
@@ -463,6 +465,11 @@ export function resolveA2Authority({ repositoryRoot, dispatchSha, registry, issu
       issuedAt, repositoryRoot, git, gitBytes, verifyOtherInputs });
     if (r188Transition) return { ...authority, r188Transition };
   }
+  // An enrolled bridge must refuse an unregistered r188 candidate at the
+  // resolver boundary as well as at the later package-equality check.
+  if (candidateSource !== undefined && policyForSource.reviewed &&
+      (transition || git("ls-tree", "-z", authority.source, "--", evaluatorPath)) &&
+      declaresR188(git, gitBytes, candidateSource)) fail("r188-candidate-registration-required");
   return authority;
 }
 

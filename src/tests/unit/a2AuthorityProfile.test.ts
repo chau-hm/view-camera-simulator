@@ -966,7 +966,7 @@ describe("exact registered Three r188 transition", () => {
     const featureProof = model.resolveCandidate(feature).r188Transition;
     expect(featureProof.candidate.source).toBe(feature);
     expect(model.resolveCandidate(model.source)).not.toHaveProperty("r188Transition");
-    expect(model.resolveCandidate(merge)).not.toHaveProperty("r188Transition");
+    expect(() => model.resolveCandidate(merge)).toThrow("r188-candidate-registration-required");
     model.registration.merge = model.record(merge);
     expect(model.resolveCandidate(merge).r188Transition).toMatchObject({
       candidate: { source: merge, tree, parents: [model.source, feature] },
@@ -1009,7 +1009,8 @@ describe("exact registered Three r188 transition", () => {
     model.registration.evaluator.blob = "a".repeat(40);
     expect(() => model.resolveCandidate(feature)).toThrow("evaluator-unverified");
     delete model.profile.r188Transition;
-    expect(model.resolveCandidate(feature)).not.toHaveProperty("r188Transition");
+    expect(() => model.resolveCandidate(feature)).toThrow("r188-candidate-registration-required");
+    expect(model.resolveCandidate(model.source)).not.toHaveProperty("r188Transition");
   }, 30_000);
 
   it("rejects genuine Git objects with mixed, mode-changed, absent, altered or replacement protected inputs", () => {
