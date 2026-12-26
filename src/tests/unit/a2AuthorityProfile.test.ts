@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -16,6 +16,8 @@ const workflow = ".github/workflows/a2-qualification.yml";
 const resolverPath = "scripts/ground-glass-a2/authority-profile.mjs";
 const descriptorPath = "scripts/ground-glass-a2/authority-policy.json";
 const rq1Path = "scripts/rq1a-source-profile.mjs";
+import { classifyA2Candidate } from "../../../scripts/ground-glass-a2/current-dependency-profile.mjs";
+
 const canonicalOrigin = "https://github.com/chau-hm/view-camera-simulator.git";
 const v1Start = "2026-12-10T14:23:57.845Z";
 const v1End = "2026-12-10T15:36:07.967Z";
@@ -36,6 +38,7 @@ type RegistryEntry = {
   status: "active" | "retired" | "revoked";
   endsAt?: string;
   comparisonPolicy?: Record<string, unknown>;
+  r188Transition?: Record<string, unknown>;
 };
 type Registry = { activeSource: string; profiles: RegistryEntry[] };
 type GitEdit =
@@ -74,7 +77,9 @@ function gitWithInput(args: string[], input: string | Buffer): string {
 }
 
 function hashBlob(bytes: string | Buffer): string {
-  return gitWithInput(["hash-object", "-w", "--stdin"], bytes);
+  const file = join(fixtureRoot, "blob-input");
+  writeFileSync(file, bytes);
+  return git("hash-object", "-w", "--no-filters", file);
 }
 
 function commitFrom(parent: string, edits: GitEdit[], title: string): string {
@@ -263,6 +268,8 @@ beforeEach(() => {
   execFileSync("git", ["--git-dir", gitDir, "config", "core.worktree", worktree]);
   mkdirSync(worktree);
   writeFileSync(join(worktree, ".git"), `gitdir: ${gitDir}\n`);
+  copyFileSync(join(process.cwd(), "scripts/ground-glass-a2/current-dependency-profile.mjs"),
+    join(fixtureRoot, "current-dependency-profile.mjs"));
   git("remote", "add", "origin", canonicalOrigin);
   git("config", "user.name", "A2 source-bound tests");
   git("config", "user.email", "a2-source-bound@example.invalid");
@@ -869,4 +876,179 @@ describe("source-bound A2 authority comparison", () => {
       ...input, registry: missingRegistry, profileId: "a2-future-test",
     }, /canonical-history-unverified/);
   });
+});
+
+describe("exact registered Three r188 transition", () => {
+  const r187 = v3Source;
+  const evaluatorPath = "scripts/ground-glass-a2/source-era-r188.mjs";
+  const evaluatorBytes = "export const fixture = true;\n";
+  const issueAt = "2027-01-02T00:00:00.000Z";
+
+  function exactCandidatePair(): Extract<GitEdit, { kind: "put" }>[] {
+    const manifest = JSON.parse(git("show", `${r187}:package.json`));
+    const lock = JSON.parse(git("show", `${r187}:package-lock.json`));
+    for (const input of [manifest, lock.packages[""]]) {
+      input.dependencies.three = "0.188.0";
+      input.devDependencies["@types/three"] = "0.188.0";
+    }
+    const packages = [
+      ["@dimforge/rapier3d-compat", "0.21.0", "rapier3d-compat",
+        "tCl1HPGwOhn5aCQbgqWbOH+Nx/5fnr3IPAnzQuR7zIhC/raqi2yxC6LhvZqjdI2El5hQgY5RDAwDrAjAi2FdPA=="],
+      ["@types/three", "0.188.0", "three",
+        "3X6QHg/isN1e9lCVKr2nrKGTSYQ20j2qRn1YMDOJi1RK2fIpGarD6X6T5+s+o4Tr7Dl6Y4GG6fLKzS70UQTJzw=="],
+      ["three", "0.188.0", "three",
+        "GaivmqgAanchd5Jcw3qV2BY6HwWjkJsYDIuG7MHFNAiVFqrJJjgUtZR+wfCNNIfoWb7pFGcI5nywzfeyvCamYg=="],
+    ];
+    for (const [name, version, filename, integrity] of packages) {
+      Object.assign(lock.packages[`node_modules/${name}`], {
+        version, resolved: `https://registry.npmjs.org/${name}/-/${filename}-${version}.tgz`, integrity: `sha512-${integrity}`,
+      });
+    }
+    lock.packages["node_modules/@types/three"].dependencies["@dimforge/rapier3d-compat"] = "~0.21.0";
+    const pair = [
+      { kind: "put", path: "package.json", bytes: JSON.stringify(manifest, null, 2) + "\n" },
+      { kind: "put", path: "package-lock.json", bytes: JSON.stringify(lock, null, 2) + "\n" },
+    ] satisfies Extract<GitEdit, { kind: "put" }>[];
+    expect(pair.map(({ bytes }) => hashBlob(bytes))).toEqual([
+      "e6f1be3befa39f5f7540e88f2f17cd527b6bae5d", "3d549e7dcbeb8f897f75235468859ee2ffdaad4b",
+    ]);
+    return [...pair];
+  }
+
+  function fixture(extra: GitEdit[] = []) {
+    const resolverBlob = hashBlob(readFileSync(join(process.cwd(), resolverPath)));
+    const source = commitFrom(r187, [
+      { kind: "put", path: resolverPath, bytes: gitBytes("cat-file", "blob", resolverBlob) },
+      { kind: "put", path: descriptorPath, bytes: descriptorBytes },
+      { kind: "put", path: evaluatorPath, bytes: evaluatorBytes },
+      ...extra,
+    ], "r187 transition resolver fixture");
+    const record = (candidateSource: string) => {
+      const info = classifyA2Candidate({ repositoryRoot: worktree, candidateSha: candidateSource });
+      return {
+        candidate: { source: info.candidateSha, tree: info.candidateTree, parents: info.candidateParents,
+          profile: info.profileId, dependencyDigest: info.dependencyDigest },
+        dispatchSha: source, revoked: false, startsAt: "2027-01-01T12:00:00Z", endsAt: "2027-01-03T12:00:00Z",
+      };
+    };
+    const registration = {
+      schemaVersion: 1, scope: "architecture-foreground-reset-and-tilted-webgl2-v1",
+      evaluator: { blob: hashBlob(evaluatorBytes), sha256: createHash("sha256").update(evaluatorBytes).digest("hex") },
+      feature: null as ReturnType<typeof record> | null,
+      merge: null as ReturnType<typeof record> | null,
+      canonical: null as ReturnType<typeof record> | null,
+    };
+    const profile: RegistryEntry = {
+      profileId: "a2-r188-fixture", source, startsAt: "2027-01-01T00:00:00Z", status: "active",
+      comparisonPolicy: {
+        schemaVersion: 1, comparatorVersion: "git-ls-tree-v1", policyId: "a2-as2-v1", resolverBlob,
+        descriptorSha256: createHash("sha256").update(descriptorBytes).digest("hex"),
+      },
+      r188Transition: registration,
+    };
+    const registry = { activeSource: source, profiles: [profile] };
+    const resolveCandidate = (candidateSource: string, options: Record<string, unknown> = {}) => {
+      git("update-ref", "refs/remotes/origin/main", source);
+      return resolveA2Authority({ repositoryRoot: worktree, dispatchSha: source, registry, issuedAt: issueAt,
+        issuing: true, candidateSource, ...options });
+    };
+    return { source, record, registration, profile, registry, resolveCandidate };
+  }
+
+  it("adopts only the exact feature or independently registered ordered merge and preserves ordinary r187", () => {
+    const model = fixture();
+    const feature = commitFrom(model.source, exactCandidatePair(), "exact pair feature");
+    const tree = git("rev-parse", `${feature}^{tree}`);
+    const merge = git("commit-tree", tree, "-p", model.source, "-p", feature, "-m", "separate merge");
+    model.registration.feature = model.record(feature);
+    const featureProof = model.resolveCandidate(feature).r188Transition;
+    expect(featureProof.candidate.source).toBe(feature);
+    expect(model.resolveCandidate(model.source)).not.toHaveProperty("r188Transition");
+    expect(model.resolveCandidate(merge)).not.toHaveProperty("r188Transition");
+    model.registration.merge = model.record(merge);
+    expect(model.resolveCandidate(merge).r188Transition).toMatchObject({
+      candidate: { source: merge, tree, parents: [model.source, feature] },
+      evaluator: model.registration.evaluator, packagePair: featureProof.packagePair,
+    });
+    expect(model.resolveCandidate(merge).r188Transition.approvalDigest).not.toBe(featureProof.approvalDigest);
+    const canonical = git("commit-tree", tree, "-p", model.source, "-m", "separate canonical");
+    model.registration.canonical = model.record(canonical);
+    expect(model.resolveCandidate(canonical).r188Transition.candidate.source).toBe(canonical);
+    const differentBase = git("commit-tree", tree, "-p", feature, "-m", "distinct canonical base");
+    model.registration.canonical = model.record(differentBase);
+    expect(() => model.resolveCandidate(differentBase)).toThrow("canonical-base-mismatch");
+    const reversed = git("commit-tree", tree, "-p", feature, "-p", model.source, "-m", "reversed parents");
+    model.registration.merge = model.record(reversed);
+    expect(() => model.resolveCandidate(reversed)).toThrow("merge-parents-mismatch");
+    model.registration.merge = model.record(feature);
+    expect(() => model.resolveCandidate(feature)).toThrow("record-invalid");
+  }, 30_000);
+
+  it("rejects invalid scope, old or expired approvals, wrong dispatch, mismatched operands and unknown enrollment", () => {
+    const model = fixture();
+    const feature = commitFrom(model.source, exactCandidatePair(), "exact pair feature");
+    model.registration.feature = model.record(feature);
+    expect(() => model.resolveCandidate(feature, { issuedAt: "2027-01-01T11:59:59Z" })).toThrow("approval-ineligible");
+    expect(() => model.resolveCandidate(feature, { issuedAt: "2027-01-03T12:00:00Z" })).toThrow("approval-ineligible");
+    model.registration.feature.revoked = true;
+    expect(() => model.resolveCandidate(feature)).toThrow("approval-ineligible");
+    model.registration.feature.revoked = false;
+    const record = model.record(feature);
+    for (const key of ["tree", "dependencyDigest", "profile"] as const) {
+      model.registration.feature = { ...record, candidate: { ...record.candidate, [key]: "a".repeat(64).slice(0, key === "tree" ? 40 : 64) } };
+      expect(() => model.resolveCandidate(feature)).toThrow("candidate-mismatch");
+    }
+    model.registration.feature = { ...record, dispatchSha: r187 };
+    expect(() => model.resolveCandidate(feature)).toThrow("dispatch-mismatch");
+    model.registration.feature = record;
+    model.registration.scope = "another-scene";
+    expect(() => model.resolveCandidate(feature)).toThrow("record-invalid");
+    model.registration.scope = "architecture-foreground-reset-and-tilted-webgl2-v1";
+    model.registration.evaluator.blob = "a".repeat(40);
+    expect(() => model.resolveCandidate(feature)).toThrow("evaluator-unverified");
+    delete model.profile.r188Transition;
+    expect(model.resolveCandidate(feature)).not.toHaveProperty("r188Transition");
+  }, 30_000);
+
+  it("rejects genuine Git objects with mixed, mode-changed, absent, altered or replacement protected inputs", () => {
+    const model = fixture();
+    const pair = exactCandidatePair();
+    const cases: [string, GitEdit[], string][] = [
+      ["manifest only", [pair[0]], "package-pair-mismatch"],
+      ["lock only", [pair[1]], "package-pair-mismatch"],
+      ["executable", [...pair, { kind: "put", path: "package.json", bytes: pair[0].bytes, mode: "100755" }], "object-unverified:package.json"],
+      ["whitespace", [...pair, { kind: "put", path: "package-lock.json", bytes: pair[1].bytes + "\n" }], "package-pair-mismatch"],
+      ["missing lock", [pair[0], { kind: "remove", path: "package-lock.json" }], "object-unverified:package-lock.json"],
+      ["resolution override", [...pair, { kind: "put", path: ".npmrc", bytes: "ignore-scripts=false\n" }], "closure-mismatch"],
+      ["capture override", [...pair, { kind: "put", path: "scripts/ground-glass-a2/capture.mjs", bytes: "fixture\n" }], "closure-mismatch"],
+      ["evaluator override", [...pair, { kind: "put", path: evaluatorPath, bytes: "fixture\n" }], "closure-mismatch"],
+    ];
+    for (const [name, edits, failure] of cases) {
+      const source = commitFrom(model.source, edits, name);
+      model.registration.feature = model.record(source);
+      expect(() => model.resolveCandidate(source), name).toThrow(failure);
+    }
+  }, 30_000);
+
+  it("denies a missing enrolled evaluator and retains exact in-window proof after authority retirement", () => {
+    const missing = fixture([{ kind: "remove", path: evaluatorPath }]);
+    const candidate = commitFrom(missing.source, exactCandidatePair(), "missing evaluator target");
+    missing.registration.feature = missing.record(candidate);
+    expect(() => missing.resolveCandidate(candidate)).toThrow("object-unverified:" + evaluatorPath);
+
+    const model = fixture();
+    const feature = commitFrom(model.source, exactCandidatePair(), "exact pair feature");
+    model.registration.feature = model.record(feature);
+    const original = model.resolveCandidate(feature).r188Transition;
+    const successor = commitFrom(feature, [], "a later enrolled canonical source");
+    model.profile.status = "retired";
+    model.profile.endsAt = "2027-01-04T00:00:00Z";
+    model.registry.activeSource = successor;
+    model.registry.profiles.push({ ...model.profile, profileId: "a2-r188-successor-fixture",
+      source: successor, status: "active", startsAt: model.profile.endsAt, endsAt: undefined });
+    expect(model.resolveCandidate(feature, { issuing: false, profileId: model.profile.profileId }).r188Transition).toEqual(original);
+    expect(() => model.resolveCandidate(feature, { issuing: true, profileId: model.profile.profileId })).toThrow("version-ineligible");
+    model.profile.status = "revoked";
+    expect(() => model.resolveCandidate(feature, { issuing: false, profileId: model.profile.profileId })).toThrow("version-ineligible");
+  }, 30_000);
 });

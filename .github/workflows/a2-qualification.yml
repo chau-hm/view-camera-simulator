@@ -52,6 +52,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --no-tags --no-write-fetch-head origin "$SOURCE_SHA"
+          node scripts/ground-glass-a2/historical-profile.mjs --acquire
           identity="$(node scripts/ground-glass-a2/authority-profile.mjs)"
           printf 'A2_AUTHORITY_IDENTITY=%s\n' "$identity" >> "$GITHUB_ENV"
       - name: Prepare historical baseline source
@@ -112,11 +115,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --no-tags --no-write-fetch-head origin "$SOURCE_SHA"
+          node scripts/ground-glass-a2/historical-profile.mjs --acquire
           identity="$(node scripts/ground-glass-a2/authority-profile.mjs)"
           printf 'A2_AUTHORITY_IDENTITY=%s\n' "$identity" >> "$GITHUB_ENV"
       - name: Prepare historical baseline source
         working-directory: candidate
         run: node ../authority/scripts/ground-glass-a2/historical-profile.mjs --acquire
+      - name: Verify trusted assessment inputs
+        run: node authority/scripts/ground-glass-a2/candidate-execution.mjs verify candidate "$SOURCE_SHA"
       - name: Install trusted assessor dependencies
         working-directory: authority
         run: npm ci --ignore-scripts

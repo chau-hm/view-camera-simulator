@@ -34,9 +34,33 @@ export const a2CandidateIdentity = ({ candidateSha, candidateTree, candidatePare
   source: candidateSha, tree: candidateTree, parents: candidateParents, profile: profileId, dependencyDigest,
 });
 
+export const A2_R188_RAW_MARKER = "a2-r188-transition.json";
+
+export function a2R188Marker(execution, candidate) {
+  return JSON.stringify({ ...execution, scope: A2_SCOPE, candidate }) + "\n";
+}
+
+export function verifyA2R188Inventory(inventory, execution, candidate) {
+  const markers = inventory.filter(({ path }) => path === A2_R188_RAW_MARKER);
+  if (!Object.hasOwn(execution?.authority ?? {}, "r188Transition")) {
+    if (markers.length) throw new Error("a2-unexpected-r188-observation-marker");
+    return;
+  }
+  const marker = a2R188Marker(execution, candidate);
+  if (markers.length !== 1 || markers[0].bytes !== Buffer.byteLength(marker) ||
+      markers[0].sha256 !== digest(marker).slice(7)) throw new Error("a2-r188-observation-marker-mismatch");
+}
+
 const validCandidate = ({ source, tree, parents, profile, dependencyDigest }) => SHA.test(source ?? "") &&
   SHA.test(tree ?? "") && Array.isArray(parents) && parents.every((parent) => SHA.test(parent)) &&
   typeof profile === "string" && profile.length > 0 && /^[a-f0-9]{64}$/.test(dependencyDigest ?? "");
+
+export function acceptedA2Assessment(observed, candidate, authority) {
+  return observed?.accepted === true && same(observed.issues, []) &&
+    observed.reset?.accepted === true && observed.tilted?.accepted === true &&
+    observed.candidate?.commitSha === candidate.source && observed.candidate?.treeSha === candidate.tree &&
+    observed.candidate?.cleanTrackedAndUntrackedSource === true && observed.assessment?.revision === authority.executionSha;
+}
 
 function inspectA2HostedEvidence({ candidate, authority, workflowId, run, attempt, jobs, raw, assessed, retained, receipt, report, reportBytes, inventory }) {
   if (!validCandidate(candidate)) throw new Error("a2-candidate-identity-unverified");
@@ -47,9 +71,18 @@ function inspectA2HostedEvidence({ candidate, authority, workflowId, run, attemp
     run.event !== "workflow_dispatch" || run.status !== "completed" || run.conclusion !== "success" ||
     run.display_title !== `A2 qualification ${candidate.source}`) throw new Error("a2-hosted-run-unverified");
 
+  const transition = authority.r188Transition;
+  if (Object.hasOwn(authority, "r188Transition") && (!transition || !same(transition.candidate, candidate))) {
+    throw new Error("a2-r188-candidate-mismatch");
+  }
   const requiredSteps = new Map([
-    ["Capture A2 observations", ["Authenticate enrolled A2 authority", "Verify trusted capture tooling", "Run A2 browser captures and fixtures", "Retain raw A2 observations"]],
-    ["Independently assess A2 observations", ["Authenticate enrolled A2 authority", "Replay immutable historical A2 evidence", "Retrieve exact raw artifact", "Recompute A2 application and fixture acceptance", "Retain independent A2 assessment", "Bind retained A2 artifacts", "Retain A2 qualification receipt"]],
+    ["Capture A2 observations", ["Authenticate enrolled A2 authority", "Verify trusted capture tooling",
+      ...(transition ? ["Install candidate dependencies and Chromium"] : []),
+      "Run A2 browser captures and fixtures", "Retain raw A2 observations"]],
+    ["Independently assess A2 observations", ["Authenticate enrolled A2 authority",
+      ...(transition ? ["Verify trusted assessment inputs", "Install trusted assessor dependencies"] : []),
+      "Replay immutable historical A2 evidence", "Retrieve exact raw artifact", "Recompute A2 application and fixture acceptance",
+      "Retain independent A2 assessment", "Bind retained A2 artifacts", "Retain A2 qualification receipt"]],
   ]);
   for (const [name, steps] of requiredSteps) {
     const matches = jobs.filter((job) => job.name === name);
@@ -65,15 +98,15 @@ function inspectA2HostedEvidence({ candidate, authority, workflowId, run, attemp
     }
   }
 
-  const observed = report.assessment;
-  if (report.scope !== A2_SCOPE || !same(report.execution, { repository: A2_REPOSITORY, authority, runId: run.id, attempt }) ||
-      !same(report.candidate, candidate) || !same(report.raw, inventory) || observed?.accepted !== true ||
-      !same(observed.issues, []) || observed.reset?.accepted !== true || observed.tilted?.accepted !== true ||
-      observed.candidate?.commitSha !== candidate.source || observed.candidate?.treeSha !== candidate.tree ||
-      observed.candidate?.cleanTrackedAndUntrackedSource !== true || observed.assessment?.revision !== authority.executionSha) {
+  const execution = { repository: A2_REPOSITORY, authority, runId: run.id, attempt };
+  verifyA2R188Inventory(inventory, execution, candidate);
+  if (report.scope !== A2_SCOPE || !same(report.execution, execution) || Object.hasOwn(report, "r188Transition") ||
+      !same(report.candidate, candidate) || !same(report.raw, inventory) ||
+      !acceptedA2Assessment(report.assessment, candidate, authority)) {
     throw new Error("a2-independent-assessment-unverified");
   }
-  if (!receipt || receipt.schemaVersion !== 2 || receipt.repository !== A2_REPOSITORY ||
+  if (!receipt || receipt.schemaVersion !== (transition ? 3 : 2) || Object.hasOwn(receipt, "r188Transition") ||
+      receipt.repository !== A2_REPOSITORY ||
     receipt.scope !== A2_SCOPE || receipt.decision !== "A2_CURRENT_CANDIDATE_QUALIFIED" ||
     !same(receipt.candidate, candidate) || !same(receipt.authority, authority) ||
     receipt.runId !== run.id || receipt.attempt !== attempt ||
@@ -213,7 +246,7 @@ export async function verifyA2HostedCandidate({ candidate, repositoryRoot = proc
       ?.steps?.find((step) => step.name === "Retain A2 qualification receipt")?.completed_at;
     if (!Number.isFinite(Date.parse(issuedAt))) throw new Error("a2-hosted-issuance-time-unverified");
     const authority = resolveAuthority({ repositoryRoot, dispatchSha: run.head_sha, registry,
-      issuedAt, issuing: false, profileId: receipt.authority?.profileId });
+      issuedAt, issuing: false, profileId: receipt.authority?.profileId, candidateSource: candidate.source });
     const reportBytes = await extractArtifact(request, "assessment", assessed, directory);
     const inventory = await extractArtifact(request, "raw", raw, directory);
     return inspectA2HostedEvidence({ candidate, authority, workflowId: workflow.id, run, attempt: run.run_attempt,
