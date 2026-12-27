@@ -242,6 +242,13 @@ describe("qualified artifact read-only verification", () => {
       artifacts: artifacts.map(a => ({ ...a, workflow_run: metadata(40, base), expired: true })) } }).stderr).toContain("artifact-changed");
     expect(check({ "pulls/42/reviews?per_page=100": [] }).stderr).toContain("independent-review-unverified");
     expect(check({}, selection, "moved").stderr).toContain("retained-workflow-main-moved");
+    for (const path of ["scripts/release-pages-inspect.py", "scripts/verify-published-pages.mjs"]) {
+      const reader = join(f.repoRoot, path);
+      const original = readFileSync(reader);
+      writeFileSync(reader, "unreviewed");
+      expect(check().stderr).toContain("modified-consumer");
+      writeFileSync(reader, original);
+    }
     writeFileSync(file("qualification"), JSON.stringify({ ...evidence, qualification: {} }));
     f.repack();
     expect(check({ "actions/artifacts/22": { ...f.retained, name: "single-qualified-pages-21-1" } }).stderr).toContain("qualified-verifier-record-invalid");

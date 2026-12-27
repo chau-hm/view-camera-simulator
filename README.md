@@ -337,7 +337,7 @@ completion. Missing logs, expired artifacts, inaccessible runs, changed workflow
 policy, main movement during verification, and any identity mismatch fail closed.
 Actions artifact retention is
 finite; this preflight is not rollback storage, cross-run deployment or release
-approval. Production continues to use the existing isolated promotion path.
+approval. Only the manual Exact Pages release workflow can publish an approved package.
 
 Archive names are preserved exactly, but before creating the extraction
 directory the extractor compares every file and directory prefix using Unicode
@@ -375,7 +375,7 @@ The separate qualified reader takes the issuer run, attempt and qualified
 artifact ID. It authenticates the issued evidence and checks invalidation.
 The caller still has to bind the returned source and record to its request,
 check current eligibility and seek protected approval. Neither direct check
-publishes. The ordinary deployment workflow still uses discovery.
+publishes. PC6 requires the exact current main and its original CI attempt.
 
 
 A successful canonical main push produces a Pages candidate after ordinary CI,
@@ -383,7 +383,7 @@ using the same checked source and typecheck. Root Production Preview remains a
 separate bundle. The Pages bundle uses the after-typecheck profile, is tested
 as a prebuilt subpath payload, pinned, uploaded for 30 days and verified after
 a fresh download. Main CI does not deploy. The standalone pilot remains a checked
-diagnostic producer; older reviewed two-run candidates are still supported.
+diagnostic producer. Older two-run records remain readable as history.
 
 ```bash
 git fetch origin

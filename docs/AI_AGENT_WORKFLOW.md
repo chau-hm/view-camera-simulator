@@ -489,8 +489,17 @@ and payload, invalidations and any intervening incident.
 Before release, confirm legacy workflows remain disabled, the environment
 permits only `main` with required review, and no competing or pending publisher
 exists. Exclude external writers and reruns of older definitions. Stop on
-uncertainty. The current Pages CI workflow has no deploy job. Older checkouts
-and workflow revisions can still contain writers.
+uncertainty. The Pages CI job named `deploy` only rejects legacy pushes after CI.
+It has no permissions. Older revisions can still contain writers.
+
+Before merging a PC6 change, independently review the exact base, PR head,
+temporary merge, integrated tree and workflow inputs. The workflow pins the
+Git listing of its readers, including the package and public-site inspectors.
+Check that digest independently against the proposed tree. A controller
+change requires direct v7 evidence on the changed head and integration.
+An ordinary collaborator approval on the exact head and a normal two-parent
+merge are required. Verify the actual main event, evidence and build before
+considering publication. Stop if the live authority read is unavailable.
 
 Preserve `origin/production`. Never push or rebuild it for publication.
 `npm run promote:production` fails before Git. `npm run promote:preflight`
