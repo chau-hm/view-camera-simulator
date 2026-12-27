@@ -110,6 +110,14 @@ describe("original Pages events under the proposed consumer", () => {
     const event = { ...pushed, ...change };
     expect(() => projection(event, event.ref)).toThrow();
   });
+  it("uses the checked-out integration when synchronize still reports the previous merge", () => {
+    const event = { ...prEvent, before: base, after: feature, pull_request: { ...pull, merge_commit_sha: tree } };
+    expect(projection(event, prRef, "pull_request")).toMatchObject({ role: "M", source: commit, base, head: feature });
+    for (const change of [{ action: "opened" }, { after: base }, { before: feature },
+      { pull_request: { ...pull, merge_commit_sha: "invalid" } }]) {
+      expect(() => projection({ ...event, ...change }, prRef, "pull_request")).toThrow("pr-event");
+    }
+  });
   it("denies foreign PR repos, main head, wrong refs, squash, reordered parents or cumulative pushes", () => {
     for (const bad of [{ ...pull, base: { ...pull.base, ref: "other" } }, { ...pull, head: { ...pull.head, ref: "main" } },
       ...["base", "head"].map(side => ({ ...pull, [side]: { ...pull[side as "base" | "head"], repo: { ...repo, id: 1 } } }))]) {

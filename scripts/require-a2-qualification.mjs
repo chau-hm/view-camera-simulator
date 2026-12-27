@@ -265,7 +265,9 @@ export async function measureA2Inputs({ repositoryRoot, trusted, registry, polic
 }
 
 function transport(path, limit) {
-  const bytes = execFileSync("gh", ["api", "--allow-escape-sequences", "-H", "X-GitHub-Api-Version: 2026-03-10",
+  // The step-log API version omits merge_commit_sha on PR responses.
+  const version = path.endsWith("/logs") ? "2026-03-10" : "2022-11-28";
+  const bytes = execFileSync("gh", ["api", "--allow-escape-sequences", "-H", "X-GitHub-Api-Version: " + version,
     "repos/" + repository + path], { timeout: 180000, maxBuffer: limit || 16 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] });
   return limit ? bytes : uniqueJson(bytes);
 }
@@ -294,9 +296,13 @@ export function originalEvent(env, bytes, candidate) {
     const [base, head] = parents;
     const branch = featureBranch(pr.head.ref);
     checkPull(pr, { number: event.number, base, head, branch });
+    // A synchronize webhook can predate regeneration of the test merge.
+    // Its hint never selects M. openGraph checks the live merge both times.
+    const synchronized = event.action === "synchronize" && event.after === head &&
+      validSha(event.before) && event.before !== head && validSha(pr.merge_commit_sha);
     insist(["opened", "synchronize", "reopened"].includes(event.action) && pr.state === "open" &&
       parents.length === 2 && ref === "refs/pull/" + event.number + "/merge" &&
-      (!pr.merge_commit_sha || pr.merge_commit_sha === source), "pr-event");
+      (pr.merge_commit_sha == null || pr.merge_commit_sha === source || synchronized), "pr-event");
     return { ...common, role: "M", number: event.number, action: event.action, base, head, branch };
   }
   insist(name === "push" && ref.startsWith("refs/heads/") && event.ref === ref && event.after === source &&

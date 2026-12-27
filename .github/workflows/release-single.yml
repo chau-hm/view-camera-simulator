@@ -1,4 +1,4 @@
-# Reviewed PC6 inputs: sha256:855e2301f8cf0ed9a925630ad1013e43f5dc8bfde41fae66580c374027b5dcb0
+# Reviewed PC6 inputs: sha256:28df69e3a6f95eab96343ad2d475ef930f5a670cdc793c01c6f8a3b16dbc5daa
 name: Exact Pages release
 on:
   workflow_dispatch:
