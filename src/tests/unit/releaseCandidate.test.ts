@@ -99,7 +99,7 @@ describe('release candidate discovery', () => {
     const bytes = Buffer.from(yaml);
     const blob = createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
     expect(blob).toBe(SUCCESSOR_PAGES);
-    const producer = yaml.slice(yaml.indexOf('      - name: Build and identify candidate'), yaml.indexOf('\n  feature-push-routing:'));
+    const producer = yaml.slice(yaml.indexOf('      - name: Build and identify candidate'), yaml.indexOf('\n  deploy:'));
     expect(producer.match(/github\.event_name == 'push'/g)).toHaveLength(7);
     expect(producer.match(/github\.ref == 'refs\/heads\/main'/g)).toHaveLength(7);
     expect(producer).toContain('prepare-after-typecheck');
@@ -240,6 +240,7 @@ describe('shared eligibility and actual selector orchestration', () => {
   }
   it.each([
     ['current pair', 'accepted'], ['pre-A2 pair without A2 step', 'accepted'],
+    ['missing binding', 'UNVERIFIED'], ['failed binding', 'INELIGIBLE'],
     ['missing A2 step', 'UNVERIFIED'], ['duplicate A2 step', 'UNVERIFIED'],
     ['skipped A2 step', 'INELIGIBLE'], ['failed A2 step', 'INELIGIBLE'],
     ['old historical workflow', 'INELIGIBLE'], ['old Pages workflow', 'INELIGIBLE'],
@@ -275,6 +276,10 @@ describe('shared eligibility and actual selector orchestration', () => {
       const job = f.ciJobs.find((entry: { name: string }) => entry.name === 'historical-qualification / Historical evidence decision');
       const step = { name: 'Require the A2 decision for current source', status: 'completed', conclusion: 'success' };
       if (variant !== 'missing A2 step' && variant !== 'pre-A2 pair without A2 step') job.steps.push(step);
+      if (f.blobs[pages] === SUCCESSOR_PAGES && variant !== 'missing binding') {
+        job.steps.push({ name: 'Bind the historical result upload', status: 'completed',
+          conclusion: variant === 'failed binding' ? 'failure' : 'success' });
+      }
       if (variant === 'duplicate A2 step') job.steps.push({ ...step });
       if (variant === 'skipped A2 step') step.conclusion = 'skipped';
       if (variant === 'failed A2 step') step.conclusion = 'failure';

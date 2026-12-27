@@ -87,7 +87,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git hash-object --no-filters scripts/require-a2-qualification.mjs)" = "5cf5381609b30c583bb37c1073e2a66107f139eb"
-          test "$(git hash-object --no-filters scripts/release-run-identity.mjs)" = "1cead79b0d9f2453372e4f9cebc50e9ecfbcd5cd"
+          test "$(git hash-object --no-filters scripts/release-run-identity.mjs)" = "0a95f83cab9018061557c7cdaec7f4fd5c2db474"
           node scripts/require-a2-qualification.mjs
 
       - name: Preserve machine-readable qualification result

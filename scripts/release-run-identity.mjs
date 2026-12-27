@@ -77,9 +77,9 @@ export function a2ConsumerPolicy() {
   const pins = workflow.match(/^# Reviewed PC6 inputs: sha256:[a-f0-9]{64}$/gm);
   insist(pins?.length === 1 && pins[0] === '# Reviewed PC6 inputs: ' + a2Digest(files) &&
     files.split('\0').length === governance.length + 1, 'unreviewed-controller');
-  for (const path of [...governance, controller]) {
-    insist(git('hash-object', '--no-filters', '--', path) === git('rev-parse', 'HEAD:' + path), 'modified-consumer');
-  }
+  const paths = [...governance, controller];
+  insist(git('hash-object', '--no-filters', '--', ...paths) ===
+    git('rev-parse', ...paths.map(path => 'HEAD:' + path)), 'modified-consumer');
   return { version, head: git('rev-parse', 'HEAD').trim(), digest: a2Digest(workflow),
     canonical: workflow === git('show', 'refs/remotes/origin/main:' + controller),
     executionSha: 'ad91440718c6d9462e31b6d47fc422e859972d06', workflowId: 448490555,

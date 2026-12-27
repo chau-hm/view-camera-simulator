@@ -12,8 +12,8 @@ export const RETRIEVAL_PAGES_BLOB = 'c0fad04adc0a77d29397c5c0d3a04f012d98a743';
 // Exact current A2 gate transition and its matching historical lane.
 export const A2_PAGES_BLOB = '29e71a0044f32bc8d9000a34029e27d068dedc22';
 export const A2_HISTORICAL_WORKFLOW_BLOB = 'ea4b003250471a26b3546f9ced1a4bb5492df2b2';
-export const SUCCESSOR_PAGES = 'f50813db66b6f52259459c32f2af87e2915782f0';
-export const SUCCESSOR_WORKFLOW = 'fc8fefa479c707fb8c1c7857a859602509c72131';
+export const SUCCESSOR_PAGES = '6363f12ed558174e0fd55e4abcebda396db5786f';
+export const SUCCESSOR_WORKFLOW = 'e8199c0ae95594477844826a36b31975d265f483';
 export const SUCCESSOR_CALLER = '5cf5381609b30c583bb37c1073e2a66107f139eb';
 export const A2_QUALIFICATION_STEP = 'Require the A2 decision for current source';
 export const isIntegratedPagesBlob = (blob) => [INTEGRATED_PAGES_BLOB, RETRIEVAL_PAGES_BLOB, A2_PAGES_BLOB, SUCCESSOR_PAGES].includes(blob);
