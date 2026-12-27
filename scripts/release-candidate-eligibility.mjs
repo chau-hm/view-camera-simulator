@@ -1,8 +1,6 @@
 import { RQ1A_VALIDATION_BLOBS } from "./rq1a-source-profile.mjs";
-import { REPO, verifyRun } from './release-run-identity.mjs';
-export { REPO, verifyRun };
-export const REPO_ID = 1283640696;
-export const MAX_ARCHIVE = 128 * 1024 * 1024;
+import { REPO, verifyRun, verifyArtifactMetadata } from './release-run-identity.mjs';
+export { REPO, verifyRun, verifyArtifactMetadata, REPO_ID, MAX_ARCHIVE } from './release-run-identity.mjs';
 // Updating trusted workflow definitions requires independent review of this policy.
 export const WORKFLOWS = {
   '.github/workflows/pages.yml': '37490702733b5130bd9ec125e0d41102751ed004',
@@ -13,10 +11,13 @@ export const INTEGRATED_PAGES_BLOB = '1f2f97b115ec4baf1b18ab8f3777eabe6efaa81e';
 export const RETRIEVAL_PAGES_BLOB = 'c0fad04adc0a77d29397c5c0d3a04f012d98a743';
 // Exact current A2 gate transition and its matching historical lane.
 export const A2_PAGES_BLOB = '29e71a0044f32bc8d9000a34029e27d068dedc22';
+// Only the legacy deploy job changed. Both producers require the same A2 lane.
+export const RETIRED_DEPLOY_PAGES_BLOB = 'a54671efc7797b80a1e404fede05849d744fbd08';
+const isA2Pages = (blob) => blob === A2_PAGES_BLOB || blob === RETIRED_DEPLOY_PAGES_BLOB;
 export const A2_HISTORICAL_WORKFLOW_BLOB = 'ea4b003250471a26b3546f9ced1a4bb5492df2b2';
 export const A2_QUALIFICATION_STEP = 'Require the A2 decision for current source';
-export const isIntegratedPagesBlob = (blob) => [INTEGRATED_PAGES_BLOB, RETRIEVAL_PAGES_BLOB, A2_PAGES_BLOB].includes(blob);
-export const hasRetrievalProfile = (blob) => [RETRIEVAL_PAGES_BLOB, A2_PAGES_BLOB].includes(blob);
+export const isIntegratedPagesBlob = (blob) => blob === INTEGRATED_PAGES_BLOB || hasRetrievalProfile(blob);
+export const hasRetrievalProfile = (blob) => blob === RETRIEVAL_PAGES_BLOB || isA2Pages(blob);
 export const RETRIEVAL_SOURCE_BLOBS = Object.freeze({ 'scripts/retrieve-ci-artifact.mjs': '905c6894b1e499be54e9025001c0308073fedd45', 'scripts/extract-pages-artifact.py': '716bdcc4e0f5ee7d74dbe68faf702672b9919914' });
 // The integrated workflow calls source-side build and Preview code. Pin the
 // reviewed profile independently of producer-declared manifest metadata.
@@ -63,7 +64,10 @@ export function integratedBuildProfile(blobs) {
   if (pages === INTEGRATED_PAGES_BLOB) return INTEGRATED_SOURCE_BLOBS;
   // The A2 transition was reviewed only with the split journey, reload
   // budget and original package. Never infer another era from individual files.
-  if (pages === A2_PAGES_BLOB) return RELOAD_BUDGET_BUILD_SOURCE_BLOBS;
+  if (isA2Pages(pages)) return {
+    ...RELOAD_BUDGET_BUILD_SOURCE_BLOBS,
+    'scripts/require-a2-qualification.mjs': 'd3f6c33d12b461e71afcdac14b97900a58ce15b0',
+  };
   if (pages !== RETRIEVAL_PAGES_BLOB) return null;
   if (blobs['package.json'] === RQ1A_VALIDATION_BLOBS['package.json']) {
     return blobs[PAGES_ARTIFACT_SPEC] === RELOAD_BUDGET_BLOB
@@ -112,14 +116,6 @@ export function requireJob(jobs, name, steps) {
   return selected[0];
 }
 
-export function verifyArtifactMetadata(artifact, { artifactId, producerId, attempt, source, now = Date.now() }) {
-  if (String(artifact.id) !== artifactId || artifact.name !== `pages-candidate-${producerId}-${attempt}` || artifact.expired !== false ||
-      !Number.isSafeInteger(artifact.size_in_bytes) || artifact.size_in_bytes <= 0 || artifact.size_in_bytes > MAX_ARCHIVE ||
-      !/^sha256:[a-f0-9]{64}$/.test(artifact.digest ?? '') || !Number.isFinite(Date.parse(artifact.created_at)) || !Number.isFinite(Date.parse(artifact.expires_at)) || Date.parse(artifact.expires_at) <= now ||
-      String(artifact.workflow_run?.id) !== producerId || artifact.workflow_run?.head_sha !== source || artifact.workflow_run?.head_branch !== 'main' ||
-      artifact.workflow_run?.repository_id !== REPO_ID || artifact.workflow_run?.head_repository_id !== REPO_ID) fail('Untrusted, missing, expired or mismatched artifact');
-}
-
 // Metadata-only decision; transport, logs and contents are verified later.
 export function assessCandidateMetadata({ source, ciId, ciAttempt, producerId, producerAttempt, artifactId, blobs, ciRun, ciJobs, producerRun, producerJobs, artifact, now = Date.now() }) {
   try {
@@ -129,7 +125,7 @@ export function assessCandidateMetadata({ source, ciId, ciAttempt, producerId, p
     const pagesBlob = blobs['.github/workflows/pages.yml'];
     if (pagesBlob !== WORKFLOWS['.github/workflows/pages.yml'] && !isIntegratedPagesBlob(pagesBlob)) fail('unreviewed pages workflow');
     const integratedCI = isIntegratedPagesBlob(pagesBlob);
-    const a2Gated = pagesBlob === A2_PAGES_BLOB;
+    const a2Gated = isA2Pages(pagesBlob);
     if (hasRetrievalProfile(pagesBlob)) for (const [path, expected] of Object.entries(RETRIEVAL_SOURCE_BLOBS)) {
       if (typeof blobs[path] !== 'string') throw new Error('UNVERIFIED:retrieval profile unavailable');
       if (blobs[path] !== expected) fail(`unreviewed retrieval profile: ${path}`);

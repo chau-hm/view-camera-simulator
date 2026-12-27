@@ -10,6 +10,9 @@ import { HISTORICAL_EVIDENCE_MANIFEST } from "../../../scripts/historical-eviden
 // @ts-expect-error JavaScript helper without declarations
 import { qualifyCandidate, verifyReleaseBContract, RELEASE_B_BLOBS, ORCHESTRATION_PATHS } from "../../../scripts/release-artifact-qualify.mjs";
 
+// @ts-expect-error JavaScript helper without declarations
+import { request as releaseRequest, selectionDigest } from "../../../scripts/release-single.mjs";
+
 const source = "a".repeat(40), tree = "b".repeat(40), main = "c".repeat(40);
 const args = [source, "10", "2", "20", "1", "30"];
 const families = HISTORICAL_EVIDENCE_MANIFEST.families.filter(({ alwaysInOrdinaryCi }) => !alwaysInOrdinaryCi);
@@ -189,6 +192,9 @@ describe("Release B source-tree consistency", () => {
           "scripts/release-single.mjs", job], { cwd: root, encoding: "utf8", env: { ...process.env,
           GITHUB_REPOSITORY: repo, GITHUB_EVENT_NAME: "workflow_dispatch", GITHUB_REF: "refs/heads/main",
           GITHUB_SHA: sha, GITHUB_WORKFLOW_SHA: sha, GITHUB_WORKFLOW_REF: repo + "/" + workflow + "@refs/heads/main",
+          A2_AUTHORITY_REGISTRY: "fixture",
+          ADMITTED_SELECTION: selectionDigest(releaseRequest(request, sha), { runId: "81", source: sha },
+            JSON.parse(readFileSync(join(root, "scripts/qualified-artifact-invalidations.json"), "utf8")), "fixture"),
           GITHUB_RUN_ID: "81", GITHUB_RUN_ATTEMPT: "1", REQUEST: JSON.stringify(request) } });
       }
       const fresh = { mode: "new", previous: "12", source: sha, run: "3", attempt: "1", artifact: "4" };

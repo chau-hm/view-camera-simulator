@@ -460,32 +460,17 @@ Existing remote feature branches may be updated only by a normal non-destructive
 
 ## Production promotion
 
-Production promotion is a separate release operation.
+Merge, release, rollback and changes to live controls require separate owner authorization.
+The only supported publication operation is [Exact Pages release](.github/workflows/release-single.yml)
+on canonical `main`. Follow the [release and recovery procedure](docs/AI_AGENT_WORKFLOW.md#12-exact-pages-release)
+before dispatch. Require the exact request, exclusive UTC window and express permission
+for any tag, Release and asset writes **before** the separate Pages approval.
+Stop and reconcile any uncertainty, drift or revocation. Never retry automatically.
 
-The normal release invariant is:
-
-```text
-origin/main       = production-releasable source
-origin/production = release destination
-```
-
-Use the canonical repository command when available:
-
-```bash
-npm run promote:preflight
-npm run promote:production
-```
-
-The promotion implementation must operate from authoritative remote refs, use an isolated worktree, publish only to `refs/heads/production`, avoid force pushes, detect concurrent remote movement, and verify the result.
-
-Do not replace the canonical promotion with:
-
-- local `main` → local `production` merging;
-- ad-hoc cherry-picking of selected feature commits;
-- a bare push;
-- force publication.
-
-If `main` is not safe to release, that is a workflow violation to fix at the feature-integration boundary, not a reason to make production promotion selective.
+Keep `production` as legacy history. Do not push there, invoke old writers, rerun
+historical publishers or re-enable disabled workflows. `npm run promote:preflight`
+is a local merge diagnostic only. A branch revision cannot disable older copies
+or enforce exclusive access.
 
 ## Handoff and review
 

@@ -2,9 +2,12 @@ import { readFileSync, existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { describe, expect, it, vi } from "vitest";
 // @ts-expect-error JavaScript helper has no declaration
-import { request, currentCI, exactArchive, reconcileSelection, previous, selectedRelease, recordOutcome } from "../../../scripts/release-single.mjs";
+import { request, currentCI, verifyOrdinaryTuple, verifyDirectQualification, exactArchive, reconcileSelection, previous, selectedRelease, recordOutcome } from "../../../scripts/release-single.mjs";
 // @ts-expect-error js-yaml ships without type declarations
 import { load } from "js-yaml";
+
+// @ts-expect-error Enrolled JavaScript authority resolver
+import { resolveA2Authority } from "../../../scripts/ground-glass-a2/authority-profile.mjs";
 
 const source = "a".repeat(40), proof = "b".repeat(64), archive = "c".repeat(64);
 const context = { source, runId: "81" };
@@ -19,13 +22,14 @@ const tag = `vcs-${source}`;
 describe("single release request", () => {
   it("requires an exact tuple for each route, with no implicit fallback", () => {
     for (const req of [fresh, qualified, retained, rollback]) {
-      expect(request(req, source)).toMatchObject(req);
-      for (const key of Object.keys(req)) expect(() => request({ ...req, [key]: "" }, source)).toThrow();
+      expect(request(req, req === rollback ? "d".repeat(40) : source)).toMatchObject(req);
+      for (const key of Object.keys(req)) expect(() => request({ ...req, [key]: "" }, req === rollback ? "d".repeat(40) : source)).toThrow();
     }
     for (const req of [{ ...fresh, proof }, { ...qualified, release: "1" }, { ...retained, attempt: "1" },
       { ...rollback, artifact: "88" }, { ...fresh, artifact: "0" }, { ...fresh, mode: "latest" }, { ...retained, proof: "b" }])
       expect(() => request(req, source)).toThrow();
-    expect(() => request(fresh, "d".repeat(40))).toThrow("main-advanced");
+    for (const ordinary of [fresh, qualified, retained]) expect(() => request(ordinary, "d".repeat(40))).toThrow("main-advanced");
+    expect(() => request(rollback, source)).toThrow("rollback-requires-prior-source");
     expect(request(rollback, "d".repeat(40))).toMatchObject(rollback);
   });
 
@@ -36,6 +40,59 @@ describe("single release request", () => {
     currentCI(fresh, (path: string) => { expect(path).toBe("actions/runs/3"); return run; });
     for (const change of [{ run_attempt: 2 }, { head_sha: "f".repeat(40) }, { status: "in_progress" }, { conclusion: "failure" }])
       expect(() => currentCI(fresh, () => ({ ...run, ...change }))).toThrow();
+  });
+
+  it("uses the originating push for every ordinary mode even when the request names an issuer or Release", () => {
+    const repository = { full_name: repo };
+    const run = { id: 3, run_attempt: 1, path: ".github/workflows/pages.yml", workflow_id: 304398257,
+      event: "push", status: "completed", conclusion: "success", head_sha: source, head_branch: "main", repository, head_repository: repository };
+    const expires = "2099-02-01T00:00:00Z", created = "2026-01-01T00:00:00Z";
+    const candidate = { id: "4", transportSize: 13, transportDigest: "sha256:" + proof, createdAt: created, expiresAt: expires };
+    const content = { source, candidate, ci: { runId: "3", attempt: 1 }, producer: { runId: "3", attempt: 1, jobId: 7 } };
+    const artifact = { id: 4, name: "pages-candidate-3-1", expired: false, expires_at: expires, created_at: created,
+      digest: candidate.transportDigest, size_in_bytes: 13, workflow_run: { id: 3, head_sha: source, head_branch: "main",
+        repository_id: 1283640696, head_repository_id: 1283640696 } };
+    const api = (path: string) => {
+      if (path === "actions/artifacts/4") return artifact;
+      if (path === "actions/jobs/7") return { ...run, id: 7, name: "ci", run_id: 3, run_attempt: 1 };
+      if (path === "actions/runs/3") return run;
+      throw Error("unexpected API " + path);
+    };
+    for (const req of [fresh, { ...qualified, run: "21", artifact: "22" }, retained]) {
+      verifyOrdinaryTuple(req, content, api);
+      run.run_attempt++;
+      expect(() => verifyOrdinaryTuple(req, content, api)).toThrow("Untrusted run");
+      run.run_attempt--;
+      expect(() => verifyOrdinaryTuple(req, { ...content, producer: { ...content.producer, attempt: 2 } }, api)).toThrow("originating-ci");
+      expect(() => verifyOrdinaryTuple(req, { ...content, candidate: { ...candidate, transportSize: 12 } }, api)).toThrow("changed-ci-artifact");
+      artifact.expired = true;
+      expect(() => verifyOrdinaryTuple(req, content, api)).toThrow("expired");
+      artifact.expired = false;
+    }
+  });
+
+  it("replays the original rollback receipt through the full resolver and releases the run override on denial", async () => {
+    const original = { decision: "A2_CURRENT_CANDIDATE_QUALIFIED", runId: 40, attempt: 1, receiptDigest: proof };
+    const content = { source, tree: source, a2Qualification: original };
+    const profile = { profileId: "v7", source, startsAt: "2026-01-01T00:00:00Z", status: "active" };
+    const old = { profileId: "old", source: "d".repeat(40), startsAt: "2025-01-01T00:00:00Z",
+      endsAt: profile.startsAt, status: "retired" };
+    for (const [profiles, reason] of [
+      [[old, old, profile], "registry-invalid"],
+      [[old, { ...profile, startsAt: "2026-03-01T00:00:00Z" }], "outside-issuance-window"],
+      [[{ ...old, status: "revoked" }, profile], "version-ineligible"],
+    ] as const) {
+      const replay = vi.fn(() => {
+        expect(process.env.A2_QUALIFICATION_RUN_ID).toBe("40");
+        return resolveA2Authority({ registry: { activeSource: source, profiles }, dispatchSha: source,
+          profileId: reason === "version-ineligible" ? "old" : "v7", issuedAt: "2026-02-01T00:00:00Z" });
+      });
+      await expect(verifyDirectQualification(content, true, replay)).rejects.toThrow(reason);
+      expect(replay).toHaveBeenCalledWith({ source, tree: source, release: true });
+      expect(process.env.A2_QUALIFICATION_RUN_ID).toBeUndefined();
+    }
+    await expect(verifyDirectQualification(content, true, () => ({ ...original, attempt: 2 }))).rejects.toThrow("decision-changed");
+    await expect(verifyDirectQualification(content, false, () => ({ ...original, receiptDigest: archive }))).rejects.toThrow("decision-changed");
   });
 
   it("binds the authenticated archive to the request and successful predecessor outputs", () => {
@@ -113,14 +170,23 @@ describe("publication boundary", () => {
     const path = ".github/workflows/release-single.yml";
     expect(existsSync(path + ".disabled")).toBe(false);
     const yaml = readFileSync(path, "utf8");
-    const { jobs, permissions, on } = load(yaml);
+    const { jobs, permissions, on, env } = load(yaml);
     expect(permissions).toEqual({});
     expect(Object.keys(on)).toEqual(["workflow_dispatch"]);
     expect(Object.keys(jobs)).toEqual(["admit", "qualify", "retain", "prepare", "deploy", "result"]);
     expect(jobs.retain.permissions).toEqual({ actions: "read", contents: "write" });
     for (const name of ["admit", "qualify", "prepare"]) expect(Object.values(jobs[name].permissions).every(v => v === "read")).toBe(true);
     const qualify = jobs.qualify.steps.find((step: { name?: string }) => step.name === "Qualify exact candidate");
-    for (const variable of ["A2_AUTHORITY_REGISTRY", "A2_HISTORICAL_RELEASE_ASSET_ID", "A2_HISTORICAL_EVIDENCE_ARTIFACT_ID"]) {
+    expect(env.A2_AUTHORITY_REGISTRY).toBe('${{ vars.A2_AUTHORITY_REGISTRY }}');
+    expect(qualify.env.ADMITTED_SELECTION).toBe('${{ needs.admit.outputs.selection }}');
+    for (const job of [jobs.retain, jobs.prepare, jobs.deploy]) {
+      expect(job.needs).toEqual(expect.arrayContaining(["admit", "qualify"]));
+      expect(job.env.ADMITTED_SELECTION).toBe('${{ needs.admit.outputs.selection }}');
+      expect(job.env.QUALIFIED_SELECTION).toBe('${{ needs.qualify.outputs.selection }}');
+      expect(job.env.ISSUED_ARCHIVE).toBe('${{ needs.qualify.outputs.archive }}');
+    }
+    for (const variable of ["A2_HISTORICAL_RELEASE_ASSET_ID", "A2_HISTORICAL_EVIDENCE_ARTIFACT_ID"]) {
+      expect(jobs.admit.steps.at(-1).env[variable]).toBe('${{ vars.' + variable + ' }}');
       expect(qualify.env[variable]).toBe('${{ vars.' + variable + ' }}');
     }
     expect(jobs.deploy.permissions).toEqual({ actions: "read", contents: "read", deployments: "write", pages: "write", "id-token": "write" });

@@ -427,7 +427,7 @@ If the intended base moves concurrently, refetch and ensure the PR still targets
 
 ## 11. Main must always be releasable
 
-The production promotion mechanism deliberately promotes the whole current `origin/main`.
+An ordinary release requires the whole current `origin/main` revision.
 
 Therefore:
 
@@ -477,87 +477,103 @@ Do not solve the problem by selectively cherry-picking finished feature commits 
 
 ---
 
-## 12. Production promotion
+## 12. Exact Pages release
 
-The existing release topology remains:
+A merge never authorizes publication. The sole supported operation is one owner-authorized
+[Exact Pages release](../.github/workflows/release-single.yml) (PC6) manual dispatch
+on canonical `main`, attempt 1. Keep `production` unchanged. This revision refuses
+the old writer and its Pages job. `npm run promote:preflight` remains a history
+diagnostic that fetches and prunes local tracking refs and can test a merge in
+a disposable worktree. It never publishes.
 
-```text
-origin/main
-     │
-     ▼
-isolated promotion worktree
-     │
-     ▼
-origin/production
-     │
-     ▼
-GitHub Pages
-```
+### Before dispatch
 
-Production promotion remains a separate controlled operation.
+1. Identify one operator and one bounded UTC window through final reconciliation.
+   Inspect actual permissions, clients, automation, workflow registrations, rerunnable
+   history, queued, waiting and active jobs, tags, drafts and deployments. Exclude
+   competing dispatches, reruns, merges, pushes, API writers and routine registry
+   changes. The `single-release` group cannot exclude other writers. Abort if
+   exclusive operation cannot be established.
+2. At review on 2026-12-27 UTC, neither `main` nor `production` had branch protection
+   or applicable rules. Older copies still contain publishers. Keep
+   `deploy-production.yml`, `retained-release.yml` and `qualified-artifact.yml`
+   disabled. Confirm `ARTIFACT_DEPLOYMENT_ENABLED=true`, main-only `github-pages`,
+   required reviewer and disabled administrator bypass. Self-review was allowed.
+   Recheck live settings each time. Where operator exclusion cannot suffice,
+   separately authorize a rule locking the legacy ref against changes and deletion
+   without bypass, and restrict other dispatch and write access to the operator.
+   A branch rule alone cannot exclude tag, Release or Pages clients.
+3. Independently inspect the reviewed controller and current main SHA, live
+   `A2_AUTHORITY_REGISTRY` and full history with owner access, invalidations,
+   original issuer and receipt evidence, retained bytes and last reconciled
+   deployment or incident. For ordinary publication verify the exact current main
+   push run and current successful attempt, matching producer jobs, steps, logs,
+   build and payload. Require exact-source direct evidence wherever v7 requires it.
+   Never authorize an unknown post-merge SHA.
+4. Obtain explicit owner permission for **this request and all its effects**.
+   Record `mode`, full `source` and `previous` (expected deployment or blocking
+   incident ID). Supply only the applicable additional inputs below.
 
-Use:
+| Mode | Additional inputs |
+| --- | --- |
+| `new` | Exact main CI `run`, `attempt` and candidate `artifact` ID |
+| `qualified` | Issuer `run`, `attempt`, qualified `artifact` ID and `proof` (SHA-256 of `qualified.json`) |
+| `retained` | Published `release` ID and `proof` (SHA-256 of `release.json`) |
+| `rollback` | Retained inputs plus prior successful PC6 `run`, `attempt` and `prior_deployment` ID for that exact earlier source and payload |
 
-```bash
-npm run promote:preflight
-npm run promote:production
-```
+Rollback requires verified original authority, issuance and previous successful
+deployment of the retained bytes. It does not require a new measurement or the
+latest main CI for that source. Only `retained` and `rollback` support separately
+reviewed `recovery` JSON bound to the blocking incident and selected content.
 
-`npm run promote:preflight` reads the current authoritative `origin/main` and
-`origin/production` SHAs, checks that the fetched tracking refs match, rejects a
-shallow repository or incomplete reachable object graph, and confirms that the
-recorded commits share Git ancestry. It reports the common ancestor, branch-only
-commit counts, and whether either branch contains the other. A diverged history
-with a common ancestor is valid and is checked using the normal promotion merge.
+### First write, approval and reconciliation
 
-When promotion is needed, preflight creates a detached temporary worktree at the
-recorded production SHA and runs the same `git merge --no-ff` operation used by
-promotion, with Git's recorded `rerere` conflict resolutions disabled so an
-unresolved conflict cannot be silently reused. It reports conflicting paths
-when that merge cannot complete and removes the temporary worktree on success
-or failure. The merge may create an unreferenced commit object in the local
-object database; preflight does not update local branch refs or publish to the
-remote.
+Dispatch **Actions → Exact Pages release** on `main` once, with the approved
+inputs. Dispatch authorizes preparation and Actions uploads. For `new` and
+`qualified` it must also authorize retention **before Pages approval**. PC6
+checks the selection, issuer, archive, record, invalidations and existing state.
+It rechecks the selected evidence before each retention command. The two assets
+share one upload command and can be partially written.
+It can create an annotated tag object and visible `vcs-<source>` ref, create a
+draft, upload `qualified-pages.zip` and `release.json`, verify the draft, publish
+the Release and read it back. There is no operator pause before these writes.
+If those effects cannot be authorized up front, do not dispatch.
+`retained` and `rollback` reuse a verified Release.
 
-A `PROMOTION_READY` result means the two recorded commits were merge-compatible
-at the time of the check. It does not reserve either remote ref or guarantee a
-future promotion: refs and repository conditions can change after preflight.
-Actual promotion remains a separate, user-controlled command and independently
-fetches and validates the current remote state.
+Before approving `github-pages`, repeat the owner reads. Compare the live registry
+SHA-256 to the admission summary. Check the exact run,
+source, previous outcome, incident if any, tag, asset IDs, record, descriptor,
+manifest, payload and Pages package digests against the run summary and remote
+evidence. Approval gates the deploy job only. After all writer jobs terminate,
+reconcile actual tag and Release contents, approval, job and step log, Pages
+operation, deployment statuses and public samples against the manifest.
 
-If preflight reports shallow history, recover it manually and rerun preflight:
+The workflow sees a registry snapshot. External changes can escape it and owner
+reads are non-atomic. On drift, timeout or a competing writer, stop approvals and
+seek separately authorized cancellation, drain and reconciliation. **Revoke
+immediately when required**, even during a write. Cancellation cannot undo
+effects. Preserve the evidence and prohibit automatic retries or reopening.
 
-```bash
-git fetch --unshallow origin
-npm run promote:preflight
-```
+### Recovery
 
-If preflight reports no common ancestor, it could not establish shared Git
-history for the recorded commits. Confirm that the expected remote refs were
-selected and that the repository has complete objects. The promotion must stop;
-do not use `--allow-unrelated-histories`. Merge conflicts are reported with the
-conflicting paths and require resolution through the normal release process
-before promotion is attempted.
+For an orphan tag, partial draft, lost response, rejected job or uncertain deploy,
+preserve actual refs, drafts, assets, logs and public bytes. Inspect remote state
+before classifying the outcome. Never overwrite, delete or recreate blindly.
+A failed run can have published. Missing receipt, log or operation proof blocks
+reliance on that history. Keep the operation stopped until independently reconciled.
 
-The canonical script should continue to:
-
-- read authoritative remote refs;
-- use an isolated temporary worktree;
-- validate repository history and normal merge feasibility before publication;
-- detect concurrent remote movement;
-- publish only to `production`;
-- use a normal non-force push;
-- verify the result.
-
-If `main` contains an unsafe incomplete feature, fix the integration workflow rather than making the release script selectively reconstruct production history.
+If the controller fails, start from a clean, independently authenticated known-good
+controller and prove the prior payload and operation using original evidence.
+Never run the suspect code to approve its repair. Carry forward all subsequent
+revocations, invalidations, incidents and writer retirement. Use a separately
+authorized eligible rollback or a reviewed forward repair PR with fresh validation.
+Never restore the entire old tree or rewrite history.
 
 ### Historical qualification and deployment state
 
-Git promotion and Pages deployment are separate outcomes. A successful merge
-and push advances `origin/production`; it does not establish that the resulting
-site was deployed. In particular, production branch HEAD is not a reliable
-proxy for the currently deployed revision after a failed CI gate or skipped
-deployment.
+The legacy `production` ref cannot identify the deployed payload. The following
+historical checks remain relevant to replay. A legacy production push cannot
+deploy through this revision.
 
 Historical qualification has two policies. Pull requests and ordinary pushes
 qualify the changed paths and their registered evidence dependency closure. A

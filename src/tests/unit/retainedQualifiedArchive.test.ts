@@ -57,7 +57,7 @@ describe("retained qualified archive content", () => {
       import { readFileSync } from "node:fs";
       registerHooks({ load(url, ctx, next) {
         if (["rq1a-source-profile", "release-candidate-eligibility", "release-artifact-preflight",
-          "qualified-artifact-issuer", "historical-source-execution"].some(name => url.endsWith("/" + name + ".mjs")))
+          "qualified-artifact-issuer", "historical-source-execution", "require-a2-qualification", "release-artifact-qualify"].some(name => url.endsWith("/" + name + ".mjs")))
           throw Error("unexpected qualification dependency " + url);
         return next(url, ctx);
       } });
@@ -376,6 +376,16 @@ describe("retained qualified archive content", () => {
     expect(events.indexOf("read-published")).toBeGreaterThan(events.indexOf("publish"));
     expect(events.filter((event) => event === "download-12")).toHaveLength(2);
     const reset = () => { events.length = 0; release.draft = true; failPublish = false; failReadback = false; assetMismatch = false; };
+    const writes = ["tag", "ref", "draft", "upload", "publish"];
+    for (let i = 0; i <= writes.length; i++) {
+      reset();
+      let checks = 0;
+      expect(() => createRetention(input, { ...ops, recheck: () => {
+        if (checks++ === i) throw Error("stale-attempt");
+      } })).toThrow(/RETENTION_OUTCOME_UNVERIFIED.*stale-attempt/);
+      expect(events.filter(event => writes.includes(event))).toEqual(writes.slice(0, i));
+      if (i === writes.length) expect(events).toContain("read-published");
+    }
     reset(); assetMismatch = true; expect(() => createRetention(input, ops)).toThrow("asset-corrupt"); expect(events).not.toContain("publish");
     reset(); assetMismatch = true; const replacement = Buffer.from("wrong"); const originalAsset = release.assets[1]; release.assets[1] = asset(12, "qualified-pages.zip", replacement); expect(() => createRetention(input, ops)).toThrow("asset-corrupt"); expect(events).not.toContain("publish"); release.assets[1] = originalAsset;
     reset(); const changedAfter = { ...ops, publishDraft: () => { events.push("publish"); release.draft = false; release.assets[1].id = 13; } }; expect(() => createRetention(input, changedAfter)).toThrow("RETENTION_OUTCOME_UNVERIFIED"); release.assets[1].id = 12;

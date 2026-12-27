@@ -86,7 +86,7 @@ describe('release candidate discovery', () => {
     expect(() => select({ ...fixture(), history: [old] })).toThrow();
   });
   it('pins the source build and Preview contract to the reviewed files', () => {
-    const blobs = Object.fromEntries([...Object.keys(RQ1A_BUILD_SOURCE_BLOBS), '.github/workflows/pages.yml'].map((path) => {
+    const blobs = Object.fromEntries([...Object.keys(RQ1A_BUILD_SOURCE_BLOBS), '.github/workflows/pages.yml', 'scripts/require-a2-qualification.mjs'].map((path) => {
       const bytes = readFileSync(path);
       return [path, createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')];
     }));
@@ -98,7 +98,7 @@ describe('release candidate discovery', () => {
     const yaml = readFileSync('.github/workflows/pages.yml', 'utf8');
     const bytes = Buffer.from(yaml);
     const blob = createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
-    expect(blob).toBe(A2_PAGES_BLOB);
+    expect(blob).toBe(RETIRED_DEPLOY_PAGES_BLOB);
     const producer = yaml.slice(yaml.indexOf('      - name: Build and identify candidate'), yaml.indexOf('\n  deploy:'));
     expect(producer.match(/github\.event_name == 'push'/g)).toHaveLength(7);
     expect(producer.match(/github\.ref == 'refs\/heads\/main'/g)).toHaveLength(7);
@@ -116,7 +116,7 @@ describe('release candidate discovery', () => {
 // @ts-expect-error JavaScript fixture
 import { fixture as preflightFixture } from './helpers/releasePreflightFixture.mjs';
 // @ts-expect-error JavaScript helper
-import { assessCandidateMetadata, A2_PAGES_BLOB, A2_HISTORICAL_WORKFLOW_BLOB, A2_QUALIFICATION_STEP, RETRIEVAL_SOURCE_BLOBS } from '../../../scripts/release-candidate-eligibility.mjs';
+import { assessCandidateMetadata, RETIRED_DEPLOY_PAGES_BLOB, A2_HISTORICAL_WORKFLOW_BLOB, A2_QUALIFICATION_STEP, RETRIEVAL_SOURCE_BLOBS } from '../../../scripts/release-candidate-eligibility.mjs';
 // @ts-expect-error JavaScript helper
 import { runPreflight } from '../../../scripts/release-artifact-preflight.mjs';
 // @ts-expect-error JavaScript helper
@@ -239,7 +239,9 @@ describe('shared eligibility and actual selector orchestration', () => {
     return { f, opts, preflights: () => preflights };
   }
   it.each([
-    ['current pair', 'accepted'], ['pre-A2 pair without A2 step', 'accepted'],
+    ['current pair', 'accepted'], ['original A2 pair', 'accepted'], ['pre-A2 pair without A2 step', 'accepted'],
+    ['unreviewed Pages workflow', 'INELIGIBLE'], ['research Pages workflow', 'INELIGIBLE'], ['research caller', 'INELIGIBLE'],
+    ['original A2 with research caller', 'INELIGIBLE'], ['research historical workflow', 'INELIGIBLE'],
     ['missing A2 step', 'UNVERIFIED'], ['duplicate A2 step', 'UNVERIFIED'],
     ['skipped A2 step', 'INELIGIBLE'], ['failed A2 step', 'INELIGIBLE'],
     ['old historical workflow', 'INELIGIBLE'], ['old Pages workflow', 'INELIGIBLE'],
@@ -251,7 +253,7 @@ describe('shared eligibility and actual selector orchestration', () => {
       const pages = '.github/workflows/pages.yml';
       const historical = '.github/workflows/historical-qualification.yml';
       const priorHistorical = f.blobs[historical];
-      for (const path of [...Object.keys(f.blobs), ...Object.keys(INTEGRATED_SOURCE_BLOBS), ...Object.keys(RETRIEVAL_SOURCE_BLOBS)]) {
+      for (const path of [...Object.keys(f.blobs), ...Object.keys(INTEGRATED_SOURCE_BLOBS), ...Object.keys(RETRIEVAL_SOURCE_BLOBS), 'scripts/require-a2-qualification.mjs']) {
         const bytes = readFileSync(path);
         f.blobs[path] = createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
       }
@@ -265,6 +267,11 @@ describe('shared eligibility and actual selector orchestration', () => {
       if (variant === 'failed A2 step') step.conclusion = 'failure';
       if (variant === 'old historical workflow' || variant === 'pre-A2 pair without A2 step') f.blobs[historical] = priorHistorical;
       if (variant === 'old Pages workflow' || variant === 'pre-A2 pair without A2 step') f.blobs[pages] = 'c0fad04adc0a77d29397c5c0d3a04f012d98a743';
+      if (variant.startsWith('original A2')) f.blobs[pages] = '29e71a0044f32bc8d9000a34029e27d068dedc22';
+      if (variant === 'unreviewed Pages workflow') f.blobs[pages] = 'a0f95933d27f971ba2fe83256a76ab31973f8249';
+      if (variant === 'research Pages workflow') f.blobs[pages] = '6363f12ed558174e0fd55e4abcebda396db5786f';
+      if (variant.endsWith('research caller')) f.blobs['scripts/require-a2-qualification.mjs'] = '85516c814622c290a839c10ecda1abcc377783ba';
+      if (variant === 'research historical workflow') f.blobs[historical] = '8355226e096f8980b2e35f003d6d7e0c3843b13a';
       if (variant === 'old Pages spec') f.blobs[PAGES_ARTIFACT_SPEC] = INTEGRATED_SOURCE_BLOBS[PAGES_ARTIFACT_SPEC];
       if (variant === 'old seeded journey') f.blobs[SEEDED_NAVIGATION_SPEC] = INTEGRATED_SOURCE_BLOBS[SEEDED_NAVIGATION_SPEC];
       if (variant === 'RQ1-A package') f.blobs['package.json'] = RQ1A_BUILD_SOURCE_BLOBS['package.json'];
