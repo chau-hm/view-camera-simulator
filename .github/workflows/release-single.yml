@@ -1,4 +1,4 @@
-# Inert review source. Activation requires a separate, authorized writer cutover.
+# Reviewed PC6 inputs: sha256:7607fff41962f2bbdc68837217c23f154b8c6bcaf71c28f2e93ee611ad407349
 name: Exact Pages release
 on:
   workflow_dispatch:

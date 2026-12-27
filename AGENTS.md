@@ -458,34 +458,18 @@ Never use:
 
 Existing remote feature branches may be updated only by a normal non-destructive fast-forward. Divergence is a fail-closed stop unless the user explicitly authorizes a repair strategy.
 
-## Production promotion
+## Production publication
 
-Production promotion is a separate release operation.
+Release and rollback require separate owner authorization and protected
+`github-pages` environment approval. The only supported publisher is the
+manual [Exact Pages release workflow](.github/workflows/release-single.yml)
+on `main`. Ordinary releases require the exact current qualified `origin/main`.
+Rollback requires an authenticated prior deployment and its retained release.
 
-The normal release invariant is:
-
-```text
-origin/main       = production-releasable source
-origin/production = release destination
-```
-
-Use the canonical repository command when available:
-
-```bash
-npm run promote:preflight
-npm run promote:production
-```
-
-The promotion implementation must operate from authoritative remote refs, use an isolated worktree, publish only to `refs/heads/production`, avoid force pushes, detect concurrent remote movement, and verify the result.
-
-Do not replace the canonical promotion with:
-
-- local `main` → local `production` merging;
-- ad-hoc cherry-picking of selected feature commits;
-- a bare push;
-- force publication.
-
-If `main` is not safe to release, that is a workflow violation to fix at the feature-integration boundary, not a reason to make production promotion selective.
+Preserve the legacy `production` ref. Never push to it or use older workflows
+or scripts to publish. `npm run promote:production` fails closed.
+`npm run promote:preflight` only diagnoses legacy Git history and merge
+compatibility. See [release guidance](docs/AI_AGENT_WORKFLOW.md#12-production-publication).
 
 ## Handoff and review
 

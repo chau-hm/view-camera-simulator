@@ -19,7 +19,7 @@ const tag = `vcs-${source}`;
 describe("single release request", () => {
   it("requires an exact tuple for each route, with no implicit fallback", () => {
     for (const req of [fresh, qualified, retained, rollback]) {
-      expect(request(req, source)).toMatchObject(req);
+      expect(request(req, req === rollback ? "d".repeat(40) : source)).toMatchObject(req);
       for (const key of Object.keys(req)) expect(() => request({ ...req, [key]: "" }, source)).toThrow();
     }
     for (const req of [{ ...fresh, proof }, { ...qualified, release: "1" }, { ...retained, attempt: "1" },
@@ -260,7 +260,7 @@ describe("successor PC6 admission with synthetic completed metadata", () => {
   const endpoints = { "actions/runs/3": run, "actions/artifacts/4": artifact, "actions/jobs/81": job };
   const issued = { ...qualified, run: "61", artifact: "82" };
   it.each([fresh, issued, retained])("uses only F and the original CI tuple for $mode", req => {
-    expect(() => request(req, "f".repeat(40), consumer)).toThrow("main-advanced");
+    expect(() => request(req, "f".repeat(40))).toThrow("main-advanced");
     const verify = (overrides = {}, response: Record<string, unknown> = {}) => {
       const api: Record<string, unknown> = { ...endpoints, ...response };
       verifyOrdinaryTuple(req, { ...content, ...overrides }, consumer, (path: string) => {
@@ -302,8 +302,8 @@ describe("successor PC6 admission with synthetic completed metadata", () => {
   });
 
   it("retains the separate rollback contract and refuses current authority revocation or unavailability", () => {
-    expect(request(rollback, tree, consumer)).toMatchObject(rollback);
-    expect(() => request(rollback, source, consumer)).toThrow("rollback-requires-prior-source");
+    expect(request(rollback, tree)).toMatchObject(rollback);
+    expect(() => request(rollback, source)).toThrow("rollback-requires-prior-source");
     const registry = (status: string) => JSON.stringify({ activeSource: tree,
       profiles: [{ profileId: "v8", source: tree, status: "active" }, { profileId: "v7", source, status }] });
     const verify = (status: string, live = registry(status), record = content) =>

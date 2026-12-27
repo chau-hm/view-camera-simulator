@@ -214,16 +214,11 @@ The [Pages workflow](.github/workflows/pages.yml) runs CI for pull requests
 and pushes to branches. Its CI job runs lint, type-check, and unit/integration
 tests. `main` is the development and integration branch.
 
-Production deployment occurs only after a push to `production`. The release
-process merges the intended reviewed `origin/main` state into that deployment
-branch from an isolated worktree; `main` must remain production-releasable. CI
-must pass before the GitHub Pages deploy job runs. Use the repository's
-promotion checks for a release:
-
-```bash
-npm run promote:preflight
-npm run promote:production
-```
+The only supported publisher is the separately authorized manual
+[Exact Pages release workflow](.github/workflows/release-single.yml) on `main`,
+with protected environment approval. See [release guidance](docs/AI_AGENT_WORKFLOW.md#12-production-publication).
+Preserve the legacy `production` ref. The promotion command is retired and
+preflight remains a diagnostic only.
 
 The Pages build uses the repository-name base path and copies `dist/index.html`
 to `dist/404.html` for SPA deep-link fallback.
@@ -234,8 +229,7 @@ The separate manual `Pages artifact pilot (non-publishing)` workflow builds a
 candidate from its selected workflow revision. It has read-only repository
 permissions and cannot deploy or update production. A candidate from a feature
 branch is not a main release, and a successful pilot is neither ordinary CI nor
-cumulative release qualification. Main integration still does not deploy; the
-existing production promotion and its checks remain the only active release path.
+cumulative release qualification. Main integration does not deploy.
 
 With Node 24, installed dependencies, a clean committed tree, and no `VITE_*`
 or conflicting `NODE_ENV` overrides, prepare and verify a candidate locally:
@@ -529,7 +523,12 @@ issuer for a real validated candidate, inspect its evidence, repeat exact
 read-only verification and qualified-only selection, and confirm no rebuild,
 requalification, deployment authorization, or production change.
 
-### Retained release preparation (non-publishing until cutover)
+### Historical retained release and cutover procedures
+
+The following procedures document earlier controllers. Do not dispatch them,
+change settings or restore legacy publication. Use the release guidance above.
+
+#### Retained release preparation (non-publishing until cutover)
 
 After this workflow is merged, select a qualified candidate to retain by opening
 **Retain or rehearse a qualified Pages release**, choosing `retain`, and
@@ -633,7 +632,7 @@ verify provenance, test the GitHub Pages upload action, provide durable retentio
 or authorize deployment. The original producer identity must be established
 independently by trusted preflight.
 
-### Artifact publication cutover (separate authorization required)
+### Historical artifact publication cutover (retired)
 
 #### Ordinary release: Deploy Production
 

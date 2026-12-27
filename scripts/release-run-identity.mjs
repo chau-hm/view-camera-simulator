@@ -21,10 +21,6 @@ export function verifyArtifactMetadata(artifact, { artifactId, producerId, attem
       artifact.workflow_run?.repository_id !== REPO_ID || artifact.workflow_run?.head_repository_id !== REPO_ID) throw Error('INELIGIBLE:Untrusted, missing, expired or mismatched artifact');
 }
 
-// S1 is deliberately dormant. Adoption requires a reviewed source change AND
-// the matching owner registry entry. Neither an input nor the registry alone
-// can enable this path. Missing metadata after adoption is a hard failure.
-const adoptedDigest = null;
 const version = 'a2-applicability-v1';
 const pages = '.github/workflows/pages.yml';
 const oid = /^[a-f0-9]{40}$/;
@@ -51,9 +47,9 @@ export function uniqueJson(bytes) {
   return result;
 }
 
-const controller = 'scripts/release-run-identity.mjs';
+const controller = '.github/workflows/release-single.yml';
 const governance = [
-  pages, '.github/workflows/historical-qualification.yml', '.github/workflows/release-single.yml',
+  pages, '.github/workflows/historical-qualification.yml', 'scripts/release-run-identity.mjs',
   'scripts/require-a2-qualification.mjs', 'scripts/historical-qualification-ci-gate.mjs',
   'scripts/run-historical-qualification.mjs', 'scripts/release-candidate-eligibility.mjs',
   'scripts/release-artifact-qualify.mjs', 'scripts/release-single.mjs', 'scripts/qualified-artifact-issuer.mjs',
@@ -69,32 +65,26 @@ const governance = [
   'scripts/retrieve-ci-artifact.mjs', 'package.json', 'package-lock.json',
 ];
 
+// The independently reviewed PC6 workflow pins its readers, never itself.
+// A proposed change can collect direct v7 evidence. Only the same workflow
+// on canonical main can authorize reuse, and only main can run PC6.
 export function a2ConsumerPolicy() {
-  if (adoptedDigest === null) {
-    if (process.env.A2_AUTHORITY_REGISTRY) {
-      insist(!Object.hasOwn(uniqueJson(process.env.A2_AUTHORITY_REGISTRY), 'applicability'), 'policy-era-mismatch');
-    }
-    return null;
-  }
-  const policy = uniqueJson(process.env.A2_AUTHORITY_REGISTRY).applicability;
-  insist(policy?.version === version && a2Digest(JSON.stringify(policy)) === adoptedDigest &&
-    oid.test(policy.source) && oid.test(policy.executionSha) && policy.workflowId === 448490555 &&
-    /^sha256:[0-9a-f]{64}$/.test(policy.environmentDigest) &&
-    Array.isArray(policy.reviewers) && policy.reviewers.length && policy.reviewers.every(positive) &&
-    /^[1-9]\d+$/.test(policy.ci?.runId) && positive(policy.ci.attempt) &&
-    positive(policy.runId) && positive(policy.attempt), 'unapproved-policy');
+  insist(!Object.hasOwn(uniqueJson(process.env.A2_AUTHORITY_REGISTRY || '{}'), 'applicability'), 'policy-era-mismatch');
   const git = (...args) => execFileSync('git', ['--no-replace-objects', ...args],
-    { encoding: 'utf8', env: { ...process.env, GIT_GRAFT_FILE: '/dev/null' } }).trimEnd();
-  git('merge-base', '--is-ancestor', policy.source, 'HEAD');
-  git('diff', '--quiet', policy.source, 'HEAD', '--', ...governance);
+    { encoding: 'utf8', env: { ...process.env, GIT_GRAFT_FILE: '/dev/null' } });
+  const workflow = git('show', 'HEAD:' + controller);
+  const files = git('ls-tree', '-z', 'HEAD', '--', ...governance);
+  const pins = workflow.match(/^# Reviewed PC6 inputs: sha256:[a-f0-9]{64}$/gm);
+  insist(pins?.length === 1 && pins[0] === '# Reviewed PC6 inputs: ' + a2Digest(files) &&
+    files.split('\0').length === governance.length + 1, 'unreviewed-controller');
   for (const path of [...governance, controller]) {
     insist(git('hash-object', '--no-filters', '--', path) === git('rev-parse', 'HEAD:' + path), 'modified-consumer');
   }
-  const inactive = git('show', policy.source + ':' + controller);
-  insist(inactive.includes('const adoptedDigest = null;') &&
-    inactive.replace('const adoptedDigest = null;', "const adoptedDigest = '" + adoptedDigest + "';") ===
-      git('show', 'HEAD:' + controller), 'unreviewed-controller');
-  return { ...policy, digest: adoptedDigest, head: git('rev-parse', 'HEAD') };
+  return { version, head: git('rev-parse', 'HEAD').trim(), digest: a2Digest(workflow),
+    canonical: workflow === git('show', 'refs/remotes/origin/main:' + controller),
+    executionSha: 'ad91440718c6d9462e31b6d47fc422e859972d06', workflowId: 448490555,
+    // Observed v7 r187 protocol and environment from both original #447 runs.
+    environmentDigest: 'sha256:579533f4515e79f5f82122c4f6300222a66941d69bf0c8f385454d0be61bb8da' };
 }
 
 export function requireRepo(repo) {
@@ -194,9 +184,9 @@ export function checkPull(pr, { number, base, head, branch }) {
     pr.head.sha === head && pr.head.ref === branch && !['main', 'production'].includes(branch), 'pr-association');
 }
 
-// Approval on H alone does not identify the tested integration. Until a
-// verifiable independent review names B and M, canonical reuse stays closed.
-export function reviewedMerge(read, policy, source, { number, base, head, branch, merge }) {
+// GitHub associates the approval with H. Independent review of B, M and
+// the integrated tree remains an explicit owner prerequisite before merge.
+export function reviewedMerge(read, source, { number, base, head, branch }) {
   const associated = read('commits/' + source + '/pulls?per_page=100');
   insist(associated.length === 1 && associated[0].number === number, 'ambiguous-integration');
   const pr = read('pulls/' + number);
@@ -205,10 +195,10 @@ export function reviewedMerge(read, policy, source, { number, base, head, branch
     positive(pr.user.id) && positive(pr.merged_by.id) && Date.parse(pr.merged_at) <= Date.now(), 'not-merged');
   const reviews = read('pulls/' + number + '/reviews?per_page=100');
   insist(Array.isArray(reviews) && reviews.length < 100, 'reviews-incomplete');
-  const approvals = reviews.filter(r => r.state === 'APPROVED' && policy.reviewers.includes(r.user.id) &&
+  const approvals = reviews.filter(r => r.state === 'APPROVED' && positive(r.user?.id) && r.user.type === 'User' &&
+    ['COLLABORATOR', 'MEMBER', 'OWNER'].includes(r.author_association) &&
     r.user.id !== pr.user.id && r.commit_id === head && positive(r.id) &&
-    Date.parse(r.submitted_at) <= Date.parse(pr.merged_at) &&
-    r.body?.split(/\r?\n/).includes(['Reviewed', base, head, merge].join(' ')));
+    Date.parse(r.submitted_at) <= Date.parse(pr.merged_at));
   insist(approvals.length === 1 && !reviews.some(r => r.state === 'CHANGES_REQUESTED' && r.commit_id === head),
     'independent-review-unverified');
   return { reviewer: approvals[0].user.id, review: approvals[0].id, mergedAt: pr.merged_at, merger: pr.merged_by.id };
@@ -219,7 +209,7 @@ export function reviewedMerge(read, policy, source, { number, base, head, branch
 export function verifyA2Continuation(decision, read) {
   const policy = a2ConsumerPolicy();
   const { candidate, measurement: m, ci, graph, history } = decision;
-  insist(policy && decision.version === version && decision.policyDigest === policy.digest &&
+  insist(policy.canonical && decision.version === version && decision.policyDigest === policy.digest &&
     decision.role === 'F' && candidate.source === policy.head && read('git/ref/heads/main').object.sha === policy.head &&
     m.environmentDigest === policy.environmentDigest && m.authority.executionSha === policy.executionSha, 'continuation-policy');
   const registry = uniqueJson(process.env.A2_AUTHORITY_REGISTRY);
@@ -227,7 +217,7 @@ export function verifyA2Continuation(decision, read) {
   insist(entry?.source === policy.executionSha && ['active', 'retired'].includes(entry.status) &&
     Date.parse(entry.startsAt) <= Date.parse(m.issuedAt) && (!entry.endsAt || Date.parse(m.issuedAt) < Date.parse(entry.endsAt)),
     'continuation-revoked');
-  insist(isDeepStrictEqual(reviewedMerge(read, policy, policy.head, graph), graph.review), 'review-changed');
+  insist(isDeepStrictEqual(reviewedMerge(read, policy.head, graph), graph.review), 'review-changed');
   for (const record of [history, graph.integration]) {
     const { head, branch, number } = record;
     pagesRun(read, record, record.ci);

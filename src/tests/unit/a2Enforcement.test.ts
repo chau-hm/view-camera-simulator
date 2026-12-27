@@ -121,17 +121,17 @@ describe("original Pages events under the proposed consumer", () => {
       expect(() => projection(merged, merged.ref, "push", { ...candidate, parents })).toThrow();
     }
   });
-  it("requires independent review bound to the integrated object", () => {
+  it("requires an ordinary human collaborator approval on the exact head", () => {
     const graph = { number: 42, branch, base, head: feature, merge: tree };
     const pr = { ...pull, state: "closed", merged: true, merge_commit_sha: commit, user: { id: 8 },
       merged_by: { id: 8 }, merged_at: "2026-01-01T00:00:00Z" };
-    const approval = { id: 1, state: "APPROVED", user: { id: 9 }, commit_id: feature, submitted_at: "2025-12-31T23:59:00Z",
-      body: ["Reviewed", base, feature, tree].join(" ") };
+    const approval = { id: 1, state: "APPROVED", user: { id: 9, type: "User" }, author_association: "COLLABORATOR", commit_id: feature, submitted_at: "2025-12-31T23:59:00Z",
+      body: "" };
     const check = (change: object, prs = [pr]) => reviewedMerge((path: string) =>
-      path.startsWith("commits/") ? prs : path === "pulls/42" ? pr : [{ ...approval, ...change }], { reviewers: [9] }, commit, graph);
+      path.startsWith("commits/") ? prs : path === "pulls/42" ? pr : [{ ...approval, ...change }], commit, graph);
     expect(check({})).toMatchObject({ reviewer: 9 });
-    for (const change of [{ user: { id: 8 } }, { commit_id: base }, { state: "DISMISSED" },
-      { body: "Reviewed" }, { submitted_at: "2026-02-01T00:00:00Z" }]) expect(() => check(change)).toThrow();
+    for (const change of [{ user: { id: 8, type: "User" } }, { commit_id: base }, { state: "DISMISSED" },
+      { author_association: "NONE" }, { user: { id: 9, type: "Bot" } }, { submitted_at: "2026-02-01T00:00:00Z" }]) expect(() => check(change)).toThrow();
     expect(() => check({}, [pr, pr])).toThrow();
   });
   it("does not search past failed, ambiguous or later-attempt evidence", () => {
@@ -154,10 +154,8 @@ it("compares the whole prior measurement, even if an omitted field would be reco
     rawArtifactId: 1, rawDigest: "a", rawInventoryDigest: "b", assessmentArtifactId: 2,
     assessmentDigest: "c", assessmentContentDigest: "d", receiptArtifactId: 3, receiptDigest: "e" };
   const measured = { ...legacy, jobs: [{ id: 42 }], receiptContentDigest: "f" };
-  verifyPriorMeasurement(legacy, measured, true);
-  verifyPriorMeasurement(structuredClone(measured), measured, false);
+  verifyPriorMeasurement(structuredClone(measured), measured);
   for (const prior of [partial, legacy, { ...measured, jobs: [] }, { ...measured, receiptDigest: "other" }]) {
-    expect(() => verifyPriorMeasurement(prior, measured, false)).toThrow("prior-measurement-changed");
+    expect(() => verifyPriorMeasurement(prior, measured)).toThrow("prior-measurement-changed");
   }
-  expect(() => verifyPriorMeasurement(partial, measured, true)).toThrow("prior-measurement-changed");
 });

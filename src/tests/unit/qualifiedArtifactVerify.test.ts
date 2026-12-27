@@ -91,25 +91,26 @@ describe("qualified artifact read-only verification", () => {
 
   it("rechecks a synthetic completed qualification in the active retention CLI without policy imports or writes", () => {
     const repo = { id: 1283640696, full_name: "chau-hm/view-camera-simulator" };
-    const executionSha = "d".repeat(40);
-    const policy = { source: "", version: "a2-applicability-v1", executionSha, workflowId: 448490555, reviewers: [13],
-      environmentDigest: "sha256:" + "e".repeat(64), ci: { runId: "88", attempt: 1 }, runId: 40, attempt: 1 };
-    const digest = () => "sha256:" + hash(Buffer.from(JSON.stringify(policy)));
+    const policy = {
+      version: "a2-applicability-v1", executionSha: "ad91440718c6d9462e31b6d47fc422e859972d06",
+      environmentDigest: "sha256:579533f4515e79f5f82122c4f6300222a66941d69bf0c8f385454d0be61bb8da",
+      digest: "sha256:" + hash(readFileSync(singleWorkflow)),
+    };
+    const { executionSha } = policy;
+    const digest = () => policy.digest;
+    let base = "";
     const f = fixture("B", singleWorkflow, (root, git) => {
       for (const path of ["scripts", ".github/workflows", "package.json", "package-lock.json"])
         cpSync(path, join(root, path), { recursive: true });
       git("remote", "add", "origin", "https://github.com/" + repo.full_name + ".git");
-      git("add", "."); git("commit", "-qm", "dormant consumer in offline fixture");
-      policy.source = git("rev-parse", "HEAD");
-      const controller = join(root, "scripts/release-run-identity.mjs");
-      writeFileSync(controller, readFileSync(controller, "utf8").replace("const adoptedDigest = null;", "const adoptedDigest = '" + digest() + "';"));
-      git("add", "."); git("commit", "-qm", "synthetic controller activation");
+      base = git("rev-parse", "HEAD");
+      git("add", "."); git("commit", "-qm", "reviewed release inputs");
       git("update-ref", "refs/remotes/origin/main", "HEAD");
     });
     const runner = mkdtempSync(join(tmpdir(), "pc6-active-runner-")); dirs.push(runner);
-    const source = f.source, tree = f.tree, head = "a".repeat(40), merge = "b".repeat(40), base = policy.source;
+    const source = f.source, tree = f.tree, head = "a".repeat(40), merge = "b".repeat(40);
     const authority = { source: executionSha, executionSha, dispatchSha: base, profileId: "v7" };
-    const registry = JSON.stringify({ activeSource: executionSha, applicability: policy,
+    const registry = JSON.stringify({ activeSource: executionSha,
       profiles: [{ source: executionSha, profileId: "v7", status: "active", startsAt: "2025-01-01T00:00:00Z" }] });
     const issuedAt = "2026-01-01T00:00:00Z", expires = "2099-01-01T00:00:00Z";
     const complete = { status: "completed", conclusion: "success" };
@@ -130,8 +131,8 @@ describe("qualified artifact read-only verification", () => {
       ["commits/" + source + "/pulls?per_page=100"]: [{ number: 42 }],
       "pulls/42": { number: 42, base: { ref: "main", sha: base, repo }, head: { sha: head, ref: branch, repo },
         state: "closed", merged: true, merge_commit_sha: source, user: { id: 3 }, merged_by: { id: 4 }, merged_at: issuedAt },
-      "pulls/42/reviews?per_page=100": [{ id: 7, user: { id: 13 }, state: "APPROVED", submitted_at: issuedAt,
-        commit_id: head, body: ["Reviewed", base, head, merge].join(" ") }],
+      "pulls/42/reviews?per_page=100": [{ id: 7, user: { id: 13, type: "User" }, author_association: "COLLABORATOR", state: "APPROVED", submitted_at: issuedAt,
+        commit_id: head }],
     };
     const historical = (id: number, sha: string, ref: string, number: number | null) => {
       const event = number ? "pull_request" : "push";
@@ -235,6 +236,7 @@ describe("qualified artifact read-only verification", () => {
     expect(readFileSync(join(runner, "output"), "utf8")).toContain("record=" + proof);
     expect(check({}, "").stderr).toContain("verified-selection-changed");
     expect(check({ "actions/runs/1": { ...run, run_attempt: 2 } }).stderr).toContain("Untrusted run");
+    expect(check({ "actions/variables/A2_AUTHORITY_REGISTRY": undefined }).stderr).toContain("unexpected API actions/variables");
     expect(check({ "actions/variables/A2_AUTHORITY_REGISTRY": { value: "{}" } }).stderr).toContain("authority-registry-changed");
     expect(check({ "actions/runs/40/artifacts?per_page=100": { total_count: 3,
       artifacts: artifacts.map(a => ({ ...a, workflow_run: metadata(40, base), expired: true })) } }).stderr).toContain("artifact-changed");

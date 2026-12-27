@@ -349,10 +349,10 @@ describe("M7K capture workflow provenance", () => {
       families: Array<{ id: string; commands: Array<{ args: string[] }> }>;
     };
     const ciStart = workflow.indexOf("  ci:\n");
-    const deployStart = workflow.indexOf("\n  deploy:", ciStart);
+    const ciEnd = workflow.indexOf("\n  feature-push-routing:", ciStart);
     expect(ciStart).toBeGreaterThanOrEqual(0);
-    expect(deployStart).toBeGreaterThan(ciStart);
-    const ciJob = workflow.slice(ciStart, deployStart);
+    expect(ciEnd).toBeGreaterThan(ciStart);
+    const ciJob = workflow.slice(ciStart, ciEnd);
     expect(ciJob).toContain("always() &&");
     expect(ciJob).not.toContain("!cancelled()");
     expect(ciJob).toContain("- historical-qualification");
@@ -432,6 +432,6 @@ describe("M7K capture workflow provenance", () => {
     }
     expect(workflow).toContain("  historical-qualification:\n");
     expect(workflow).toContain("mode: ${{ github.event_name == 'push' && github.ref == 'refs/heads/production' && 'production-release' || 'changed' }}");
-    expect(workflow).toContain("  deploy:\n    if: github.event_name == 'push' && github.ref == 'refs/heads/production'\n    needs: ci\n");
+    expect(workflow).not.toMatch(/^ {2}deploy:|deploy-pages|pages:\s*write|id-token:\s*write|github-pages/m);
   });
 });

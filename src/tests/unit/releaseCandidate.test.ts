@@ -86,7 +86,7 @@ describe('release candidate discovery', () => {
     expect(() => select({ ...fixture(), history: [old] })).toThrow();
   });
   it('pins the source build and Preview contract to the reviewed files', () => {
-    const blobs = Object.fromEntries([...Object.keys(RQ1A_BUILD_SOURCE_BLOBS), '.github/workflows/pages.yml'].map((path) => {
+    const blobs = Object.fromEntries([...Object.keys(RQ1A_BUILD_SOURCE_BLOBS), 'scripts/require-a2-qualification.mjs', '.github/workflows/pages.yml'].map((path) => {
       const bytes = readFileSync(path);
       return [path, createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')];
     }));
@@ -98,8 +98,8 @@ describe('release candidate discovery', () => {
     const yaml = readFileSync('.github/workflows/pages.yml', 'utf8');
     const bytes = Buffer.from(yaml);
     const blob = createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
-    expect(blob).toBe(A2_PAGES_BLOB);
-    const producer = yaml.slice(yaml.indexOf('      - name: Build and identify candidate'), yaml.indexOf('\n  deploy:'));
+    expect(blob).toBe(SUCCESSOR_PAGES);
+    const producer = yaml.slice(yaml.indexOf('      - name: Build and identify candidate'), yaml.indexOf('\n  feature-push-routing:'));
     expect(producer.match(/github\.event_name == 'push'/g)).toHaveLength(7);
     expect(producer.match(/github\.ref == 'refs\/heads\/main'/g)).toHaveLength(7);
     expect(producer).toContain('prepare-after-typecheck');
@@ -108,7 +108,7 @@ describe('release candidate discovery', () => {
     expect(producer).toContain('steps.upload.outputs.artifact-id');
     expect(producer).toContain('steps.upload.outputs.artifact-digest');
     expect(producer).not.toMatch(/deploy-pages|pages:\s*write|id-token:\s*write|continue-on-error/);
-    expect(yaml).toContain("if: github.event_name == 'push' && github.ref == 'refs/heads/production'");
+    expect(yaml).not.toMatch(/deploy-pages|pages:\s*write|id-token:\s*write|github-pages/);
   });
 });
 
@@ -116,7 +116,7 @@ describe('release candidate discovery', () => {
 // @ts-expect-error JavaScript fixture
 import { fixture as preflightFixture } from './helpers/releasePreflightFixture.mjs';
 // @ts-expect-error JavaScript helper
-import { assessCandidateMetadata, A2_PAGES_BLOB, A2_HISTORICAL_WORKFLOW_BLOB, SUCCESSOR_WORKFLOW, SUCCESSOR_CALLER, A2_QUALIFICATION_STEP, RETRIEVAL_SOURCE_BLOBS } from '../../../scripts/release-candidate-eligibility.mjs';
+import { assessCandidateMetadata, A2_PAGES_BLOB, A2_HISTORICAL_WORKFLOW_BLOB, SUCCESSOR_PAGES, SUCCESSOR_WORKFLOW, SUCCESSOR_CALLER, A2_QUALIFICATION_STEP, RETRIEVAL_SOURCE_BLOBS } from '../../../scripts/release-candidate-eligibility.mjs';
 // @ts-expect-error JavaScript helper
 import { runPreflight } from '../../../scripts/release-artifact-preflight.mjs';
 // @ts-expect-error JavaScript helper
@@ -243,7 +243,9 @@ describe('shared eligibility and actual selector orchestration', () => {
     ['missing A2 step', 'UNVERIFIED'], ['duplicate A2 step', 'UNVERIFIED'],
     ['skipped A2 step', 'INELIGIBLE'], ['failed A2 step', 'INELIGIBLE'],
     ['old historical workflow', 'INELIGIBLE'], ['old Pages workflow', 'INELIGIBLE'],
-    ['dormant successor', 'INELIGIBLE'], ['old Pages spec', 'INELIGIBLE'], ['old seeded journey', 'INELIGIBLE'],
+    ['predecessor pair', 'accepted'],
+    ['unreviewed caller', 'INELIGIBLE'], ['old Pages with successor', 'INELIGIBLE'],
+    ['successor with old historical', 'INELIGIBLE'], ['old Pages spec', 'INELIGIBLE'], ['old seeded journey', 'INELIGIBLE'],
     ['RQ1-A package', 'INELIGIBLE'], ['modified retrieval helper', 'INELIGIBLE'],
   ])('checks the A2 transition in discovery and preflight with %s', async (variant, expected) => {
     const { f, opts, preflights } = orchestrationFixture(true);
@@ -265,7 +267,10 @@ describe('shared eligibility and actual selector orchestration', () => {
         .replace(SUCCESSOR_CALLER, 'd3f6c33d12b461e71afcdac14b97900a58ce15b0');
       const oldBlob = createHash('sha1').update(`blob ${Buffer.byteLength(old)}\0`).update(old).digest('hex');
       expect(oldBlob).toBe(A2_HISTORICAL_WORKFLOW_BLOB);
-      if (variant !== 'dormant successor') f.blobs[historical] = oldBlob;
+      f.blobs['scripts/require-a2-qualification.mjs'] = SUCCESSOR_CALLER;
+      if (variant === 'unreviewed caller') f.blobs['scripts/require-a2-qualification.mjs'] = 'f'.repeat(40);
+      if (variant === 'predecessor pair' || variant === 'old Pages with successor') f.blobs[pages] = A2_PAGES_BLOB;
+      if (variant === 'predecessor pair' || variant === 'successor with old historical') f.blobs[historical] = oldBlob;
       expect(readFileSync(historical, 'utf8')).toContain(`- name: ${A2_QUALIFICATION_STEP}\n`);
       const job = f.ciJobs.find((entry: { name: string }) => entry.name === 'historical-qualification / Historical evidence decision');
       const step = { name: 'Require the A2 decision for current source', status: 'completed', conclusion: 'success' };

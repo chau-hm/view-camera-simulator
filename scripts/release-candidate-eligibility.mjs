@@ -1,5 +1,5 @@
 import { RQ1A_VALIDATION_BLOBS } from "./rq1a-source-profile.mjs";
-import { REPO, verifyRun, verifyArtifactMetadata, CI_STEPS, PRODUCER_STEPS, a2ConsumerPolicy } from './release-run-identity.mjs';
+import { REPO, verifyRun, verifyArtifactMetadata, CI_STEPS, PRODUCER_STEPS } from './release-run-identity.mjs';
 export { REPO, verifyRun, verifyArtifactMetadata, CI_STEPS, PRODUCER_STEPS, REPO_ID, MAX_ARCHIVE } from './release-run-identity.mjs';
 // Updating trusted workflow definitions requires independent review of this policy.
 export const WORKFLOWS = {
@@ -12,11 +12,12 @@ export const RETRIEVAL_PAGES_BLOB = 'c0fad04adc0a77d29397c5c0d3a04f012d98a743';
 // Exact current A2 gate transition and its matching historical lane.
 export const A2_PAGES_BLOB = '29e71a0044f32bc8d9000a34029e27d068dedc22';
 export const A2_HISTORICAL_WORKFLOW_BLOB = 'ea4b003250471a26b3546f9ced1a4bb5492df2b2';
-export const SUCCESSOR_WORKFLOW = '7b3ed48591232bdcfcbe3759b9726bd9b94c22a6';
-export const SUCCESSOR_CALLER = '9a4c91d6be57ebd3688e17d5b7f91c67f1fe8d55';
+export const SUCCESSOR_PAGES = 'f50813db66b6f52259459c32f2af87e2915782f0';
+export const SUCCESSOR_WORKFLOW = 'fc8fefa479c707fb8c1c7857a859602509c72131';
+export const SUCCESSOR_CALLER = '5cf5381609b30c583bb37c1073e2a66107f139eb';
 export const A2_QUALIFICATION_STEP = 'Require the A2 decision for current source';
-export const isIntegratedPagesBlob = (blob) => [INTEGRATED_PAGES_BLOB, RETRIEVAL_PAGES_BLOB, A2_PAGES_BLOB].includes(blob);
-export const hasRetrievalProfile = (blob) => [RETRIEVAL_PAGES_BLOB, A2_PAGES_BLOB].includes(blob);
+export const isIntegratedPagesBlob = (blob) => [INTEGRATED_PAGES_BLOB, RETRIEVAL_PAGES_BLOB, A2_PAGES_BLOB, SUCCESSOR_PAGES].includes(blob);
+export const hasRetrievalProfile = (blob) => [RETRIEVAL_PAGES_BLOB, A2_PAGES_BLOB, SUCCESSOR_PAGES].includes(blob);
 export const RETRIEVAL_SOURCE_BLOBS = Object.freeze({ 'scripts/retrieve-ci-artifact.mjs': '905c6894b1e499be54e9025001c0308073fedd45', 'scripts/extract-pages-artifact.py': '716bdcc4e0f5ee7d74dbe68faf702672b9919914' });
 // The integrated workflow calls source-side build and Preview code. Pin the
 // reviewed profile independently of producer-declared manifest metadata.
@@ -63,11 +64,9 @@ export function integratedBuildProfile(blobs) {
   if (pages === INTEGRATED_PAGES_BLOB) return INTEGRATED_SOURCE_BLOBS;
   // The A2 transition was reviewed only with the split journey, reload
   // budget and original package. Never infer another era from individual files.
-  if (pages === A2_PAGES_BLOB) {
-    if (a2ConsumerPolicy()) return { ...RELOAD_BUDGET_BUILD_SOURCE_BLOBS,
-      'scripts/require-a2-qualification.mjs': SUCCESSOR_CALLER };
-    return RELOAD_BUDGET_BUILD_SOURCE_BLOBS;
-  }
+  if (pages === A2_PAGES_BLOB) return RELOAD_BUDGET_BUILD_SOURCE_BLOBS;
+  if (pages === SUCCESSOR_PAGES) return { ...RELOAD_BUDGET_BUILD_SOURCE_BLOBS,
+    'scripts/require-a2-qualification.mjs': SUCCESSOR_CALLER };
   if (pages !== RETRIEVAL_PAGES_BLOB) return null;
   if (blobs['package.json'] === RQ1A_VALIDATION_BLOBS['package.json']) {
     return blobs[PAGES_ARTIFACT_SPEC] === RELOAD_BUDGET_BLOB
@@ -123,11 +122,9 @@ export function assessCandidateMetadata({ source, ciId, ciAttempt, producerId, p
     const pagesBlob = blobs['.github/workflows/pages.yml'];
     if (pagesBlob !== WORKFLOWS['.github/workflows/pages.yml'] && !isIntegratedPagesBlob(pagesBlob)) fail('unreviewed pages workflow');
     const integratedCI = isIntegratedPagesBlob(pagesBlob);
-    const a2Gated = pagesBlob === A2_PAGES_BLOB;
-    const successor = a2ConsumerPolicy();
-    if (successor && (!a2Gated || successor.head !== source || ciId !== producerId || ciAttempt !== producerAttempt)) {
-      fail('unapproved successor source or producer');
-    }
+    const successor = pagesBlob === SUCCESSOR_PAGES;
+    const a2Gated = successor || pagesBlob === A2_PAGES_BLOB;
+    if (successor && (ciId !== producerId || ciAttempt !== producerAttempt)) fail('unapproved successor producer');
     if (hasRetrievalProfile(pagesBlob)) for (const [path, expected] of Object.entries(RETRIEVAL_SOURCE_BLOBS)) {
       if (typeof blobs[path] !== 'string') throw new Error('UNVERIFIED:retrieval profile unavailable');
       if (blobs[path] !== expected) fail(`unreviewed retrieval profile: ${path}`);

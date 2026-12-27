@@ -22,7 +22,7 @@ function output(name, value) {
   requireEvidence(value && !/[\r\n]/.test(value), 'missing-or-invalid-output');
   appendFileSync(env.GITHUB_OUTPUT, `${name}=${value}\n`);
 }
-export function request(input, main, consumer) {
+export function request(input, main) {
   const { mode, source, previous, run, attempt, artifact, proof, release } = input;
   const fields = { new: ['run', 'attempt', 'artifact'], qualified: ['run', 'attempt', 'artifact', 'proof'],
     retained: ['release', 'proof'], rollback: ['release', 'proof', 'run', 'attempt'] };
@@ -40,8 +40,8 @@ export function request(input, main, consumer) {
   }
   for (const key of Object.keys(input)) requireEvidence(allowed.includes(key) || input[key] === '', 'unexpected-input');
   for (const key of fields[mode]) requireEvidence(key === 'proof' ? digest(input[key]) : id(input[key]), 'missing-or-invalid-input');
-  if (consumer && mode === 'rollback') requireEvidence(source !== main, 'rollback-requires-prior-source');
-  else if (consumer || mode === 'new') requireEvidence(source === main, 'main-advanced');
+  if (mode === 'rollback') requireEvidence(source !== main, 'rollback-requires-prior-source');
+  else requireEvidence(source === main, 'main-advanced');
   return { mode, source, previous, run, attempt, artifact, proof, release, recovery, prior_deployment: input.prior_deployment };
 }
 export function currentCI(req, api = read) {
@@ -263,8 +263,9 @@ async function execute(job) {
   invocation('single');
   const singleRun = { runId: env.GITHUB_RUN_ID, source: env.GITHUB_SHA };
   const consumer = a2ConsumerPolicy();
-  const req = request(uniqueJson(env.REQUEST), singleRun.source, consumer);
-  if (consumer) verifyController(job, req, singleRun);
+  requireEvidence(consumer.canonical && consumer.head === singleRun.source, 'unreviewed-controller');
+  const req = request(uniqueJson(env.REQUEST), singleRun.source);
+  verifyController(job, req, singleRun);
   const history = execFileSync('git', ['rev-list', '--first-parent', 'refs/remotes/origin/main'], { encoding: 'utf8' });
   requireEvidence(history.split('\n').includes(req.source), 'source-not-on-canonical-main');
   const policy = readFileSync('scripts/qualified-artifact-invalidations.json');
@@ -272,7 +273,7 @@ async function execute(job) {
   const issued = { id: env.ISSUED_ID, record: env.ISSUED_RECORD };
   const created = { id: env.CREATED_ID, archive: env.CREATED_ARCHIVE, record: env.CREATED_RECORD };
   const recheck = result => {
-    if (consumer) verifySelection(job, req, singleRun, consumer, invalidations, result);
+    verifySelection(job, req, singleRun, consumer, invalidations, result);
   };
   const readback = pin => {
     const result = selectedRelease(req, singleRun, invalidations, created);
@@ -286,7 +287,7 @@ async function execute(job) {
     const checked = await reconcileSelection(req, retained, singleRun, undefined, { invalidations });
     if (checked.evidence) output('incident', checked.evidence);
     const selected = req.mode === 'qualified' ? exactArchive(req, singleRun, invalidations) : retained;
-    if (consumer && selected) {
+    if (selected) {
       if (req.mode !== 'rollback') {
         verifyOrdinaryTuple(req, selected.content, consumer);
         await verifyReuse(req, singleRun, selected, invalidations);
@@ -302,10 +303,8 @@ async function execute(job) {
     const { stage, record } = await issueQualifiedArtifact(ids, { issuerWorkflow: singleWorkflow });
     output('stage', stage);
     const recordSha256 = hash(readFileSync(join(stage, 'qualified.json')));
-    if (consumer) {
-      previous(req, singleRun, undefined, read, { invalidations });
-      recheck({ content: { ...record, recordSha256, a2Qualification: readQualification(stage, record) } });
-    }
+    previous(req, singleRun, undefined, read, { invalidations });
+    recheck({ content: { ...record, recordSha256, a2Qualification: readQualification(stage, record) } });
     output('record', recordSha256);
   } else if (job === 'check' && !req.release) {
     const prepared = exactArchive(req, singleRun, invalidations, issued);
@@ -319,7 +318,7 @@ async function execute(job) {
     const stage = stagePath(env.STAGE);
     try {
       const retained = publish(stage, env.DESCRIPTOR, env.ARCHIVE, singleRun, result => {
-        if (consumer) previous(req, singleRun, undefined, read, { invalidations });
+        previous(req, singleRun, undefined, read, { invalidations });
         recheck(result);
       });
       output('release', retained.releaseId);
@@ -332,7 +331,7 @@ async function execute(job) {
     const { stage } = writeRetainedStage(result);
     output('stage', stage);
     if (job === 'stage') {
-      if (consumer && !req.recovery) previous(req, singleRun, undefined, read, { invalidations });
+      if (!req.recovery) previous(req, singleRun, undefined, read, { invalidations });
       if (req.recovery) {
         const checked = await reconcileSelection(req, result, singleRun, undefined, { invalidations });
         requireEvidence(checked.evidence === env.ADMITTED_INCIDENT, 'incident-changed-during-preparation');
@@ -352,14 +351,12 @@ async function execute(job) {
       }
       const { approver } = verifyPublicationEnvironment({ runId: singleRun.runId, attempt: '1', includeApprover: true });
       await checkPackage(stage, pin, req);
-      if (consumer) {
-        const latest = readback(pin);
-        const final = await reconcileSelection(req, latest, singleRun, String(current.id), { invalidations });
-        requireEvidence(final.deployment === deployment && final.evidence === evidence, 'deployment-changed-after-package');
-        requireEvidence(verifyPublicationEnvironment({ runId: singleRun.runId, attempt: '1', includeApprover: true }).approver === approver,
-          'approval-changed-after-package');
-        recheck(latest);
-      }
+      const latest = readback(pin);
+      const final = await reconcileSelection(req, latest, singleRun, String(current.id), { invalidations });
+      requireEvidence(final.deployment === deployment && final.evidence === evidence, 'deployment-changed-after-package');
+      requireEvidence(verifyPublicationEnvironment({ runId: singleRun.runId, attempt: '1', includeApprover: true }).approver === approver,
+        'approval-changed-after-package');
+      recheck(latest);
       invocation('single');
       output('approval', JSON.stringify({ deployment, approver, jobId: current.id }));
     }
@@ -367,11 +364,9 @@ async function execute(job) {
     const pin = JSON.parse(env.PIN);
     const stage = stagePath(env.STAGE);
     const pkg = await checkPackage(stage, pin, req);
-    if (consumer) {
-      const latest = readback(pin);
-      const checked = await reconcileSelection(req, latest, singleRun, undefined, { invalidations });
-      if (req.recovery) requireEvidence(checked.evidence === env.ADMITTED_INCIDENT, 'incident-changed-after-package');
-    }
+    const latest = readback(pin);
+    const checked = await reconcileSelection(req, latest, singleRun, undefined, { invalidations });
+    if (req.recovery) requireEvidence(checked.evidence === env.ADMITTED_INCIDENT, 'incident-changed-after-package');
     const record = JSON.parse(readFileSync(join(stage, 'contents/qualified.json')));
     output('transport', pkg.transportDigest);
     appendFileSync(env.GITHUB_STEP_SUMMARY, [
@@ -387,7 +382,7 @@ async function execute(job) {
     const pin = JSON.parse(env.PIN);
     const current = currentJob(singleRun, pin);
     const approval = JSON.parse(env.APPROVAL);
-    if (consumer) readback(pin);
+    readback(pin);
     // Publication may have changed public bytes. Do not compare against the pre-deploy sample here.
     const [latest] = read('deployments?environment=github-pages&per_page=1');
     const [status] = read(`deployments/${approval.deployment}/statuses?per_page=1`);

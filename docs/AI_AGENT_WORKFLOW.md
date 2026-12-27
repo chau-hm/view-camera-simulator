@@ -427,7 +427,7 @@ If the intended base moves concurrently, refetch and ensure the PR still targets
 
 ## 11. Main must always be releasable
 
-The production promotion mechanism deliberately promotes the whole current `origin/main`.
+Ordinary releases require the exact current qualified `origin/main`.
 
 Therefore:
 
@@ -477,93 +477,35 @@ Do not solve the problem by selectively cherry-picking finished feature commits 
 
 ---
 
-## 12. Production promotion
+## 12. Production publication
 
-The existing release topology remains:
+Only the manual [Exact Pages release workflow](../.github/workflows/release-single.yml)
+on `main` supports publication. Obtain separate owner authorization and
+`github-pages` environment approval. For an ordinary release, verify the
+original successful CI attempt and exact artifact for current `origin/main`.
+For rollback, authenticate the prior successful deployment, retained release
+and payload, invalidations and any intervening incident.
 
-```text
-origin/main
-     │
-     ▼
-isolated promotion worktree
-     │
-     ▼
-origin/production
-     │
-     ▼
-GitHub Pages
-```
+Before release, confirm legacy workflows remain disabled, the environment
+permits only `main` with required review, and no competing or pending publisher
+exists. Exclude external writers and reruns of older definitions. Stop on
+uncertainty. The current Pages CI workflow has no deploy job. Older checkouts
+and workflow revisions can still contain writers.
 
-Production promotion remains a separate controlled operation.
-
-Use:
-
-```bash
-npm run promote:preflight
-npm run promote:production
-```
-
-`npm run promote:preflight` reads the current authoritative `origin/main` and
-`origin/production` SHAs, checks that the fetched tracking refs match, rejects a
-shallow repository or incomplete reachable object graph, and confirms that the
-recorded commits share Git ancestry. It reports the common ancestor, branch-only
-commit counts, and whether either branch contains the other. A diverged history
-with a common ancestor is valid and is checked using the normal promotion merge.
-
-When promotion is needed, preflight creates a detached temporary worktree at the
-recorded production SHA and runs the same `git merge --no-ff` operation used by
-promotion, with Git's recorded `rerere` conflict resolutions disabled so an
-unresolved conflict cannot be silently reused. It reports conflicting paths
-when that merge cannot complete and removes the temporary worktree on success
-or failure. The merge may create an unreferenced commit object in the local
-object database; preflight does not update local branch refs or publish to the
-remote.
-
-A `PROMOTION_READY` result means the two recorded commits were merge-compatible
-at the time of the check. It does not reserve either remote ref or guarantee a
-future promotion: refs and repository conditions can change after preflight.
-Actual promotion remains a separate, user-controlled command and independently
-fetches and validates the current remote state.
-
-If preflight reports shallow history, recover it manually and rerun preflight:
-
-```bash
-git fetch --unshallow origin
-npm run promote:preflight
-```
-
-If preflight reports no common ancestor, it could not establish shared Git
-history for the recorded commits. Confirm that the expected remote refs were
-selected and that the repository has complete objects. The promotion must stop;
-do not use `--allow-unrelated-histories`. Merge conflicts are reported with the
-conflicting paths and require resolution through the normal release process
-before promotion is attempted.
-
-The canonical script should continue to:
-
-- read authoritative remote refs;
-- use an isolated temporary worktree;
-- validate repository history and normal merge feasibility before publication;
-- detect concurrent remote movement;
-- publish only to `production`;
-- use a normal non-force push;
-- verify the result.
-
-If `main` contains an unsafe incomplete feature, fix the integration workflow rather than making the release script selectively reconstruct production history.
+Preserve `origin/production`. Never push or rebuild it for publication.
+`npm run promote:production` fails before Git. `npm run promote:preflight`
+can still fetch and prune local tracking refs and test legacy merge feasibility
+in a disposable local worktree. It never publishes. `PROMOTION_READY` reports
+only merge compatibility. Check actual deployment and public verification
+records for the deployed revision.
 
 ### Historical qualification and deployment state
 
-Git promotion and Pages deployment are separate outcomes. A successful merge
-and push advances `origin/production`; it does not establish that the resulting
-site was deployed. In particular, production branch HEAD is not a reliable
-proxy for the currently deployed revision after a failed CI gate or skipped
-deployment.
-
 Historical qualification has two policies. Pull requests and ordinary pushes
-qualify the changed paths and their registered evidence dependency closure. A
-production push proves the canonical merge from its event `before` and `after`
-objects, verifies the promoted second parent as a main revision, checks exact
-source and destination tree identity, and qualifies the cumulative range from
+qualify the changed paths and their registered evidence dependency closure. A legacy
+production push must prove the canonical merge from its event `before` and `after`
+objects, verify the promoted second parent as a main revision, check exact
+source and destination tree identity, and qualify the cumulative range from
 the fixed historical policy baseline to that source. A successful incremental
 main workflow is not reused as proof that every cumulative archive was
 qualified. All currently registered historical validators run for production
