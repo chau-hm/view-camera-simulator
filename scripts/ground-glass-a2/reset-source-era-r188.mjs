@@ -9,8 +9,8 @@ import { R188_GEOMETRY_SHA256, R188_RESET_PROFILE } from "./r188-raster-profile.
 
 export const R188_RESET_TAGS = Object.freeze(["legacy-reset", "extended-reset", "legacy-return-reset"]);
 const pair = [
-  { mesh: 110, face: 1883, name: "courtyard-building-west-return-courtyard-moulded-stone" },
-  { mesh: 108, face: 898, name: "courtyard-building-west-return-courtyard-limestone" },
+  { id: 59364, mesh: 110, face: 1883, name: "courtyard-building-west-return-courtyard-moulded-stone" },
+  { id: 56667, mesh: 108, face: 898, name: "courtyard-building-west-return-courtyard-limestone" },
 ];
 const row = 29, col = 69, pixelX = 569, pixelY = 282, width = 655, height = 524;
 const index = row * 80 + col, offset = ((63 - row) * 80 + col) * 4;
@@ -70,13 +70,13 @@ function verifyResetFrame(o, tag, policy, candidateSha) {
     state.focusDistanceMm === 9490 && state.focalLengthMm === 150 && state.aperture === 11 &&
     o.width === width && o.height === height && o.profile?.devicePixelRatio === 1.5 &&
     o.attachmentDepthBits === 24 && o.depthEncoding === "float32-bits-rgba8-le" &&
-    o.depthOrigin === "bottom-left" && o.nearM === .01 &&
+    o.depthSampling === "texelFetch-pixel-center" && o.depthOrigin === "bottom-left" && o.nearM === .01 &&
     Math.abs(o.farM - (policy === "legacy" ? 13.53 : 18)) < 1e-10 &&
     same(o.cameraWorld, identityCamera), "reset-tie-source-camera-mismatch");
 
   insist(ui?.["data-actual-execution-api"] === "webgl2" &&
     /SwiftShader/.test(o.adapter) && o.launchArgs?.includes("--use-angle=swiftshader") &&
-    webgl?.threeRevision === "188" && /SwiftShader/.test(webgl.renderer) &&
+    webgl?.threeRevision === "188" && webgl.renderer === o.adapter &&
     /^WebGL 2\.0/.test(webgl.version) &&
     r?.subpixelBits === 4 && o.subpixelBits === 4 &&
     same(r.controls, A2_SWIFTSHADER_RASTER_CONTROLS), "reset-tie-unverified-swiftshader");
@@ -131,9 +131,21 @@ function verifyFiles(root, tag, r) {
     Object.entries(hashes).every(([mode, sha]) => r.frameFileSha256[mode] === sha), "reset-tie-frame-files");
   insist(unpack(r.sourceDepth).equals(full.depth), "reset-tie-source-depth");
   const bits = full.depth.readUInt32LE(offset);
-  insist(unpack(r.replayDepth).readUInt32LE(offset) === bits && full.depth.readFloatLE(offset) < 1, "reset-tie-replay-depth");
-  insist(unpack(r.secondDepth).readUInt32LE(offset) === bits, "reset-tie-unequal-peel-depth");
-  return { hashes, bits };
+  insist(unpack(r.replayDepth).equals(full.depth) && full.depth.readFloatLE(offset) < 1, "reset-tie-replay-depth");
+  return { hashes, bits, peeledBits: unpack(r.secondDepth).readUInt32LE(offset) };
+}
+
+// Invert the normalized D24 → binary32 model only when the code is unique.
+// The existing optical enclosure includes conversion uncertainty, so it
+// cannot itself identify a code. Never use float bit distance as a code gap.
+function readback(bits, o) {
+  const { depth01, depth01Range } = depth01IntervalFromBits(bits, o.nearM * 1000, o.farM * 1000);
+  const max = 0xffffff;
+  const code = Math.round(depth01 * max);
+  const matches = k => Object.is(Math.fround(k / max), depth01);
+  insist(code > 0 && code < max && matches(code) && !matches(code - 1) && !matches(code + 1),
+    "reset-tie-ambiguous-d24");
+  return { bits, code, normalized: code / max, depth01Range };
 }
 
 function cellDescribes(cell, hit, origin, direction, mesh) {
@@ -148,7 +160,7 @@ function cellDescribes(cell, hit, origin, direction, mesh) {
     hit.triangle.every((corner, i) => near(w.triangleWorldM[i], corner));
 }
 
-function verifyReviewedPair(o, meshes, projection, r, bits) {
+function verifyReviewedPair(o, meshes, projection, r, bits, peeledBits) {
   const world = new Matrix4().fromArray(o.cameraWorld);
   const inverse = new Matrix4().fromArray(o.projectionInverse);
   const origin = new Vector3().setFromMatrixPosition(world);
@@ -157,9 +169,9 @@ function verifyReviewedPair(o, meshes, projection, r, bits) {
   const hits = independentlyIntersect(meshes, origin, direction, o.nearM, o.farM);
   const matching = hits.filter(hit => Math.abs(hit.depthM - expectedM) < epsilon);
   insist(matching.length === 2 && hits[0] === matching[0], "reset-tie-first-depth");
-  const exactPair = pair.map(expected => matching.find(hit => hit.mesh === expected.mesh && hit.face === expected.face &&
+  const exactPair = pair.map(expected => matching.find(hit => hit.id === expected.id && hit.mesh === expected.mesh && hit.face === expected.face &&
     hit.name === expected.name && hit.side === 0 && hit.interior > 0 && hit.kind === "architecture"));
-  insist(exactPair.every(Boolean), "reset-tie-unreviewed-surface");
+  insist(exactPair.every(Boolean) && near(exactPair[0].worldPoint, exactPair[1].worldPoint), "reset-tie-unreviewed-surface");
 
   const winnerId = unpack(r.ids).readUInt32LE(offset);
   const runnerUpId = unpack(r.secondIds).readUInt32LE(offset);
@@ -167,31 +179,41 @@ function verifyReviewedPair(o, meshes, projection, r, bits) {
   const runnerUp = exactPair.find(hit => hit.id === runnerUpId);
   insist(winner && runnerUp && winner.id !== runnerUp.id, "reset-tie-wrong-primitive");
   const drawOrder = r.drawOrder;
-  insist(Array.isArray(drawOrder) && new Set(drawOrder).size === drawOrder.length &&
-    drawOrder.every(i => Number.isInteger(i) && i >= 0 && i < meshes.length) &&
-    drawOrder.indexOf(runnerUp.mesh) >= 0 && drawOrder.indexOf(winner.mesh) > drawOrder.indexOf(runnerUp.mesh),
-    "reset-tie-draw-order");
+  // Exact opaque render list from the three reviewed Reset captures.
+  insist(Array.isArray(drawOrder) && hash(JSON.stringify(drawOrder)) ===
+    "ef686ca33a4ea0eb7b2f477e09d8b0b3f2f6dac3be4a74dd61c0cfe61acfdb6e", "reset-tie-draw-order");
 
-  const sourceRange = depth01IntervalFromBits(bits, o.nearM * 1000, o.farM * 1000).depth01Range;
+  const first = readback(bits, o), peeled = readback(peeledBits, o);
+  // raster-observer validates opaque LessEqualDepth writes and preserves
+  // draw order. The second pass discards only the winning primitive ID.
+  insist(first.code <= peeled.code, "reset-tie-inverted-depth");
+  insist(peeled.code - first.code <= 1, "reset-tie-code-gap");
+  if (first.code === peeled.code) {
+    insist(drawOrder.indexOf(winner.mesh) > drawOrder.indexOf(runnerUp.mesh), "reset-tie-draw-order");
+  }
+
   const view = world.clone().invert();
   const projectedDepth = hit => (1 + new Vector3(...hit.worldPoint).applyMatrix4(view).applyMatrix4(projection).z) / 2;
-  insist(exactPair.every(hit => {
-    const depth = projectedDepth(hit);
-    return depth >= sourceRange.min && depth <= sourceRange.max;
-  }) && hits.slice(2).every(hit => projectedDepth(hit) > sourceRange.max), "reset-tie-d24-envelope");
-  insist(exactPair.some(hit => cellDescribes(o.grid[index], hit, origin, direction, meshes[hit.mesh])), "reset-tie-surface-or-hit");
-
   const fixed = predictCoverage(o, meshes)[index];
   const fixedPair = [fixed.raster, fixed.contenders[0]];
-  insist(fixedPair.every(candidate => candidate?.withinClip && exactPair.some(hit => hit.id === candidate.id)) &&
-    fixedPair.every(candidate => {
-      const range = rasterSurfaceDepthRange(candidate, o.projection);
-      return range.min <= sourceRange.max && range.max >= sourceRange.min;
-    }) && fixed.contenders.slice(1).every(candidate => rasterSurfaceDepthRange(candidate, o.projection).min > sourceRange.max),
-    "reset-tie-fixed-point-envelope");
+  const measurements = [winner, runnerUp].map((hit, i) => {
+    const sample = i === 0 ? first : peeled;
+    const depth = projectedDepth(hit);
+    insist(depth >= sample.depth01Range.min && depth <= sample.depth01Range.max, "reset-tie-d24-envelope");
+    const candidate = fixedPair.find(item => item?.id === hit.id);
+    insist(candidate?.withinClip && candidate.weights.every(w => w > 0), "reset-tie-fixed-point-coverage");
+    const range = rasterSurfaceDepthRange(candidate, o.projection);
+    insist(range.min <= sample.normalized && range.max >= sample.normalized, "reset-tie-fixed-point-envelope");
+    return { id: hit.id, ...sample, projectedDepth01: depth, fixedPointRange: range };
+  });
+  const farthest = Math.max(...measurements.flatMap(m => [m.depth01Range.max, m.fixedPointRange.max]));
+  insist(hits.slice(2).every(hit => projectedDepth(hit) > farthest) &&
+    fixed.contenders.slice(1).every(candidate => rasterSurfaceDepthRange(candidate, o.projection).min > farthest),
+    "reset-tie-third-surface");
+  insist(exactPair.some(hit => cellDescribes(o.grid[index], hit, origin, direction, meshes[hit.mesh])), "reset-tie-surface-or-hit");
 
   const summarize = ({ name, mesh, face, id, depthM, interior }) => ({ name, mesh, face, id, depthM, interior });
-  return { sourceRange, primitives: [summarize(winner), summarize(runnerUp)] };
+  return { sourceRange: first.depth01Range, measurements, primitives: [summarize(winner), summarize(runnerUp)] };
 }
 
 /** Accept the one predeclared tie using originals and replays from one completed Reset transaction each. */
@@ -211,15 +233,26 @@ export function verifyR188ResetTie(root, observations, candidateSha) {
       same(targets.slice(0, 2), first.targets.slice(0, 2))) &&
     new Set(frames.flatMap(({ targets }) => targets.slice(2))).size === 12, "reset-tie-stale-or-separate-session");
 
+  const generation = first.r.generation.generationId;
+  const prefix = generation.match(/^(.+-default)-generation-[1-9]\d*$/)?.[1];
+  const increasing = (values, start) => {
+    const numbers = values.map(value => Number(value.slice(start.length)));
+    return numbers.every((n, i) => Number.isSafeInteger(n) && values[i] === start + n && n > (numbers[i - 1] ?? 0));
+  };
+  insist(prefix && increasing(ids, generation + ":frame:") && increasing(requests, prefix + "-request-") &&
+    frames.every(({ r }) => r.request.sceneId === "architecture-foreground" &&
+      r.request.channelId === "default" && r.generation.channelId === "default"), "reset-tie-lineage");
+
   const records = frames.map(({ r, projection, targets }, i) => {
-    const { hashes, bits } = verifyFiles(root, r.tag, r);
-    const { sourceRange, primitives } = verifyReviewedPair(observations[i], meshes, projection, r, bits);
+    const { hashes, bits, peeledBits } = verifyFiles(root, r.tag, r);
+    const { sourceRange, measurements, primitives } = verifyReviewedPair(observations[i], meshes, projection, r, bits, peeledBits);
     return { tag: r.tag, sourceFrameId: r.frameId, sourceRequestId: r.request.requestId,
       rendererGeneration: r.generation.generationId, subjectGeneration: r.subjectGeneration, targets,
-      depthBits: bits, depth01Range: sourceRange, primitives, digests: hashes };
+      depthBits: bits, peeledBits, measurements, depth01Range: sourceRange, primitives, digests: hashes };
   });
   insist(records[0].depthBits === records[2].depthBits &&
-    records.every(record => same(record.primitives.map(hit => hit.id), records[0].primitives.map(hit => hit.id))),
+    records[0].peeledBits === records[2].peeledBits && same(records[0].digests, records[2].digests) &&
+    same(records[0].primitives.map(hit => hit.id), records[2].primitives.map(hit => hit.id)),
     "reset-tie-winner-rollback");
   return { accepted: true, index, records };
 }
