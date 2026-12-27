@@ -1,8 +1,6 @@
 import { RQ1A_VALIDATION_BLOBS } from "./rq1a-source-profile.mjs";
-import { REPO, verifyRun } from './release-run-identity.mjs';
-export { REPO, verifyRun };
-export const REPO_ID = 1283640696;
-export const MAX_ARCHIVE = 128 * 1024 * 1024;
+import { REPO, verifyRun, verifyArtifactMetadata, a2ConsumerPolicy } from './release-run-identity.mjs';
+export { REPO, verifyRun, verifyArtifactMetadata, REPO_ID, MAX_ARCHIVE } from './release-run-identity.mjs';
 // Updating trusted workflow definitions requires independent review of this policy.
 export const WORKFLOWS = {
   '.github/workflows/pages.yml': '37490702733b5130bd9ec125e0d41102751ed004',
@@ -14,6 +12,8 @@ export const RETRIEVAL_PAGES_BLOB = 'c0fad04adc0a77d29397c5c0d3a04f012d98a743';
 // Exact current A2 gate transition and its matching historical lane.
 export const A2_PAGES_BLOB = '29e71a0044f32bc8d9000a34029e27d068dedc22';
 export const A2_HISTORICAL_WORKFLOW_BLOB = 'ea4b003250471a26b3546f9ced1a4bb5492df2b2';
+export const SUCCESSOR_WORKFLOW = '828567fac68ae75158341ffae1b670523bbac629';
+export const SUCCESSOR_CALLER = 'e3e3421b9111d1b8e29d09b603f8f97336b7d47b';
 export const A2_QUALIFICATION_STEP = 'Require the A2 decision for current source';
 export const isIntegratedPagesBlob = (blob) => [INTEGRATED_PAGES_BLOB, RETRIEVAL_PAGES_BLOB, A2_PAGES_BLOB].includes(blob);
 export const hasRetrievalProfile = (blob) => [RETRIEVAL_PAGES_BLOB, A2_PAGES_BLOB].includes(blob);
@@ -63,7 +63,11 @@ export function integratedBuildProfile(blobs) {
   if (pages === INTEGRATED_PAGES_BLOB) return INTEGRATED_SOURCE_BLOBS;
   // The A2 transition was reviewed only with the split journey, reload
   // budget and original package. Never infer another era from individual files.
-  if (pages === A2_PAGES_BLOB) return RELOAD_BUDGET_BUILD_SOURCE_BLOBS;
+  if (pages === A2_PAGES_BLOB) {
+    if (a2ConsumerPolicy()) return { ...RELOAD_BUDGET_BUILD_SOURCE_BLOBS,
+      'scripts/require-a2-qualification.mjs': SUCCESSOR_CALLER };
+    return RELOAD_BUDGET_BUILD_SOURCE_BLOBS;
+  }
   if (pages !== RETRIEVAL_PAGES_BLOB) return null;
   if (blobs['package.json'] === RQ1A_VALIDATION_BLOBS['package.json']) {
     return blobs[PAGES_ARTIFACT_SPEC] === RELOAD_BUDGET_BLOB
@@ -112,14 +116,6 @@ export function requireJob(jobs, name, steps) {
   return selected[0];
 }
 
-export function verifyArtifactMetadata(artifact, { artifactId, producerId, attempt, source, now = Date.now() }) {
-  if (String(artifact.id) !== artifactId || artifact.name !== `pages-candidate-${producerId}-${attempt}` || artifact.expired !== false ||
-      !Number.isSafeInteger(artifact.size_in_bytes) || artifact.size_in_bytes <= 0 || artifact.size_in_bytes > MAX_ARCHIVE ||
-      !/^sha256:[a-f0-9]{64}$/.test(artifact.digest ?? '') || !Number.isFinite(Date.parse(artifact.created_at)) || !Number.isFinite(Date.parse(artifact.expires_at)) || Date.parse(artifact.expires_at) <= now ||
-      String(artifact.workflow_run?.id) !== producerId || artifact.workflow_run?.head_sha !== source || artifact.workflow_run?.head_branch !== 'main' ||
-      artifact.workflow_run?.repository_id !== REPO_ID || artifact.workflow_run?.head_repository_id !== REPO_ID) fail('Untrusted, missing, expired or mismatched artifact');
-}
-
 // Metadata-only decision; transport, logs and contents are verified later.
 export function assessCandidateMetadata({ source, ciId, ciAttempt, producerId, producerAttempt, artifactId, blobs, ciRun, ciJobs, producerRun, producerJobs, artifact, now = Date.now() }) {
   try {
@@ -130,6 +126,10 @@ export function assessCandidateMetadata({ source, ciId, ciAttempt, producerId, p
     if (pagesBlob !== WORKFLOWS['.github/workflows/pages.yml'] && !isIntegratedPagesBlob(pagesBlob)) fail('unreviewed pages workflow');
     const integratedCI = isIntegratedPagesBlob(pagesBlob);
     const a2Gated = pagesBlob === A2_PAGES_BLOB;
+    const successor = a2ConsumerPolicy();
+    if (successor && (!a2Gated || successor.head !== source || ciId !== producerId || ciAttempt !== producerAttempt)) {
+      fail('unapproved successor source or producer');
+    }
     if (hasRetrievalProfile(pagesBlob)) for (const [path, expected] of Object.entries(RETRIEVAL_SOURCE_BLOBS)) {
       if (typeof blobs[path] !== 'string') throw new Error('UNVERIFIED:retrieval profile unavailable');
       if (blobs[path] !== expected) fail(`unreviewed retrieval profile: ${path}`);
@@ -139,7 +139,7 @@ export function assessCandidateMetadata({ source, ciId, ciAttempt, producerId, p
     if (integratedCI) verifyIntegratedBuildProfile(blobs);
     for (const [path, expected] of Object.entries(WORKFLOWS)) {
       if (path === '.github/workflows/pages.yml') continue;
-      const reviewedBlob = a2Gated && path === '.github/workflows/historical-qualification.yml' ? A2_HISTORICAL_WORKFLOW_BLOB : expected;
+      const reviewedBlob = a2Gated && path === '.github/workflows/historical-qualification.yml' ? (successor ? SUCCESSOR_WORKFLOW : A2_HISTORICAL_WORKFLOW_BLOB) : expected;
       if (blobs[path] !== reviewedBlob) fail(`unreviewed workflow: ${path}`);
     }
     const policy = integratedCI && ciId === producerId && ciAttempt === producerAttempt ? 'main-ci-integrated-v1' : 'historical-two-run-v1';
@@ -152,6 +152,7 @@ export function assessCandidateMetadata({ source, ciId, ciAttempt, producerId, p
     const ciJob = requireJob(ciJobs, 'ci', integratedCI ? [...CI_STEPS, ...PRODUCER_STEPS.filter((s) => s !== 'Test artifact and workflow contracts')] : CI_STEPS);
     const historicalSteps = ['Classify changes and run required historical qualification', 'Preserve machine-readable qualification result'];
     if (a2Gated) historicalSteps.push(A2_QUALIFICATION_STEP);
+    if (successor) historicalSteps.push('Bind the historical result upload');
     requireJob(ciJobs, 'historical-qualification / Historical evidence decision', historicalSteps);
     let producerJob = ciJob;
     if (policy !== 'main-ci-integrated-v1') {

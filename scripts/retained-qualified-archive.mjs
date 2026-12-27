@@ -13,6 +13,15 @@ const sha256 = (data) => createHash('sha256').update(data).digest('hex');
 const fail = (reason) => { throw new Error(reason); };
 const digest = (value) => /^[a-f0-9]{64}$/.test(value ?? '');
 
+// Older retained records may have no historical evidence field. Never infer
+// a successor decision from an unbound qualification.json.
+export function readQualification(directory, record) {
+  if (!Object.hasOwn(record, 'historicalEvidenceSha256')) return undefined;
+  const bytes = readFileSync(join(directory, 'qualification.json'));
+  if (sha256(bytes) !== record.historicalEvidenceSha256) fail('retained-evidence-mismatch');
+  return JSON.parse(bytes).qualification?.a2Qualification;
+}
+
 // Content verification only. The caller must first authenticate the descriptor
 // using trusted repository release/retention provenance. A digest in a caller's
 // own descriptor is not qualification or authorization.
@@ -42,7 +51,8 @@ export function authenticateRetainedArchive(bytes, descriptor, invalidations, te
         String(record.issuer?.runId) !== String(descriptor.issuerRun) || String(record.issuer?.attempt) !== String(descriptor.issuerAttempt) ||
         record.identity?.contentDigest !== descriptor.contentDigest || record.deploymentAuthorization !== 'NOT_GRANTED' || record.deployment !== 'NOT_DEPLOYED') fail('retained-record-identity-mismatch');
     const identity = verifyPinned(join(unpacked, 'candidate'), record.identity, { sourceCommit: record.source, sourceTree: record.tree }, true);
-    return { status: 'RETAINED_CONTENT_AUTHENTICATED', qualificationRevoked, source: record.source, tree: record.tree, recordSha256: descriptor.recordSha256, identity, candidate: record.candidate, ci: record.ci, producer: record.producer, deploymentAuthorization: 'NOT_GRANTED', deployment: 'NOT_DEPLOYED' };
+    return { status: 'RETAINED_CONTENT_AUTHENTICATED', qualificationRevoked,
+      a2Qualification: readQualification(unpacked, record), source: record.source, tree: record.tree, recordSha256: descriptor.recordSha256, identity, candidate: record.candidate, ci: record.ci, producer: record.producer, deploymentAuthorization: 'NOT_GRANTED', deployment: 'NOT_DEPLOYED' };
   } finally { rmSync(stage, { recursive: true, force: true }); }
 }
 

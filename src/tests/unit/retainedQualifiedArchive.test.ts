@@ -16,7 +16,7 @@ import { verifyPublishedPages } from "../../../scripts/verify-published-pages.mj
 import { candidateIdentity, contentDigest, inventory } from "../../../scripts/pages-artifact.mjs";
 
 // @ts-expect-error Existing JavaScript release consumer
-import { selectedRelease, reconcileSelection } from "../../../scripts/release-single.mjs";
+import { selectedRelease, reconcileSelection, verifyLiveAuthority } from "../../../scripts/release-single.mjs";
 
 const dirs: string[] = [];
 const hash = (value: Buffer) => createHash("sha256").update(value).digest("hex");
@@ -57,7 +57,7 @@ describe("retained qualified archive content", () => {
       import { readFileSync } from "node:fs";
       registerHooks({ load(url, ctx, next) {
         if (["rq1a-source-profile", "release-candidate-eligibility", "release-artifact-preflight",
-          "qualified-artifact-issuer", "historical-source-execution"].some(name => url.endsWith("/" + name + ".mjs")))
+          "qualified-artifact-issuer", "historical-source-execution", "require-a2-qualification", "release-artifact-qualify"].some(name => url.endsWith("/" + name + ".mjs")))
           throw Error("unexpected qualification dependency " + url);
         return next(url, ctx);
       } });
@@ -376,6 +376,21 @@ describe("retained qualified archive content", () => {
     expect(events.indexOf("read-published")).toBeGreaterThan(events.indexOf("publish"));
     expect(events.filter((event) => event === "download-12")).toHaveLength(2);
     const reset = () => { events.length = 0; release.draft = true; failPublish = false; failReadback = false; assetMismatch = false; };
+    // Trigger registry drift at each real checkpoint, including after the
+    // publication call. Only the transport below stands in for GitHub.
+    const authority = { profileId: "v7", source: descriptor.source, executionSha: descriptor.source };
+    const registry = JSON.stringify({ activeSource: descriptor.source, profiles: [{ ...authority, status: "active" }] });
+    const writes = ["tag", "ref", "draft", "upload", "publish"];
+    for (let i = 0; i <= writes.length; i++) {
+      reset();
+      let reads = 0;
+      expect(() => createRetention(input, { ...ops, recheck: () =>
+        verifyLiveAuthority({ a2Qualification: { authority } }, registry, () =>
+          ({ name: "A2_AUTHORITY_REGISTRY", value: reads++ === i ? "{}" : registry })) }))
+        .toThrow(/RETENTION_OUTCOME_UNVERIFIED.*authority-registry-changed/);
+      expect(events.filter(event => writes.includes(event))).toEqual(writes.slice(0, i));
+      if (i === writes.length) expect(events).toContain("read-published");
+    }
     reset(); assetMismatch = true; expect(() => createRetention(input, ops)).toThrow("asset-corrupt"); expect(events).not.toContain("publish");
     reset(); assetMismatch = true; const replacement = Buffer.from("wrong"); const originalAsset = release.assets[1]; release.assets[1] = asset(12, "qualified-pages.zip", replacement); expect(() => createRetention(input, ops)).toThrow("asset-corrupt"); expect(events).not.toContain("publish"); release.assets[1] = originalAsset;
     reset(); const changedAfter = { ...ops, publishDraft: () => { events.push("publish"); release.draft = false; release.assets[1].id = 13; } }; expect(() => createRetention(input, changedAfter)).toThrow("RETENTION_OUTCOME_UNVERIFIED"); release.assets[1].id = 12;

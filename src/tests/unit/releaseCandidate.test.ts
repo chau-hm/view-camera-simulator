@@ -116,7 +116,7 @@ describe('release candidate discovery', () => {
 // @ts-expect-error JavaScript fixture
 import { fixture as preflightFixture } from './helpers/releasePreflightFixture.mjs';
 // @ts-expect-error JavaScript helper
-import { assessCandidateMetadata, A2_PAGES_BLOB, A2_HISTORICAL_WORKFLOW_BLOB, A2_QUALIFICATION_STEP, RETRIEVAL_SOURCE_BLOBS } from '../../../scripts/release-candidate-eligibility.mjs';
+import { assessCandidateMetadata, A2_PAGES_BLOB, A2_HISTORICAL_WORKFLOW_BLOB, SUCCESSOR_WORKFLOW, SUCCESSOR_CALLER, A2_QUALIFICATION_STEP, RETRIEVAL_SOURCE_BLOBS } from '../../../scripts/release-candidate-eligibility.mjs';
 // @ts-expect-error JavaScript helper
 import { runPreflight } from '../../../scripts/release-artifact-preflight.mjs';
 // @ts-expect-error JavaScript helper
@@ -243,7 +243,7 @@ describe('shared eligibility and actual selector orchestration', () => {
     ['missing A2 step', 'UNVERIFIED'], ['duplicate A2 step', 'UNVERIFIED'],
     ['skipped A2 step', 'INELIGIBLE'], ['failed A2 step', 'INELIGIBLE'],
     ['old historical workflow', 'INELIGIBLE'], ['old Pages workflow', 'INELIGIBLE'],
-    ['old Pages spec', 'INELIGIBLE'], ['old seeded journey', 'INELIGIBLE'],
+    ['dormant successor', 'INELIGIBLE'], ['old Pages spec', 'INELIGIBLE'], ['old seeded journey', 'INELIGIBLE'],
     ['RQ1-A package', 'INELIGIBLE'], ['modified retrieval helper', 'INELIGIBLE'],
   ])('checks the A2 transition in discovery and preflight with %s', async (variant, expected) => {
     const { f, opts, preflights } = orchestrationFixture(true);
@@ -255,7 +255,17 @@ describe('shared eligibility and actual selector orchestration', () => {
         const bytes = readFileSync(path);
         f.blobs[path] = createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
       }
-      expect(f.blobs[historical]).toBe(A2_HISTORICAL_WORKFLOW_BLOB);
+      expect(f.blobs[historical]).toBe(SUCCESSOR_WORKFLOW);
+      expect(readFileSync(historical, 'utf8')).toContain(SUCCESSOR_CALLER);
+      // Replay the actual predecessor bytes. This must hash back to the
+      // independently reviewed old pin even in a shallow checkout.
+      const old = readFileSync(historical, 'utf8').split('\n      - name: Bind the historical result upload')[0]!
+        .replace('        id: history\n', '').replace('if-no-files-found: error', 'if-no-files-found: warn')
+        .replace(/^ +test .*release-run-identity.*\n/m, '')
+        .replace(SUCCESSOR_CALLER, 'd3f6c33d12b461e71afcdac14b97900a58ce15b0');
+      const oldBlob = createHash('sha1').update(`blob ${Buffer.byteLength(old)}\0`).update(old).digest('hex');
+      expect(oldBlob).toBe(A2_HISTORICAL_WORKFLOW_BLOB);
+      if (variant !== 'dormant successor') f.blobs[historical] = oldBlob;
       expect(readFileSync(historical, 'utf8')).toContain(`- name: ${A2_QUALIFICATION_STEP}\n`);
       const job = f.ciJobs.find((entry: { name: string }) => entry.name === 'historical-qualification / Historical evidence decision');
       const step = { name: 'Require the A2 decision for current source', status: 'completed', conclusion: 'success' };

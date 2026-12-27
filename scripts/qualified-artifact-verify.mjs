@@ -100,11 +100,7 @@ export function verifyIssuerEvidence({ runId, attempt }, { api = readApi, canoni
   return run;
 }
 
-export function verifyQualifiedArtifact({ runId, attempt, artifactId }, { api = readApi,
-  download = (artifact) => gh('api', `repos/${repo}/actions/artifacts/${artifact}/zip`),
-  canonicalIssuer = onMain, singleRun,
-  sourceTree = (source) => git('rev-parse', `${source}^{tree}`),
-  invalidations, tempRoot = tmpdir(), inspectionOnly = false } = {}) {
+export function verifyQualificationTransport({ runId, attempt, artifactId }, { api = readApi, canonicalIssuer = onMain, singleRun } = {}) {
   if (![runId, attempt, artifactId].every(id)) throw new Error('qualified-verifier-invalid-identifiers');
   const run = verifyIssuerEvidence({ runId, attempt }, { api, canonicalIssuer, singleRun });
   const artifact = api(`actions/artifacts/${artifactId}`);
@@ -112,6 +108,16 @@ export function verifyQualifiedArtifact({ runId, attempt, artifactId }, { api = 
   const single = run.path === singleWorkflow;
   const expectedName = `${single ? 'single-' : ''}qualified-pages-${runId}-${attempt}`;
   if (String(artifact.id) !== String(artifactId) || artifact.name !== expectedName || artifact.expired !== false || !Number.isFinite(Date.parse(artifact.expires_at)) || Date.parse(artifact.expires_at) <= Date.now() || String(artifact.workflow_run?.id) !== String(runId) || artifact.workflow_run?.head_sha !== run.head_sha || artifact.workflow_run?.head_branch !== 'main' || artifact.workflow_run?.repository_id !== 1283640696 || artifact.workflow_run?.head_repository_id !== 1283640696 || !/^sha256:[a-f0-9]{64}$/.test(artifact.digest ?? '') || !Number.isSafeInteger(artifact.size_in_bytes) || artifact.size_in_bytes < 1 || artifact.size_in_bytes > 128 * 1024 * 1024) throw new Error('qualified-verifier-artifact-unavailable-or-untrusted');
+  return { artifact, run };
+}
+
+export function verifyQualifiedArtifact({ runId, attempt, artifactId }, { api = readApi,
+  download = (artifact) => gh('api', `repos/${repo}/actions/artifacts/${artifact}/zip`),
+  canonicalIssuer = onMain, singleRun,
+  sourceTree = (source) => git('rev-parse', `${source}^{tree}`),
+  invalidations, tempRoot = tmpdir(), inspectionOnly = false } = {}) {
+  const { artifact, run } = verifyQualificationTransport({ runId, attempt, artifactId }, { api, canonicalIssuer, singleRun });
+  const single = run.path === singleWorkflow;
   const bytes = download(artifactId);
   checkArchive(artifact, bytes);
   const temp = mkdtempSync(join(tempRoot, 'vcs-qualified-verification-'));

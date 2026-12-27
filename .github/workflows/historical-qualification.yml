@@ -86,14 +86,27 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git hash-object --no-filters scripts/require-a2-qualification.mjs)" = "d3f6c33d12b461e71afcdac14b97900a58ce15b0"
+          test "$(git hash-object --no-filters scripts/require-a2-qualification.mjs)" = "e3e3421b9111d1b8e29d09b603f8f97336b7d47b"
+          test "$(sed -E "s/^const adoptedDigest = 'sha256:[0-9a-f]{64}';$/const adoptedDigest = null;/" scripts/release-run-identity.mjs | git hash-object --stdin)" = "d36104d3ed7845e0daa46d49285e65b3723a0ea1"
           node scripts/require-a2-qualification.mjs
 
       - name: Preserve machine-readable qualification result
+        id: history
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: historical-qualification-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/historical-qualification-result.json
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 90
+
+      - name: Bind the historical result upload
+        if: success() && (github.event_name == 'pull_request' || github.event_name == 'push')
+        env:
+          ARTIFACT_ID: ${{ steps.history.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ steps.history.outputs.artifact-digest }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ && "$ARTIFACT_DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          printf 'A2-HISTORY %s %s\n' "$ARTIFACT_ID" "$ARTIFACT_DIGEST"

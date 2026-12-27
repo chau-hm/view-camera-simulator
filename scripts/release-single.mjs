@@ -4,9 +4,9 @@ import { createHash } from 'node:crypto';
 import { appendFileSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { REPO, verifyRun } from './release-run-identity.mjs';
-import { verifyQualifiedArtifact } from './qualified-artifact-verify.mjs';
-import { prepareQualifiedArchive } from './retained-qualified-archive.mjs';
+import { REPO, verifyRun, verifyArtifactMetadata, a2ConsumerPolicy, verifyA2Continuation, preEnforcement, uniqueJson } from './release-run-identity.mjs';
+import { verifyQualifiedArtifact, verifyQualificationTransport } from './qualified-artifact-verify.mjs';
+import { prepareQualifiedArchive, readQualification } from './retained-qualified-archive.mjs';
 import { readReleaseEvidence, verifyRetainedRelease, verifyPriorDeployment, verifyPreviousPagesOutcome, validateRecoveryRequest, pagesOperation, readPagesLog } from './retained-release.mjs';
 import { observeHistoricalRelease } from './retained-release.mjs';
 import { invocation, singleWorkflow, publish, stagePath, writeQualifiedStage, writeRetainedStage,
@@ -22,7 +22,7 @@ function output(name, value) {
   requireEvidence(value && !/[\r\n]/.test(value), 'missing-or-invalid-output');
   appendFileSync(env.GITHUB_OUTPUT, `${name}=${value}\n`);
 }
-export function request(input, main) {
+export function request(input, main, consumer) {
   const { mode, source, previous, run, attempt, artifact, proof, release } = input;
   const fields = { new: ['run', 'attempt', 'artifact'], qualified: ['run', 'attempt', 'artifact', 'proof'],
     retained: ['release', 'proof'], rollback: ['release', 'proof', 'run', 'attempt'] };
@@ -34,19 +34,157 @@ export function request(input, main) {
   let recovery;
   if (input.recovery) {
     requireEvidence(typeof input.recovery === 'string' && input.recovery.length <= 3000, 'invalid-recovery-input');
-    recovery = JSON.parse(input.recovery);
+    recovery = uniqueJson(input.recovery);
     requireEvidence(recovery?.deploymentId === previous, 'recovery-incident-changed');
     validateRecoveryRequest(recovery, `vcs-${source}`, recovery.selectedDigest);
   }
   for (const key of Object.keys(input)) requireEvidence(allowed.includes(key) || input[key] === '', 'unexpected-input');
   for (const key of fields[mode]) requireEvidence(key === 'proof' ? digest(input[key]) : id(input[key]), 'missing-or-invalid-input');
-  if (mode === 'new') requireEvidence(source === main, 'main-advanced');
+  if (consumer && mode === 'rollback') requireEvidence(source !== main, 'rollback-requires-prior-source');
+  else if (consumer || mode === 'new') requireEvidence(source === main, 'main-advanced');
   return { mode, source, previous, run, attempt, artifact, proof, release, recovery, prior_deployment: input.prior_deployment };
 }
 export function currentCI(req, api = read) {
   verifyRun(api(`actions/runs/${req.run}`), { id: req.run, attempt: req.attempt, source: req.source,
     path: '.github/workflows/pages.yml', event: 'push', workflowId: 304398257 });
 }
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+// The dispatch identifies an issuer or a Release in the two reuse modes.
+// Only the authenticated record identifies the original push and producer.
+export function verifyOrdinaryTuple(req, content, consumer, api = read) {
+  const { ci, producer, candidate, identity, source, tree, a2Qualification: decision } = content;
+  requireEvidence(source === req.source && source === consumer.head && identity?.sourceCommit === source &&
+    identity.sourceTree === tree && id(ci?.runId) && Number.isSafeInteger(ci.attempt) && ci.attempt > 0 &&
+    producer?.runId === ci.runId && producer.attempt === ci.attempt && id(String(producer.jobId)) && id(candidate?.id) &&
+    (req.mode !== 'new' || (req.run === ci.runId && req.attempt === String(ci.attempt) && req.artifact === candidate.id)), 'wrong-originating-ci');
+  currentCI({ source, run: ci.runId, attempt: ci.attempt }, api);
+  requireEvidence(decision?.version === consumer.version && decision.policyDigest === consumer.digest &&
+    decision.role === 'F' && decision.applicability === 'applicable-existing-evidence' &&
+    same(decision.ci, ci) && decision.candidate?.source === source && decision.candidate.tree === tree &&
+    ['A2_CURRENT_CANDIDATE_QUALIFIED', 'A2_EXISTING_QUALIFICATION_REUSABLE'].includes(decision.decision),
+  'wrong-a2-selection');
+  const artifact = api(`actions/artifacts/${candidate.id}`);
+  verifyArtifactMetadata(artifact, { artifactId: candidate.id, producerId: ci.runId, attempt: ci.attempt, source });
+  requireEvidence(artifact.digest === candidate.transportDigest && artifact.size_in_bytes === candidate.transportSize &&
+    artifact.created_at === candidate.createdAt && artifact.expires_at === candidate.expiresAt, 'changed-ci-artifact');
+  const producerJob = api(`actions/jobs/${producer.jobId}`);
+  requireEvidence(producerJob.id === producer.jobId && String(producerJob.run_id) === ci.runId &&
+    producerJob.run_attempt === ci.attempt && producerJob.name === 'ci' && producerJob.head_sha === source &&
+    producerJob.status === 'completed' && producerJob.conclusion === 'success', 'changed-ci-job');
+}
+
+function qualifiedIds(descriptor) {
+  return { runId: descriptor.issuerRun, attempt: descriptor.issuerAttempt, artifactId: descriptor.qualifiedArtifactId };
+}
+
+// Run only in read-only admission. Authenticate the archive and reviewed
+// orchestration bytes before importing the source-side policy.
+async function verifyReuse(req, singleRun, result, invalidations) {
+  const { content, descriptor } = result;
+  if (req.mode === 'retained') {
+    verifyQualifiedArtifact(qualifiedIds(descriptor), { singleRun, invalidations, download: () => result.archive });
+  }
+  const { verifyReleaseBContract } = await import('./release-artifact-qualify.mjs');
+  await verifyReleaseBContract({ singleIssuer: true });
+  const { runPreflight } = await import('./release-artifact-preflight.mjs');
+  const { ci, tree, candidate, producer, identity, a2Qualification } = content;
+  const selected = runPreflight([req.source, ci.runId, String(ci.attempt), producer.runId, String(producer.attempt), candidate.id]);
+  requireEvidence(selected.main === req.source && selected.tree === tree && same(selected.ci, ci) &&
+    same(selected.producer, producer) && same(selected.artifact, candidate) && same(selected.identity, identity),
+  'qualification-origin-mismatch');
+  const { requireA2 } = await import('./require-a2-qualification.mjs');
+  const decision = await requireA2({ source: req.source, tree, release: true, ci });
+  requireEvidence(same(a2Qualification, decision), 'qualification-decision-changed');
+}
+
+export function verifyController(job, req, singleRun, api = read) {
+  const run = api(`actions/runs/${singleRun.runId}`);
+  requireEvidence(String(run.id) === singleRun.runId && run.run_attempt === 1 && run.workflow_id === 468284778 &&
+    run.path === singleWorkflow && run.head_sha === singleRun.source && run.head_branch === 'main' &&
+    run.event === 'workflow_dispatch' && run.status === 'in_progress' && run.conclusion === null &&
+    [run.repository, run.head_repository].every(r => r?.id === 1283640696 && r.full_name === REPO), 'untrusted-controller');
+  const expected = { admit: 'admit', qualify: 'qualify', check: 'retain', retain: 'retain', stage: 'prepare',
+    package: 'prepare', deploy: 'deploy', record: 'deploy' }[job];
+  requireEvidence(expected && env.GITHUB_JOB === expected, 'wrong-release-job');
+  if (expected === 'admit') return;
+  const inventory = api(`actions/runs/${singleRun.runId}/attempts/1/jobs?per_page=100`);
+  const jobs = inventory.jobs;
+  requireEvidence(Array.isArray(jobs) && jobs.length === inventory.total_count &&
+    new Set(jobs.map(j => j.id)).size === jobs.length && jobs.every(j => id(String(j.id)) &&
+      String(j.run_id) === singleRun.runId && j.run_attempt === 1 && j.head_sha === singleRun.source), 'untrusted-controller-jobs');
+  const requireJob = (name, steps) => {
+    const matches = jobs.filter(j => j.name === name);
+    const selected = matches[0];
+    requireEvidence(matches.length === 1 && selected.status === 'completed' && selected.conclusion === 'success' &&
+      Array.isArray(selected.steps) && steps.every(label => {
+        const found = selected.steps.filter(s => s.name === label);
+        return found.length === 1 && found[0].status === 'completed' && found[0].conclusion === 'success';
+      }), `unverified-release-predecessor:${name}`);
+  };
+  requireJob('admit', ['Run node scripts/release-single.mjs admit']);
+  if (expected !== 'qualify' && req.mode === 'new') requireJob('qualify', ['Qualify exact candidate', 'Retain qualified candidate and evidence']);
+  if (['prepare', 'deploy'].includes(expected) && !req.release) requireJob('retain', ['Recheck verified archive', 'Publish verified release']);
+  if (expected === 'deploy') requireJob('prepare', ['Run node scripts/release-single.mjs stage', 'Run node scripts/release-single.mjs package']);
+}
+
+// GitHub needs carries this digest from a successful read-only job. The
+// privileged consumer reconstructs it from independently verified bytes.
+export function selectionDigest(req, singleRun, consumer, invalidations, result, registry) {
+  const { content, descriptor } = result;
+  requireEvidence(digest(content.recordSha256) && /^sha256:[a-f0-9]{64}$/.test(consumer.digest) && registry, 'missing-release-selection');
+  return hash(JSON.stringify([req, singleRun, consumer.digest, invalidations, hash(registry), content.recordSha256,
+    content.a2Qualification, content.ci, content.producer, content.candidate, content.identity,
+    req.mode === 'new' ? null : [qualifiedIds(descriptor), descriptor.archiveSha256],
+    req.release ? releasePin(result) : null]));
+}
+
+export function verifyLiveAuthority(content, registry, api = read) {
+  // vars is a dispatch-time snapshot. If live read access is unavailable,
+  // ordinary publication and rollback remain closed.
+  const live = api('actions/variables/A2_AUTHORITY_REGISTRY');
+  requireEvidence(live.name === 'A2_AUTHORITY_REGISTRY' && registry && live.value === registry, 'authority-registry-changed');
+  const { profiles, activeSource } = uniqueJson(registry);
+  requireEvidence(Array.isArray(profiles) && profiles.filter(p => p.status === 'active').length === 1 &&
+    profiles.find(p => p.status === 'active').source === activeSource, 'invalid-authority-registry');
+  const decision = content.a2Qualification;
+  const authority = decision?.measurement?.authority ?? decision?.authority;
+  if (!authority) {
+    if (decision?.decision === 'A2_EXISTING_QUALIFICATION_REUSABLE' && !decision.version &&
+      decision.candidate?.source === content.source && decision.candidate.tree === content.tree &&
+      decision.historical?.decision === 'A2_IMMUTABLE_HISTORICAL_REPLAY_PASS') return;
+    execFileSync('git', ['--no-replace-objects', 'merge-base', '--is-ancestor', content.source, preEnforcement]);
+    return;
+  }
+  const matching = profiles.filter(p => p.profileId === authority.profileId || p.source === authority.source);
+  requireEvidence(matching.length === 1 && ['active', 'retired'].includes(matching[0].status) &&
+    matching[0].profileId === authority.profileId && matching[0].source === authority.source &&
+    authority.source === authority.executionSha && /^[a-f0-9]{40}$/.test(authority.source), 'qualification-authority-revoked');
+}
+
+function verifySelection(job, req, singleRun, consumer, invalidations, result) {
+  const { descriptor, content } = result;
+  const producing = job === 'admit' || job === 'qualify';
+  const registry = env.A2_AUTHORITY_REGISTRY;
+  const selection = selectionDigest(req, singleRun, consumer, invalidations, result, registry);
+  if (!producing) requireEvidence((req.mode === 'new' ? env.QUALIFIED_SELECTION : env.ADMITTED_SELECTION) === selection, 'verified-selection-changed');
+  if (req.mode !== 'rollback') {
+    if (descriptor) {
+      const { artifact, run } = verifyQualificationTransport(qualifiedIds(descriptor), { api: read, singleRun });
+      requireEvidence(run.workflow_id === 468284778 && run.path === singleWorkflow && run.head_sha === req.source &&
+        artifact.digest === 'sha256:' + descriptor.archiveSha256 && artifact.size_in_bytes === descriptor.archiveSize &&
+        (req.mode !== 'new' || (descriptor.issuerRun === singleRun.runId && descriptor.qualifiedArtifactId === env.ISSUED_ID &&
+          descriptor.archiveSha256 === env.ISSUED_ARCHIVE?.replace(/^sha256:/, ''))), 'qualified-archive-changed');
+    }
+    verifyOrdinaryTuple(req, content, consumer);
+    verifyA2Continuation(content.a2Qualification, read);
+  }
+  verifyLiveAuthority(content, registry);
+  if (req.mode !== 'rollback') currentCI({ source: req.source, run: content.ci.runId, attempt: content.ci.attempt });
+  invocation('single');
+  if (producing) output('selection', selection);
+}
+
 export function exactArchive(req, singleRun, invalidations, issued, prepare = prepareQualifiedArchive) {
   const fresh = req.mode === 'new';
   const selection = fresh ? { runId: singleRun.runId, attempt: '1', artifactId: issued.id }
@@ -124,30 +262,54 @@ export function recordOutcome({ job, deployment, approver, pin, log }, api = rea
 async function execute(job) {
   invocation('single');
   const singleRun = { runId: env.GITHUB_RUN_ID, source: env.GITHUB_SHA };
-  const req = request(JSON.parse(env.REQUEST), singleRun.source);
+  const consumer = a2ConsumerPolicy();
+  const req = request(uniqueJson(env.REQUEST), singleRun.source, consumer);
+  if (consumer) verifyController(job, req, singleRun);
   const history = execFileSync('git', ['rev-list', '--first-parent', 'refs/remotes/origin/main'], { encoding: 'utf8' });
   requireEvidence(history.split('\n').includes(req.source), 'source-not-on-canonical-main');
   const policy = readFileSync('scripts/qualified-artifact-invalidations.json');
   const invalidations = JSON.parse(policy);
   const issued = { id: env.ISSUED_ID, record: env.ISSUED_RECORD };
   const created = { id: env.CREATED_ID, archive: env.CREATED_ARCHIVE, record: env.CREATED_RECORD };
+  const recheck = result => {
+    if (consumer) verifySelection(job, req, singleRun, consumer, invalidations, result);
+  };
+  const readback = pin => {
+    const result = selectedRelease(req, singleRun, invalidations, created);
+    verifyReleasePin(pin, result);
+    recheck(result);
+    return result;
+  };
   if (req.mode === 'new' && ['admit', 'qualify', 'retain', 'deploy'].includes(job)) currentCI(req);
   if (job === 'admit') {
     const retained = req.release ? selectedRelease(req, singleRun, invalidations) : undefined;
     const checked = await reconcileSelection(req, retained, singleRun, undefined, { invalidations });
     if (checked.evidence) output('incident', checked.evidence);
-    if (req.mode === 'qualified') exactArchive(req, singleRun, invalidations);
+    const selected = req.mode === 'qualified' ? exactArchive(req, singleRun, invalidations) : retained;
+    if (consumer && selected) {
+      if (req.mode !== 'rollback') {
+        verifyOrdinaryTuple(req, selected.content, consumer);
+        await verifyReuse(req, singleRun, selected, invalidations);
+      }
+      recheck(selected);
+    }
     output('mode', req.mode);
   } else if (job === 'qualify' && req.mode === 'new') {
     const { verifyReleaseBContract } = await import('./release-artifact-qualify.mjs');
     await verifyReleaseBContract({ singleIssuer: true });
     const { issueQualifiedArtifact } = await import('./qualified-artifact-issuer.mjs');
     const ids = [req.source, req.run, req.attempt, req.run, req.attempt, req.artifact];
-    const { stage } = await issueQualifiedArtifact(ids, { issuerWorkflow: singleWorkflow });
+    const { stage, record } = await issueQualifiedArtifact(ids, { issuerWorkflow: singleWorkflow });
     output('stage', stage);
-    output('record', hash(readFileSync(join(stage, 'qualified.json'))));
+    const recordSha256 = hash(readFileSync(join(stage, 'qualified.json')));
+    if (consumer) {
+      previous(req, singleRun, undefined, read, { invalidations });
+      recheck({ content: { ...record, recordSha256, a2Qualification: readQualification(stage, record) } });
+    }
+    output('record', recordSha256);
   } else if (job === 'check' && !req.release) {
     const prepared = exactArchive(req, singleRun, invalidations, issued);
+    recheck(prepared);
     const result = writeQualifiedStage(prepared, singleWorkflow);
     output('stage', result.stage);
     output('descriptor', result.descriptorHash);
@@ -155,15 +317,22 @@ async function execute(job) {
     output('record', result.descriptor.recordSha256);
   } else if (job === 'retain' && !req.release) {
     const stage = stagePath(env.STAGE);
-    try { output('release', publish(stage, env.DESCRIPTOR, env.ARCHIVE, singleRun).releaseId); }
+    try {
+      const retained = publish(stage, env.DESCRIPTOR, env.ARCHIVE, singleRun, result => {
+        if (consumer) previous(req, singleRun, undefined, read, { invalidations });
+        recheck(result);
+      });
+      output('release', retained.releaseId);
+    }
     finally { rmSync(stage, { recursive: true, force: true }); }
   } else if (job === 'stage' || job === 'deploy') {
     const result = selectedRelease(req, singleRun, invalidations, created);
     const pin = releasePin(result);
+    recheck(result);
     const { stage } = writeRetainedStage(result);
     output('stage', stage);
     if (job === 'stage') {
-      // Ordinary intent was authenticated at admission and is rechecked after approval.
+      if (consumer && !req.recovery) previous(req, singleRun, undefined, read, { invalidations });
       if (req.recovery) {
         const checked = await reconcileSelection(req, result, singleRun, undefined, { invalidations });
         requireEvidence(checked.evidence === env.ADMITTED_INCIDENT, 'incident-changed-during-preparation');
@@ -183,6 +352,14 @@ async function execute(job) {
       }
       const { approver } = verifyPublicationEnvironment({ runId: singleRun.runId, attempt: '1', includeApprover: true });
       await checkPackage(stage, pin, req);
+      if (consumer) {
+        const latest = readback(pin);
+        const final = await reconcileSelection(req, latest, singleRun, String(current.id), { invalidations });
+        requireEvidence(final.deployment === deployment && final.evidence === evidence, 'deployment-changed-after-package');
+        requireEvidence(verifyPublicationEnvironment({ runId: singleRun.runId, attempt: '1', includeApprover: true }).approver === approver,
+          'approval-changed-after-package');
+        recheck(latest);
+      }
       invocation('single');
       output('approval', JSON.stringify({ deployment, approver, jobId: current.id }));
     }
@@ -190,6 +367,11 @@ async function execute(job) {
     const pin = JSON.parse(env.PIN);
     const stage = stagePath(env.STAGE);
     const pkg = await checkPackage(stage, pin, req);
+    if (consumer) {
+      const latest = readback(pin);
+      const checked = await reconcileSelection(req, latest, singleRun, undefined, { invalidations });
+      if (req.recovery) requireEvidence(checked.evidence === env.ADMITTED_INCIDENT, 'incident-changed-after-package');
+    }
     const record = JSON.parse(readFileSync(join(stage, 'contents/qualified.json')));
     output('transport', pkg.transportDigest);
     appendFileSync(env.GITHUB_STEP_SUMMARY, [
@@ -205,6 +387,7 @@ async function execute(job) {
     const pin = JSON.parse(env.PIN);
     const current = currentJob(singleRun, pin);
     const approval = JSON.parse(env.APPROVAL);
+    if (consumer) readback(pin);
     // Publication may have changed public bytes. Do not compare against the pre-deploy sample here.
     const [latest] = read('deployments?environment=github-pages&per_page=1');
     const [status] = read(`deployments/${approval.deployment}/statuses?per_page=1`);
