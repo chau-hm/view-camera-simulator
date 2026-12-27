@@ -245,9 +245,15 @@ describe("qualified artifact read-only verification", () => {
     for (const path of ["scripts/release-pages-inspect.py", "scripts/verify-published-pages.mjs"]) {
       const reader = join(f.repoRoot, path);
       const original = readFileSync(reader);
-      writeFileSync(reader, "unreviewed");
+      // Force the byte pin to catch a substitution invisible to git status.
+      execFileSync("git", ["update-index", "--assume-unchanged", path], { cwd: f.repoRoot });
+      writeFileSync(reader, path.endsWith(".mjs")
+        ? "throw Error('unreviewed reader executed'); export function verifyPublishedPages() {}"
+        : "raise RuntimeError('unreviewed inspector executed')");
+      expect(execFileSync("git", ["status", "--porcelain"], { cwd: f.repoRoot, encoding: "utf8" })).toBe("");
       expect(check().stderr).toContain("modified-consumer");
       writeFileSync(reader, original);
+      execFileSync("git", ["update-index", "--no-assume-unchanged", path], { cwd: f.repoRoot });
     }
     writeFileSync(file("qualification"), JSON.stringify({ ...evidence, qualification: {} }));
     f.repack();

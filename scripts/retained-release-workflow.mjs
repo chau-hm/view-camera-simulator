@@ -7,7 +7,6 @@ import { prepareQualifiedArchive, inspectRetainedArchive } from './retained-qual
 import { verifyPreviousPagesOutcome, verifyPriorDeployment, verifyRetainedRelease, verifyReleaseContents, validateRecoveryRequest, observeReleaseRead, readReleaseEvidence, FRESH_PACKAGE_WAITS, APPROVED_PACKAGE_WAITS, transientReleaseTransport, evidenceTimeout } from './retained-release.mjs';
 import { verifyPinned, verify } from './pages-artifact.mjs';
 import { checkArchive } from './release-artifact-transport.mjs';
-import { verifyPublishedPages } from './verify-published-pages.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = 'chau-hm/view-camera-simulator';
@@ -66,7 +65,8 @@ function checkedStage(stage, descriptorHash, archiveHash) {
 }
 // Public-state proof is produced locally from an authenticated retained archive;
 // a caller-supplied digest or a manually edited JSON record is never proof.
-export async function verifyRecoveryPublicState(recovery, { verifyRetained = verifyRetainedRelease, invalidations = policy(), tempRoot = process.env.RUNNER_TEMP, checkPublic = verifyPublishedPages } = {}) {
+export async function verifyRecoveryPublicState(recovery, { verifyRetained = verifyRetainedRelease, invalidations = policy(), tempRoot = process.env.RUNNER_TEMP, checkPublic } = {}) {
+  checkPublic ??= (await import('./verify-published-pages.mjs')).verifyPublishedPages;
   if (recovery.observation) {
     const checked = await checkPublic({ basePath: '/view-camera-simulator/', files: recovery.observation.files }, { requireReferencedAssets: true, requireNoRedirect: true });
     if (checked?.status !== 'PUBLICATION_VERIFIED') fail('recovery-public-state-unverified');
