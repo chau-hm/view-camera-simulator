@@ -81,7 +81,7 @@ export async function qualifyCandidate(args, { preflight, planner = planMainSour
   if (!plan.planOnly || !allowed.has(plan.decision) || plan.fetchedMainSha !== candidate.main || plan.releaseProof?.promotedSourceSha !== source || plan.releaseProof?.sourceTreeSha !== candidate.tree || plan.qualificationCoverage?.unresolvedPaths?.length || plan.unsupported?.length) throw new Error("qualification-source-plan-unverified");
   // Load the enforcement caller only after Release B has authenticated orchestration.
   const gate = requireA2 ?? (await import("./require-a2-qualification.mjs")).requireA2;
-  const a2Qualification = await gate({ repositoryRoot, source, tree: candidate.tree, release: true });
+  const a2Qualification = await gate({ repositoryRoot, source, tree: candidate.tree, ci: candidate.ci, release: true });
   const selected = a2Qualification?.decision === "A2_PRE_POLICY_RELEASE_SOURCE" ? a2Qualification
     : ["A2_CURRENT_CANDIDATE_QUALIFIED", "A2_EXISTING_QUALIFICATION_REUSABLE"].includes(a2Qualification?.decision)
       ? a2Qualification.candidate : null;

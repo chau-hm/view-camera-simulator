@@ -143,7 +143,9 @@ describe("Release B source-tree consistency", () => {
     const repo = "chau-hm/view-camera-simulator";
     try {
       const f = canonicalFixture(root);
-      for (const path of ["package.json", "scripts/release-single.mjs", "scripts/qualified-artifact-verify.mjs",
+      for (const path of ["package.json", "package-lock.json", "scripts/release-single.mjs",
+        ".github/workflows/pages.yml", ".github/workflows/historical-qualification.yml",
+        "scripts/historical-qualification-ci-gate.mjs", "scripts/run-historical-qualification.mjs", "scripts/retrieve-ci-artifact.mjs", "scripts/qualified-artifact-verify.mjs",
         "scripts/retained-release.mjs", "scripts/retained-release-workflow.mjs", "scripts/retained-qualified-archive.mjs",
         "scripts/verify-published-pages.mjs", "scripts/qualified-artifact-invalidations.json"]) {
         copyFileSync(path, join(root, path));
@@ -155,6 +157,11 @@ describe("Release B source-tree consistency", () => {
       const run = { id: 3, run_attempt: 1, path: ".github/workflows/pages.yml", workflow_id: 304398257,
         event: "push", status: "completed", conclusion: "success", head_sha: sha, head_branch: "main",
         repository: { full_name: repo }, head_repository: { full_name: repo } };
+      const controller = { ...run, id: 81, workflow_id: 468284778, path: workflow, event: "workflow_dispatch",
+        status: "in_progress", conclusion: null, repository: { id: 1283640696, full_name: repo }, head_repository: { id: 1283640696, full_name: repo } };
+      const completed = { status: "completed", conclusion: "success" };
+      const inventory = { total_count: 1, jobs: [{ ...completed, id: 82, run_id: 81, run_attempt: 1, name: "admit", head_sha: sha,
+        steps: [{ ...completed, name: "Run node scripts/release-single.mjs admit" }] }] };
       // All local Git object, byte and status reads are real. Only remote Git and HTTP are simulated.
       const hook = `
         import cp from "node:child_process";
@@ -164,6 +171,8 @@ describe("Release B source-tree consistency", () => {
         cp.execFileSync = (cmd, args, options) => {
           if (cmd === 'git' && args[0] === 'ls-remote') return remote;
           if (cmd === 'gh') {
+            if (args.at(-1).endsWith('/actions/runs/81')) return Buffer.from(${JSON.stringify(JSON.stringify(controller))});
+            if (args.at(-1).endsWith('/actions/runs/81/attempts/1/jobs?per_page=100')) return Buffer.from(${JSON.stringify(JSON.stringify(inventory))});
             if (args.at(-1).endsWith('/actions/runs/3')) return Buffer.from(${JSON.stringify(JSON.stringify(run))});
             throw Error('fixture remote read ' + args.at(-1));
           }
@@ -189,12 +198,12 @@ describe("Release B source-tree consistency", () => {
           "scripts/release-single.mjs", job], { cwd: root, encoding: "utf8", env: { ...process.env,
           GITHUB_REPOSITORY: repo, GITHUB_EVENT_NAME: "workflow_dispatch", GITHUB_REF: "refs/heads/main",
           GITHUB_SHA: sha, GITHUB_WORKFLOW_SHA: sha, GITHUB_WORKFLOW_REF: repo + "/" + workflow + "@refs/heads/main",
-          GITHUB_RUN_ID: "81", GITHUB_RUN_ATTEMPT: "1", REQUEST: JSON.stringify(request) } });
+          GITHUB_JOB: job, GITHUB_RUN_ID: "81", GITHUB_RUN_ATTEMPT: "1", REQUEST: JSON.stringify(request) } });
       }
       const fresh = { mode: "new", previous: "12", source: sha, run: "3", attempt: "1", artifact: "4" };
       const positive = invoke("qualify", fresh);
       expect(positive.stdout.trim().split("\n"), positive.stderr).toEqual(["verified workflow bytes", "evaluated source profile"]);
-      // The Git fixture has no candidate workflow. Preflight's own error proves the issuer actually entered it.
+      // This fixture has no candidate pilot workflow. Preflight's own error proves the issuer actually entered it.
       expect(positive.stderr).toMatch(/UNVERIFIED: source workflow or build profile unavailable/);
       expect(positive.status).toBe(1);
 
@@ -206,9 +215,11 @@ describe("Release B source-tree consistency", () => {
         if (missing) rmSync(profile);
         const rejected = invoke("qualify", fresh);
         expect(rejected.status).toBe(1);
-        expect(rejected.stderr).toContain("release-orchestration-not-canonical:" + profilePath);
+        expect(rejected.stderr).toMatch(/a2-modified-consumer|hash-object.*rq1a-source-profile/);
         expect(rejected.stdout).toBe("");
       }
+      f.git("update-index", "--no-assume-unchanged", profilePath);
+      f.git("checkout", "HEAD", "--", profilePath);
       const retained = invoke("admit", { mode: "retained", source: sha, previous: "12", release: "32", proof: "a".repeat(64) });
       expect(retained.stderr).toContain("fixture remote read");
       expect(retained.stderr).toContain("/releases/tags/vcs-" + sha);

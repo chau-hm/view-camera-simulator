@@ -2,7 +2,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { describe, expect, it, vi } from "vitest";
 // @ts-expect-error JavaScript helper has no declaration
-import { request, currentCI, exactArchive, reconcileSelection, previous, selectedRelease, recordOutcome } from "../../../scripts/release-single.mjs";
+import { request, verifyController, verifyOrdinaryTuple, selectionDigest, verifyLiveAuthority, currentCI, exactArchive, reconcileSelection, previous, selectedRelease, recordOutcome } from "../../../scripts/release-single.mjs";
 // @ts-expect-error js-yaml ships without type declarations
 import { load } from "js-yaml";
 
@@ -19,7 +19,7 @@ const tag = `vcs-${source}`;
 describe("single release request", () => {
   it("requires an exact tuple for each route, with no implicit fallback", () => {
     for (const req of [fresh, qualified, retained, rollback]) {
-      expect(request(req, source)).toMatchObject(req);
+      expect(request(req, req === rollback ? "d".repeat(40) : source)).toMatchObject(req);
       for (const key of Object.keys(req)) expect(() => request({ ...req, [key]: "" }, source)).toThrow();
     }
     for (const req of [{ ...fresh, proof }, { ...qualified, release: "1" }, { ...retained, attempt: "1" },
@@ -117,13 +117,20 @@ describe("publication boundary", () => {
     expect(permissions).toEqual({});
     expect(Object.keys(on)).toEqual(["workflow_dispatch"]);
     expect(Object.keys(jobs)).toEqual(["admit", "qualify", "retain", "prepare", "deploy", "result"]);
-    expect(jobs.retain.permissions).toEqual({ actions: "read", contents: "write" });
+    expect(jobs.retain.permissions).toEqual({ actions: "read", "pull-requests": "read", contents: "write", deployments: "read", pages: "read" });
     for (const name of ["admit", "qualify", "prepare"]) expect(Object.values(jobs[name].permissions).every(v => v === "read")).toBe(true);
     const qualify = jobs.qualify.steps.find((step: { name?: string }) => step.name === "Qualify exact candidate");
     for (const variable of ["A2_AUTHORITY_REGISTRY", "A2_HISTORICAL_RELEASE_ASSET_ID", "A2_HISTORICAL_EVIDENCE_ARTIFACT_ID"]) {
       expect(qualify.env[variable]).toBe('${{ vars.' + variable + ' }}');
     }
-    expect(jobs.deploy.permissions).toEqual({ actions: "read", contents: "read", deployments: "write", pages: "write", "id-token": "write" });
+    expect(jobs.deploy.permissions).toEqual({ actions: "read", "pull-requests": "read", contents: "read", deployments: "write", pages: "write", "id-token": "write" });
+    for (const name of ["retain", "prepare", "deploy"]) {
+      expect(jobs[name].needs).toContain("admit");
+      expect(jobs[name].needs).toContain("qualify");
+      expect(jobs[name].env.ADMITTED_SELECTION).toBe("${{ needs.admit.outputs.selection }}");
+      expect(jobs[name].env.QUALIFIED_SELECTION).toBe("${{ needs.qualify.outputs.selection }}");
+      expect(jobs[name].env.ISSUED_ARCHIVE).toBe("${{ needs.qualify.outputs.archive }}");
+    }
     expect(jobs.deploy.environment.name).toBe("github-pages");
     expect(jobs.deploy.concurrency).toEqual({ group: "production-pages-artifact", "cancel-in-progress": false });
     expect(JSON.stringify([jobs.retain, jobs.prepare, jobs.deploy])).not.toMatch(/npm |npx |build |qualifyCandidate/);
@@ -230,5 +237,107 @@ describe("recovery through the retained release request", () => {
     page.status = "deployment_failed"; req.recovery.pagesStatus = page.status;
     expect((await check("73")).incident.incidentKind).toBe("terminal-deployment-failure");
     await expect(reconcileSelection(req, release, context, "73", { ...opts, readLog: () => "" })).rejects.toThrow("association-unverified");
+  });
+});
+
+describe("successor PC6 admission with synthetic completed metadata", () => {
+  const tree = "e".repeat(40), repoInfo = { id: 1283640696, full_name: repo };
+  const consumer = { version: "a2-applicability-v1", head: source, digest: "sha256:" + proof };
+  const ci = { runId: "3", attempt: 1 }, producer = { ...ci, jobId: 81 };
+  const candidate = { id: "4", transportDigest: "sha256:" + archive, transportSize: 100,
+    createdAt: "2026-01-01T00:00:00Z", expiresAt: "2099-01-01T00:00:00Z" };
+  const run = { id: 3, run_attempt: 1, path: ".github/workflows/pages.yml", workflow_id: 304398257,
+    event: "push", status: "completed", conclusion: "success", head_sha: source, head_branch: "main", repository: repoInfo, head_repository: repoInfo };
+  const artifact = { id: 4, digest: candidate.transportDigest, name: "pages-candidate-3-1", expired: false,
+    created_at: candidate.createdAt, expires_at: candidate.expiresAt, size_in_bytes: candidate.transportSize,
+    workflow_run: { id: 3, head_sha: source, head_branch: "main", repository_id: repoInfo.id, head_repository_id: repoInfo.id } };
+  const job = { id: 81, run_id: 3, run_attempt: 1, head_sha: source, name: "ci", conclusion: "success", status: "completed" };
+  const authority = { source, executionSha: source, profileId: "v7" };
+  const decision = { decision: "A2_EXISTING_QUALIFICATION_REUSABLE", applicability: "applicable-existing-evidence", version: consumer.version, policyDigest: consumer.digest,
+    role: "F", candidate: { source, tree }, ci, measurement: { authority } };
+  const content = { source, tree, recordSha256: proof, ci, producer, candidate, a2Qualification: decision,
+    identity: { sourceCommit: source, sourceTree: tree, contentDigest: archive } };
+  const endpoints = { "actions/runs/3": run, "actions/artifacts/4": artifact, "actions/jobs/81": job };
+  const issued = { ...qualified, run: "61", artifact: "82" };
+  it.each([fresh, issued, retained])("uses only F and the original CI tuple for $mode", req => {
+    expect(() => request(req, "f".repeat(40))).toThrow("main-advanced");
+    const verify = (overrides = {}, response: Record<string, unknown> = {}) => {
+      const api: Record<string, unknown> = { ...endpoints, ...response };
+      verifyOrdinaryTuple(req, { ...content, ...overrides }, consumer, (path: string) => {
+        if (!api[path]) throw Error("unexpected issuer or fallback CI " + path);
+        return api[path];
+      });
+    };
+    verify();
+    for (const delta of [{ run_attempt: 2 }, { run_attempt: 2, conclusion: "failure" },
+      { run_attempt: 2, conclusion: null, status: "in_progress" }, { status: "pending" },
+      { conclusion: "failure" }, { head_sha: tree }, { event: "workflow_dispatch" }])
+      expect(() => verify({}, { "actions/runs/3": { ...run, ...delta } })).toThrow("Untrusted run");
+    for (const change of [{ expired: true }, { digest: "sha256:" + proof }, { size_in_bytes: 101 },
+      { expires_at: "2025-01-01T00:00:00Z" }, { workflow_run: { ...artifact.workflow_run, id: 61 } }])
+      expect(() => verify({}, { "actions/artifacts/4": { ...artifact, ...change } })).toThrow();
+    for (const change of [{ run_attempt: 2 }, { id: 1 }, { conclusion: "skipped" }])
+      expect(() => verify({}, { "actions/jobs/81": { ...job, ...change } })).toThrow("changed-ci-job");
+    for (const change of [{ ci: { ...ci, attempt: 2 } }, { producer: { ...producer, runId: "61" } },
+      { source: tree }, { a2Qualification: undefined }, { a2Qualification: { ...decision, version: undefined } },
+      { a2Qualification: { ...decision, policyDigest: "sha256:" + archive } },
+      { a2Qualification: { ...decision, ci: { ...ci, runId: "61" } } }, { a2Qualification: { ...decision, role: "M" } }])
+      expect(() => verify(change)).toThrow();
+  });
+
+  it("binds issuer and payload to the exact same-run selection and authority", () => {
+    const descriptor = { issuerRun: "61", issuerAttempt: "1", qualifiedArtifactId: "82", archiveSha256: archive };
+    const result = { descriptor, content };
+    const pin = selectionDigest(issued, context, consumer, [], result, "registry");
+    for (const changed of [{ ...content, candidate: { ...candidate, id: "999" } },
+      { ...content, identity: { ...content.identity, contentDigest: proof } }, { ...content, recordSha256: archive },
+      { ...content, a2Qualification: { ...decision, measurement: { authority, runId: 7 } } }])
+      expect(selectionDigest(issued, context, consumer, [], { ...result, content: changed }, "registry")).not.toBe(pin);
+    for (const args of [[{ ...issued, previous: "4" }, context, consumer, [], result, "registry"],
+      [issued, { ...context, runId: "20" }, consumer, [], result, "registry"],
+      [issued, context, consumer, [proof], result, "registry"],
+      [issued, context, consumer, [], result, "replaced"],
+      [issued, context, consumer, [], { ...result, descriptor: { ...descriptor, issuerRun: "21" } }, "registry"]])
+      expect(selectionDigest(...args)).not.toBe(pin);
+  });
+
+  it("retains the separate rollback contract and refuses current authority revocation or unavailability", () => {
+    expect(request(rollback, tree)).toMatchObject(rollback);
+    expect(() => request(rollback, source)).toThrow("rollback-requires-prior-source");
+    const registry = (status: string) => JSON.stringify({ activeSource: tree,
+      profiles: [{ profileId: "v8", source: tree, status: "active" }, { profileId: "v7", source, status }] });
+    const verify = (status: string, live = registry(status), record = content) =>
+      verifyLiveAuthority(record, registry(status), (path: string) => {
+        expect(path).toBe("actions/variables/A2_AUTHORITY_REGISTRY");
+        return { name: "A2_AUTHORITY_REGISTRY", value: live };
+      });
+    verify("retired");
+    expect(() => verify("revoked")).toThrow("authority-revoked");
+    expect(() => verify("retired", registry("revoked"))).toThrow("registry-changed");
+    expect(() => verify("retired", "")).toThrow("registry-changed");
+    const wrong = { ...decision, measurement: { authority: { ...authority, executionSha: tree } } };
+    expect(() => verify("retired", registry("retired"), { ...content, a2Qualification: wrong })).toThrow("authority-revoked");
+  });
+
+  it("requires a successful predecessor job and exact read-only step under the sole controller", () => {
+    const active = { ...run, id: 81, status: "in_progress", conclusion: null, event: "workflow_dispatch",
+      workflow_id: 468284778, path: ".github/workflows/release-single.yml" };
+    const step = { name: "Run node scripts/release-single.mjs admit", status: "completed", conclusion: "success" };
+    const admit = { ...job, id: 9, run_id: 81, name: "admit", steps: [step] };
+    const verify = (jobs: object[], override = {}, req = issued) =>
+      verifyController("retain", req, context, (path: string) => path === "actions/runs/81"
+        ? { ...active, ...override } : { total_count: jobs.length, jobs });
+    vi.stubEnv("GITHUB_JOB", "retain");
+    try {
+      verify([admit]);
+      for (const jobs of [[], [admit, admit], [{ ...admit, steps: [] }], [{ ...admit, run_attempt: 2 }],
+        [{ ...admit, conclusion: "skipped" }], [{ ...admit, steps: [{ ...step, conclusion: "skipped" }] }]])
+        expect(() => verify(jobs)).toThrow();
+      for (const change of [{ workflow_id: 1 }, { run_attempt: 2 }, { event: "push" }, { head_sha: tree }])
+        expect(() => verify([admit], change)).toThrow("untrusted-controller");
+      expect(() => verify([admit], {}, { ...issued, mode: "new" })).toThrow("predecessor:qualify");
+      vi.stubEnv("GITHUB_JOB", "deploy");
+      expect(() => verify([admit])).toThrow("wrong-release-job");
+    } finally { vi.unstubAllEnvs(); }
   });
 });

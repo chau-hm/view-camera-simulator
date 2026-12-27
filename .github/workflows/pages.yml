@@ -306,46 +306,17 @@ jobs:
           node scripts/pages-artifact.mjs verify-pinned "$RUNNER_TEMP/pages-retained" "$RUNNER_TEMP/pages-identity.json" "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" --retained
           echo "ARTIFACT_RETENTION_VERIFIED; RELEASE_QUALIFICATION_PENDING; NOT_DEPLOYED" >> "$GITHUB_STEP_SUMMARY"
 
+  # Keep the historical CI dependency and reject the retired entry point.
   deploy:
+    name: Reject legacy production promotion
     if: github.event_name == 'push' && github.ref == 'refs/heads/production'
     needs: ci
+    permissions: {}
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build for GitHub Pages
-        run: |
-          npm run build -- --base="/${{ github.event.repository.name }}/"
-          cp dist/index.html dist/404.html
-
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - run: |
+          echo "::error::Production promotion is retired. Use the reviewed Exact Pages release workflow."
+          exit 1
 
   feature-push-routing:
     runs-on: ubuntu-latest

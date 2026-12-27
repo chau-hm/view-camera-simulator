@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
@@ -9,10 +9,15 @@ import { tmpdir } from "node:os";
 import { verifyQualifiedArtifact, listQualifiedArtifacts } from "../../../scripts/qualified-artifact-verify.mjs";
 // @ts-expect-error Existing JavaScript helper has no declarations
 import { candidateIdentity, contentDigest, inventory } from "../../../scripts/pages-artifact.mjs";
+// @ts-expect-error JavaScript implementation has no declarations
+import { request, selectionDigest } from "../../../scripts/release-single.mjs";
+// @ts-expect-error Shared JavaScript producer contract.
+import { CI_STEPS, PRODUCER_STEPS } from "../../../scripts/release-run-identity.mjs";
 const dirs: string[] = [];
 const hash = (b: Buffer) => createHash("sha256").update(b).digest("hex");
 const singleWorkflow = ".github/workflows/release-single.yml";
-function fixture(generation: "A" | "B" = "A", workflow = ".github/workflows/qualified-artifact.yml") {
+function fixture(generation: "A" | "B" = "A", workflow = ".github/workflows/qualified-artifact.yml",
+  setup?: (root: string, git: (...args: string[]) => string) => void) {
   const temp = mkdtempSync(join(tmpdir(), "qualified-test-")); dirs.push(temp);
   const repoRoot = join(temp, "repo"), root = join(temp, "retained"); mkdirSync(repoRoot); mkdirSync(root);
   const git = (...args: string[]) => execFileSync("git", args, { cwd: repoRoot, encoding: "utf8", env: { ...process.env, GIT_AUTHOR_DATE: "2026-01-01T00:00:00Z", GIT_COMMITTER_DATE: "2026-01-01T00:00:00Z" } }).trim();
@@ -26,6 +31,7 @@ function fixture(generation: "A" | "B" = "A", workflow = ".github/workflows/qual
   const policyPath = join(repoRoot, "scripts/historical-evidence-manifest.json");
   const policy = JSON.parse(readFileSync(policyPath, "utf8")); policy.sharedQualificationPaths.push("scripts/later-unrelated-owner.mjs");
   writeFileSync(policyPath, JSON.stringify(policy)); git("add", "."); git("commit", "-qm", "source B adds an unrelated owner");
+  setup?.(repoRoot, git);
   const later = git("rev-parse", "HEAD");
   const sha = generation === "A" ? sourceA : later, tree = git("rev-parse", `${sha}^{tree}`), issuer = sha;
   const candidate = join(root, "candidate"), payload = join(candidate, "payload"); mkdirSync(payload, { recursive: true });
@@ -69,7 +75,7 @@ function fixture(generation: "A" | "B" = "A", workflow = ".github/workflows/qual
     execFileSync("python3", ["-c", "import os,sys,zipfile\nr,z=sys.argv[1:]\nwith zipfile.ZipFile(z,'w') as a:\n for base,dirs,files in os.walk(r):\n  for f in files:\n   p=os.path.join(base,f)\n   if p != z: a.write(p,os.path.relpath(p,r))", root, zip]);
     archive = readFileSync(zip); retained.digest = `sha256:${hash(archive)}`; retained.size_in_bytes = archive.length;
   };
-  return { options, run, jobs, retained, archive, recordSha256: hash(recordBytes), source: sha, tree, later, root, repack };
+  return { repoRoot, options, run, jobs, retained, archive, recordSha256: hash(recordBytes), source: sha, tree, later, root, repack };
 }
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
 describe("qualified artifact read-only verification", () => {
@@ -82,6 +88,178 @@ describe("qualified artifact read-only verification", () => {
     // Verification reads the reviewed issuer from source A, not the new policy.
     expect(verifyQualifiedArtifact(ids, f.options).recordSha256).toBe(result.recordSha256);
   });
+
+  it("rechecks a synthetic completed qualification in the active retention CLI without policy imports or writes", () => {
+    const repo = { id: 1283640696, full_name: "chau-hm/view-camera-simulator" };
+    const policy = {
+      version: "a2-applicability-v1", executionSha: "ad91440718c6d9462e31b6d47fc422e859972d06",
+      environmentDigest: "sha256:579533f4515e79f5f82122c4f6300222a66941d69bf0c8f385454d0be61bb8da",
+      digest: "sha256:" + hash(readFileSync(singleWorkflow)),
+    };
+    const { executionSha } = policy;
+    const digest = () => policy.digest;
+    let base = "";
+    const f = fixture("B", singleWorkflow, (root, git) => {
+      for (const path of ["scripts", ".github/workflows", "package.json", "package-lock.json"])
+        cpSync(path, join(root, path), { recursive: true });
+      git("remote", "add", "origin", "https://github.com/" + repo.full_name + ".git");
+      base = git("rev-parse", "HEAD");
+      git("add", "."); git("commit", "-qm", "reviewed release inputs");
+      git("update-ref", "refs/remotes/origin/main", "HEAD");
+    });
+    const runner = mkdtempSync(join(tmpdir(), "pc6-active-runner-")); dirs.push(runner);
+    const source = f.source, tree = f.tree, head = "a".repeat(40), merge = "b".repeat(40);
+    const authority = { source: executionSha, executionSha, dispatchSha: base, profileId: "v7" };
+    const registry = JSON.stringify({ activeSource: executionSha,
+      profiles: [{ source: executionSha, profileId: "v7", status: "active", startsAt: "2025-01-01T00:00:00Z" }] });
+    const issuedAt = "2026-01-01T00:00:00Z", expires = "2099-01-01T00:00:00Z";
+    const complete = { status: "completed", conclusion: "success" };
+    const run = { ...f.run, repository: repo, head_repository: repo, workflow_id: 468284778 };
+    const metadata = (id: number, sha: string, branch = "main") => ({ id, head_sha: sha, head_branch: branch,
+      repository_id: repo.id, head_repository_id: repo.id });
+    const step = (name: string, i: number) => ({ ...complete, name, number: i + 1, started_at: issuedAt, completed_at: issuedAt });
+    const admit = { ...f.jobs.jobs[0], name: "admit", id: 24, steps: [step("Run node scripts/release-single.mjs admit", 0)] };
+    const branch = "feature/s1";
+    const api: Record<string, unknown> = {
+      "actions/runs/81": { ...run, id: 81, status: "in_progress", conclusion: null },
+      "actions/runs/81/attempts/1/jobs?per_page=100": { total_count: 1, jobs: [{ ...admit, run_id: 81 }] },
+      "actions/runs/21/attempts/1": run,
+      "actions/runs/21/attempts/1/jobs?per_page=100": { total_count: 2, jobs: [...f.jobs.jobs, admit] },
+      "actions/workflows/468284778": { id: 468284778, path: singleWorkflow },
+      "actions/variables/A2_AUTHORITY_REGISTRY": { name: "A2_AUTHORITY_REGISTRY", value: registry },
+      "git/ref/heads/main": { object: { sha: source } },
+      ["commits/" + source + "/pulls?per_page=100"]: [{ number: 42 }],
+      "pulls/42": { number: 42, base: { ref: "main", sha: base, repo }, head: { sha: head, ref: branch, repo },
+        state: "closed", merged: true, merge_commit_sha: source, user: { id: 3 }, merged_by: { id: 4 }, merged_at: issuedAt },
+      "pulls/42/reviews?per_page=100": [{ id: 7, user: { id: 13, type: "User" }, author_association: "COLLABORATOR", state: "APPROVED", submitted_at: issuedAt,
+        commit_id: head }],
+    };
+    const historical = (id: number, sha: string, ref: string, number: number | null) => {
+      const event = number ? "pull_request" : "push";
+      const original = { ...run, id, event, head_sha: sha, head_branch: ref, path: ".github/workflows/pages.yml", workflow_id: 304398257 };
+      api[`actions/workflows/304398257/runs?event=${event}&head_sha=${sha}&per_page=100`] = { total_count: 1, workflow_runs: [original] };
+      api["actions/runs/" + id] = original;
+      const names = ["Checkout the event revision", "Classify changes and run required historical qualification",
+        "Require the A2 decision for current source", "Preserve machine-readable qualification result"];
+      if (number) names.splice(1, 0, "Reproduce the failed production route and verify cumulative recovery");
+      const ciJob = { ...complete, name: "ci", steps: [...CI_STEPS, ...PRODUCER_STEPS.slice(1)].map(step), id: id + 100, run_id: id, run_attempt: 1, head_sha: sha };
+      const historicalJob = { ...ciJob, id: id + 200, name: "historical-qualification / Historical evidence decision", steps: [...names, "Bind the historical result upload"].map(step) };
+      const item = { id: id + 300, name: `historical-qualification-${id}-1`, digest: digest(), expired: false, size_in_bytes: 5,
+        created_at: issuedAt, expires_at: expires, workflow_run: metadata(id, sha, ref) };
+      api["actions/jobs/" + ciJob.id] = ciJob;
+      api[`actions/runs/${id}/attempts/1/jobs?per_page=100`] = { total_count: 4, jobs: [ciJob, historicalJob,
+        { ...ciJob, name: "feature-push-routing", steps: [step("Allow full CI for non-feature-push events", 0)] },
+        { ...ciJob, name: "feature-push-validation-gate", steps: [step("Allow full CI unless exact PR validation covers this push", 0)] }] };
+      api[`actions/runs/${id}/artifacts?per_page=100`] = { total_count: 1, artifacts: [item] };
+      return { ci: { runId: String(id), attempt: 1 }, head: sha, branch: ref, number, job: historicalJob.id,
+        steps: historicalJob.steps.slice(0, -1).map(s => s.number), binding: names.length + 1, id: item.id, digest: item.digest, size: item.size_in_bytes, expiresAt: expires };
+    };
+    const workflow = { id: 448490555, state: "active", path: ".github/workflows/a2-qualification.yml" };
+    const measurement = { ...run, id: 40, path: workflow.path, workflow_id: workflow.id, head_sha: base, display_title: "A2 qualification " + merge };
+    api["actions/workflows/448490555/runs?event=workflow_dispatch&branch=main&per_page=100&page=1"] =
+      { total_count: 1, workflow_runs: [measurement] };
+    api["actions/workflows/a2-qualification.yml"] = workflow;
+    api["actions/runs/40"] = measurement;
+    const jobs = ["Capture A2 observations", "Independently assess A2 observations"].map((name, i) =>
+      ({ ...complete, id: i + 70, name, run_id: 40, run_attempt: 1, head_sha: base }));
+    const artifacts = ["raw", "assessment", "receipt"].map((name, i) =>
+      ({ id: 90 + i, digest: digest(), name, expired: false, expires_at: expires }));
+    api["actions/runs/40/attempts/1/jobs?per_page=100"] = { total_count: 2, jobs };
+    api["actions/runs/40/artifacts?per_page=100"] = { total_count: 3,
+      artifacts: artifacts.map(a => ({ ...a, workflow_run: metadata(40, base) })) };
+    const history = historical(1, source, "main", null);
+    const integration = historical(2, head, branch, 42);
+    const a2Qualification = { decision: "A2_EXISTING_QUALIFICATION_REUSABLE", applicability: "applicable-existing-evidence", version: policy.version, policyDigest: digest(),
+      candidate: { source, tree }, role: "F", ci: history.ci, history, graph: { base, head, merge, branch, integration, number: 42,
+        review: { reviewer: 13, review: 7, merger: 4, mergedAt: issuedAt } },
+      measurement: { authority, issuedAt, environmentDigest: policy.environmentDigest, candidate: { source: merge },
+        runId: 40, attempt: 1, jobs, artifacts } };
+    const file = (name: string) => join(f.root, name + ".json");
+    const record = JSON.parse(readFileSync(file("qualified"), "utf8"));
+    const evidence = JSON.parse(readFileSync(file("qualification"), "utf8"));
+    record.producer.jobId = 101;
+    record.candidate.createdAt = issuedAt; record.candidate.expiresAt = expires;
+    api["actions/artifacts/99"] = { id: 99, name: "pages-candidate-1-1", created_at: issuedAt, expires_at: expires,
+      workflow_run: metadata(1, source), expired: false, size_in_bytes: 10, digest: record.candidate.transportDigest };
+    Object.assign(evidence.candidate, { producer: record.producer, artifact: record.candidate });
+    evidence.qualification = { a2Qualification };
+    writeFileSync(file("qualification"), JSON.stringify(evidence));
+    record.historicalEvidenceSha256 = hash(readFileSync(file("qualification")));
+    writeFileSync(file("qualified"), JSON.stringify(record)); f.repack();
+    const proof = hash(readFileSync(file("qualified")));
+    api["actions/artifacts/22"] = { ...f.retained, name: "single-qualified-pages-21-1" };
+    const req = request({ mode: "qualified", source, previous: "3", proof, run: "21", attempt: "1", artifact: "22" }, source);
+    const selection = selectionDigest(req, { runId: "81", source }, { digest: digest() },
+      JSON.parse(readFileSync("scripts/qualified-artifact-invalidations.json", "utf8")),
+      { content: { ...record, recordSha256: proof, a2Qualification },
+        descriptor: { issuerRun: "21", issuerAttempt: "1", qualifiedArtifactId: "22", archiveSha256: f.retained.digest.slice(7) } }, registry);
+    const hook = `
+      import cp from 'node:child_process';
+      import { readFileSync } from 'node:fs';
+      import { registerHooks, syncBuiltinESMExports } from 'node:module';
+      const api = JSON.parse(readFileSync(process.env.RUNNER_TEMP + '/api.json'));
+      const exec = cp.execFileSync;
+      let remoteReads = 0;
+      cp.execFileSync = (cmd, args, options) => {
+        if (cmd === 'git' && args[0] === 'ls-remote') {
+          const main = ++remoteReads > 1 && process.env.DRIFT ? '${head}' : '${source}';
+          return main + '  refs/heads/main';
+        }
+        if (cmd === 'gh') {
+          if (args[0] !== 'api' || args.includes('--method') && !args.includes('GET')) throw Error('write attempted');
+          const path = args.at(-1).split('repos/${repo.full_name}/')[1];
+          if (path === 'actions/artifacts/22/zip') return readFileSync(process.env.ARCHIVE_ZIP);
+          if (!(path in api)) throw Error('unexpected API ' + path);
+          return Buffer.from(JSON.stringify(api[path]));
+        }
+        return exec(cmd, args, options);
+      };
+      cp.spawnSync = () => { throw Error('unexpected write or process'); };
+      syncBuiltinESMExports();
+      registerHooks({ load(url, context, next) {
+        if (/(require-a2-qualification|release-artifact-qualify|release-artifact-preflight|qualified-artifact-issuer|release-candidate-eligibility|rq1a-source-profile)\\.mjs$/.test(url))
+          throw Error('candidate import: ' + url);
+        return next(url, context);
+      } });
+    `;
+    function check(changes = {}, selectionOutput = selection, drift = "") {
+      writeFileSync(join(runner, "api.json"), JSON.stringify({ ...api, ...changes }));
+      return spawnSync(process.execPath, ["--import", "data:text/javascript," + encodeURIComponent(hook), "scripts/release-single.mjs", "check"],
+        { cwd: f.repoRoot, encoding: "utf8", env: { ...process.env, GITHUB_REPOSITORY: repo.full_name,
+          GITHUB_SHA: source, GITHUB_WORKFLOW_SHA: source, GITHUB_RUN_ATTEMPT: "1", GITHUB_EVENT_NAME: "workflow_dispatch",
+          GITHUB_RUN_ID: "81", GITHUB_REF: "refs/heads/main", GITHUB_WORKFLOW_REF: repo.full_name + "/" + singleWorkflow + "@refs/heads/main",
+          GITHUB_JOB: "retain", REQUEST: JSON.stringify(req), A2_AUTHORITY_REGISTRY: registry, RUNNER_TEMP: runner, ARCHIVE_ZIP: join(f.root, "archive.zip"),
+          GITHUB_OUTPUT: join(runner, "output"), ADMITTED_SELECTION: selectionOutput, DRIFT: drift } });
+    }
+    const accepted = check();
+    expect(accepted.status, accepted.stderr.slice(-1800)).toBe(0);
+    expect(readFileSync(join(runner, "output"), "utf8")).toContain("record=" + proof);
+    expect(check({}, "").stderr).toContain("verified-selection-changed");
+    expect(check({ "actions/runs/1": { ...run, run_attempt: 2 } }).stderr).toContain("Untrusted run");
+    expect(check({ "actions/variables/A2_AUTHORITY_REGISTRY": undefined }).stderr).toContain("unexpected API actions/variables");
+    expect(check({ "actions/variables/A2_AUTHORITY_REGISTRY": { value: "{}" } }).stderr).toContain("authority-registry-changed");
+    expect(check({ "actions/runs/40/artifacts?per_page=100": { total_count: 3,
+      artifacts: artifacts.map(a => ({ ...a, workflow_run: metadata(40, base), expired: true })) } }).stderr).toContain("artifact-changed");
+    expect(check({ "pulls/42/reviews?per_page=100": [] }).stderr).toContain("independent-review-unverified");
+    expect(check({}, selection, "moved").stderr).toContain("retained-workflow-main-moved");
+    for (const path of ["scripts/release-pages-inspect.py", "scripts/verify-published-pages.mjs"]) {
+      const reader = join(f.repoRoot, path);
+      const original = readFileSync(reader);
+      // Force the byte pin to catch a substitution invisible to git status.
+      execFileSync("git", ["update-index", "--assume-unchanged", path], { cwd: f.repoRoot });
+      writeFileSync(reader, path.endsWith(".mjs")
+        ? "throw Error('unreviewed reader executed'); export function verifyPublishedPages() {}"
+        : "raise RuntimeError('unreviewed inspector executed')");
+      expect(execFileSync("git", ["status", "--porcelain"], { cwd: f.repoRoot, encoding: "utf8" })).toBe("");
+      expect(check().stderr).toContain("modified-consumer");
+      writeFileSync(reader, original);
+      execFileSync("git", ["update-index", "--no-assume-unchanged", path], { cwd: f.repoRoot });
+    }
+    writeFileSync(file("qualification"), JSON.stringify({ ...evidence, qualification: {} }));
+    f.repack();
+    expect(check({ "actions/artifacts/22": { ...f.retained, name: "single-qualified-pages-21-1" } }).stderr).toContain("qualified-verifier-record-invalid");
+  }, 30000);
+
   it("accepts only authenticated single-workflow predecessors and completed prior qualifications", () => {
     const f = fixture("A", singleWorkflow);
     f.retained.name = "single-qualified-pages-21-1";
