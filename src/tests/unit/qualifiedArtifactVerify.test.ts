@@ -11,6 +11,8 @@ import { verifyQualifiedArtifact, listQualifiedArtifacts } from "../../../script
 import { candidateIdentity, contentDigest, inventory } from "../../../scripts/pages-artifact.mjs";
 // @ts-expect-error JavaScript implementation has no declarations
 import { request, selectionDigest } from "../../../scripts/release-single.mjs";
+// @ts-expect-error Shared JavaScript producer contract.
+import { CI_STEPS, PRODUCER_STEPS } from "../../../scripts/release-run-identity.mjs";
 const dirs: string[] = [];
 const hash = (b: Buffer) => createHash("sha256").update(b).digest("hex");
 const singleWorkflow = ".github/workflows/release-single.yml";
@@ -139,12 +141,14 @@ describe("qualified artifact read-only verification", () => {
       const names = ["Checkout the event revision", "Classify changes and run required historical qualification",
         "Require the A2 decision for current source", "Preserve machine-readable qualification result"];
       if (number) names.splice(1, 0, "Reproduce the failed production route and verify cumulative recovery");
-      const ciJob = { ...complete, name: "ci", id: id + 100, run_id: id, run_attempt: 1, head_sha: sha };
+      const ciJob = { ...complete, name: "ci", steps: [...CI_STEPS, ...PRODUCER_STEPS.slice(1)].map(step), id: id + 100, run_id: id, run_attempt: 1, head_sha: sha };
       const historicalJob = { ...ciJob, id: id + 200, name: "historical-qualification / Historical evidence decision", steps: [...names, "Bind the historical result upload"].map(step) };
       const item = { id: id + 300, name: `historical-qualification-${id}-1`, digest: digest(), expired: false, size_in_bytes: 5,
         created_at: issuedAt, expires_at: expires, workflow_run: metadata(id, sha, ref) };
       api["actions/jobs/" + ciJob.id] = ciJob;
-      api[`actions/runs/${id}/attempts/1/jobs?per_page=100`] = { total_count: 2, jobs: [ciJob, historicalJob] };
+      api[`actions/runs/${id}/attempts/1/jobs?per_page=100`] = { total_count: 4, jobs: [ciJob, historicalJob,
+        { ...ciJob, name: "feature-push-routing", steps: [step("Allow full CI for non-feature-push events", 0)] },
+        { ...ciJob, name: "feature-push-validation-gate", steps: [step("Allow full CI unless exact PR validation covers this push", 0)] }] };
       api[`actions/runs/${id}/artifacts?per_page=100`] = { total_count: 1, artifacts: [item] };
       return { ci: { runId: String(id), attempt: 1 }, head: sha, branch: ref, number, job: historicalJob.id,
         steps: historicalJob.steps.slice(0, -1).map(s => s.number), binding: names.length + 1, id: item.id, digest: item.digest, size: item.size_in_bytes, expiresAt: expires };

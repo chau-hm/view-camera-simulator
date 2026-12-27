@@ -64,7 +64,12 @@ const governance = [
 ];
 
 export function a2ConsumerPolicy() {
-  if (adoptedDigest === null) return null;
+  if (adoptedDigest === null) {
+    if (process.env.A2_AUTHORITY_REGISTRY) {
+      insist(!Object.hasOwn(uniqueJson(process.env.A2_AUTHORITY_REGISTRY), 'applicability'), 'policy-era-mismatch');
+    }
+    return null;
+  }
   const policy = uniqueJson(process.env.A2_AUTHORITY_REGISTRY).applicability;
   insist(policy?.version === version && a2Digest(JSON.stringify(policy)) === adoptedDigest &&
     oid.test(policy.source) && oid.test(policy.executionSha) && policy.workflowId === 448490555 &&
@@ -130,6 +135,9 @@ export function pagesRun(read, { head, branch, number }, expected, executing = f
   return ci;
 }
 
+export const CI_STEPS = ['Checkout', 'Require successful historical qualification and fail-open routing', 'Lint', 'Type-check', 'Unit and integration tests', 'Run ordinary Chromium application smoke', 'Verify production preview WebGL isolation', 'Validate M7R broad E2E recovery evidence integrity', 'Validate M7V E2E qualification lane and skip governance policy'];
+export const PRODUCER_STEPS = ['Test artifact and workflow contracts', 'Build and identify candidate', 'Pin original identity outside the candidate', 'Test prebuilt candidate', 'Verify unchanged payload', 'Retain candidate and identity', 'Retrieve retained candidate into a fresh directory', 'Verify retained candidate'];
+
 export function historicalUpload(read, ci, head, branch, number) {
   const prefix = 'actions/runs/' + ci.runId;
   const { jobs, total_count } = read(prefix + '/attempts/' + ci.attempt + '/jobs?per_page=100');
@@ -141,7 +149,13 @@ export function historicalUpload(read, ci, head, branch, number) {
       'ci-step-unverified:' + name);
     return matches[0];
   }
-  success(jobs, 'ci');
+  const product = success(jobs, 'ci');
+  const required = number ? CI_STEPS : [...CI_STEPS, ...PRODUCER_STEPS.slice(1)];
+  const productSteps = required.map(name => success(product.steps, name));
+  insist(positive(product.id) && productSteps.every((step, i) => positive(step.number) &&
+    (!i || step.number > productSteps[i - 1].number)), 'product-step-order');
+  success(success(jobs, 'feature-push-routing').steps, 'Allow full CI for non-feature-push events');
+  success(success(jobs, 'feature-push-validation-gate').steps, 'Allow full CI unless exact PR validation covers this push');
   const job = success(jobs, 'historical-qualification / Historical evidence decision');
   const names = ['Checkout the event revision', 'Classify changes and run required historical qualification',
     'Require the A2 decision for current source', 'Preserve machine-readable qualification result'];

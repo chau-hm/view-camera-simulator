@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
-import { a2ConsumerPolicy, checkPull, historicalUpload, insist, pagesRun, preEnforcement,
+import { a2ConsumerPolicy, a2Digest, checkPull, historicalUpload, insist, pagesRun, preEnforcement,
   requireRepo, reviewedMerge, selectA2Run, uniqueJson, verifyA2Continuation } from "./release-run-identity.mjs";
 
 const repository = "chau-hm/view-camera-simulator";
@@ -32,7 +32,6 @@ export function eventCandidate({ eventName, ref, commit, event, report }) {
 
 // The legacy classifier authenticates the original receipt's dependency digest.
 // Applicability additionally covers *every* regular file, including passive docs.
-const a2Digest = bytes => "sha256:" + createHash("sha256").update(bytes).digest("hex");
 function inputGit(cwd, args, input) {
   return execFileSync("git", ["--no-replace-objects", ...args], {
     cwd, input, maxBuffer: 64 * 1024 * 1024, stdio: ["pipe", "pipe", "pipe"],
@@ -329,7 +328,7 @@ function readHistory(trusted, identity, expected) {
     insist(isDeepStrictEqual(readdirSync(out), [file]), "history-members");
     const report = uniqueJson(readFileSync(join(out, file)));
     insist(["QUALIFIED", "QUALIFIED_WITH_LEGACY_ARCHIVAL", "NOT_APPLICABLE"].includes(report.decision), "history-failed");
-    return { upload, record: report.a2Qualification };
+    return { upload, record: report.a2Qualification, push: report.a2OriginalPush };
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
@@ -411,6 +410,12 @@ function baseMeasurement(root, trusted, policy, base) {
   insist(record.candidate.source === base && record.candidate.tree === tree && parents.length === 2 &&
     isDeepStrictEqual(record.candidate.parents, parents), "base-identity");
   if (initial) {
+    const push = history.push;
+    insist(push?.role === "F" && push.name === "push" && push.source === base && push.tree === tree &&
+      isDeepStrictEqual(push.parents, parents) && isDeepStrictEqual(push.ci, policy.ci) &&
+      push.before === parents[0] && push.after === base && push.ref === "refs/heads/main" &&
+      push.repository === repository && push.repositoryId === 1283640696 && /^sha256:[0-9a-f]{64}$/.test(push.digest),
+      "epoch-push-unverified");
     insist(record.decision === "A2_CURRENT_CANDIDATE_QUALIFIED" && !record.version &&
       record.runId === policy.runId && record.attempt === policy.attempt, "epoch-not-qualified");
   } else {
@@ -480,7 +485,20 @@ async function applicability({ repositoryRoot, trusted, registry, policy, git, s
   const result = { ...evidence, version: policy.version, policyDigest: policy.digest, role, ci: event.ci,
     applicability: "applicable-existing-evidence", graph, event };
   insist(read("git/ref/heads/main").object.sha === main, "main-moved");
-  if (!release) return result;
+  if (!release) {
+    pagesRun(read, event, event.ci, true);
+    const current = selectA2Run(read, measured);
+    insist(current?.id === m.runId && current.run_attempt === m.attempt, "measurement-moved");
+    if (role === "F") {
+      const currentMerge = integration(repositoryRoot, trusted, policy, selected);
+      insist(isDeepStrictEqual(currentMerge.graph, graph), "integration-moved");
+    } else {
+      const { reference, ...expected } = graph;
+      insist(isDeepStrictEqual(openGraph(repositoryRoot, git, event, main), expected), "pr-moved");
+      if (reference) pagesRun(read, reference, reference.ci);
+    }
+    return result;
+  }
   insist(isDeepStrictEqual(result, history.record), "canonical-result-changed");
   const bound = { ...result, history: history.upload };
   verifyA2Continuation(bound, read);
@@ -496,13 +514,13 @@ export async function requireA2({ source, tree, base, feature, ci, release = fal
       (release && (!sha.test(tree ?? "") || git("rev-parse", source + "^{tree}") !== tree))) throw Error("a2-source-mismatch");
   if (!["https://github.com/" + repository, "https://github.com/" + repository + ".git",
     "git@github.com:" + repository + ".git"].includes(git("remote", "get-url", "origin"))) throw Error("a2-origin-invalid");
-  if (release && git("merge-base", preEnforcement, source) === source) {
+  const policy = a2ConsumerPolicy();
+  if (!policy && release && git("merge-base", preEnforcement, source) === source) {
     return { decision: "A2_PRE_POLICY_RELEASE_SOURCE", source, tree, cutoff: preEnforcement };
   }
 
   const registry = process.env.A2_AUTHORITY_REGISTRY;
   const authority = uniqueJson(registry || "{}").activeSource;
-  const policy = a2ConsumerPolicy();
   if (!sha.test(authority ?? "")) throw Error("a2-authority-unconfigured");
   git("fetch", "--no-tags", "origin", "refs/heads/main:refs/remotes/origin/main");
   if (git("merge-base", authority, "refs/remotes/origin/main") !== authority) throw Error("a2-authority-not-canonical");
@@ -521,7 +539,22 @@ export async function requireA2({ source, tree, base, feature, ci, release = fal
       issuing: true, issuedAt: new Date().toISOString() });
     const { qualificationSource } = await load("qualification-source.mjs");
     const selected = qualificationSource(repositoryRoot, source, { base, feature });
-    if (policy) return await applicability({ repositoryRoot, trusted, registry, policy, git, selected, release, ci });
+    if (policy) {
+      // Current issuance and original receipt verification have different
+      // clocks. A rotation cannot silently select a different original reader.
+      const original = policy.executionSha;
+      if (original === authority) return await applicability({ repositoryRoot, trusted, registry, policy, git, selected, release, ci });
+      const entry = uniqueJson(registry).profiles.find(p => p.source === original);
+      insist(entry?.status === "retired" && git("merge-base", original, "refs/remotes/origin/main") === original,
+        "historical-issuer-ineligible");
+      const reader = join(root, "original");
+      git("worktree", "add", "--detach", reader, original);
+      try {
+        return await applicability({ repositoryRoot, trusted: reader, registry, policy, git, selected, release, ci });
+      } finally {
+        git("worktree", "remove", reader);
+      }
+    }
     const { requireA2CandidateQualification } = await load("hosted-candidate.mjs");
     const result = await requireA2CandidateQualification({ repositoryRoot: trusted, candidateSha: source, registry });
     if (!["A2_CURRENT_CANDIDATE_QUALIFIED", "A2_EXISTING_QUALIFICATION_REUSABLE"].includes(result?.decision) ||
@@ -549,6 +582,12 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
   insist(!Object.hasOwn(report, "a2Qualification"), "duplicate-result");
   try {
     const result = await requireA2(selected);
+    // Preserve the predecessor's exact main push for a possible first
+    // adoption. Legacy non-merge pushes cannot bootstrap a new epoch.
+    if (!result.version && ref === "refs/heads/main" && result.candidate?.parents?.length === 2 &&
+        eventName === "push" && json(GITHUB_EVENT_PATH).before === result.candidate.parents[0]) {
+      report.a2OriginalPush = originalEvent(process.env, readFileSync(GITHUB_EVENT_PATH), result.candidate);
+    }
     report.a2Qualification = result;
     console.log(JSON.stringify({ decision: result.decision, source: selected.source, role: result.role }));
   } catch (error) {

@@ -1,6 +1,6 @@
 import { RQ1A_VALIDATION_BLOBS } from "./rq1a-source-profile.mjs";
-import { REPO, verifyRun, verifyArtifactMetadata, a2ConsumerPolicy } from './release-run-identity.mjs';
-export { REPO, verifyRun, verifyArtifactMetadata, REPO_ID, MAX_ARCHIVE } from './release-run-identity.mjs';
+import { REPO, verifyRun, verifyArtifactMetadata, CI_STEPS, PRODUCER_STEPS, a2ConsumerPolicy } from './release-run-identity.mjs';
+export { REPO, verifyRun, verifyArtifactMetadata, CI_STEPS, PRODUCER_STEPS, REPO_ID, MAX_ARCHIVE } from './release-run-identity.mjs';
 // Updating trusted workflow definitions requires independent review of this policy.
 export const WORKFLOWS = {
   '.github/workflows/pages.yml': '37490702733b5130bd9ec125e0d41102751ed004',
@@ -12,8 +12,8 @@ export const RETRIEVAL_PAGES_BLOB = 'c0fad04adc0a77d29397c5c0d3a04f012d98a743';
 // Exact current A2 gate transition and its matching historical lane.
 export const A2_PAGES_BLOB = '29e71a0044f32bc8d9000a34029e27d068dedc22';
 export const A2_HISTORICAL_WORKFLOW_BLOB = 'ea4b003250471a26b3546f9ced1a4bb5492df2b2';
-export const SUCCESSOR_WORKFLOW = '828567fac68ae75158341ffae1b670523bbac629';
-export const SUCCESSOR_CALLER = 'e3e3421b9111d1b8e29d09b603f8f97336b7d47b';
+export const SUCCESSOR_WORKFLOW = 'ec9ba3ff22c3866b251d46ecbc76808789de2186';
+export const SUCCESSOR_CALLER = 'd3768fedffbfceb584f18331bd0181d76c8769c7';
 export const A2_QUALIFICATION_STEP = 'Require the A2 decision for current source';
 export const isIntegratedPagesBlob = (blob) => [INTEGRATED_PAGES_BLOB, RETRIEVAL_PAGES_BLOB, A2_PAGES_BLOB].includes(blob);
 export const hasRetrievalProfile = (blob) => [RETRIEVAL_PAGES_BLOB, A2_PAGES_BLOB].includes(blob);
@@ -94,8 +94,6 @@ export function verifyIntegratedBuildProfile(blobs) {
   }
 }
 
-export const CI_STEPS = ['Checkout', 'Require successful historical qualification and fail-open routing', 'Lint', 'Type-check', 'Unit and integration tests', 'Run ordinary Chromium application smoke', 'Verify production preview WebGL isolation', 'Validate M7R broad E2E recovery evidence integrity', 'Validate M7V E2E qualification lane and skip governance policy'];
-export const PRODUCER_STEPS = ['Test artifact and workflow contracts', 'Build and identify candidate', 'Pin original identity outside the candidate', 'Test prebuilt candidate', 'Verify unchanged payload', 'Retain candidate and identity', 'Retrieve retained candidate into a fresh directory', 'Verify retained candidate'];
 const fail = (message) => { throw new Error(message.startsWith('UNVERIFIED:') ? message : `INELIGIBLE:${message}`); };
 
 export function validateJobInventory(response, run, attempt, source) {

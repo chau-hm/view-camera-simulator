@@ -86,8 +86,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git hash-object --no-filters scripts/require-a2-qualification.mjs)" = "e3e3421b9111d1b8e29d09b603f8f97336b7d47b"
-          test "$(sed -E "s/^const adoptedDigest = 'sha256:[0-9a-f]{64}';$/const adoptedDigest = null;/" scripts/release-run-identity.mjs | git hash-object --stdin)" = "d36104d3ed7845e0daa46d49285e65b3723a0ea1"
+          test "$(git hash-object --no-filters scripts/require-a2-qualification.mjs)" = "d3768fedffbfceb584f18331bd0181d76c8769c7"
+          test "$(sed -E "s/^const adoptedDigest = 'sha256:[0-9a-f]{64}';$/const adoptedDigest = null;/" scripts/release-run-identity.mjs | git hash-object --stdin)" = "687d0b4741d16311dcdc7e3ef918c1f2953d0d2b"
           node scripts/require-a2-qualification.mjs
 
       - name: Preserve machine-readable qualification result

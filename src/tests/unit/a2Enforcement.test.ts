@@ -89,7 +89,7 @@ describe("original Pages events under the proposed consumer", () => {
   const prRef = "refs/pull/42/merge";
   it("does not activate from an environment or arbitrary descriptor", () => {
     vi.stubEnv("A2_AUTHORITY_REGISTRY", JSON.stringify({ applicability: { version: "a2-applicability-v1" } }));
-    try { expect(a2ConsumerPolicy()).toBeNull(); } finally { vi.unstubAllEnvs(); }
+    try { expect(() => a2ConsumerPolicy()).toThrow("policy-era-mismatch"); } finally { vi.unstubAllEnvs(); }
   });
   it("parses real JSON without accepting nested or escaped duplicate keys", () => {
     expect(uniqueJson(' { "x": [ {"a":1}, {"a":2} ] }')).toEqual({ x: [{ a: 1 }, { a: 2 }] });
