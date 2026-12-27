@@ -334,8 +334,27 @@ function readHistory(trusted, identity, expected) {
   }
 }
 
+// Only the pre-adoption record has the smaller schema returned by v7.
+// Project from the freshly authenticated reader, never from supplied keys.
+const originalFields = ["decision", "candidate", "scope", "authority", "runId", "attempt",
+  "rawArtifactId", "rawDigest", "rawInventoryDigest", "assessmentArtifactId", "assessmentDigest",
+  "assessmentContentDigest", "receiptArtifactId", "receiptDigest"];
+
+export function verifyPriorMeasurement(prior, measured, initial) {
+  const expected = initial ? Object.fromEntries(originalFields.map(key => [key, measured[key]])) : measured;
+  insist(originalFields.every(key => Object.hasOwn(prior, key)) && isDeepStrictEqual(prior, expected),
+    "prior-measurement-changed");
+}
+
 function retainedDecision({ upload, record }, policy, role, source) {
-  const event = record.event;
+  const { event, measurement, inputs, candidate } = record;
+  const direct = measurement?.candidate?.source === source;
+  insist(record.decision === (direct ? "A2_CURRENT_CANDIDATE_QUALIFIED" : "A2_EXISTING_QUALIFICATION_REUSABLE") &&
+    measurement?.decision === "A2_CURRENT_CANDIDATE_QUALIFIED" && measurement.scope === record.scope &&
+    measurement.environmentDigest === policy.environmentDigest && measurement.candidate.tree === candidate.tree &&
+    originalFields.every(key => Object.hasOwn(measurement, key)) &&
+    Array.isArray(inputs?.inventory) && inputs.inventory.length && inputs.digest === a2Digest(JSON.stringify(inputs.inventory)) &&
+    isDeepStrictEqual(inputs.exceptions, []), "history-measurement-incomplete");
   insist(record.version === policy.version && record.policyDigest === policy.digest && record.role === role &&
     record.candidate.source === source && event.role === role && event.source === source &&
     event.tree === record.candidate.tree && isDeepStrictEqual(event.parents, record.candidate.parents) &&
@@ -366,6 +385,9 @@ function integration(root, trusted, policy, selected) {
   const history = readHistory(trusted, { number, branch, head });
   const merge = history.record.candidate.source;
   const original = retainedDecision(history, policy, "M", merge);
+  insist(typeof original.graph.commit === "string" && original.graph.merge === merge &&
+    original.graph.head === head && original.graph.base === base && original.graph.number === number &&
+    ["opened", "synchronize", "reopened"].includes(original.event.action), "original-graph");
   const actual = commitIdentity(root, merge, original.graph.commit);
   insist(merge !== source && actual.tree === tree && isDeepStrictEqual(actual.parents, [base, head]) &&
     original.candidate.tree === tree && isDeepStrictEqual(original.candidate.parents, actual.parents) &&
@@ -374,7 +396,7 @@ function integration(root, trusted, policy, selected) {
       "/.github/workflows/pages.yml@" + original.event.ref, "merge-not-reviewed");
   const graph = { number, branch, head, base, merge, integration: history.upload };
   const review = reviewedMerge(read, policy, source, graph);
-  return { graph: { ...graph, review }, prior: original.measurement };
+  return { graph: { ...graph, review }, prior: original.measurement, original };
 }
 
 function openGraph(root, git, event, main) {
@@ -423,7 +445,7 @@ function baseMeasurement(root, trusted, policy, base) {
     insist(record.event.before === parents[0] && record.event.after === base && record.event.name === "push" &&
       record.event.ref === "refs/heads/main", "prior-push");
   }
-  return { prior: initial ? record : record.measurement, reference: history.upload };
+  return { prior: initial ? record : record.measurement, reference: history.upload, initial, original: record };
 }
 
 async function applicability({ repositoryRoot, trusted, registry, policy, git, selected, release, ci }) {
@@ -450,7 +472,8 @@ async function applicability({ repositoryRoot, trusted, registry, policy, git, s
   const state = role === "F" ? integration(repositoryRoot, trusted, policy, selected)
     : { graph: openGraph(repositoryRoot, git, event, main) };
   const { graph } = state;
-  let prior = state.prior;
+  let { prior, original } = state;
+  let initial = false;
   let measured = source;
   let run = selectA2Run(read, measured);
   if (run) prior = undefined;
@@ -463,7 +486,7 @@ async function applicability({ repositoryRoot, trusted, registry, policy, git, s
       if (!prior && graph.base) {
         const base = baseMeasurement(repositoryRoot, trusted, policy, graph.base);
         graph.reference = base.reference;
-        prior = base.prior;
+        ({ prior, initial, original } = base);
       }
       insist(prior, "fresh-qualification-required");
       measured = prior.candidate.source;
@@ -480,8 +503,14 @@ async function applicability({ repositoryRoot, trusted, registry, policy, git, s
   const evidence = await measureA2Inputs({ repositoryRoot, trusted, registry, policy, source, measured,
     runId: String(run.id), request: transport });
   const m = evidence.measurement;
-  insist(m.attempt === run.run_attempt && (!prior || Object.entries(prior).every(([k, v]) => isDeepStrictEqual(v, m[k]))),
-    "prior-measurement-changed");
+  if (original) {
+    const { candidate: checked, inputs } = await compareA2Inputs({ repositoryRoot, trusted,
+      source: original.candidate.source, measured: source });
+    insist(isDeepStrictEqual(checked, original.candidate) && (initial || isDeepStrictEqual(original.inputs, inputs)),
+      "prior-inventory-changed");
+  }
+  insist(m.attempt === run.run_attempt, "prior-measurement-stale");
+  if (prior) verifyPriorMeasurement(prior, m, initial);
   const result = { ...evidence, version: policy.version, policyDigest: policy.digest, role, ci: event.ci,
     applicability: "applicable-existing-evidence", graph, event };
   insist(read("git/ref/heads/main").object.sha === main, "main-moved");

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { load } from "js-yaml";
 import { describe, expect, it, vi } from "vitest";
 // @ts-expect-error Plain JavaScript CI entry point.
-import { eventCandidate, requireA2, originalEvent } from "../../../scripts/require-a2-qualification.mjs";
+import { eventCandidate, requireA2, originalEvent, verifyPriorMeasurement } from "../../../scripts/require-a2-qualification.mjs";
 
 // @ts-expect-error JavaScript CI metadata reader
 import { a2ConsumerPolicy, pagesRun, reviewedMerge, selectA2Run, uniqueJson } from "../../../scripts/release-run-identity.mjs";
@@ -146,4 +146,18 @@ describe("original Pages events under the proposed consumer", () => {
     const read = (path: string) => path.includes("workflows/") ? list(run) : run;
     expect(() => pagesRun(read, { branch, head: commit }, { runId: "20", attempt: 1 })).toThrow("stale");
   });
+});
+
+it("compares the whole prior measurement, even if an omitted field would be recovered by replay", () => {
+  const partial = { candidate, runId: 27, attempt: 2 };
+  const legacy = { ...partial, decision: "A2_CURRENT_CANDIDATE_QUALIFIED", scope: "fixture", authority: {},
+    rawArtifactId: 1, rawDigest: "a", rawInventoryDigest: "b", assessmentArtifactId: 2,
+    assessmentDigest: "c", assessmentContentDigest: "d", receiptArtifactId: 3, receiptDigest: "e" };
+  const measured = { ...legacy, jobs: [{ id: 42 }], receiptContentDigest: "f" };
+  verifyPriorMeasurement(legacy, measured, true);
+  verifyPriorMeasurement(structuredClone(measured), measured, false);
+  for (const prior of [partial, legacy, { ...measured, jobs: [] }, { ...measured, receiptDigest: "other" }]) {
+    expect(() => verifyPriorMeasurement(prior, measured, false)).toThrow("prior-measurement-changed");
+  }
+  expect(() => verifyPriorMeasurement(partial, measured, true)).toThrow("prior-measurement-changed");
 });

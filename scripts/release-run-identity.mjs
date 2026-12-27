@@ -60,7 +60,13 @@ const governance = [
   'scripts/qualified-artifact-verify.mjs', 'scripts/retained-qualified-archive.mjs',
   'scripts/retained-release.mjs', 'scripts/retained-release-workflow.mjs', 'scripts/release-artifact-preflight.mjs',
   'scripts/release-artifact-transport.mjs', 'scripts/pages-artifact.mjs', 'scripts/extract-pages-artifact.py',
-  'package.json', 'package-lock.json',
+  'scripts/verify-published-pages.mjs', 'scripts/release-pages-inspect.py',
+  'scripts/historical-source-pins.mjs', 'scripts/historical-production-release.mjs',
+  'scripts/historical-evidence-routing.mjs', 'scripts/historical-evidence-manifest.json',
+  'scripts/historical-source-execution.mjs', 'scripts/historical-qualification-baseline.mjs',
+  'scripts/historical-qualification-baseline.json', 'scripts/mirror-shift-run-evidence.mjs',
+  'scripts/mirror-shift-supplement.mjs', 'scripts/rq1a-source-profile.mjs',
+  'scripts/retrieve-ci-artifact.mjs', 'package.json', 'package-lock.json',
 ];
 
 export function a2ConsumerPolicy() {
