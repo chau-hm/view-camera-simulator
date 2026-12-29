@@ -42,6 +42,7 @@ test-results/
 /docs/render-quality/.interior-corner-seeded-materials-runs/
 .m7g-predecessor-replay-*/
 .m7g-consolidation-*/
+/.m7k-qualification-*/
 
 # Editor/OS files
 .DS_Store
