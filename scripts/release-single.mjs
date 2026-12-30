@@ -26,12 +26,10 @@ function output(name, value) {
 export function request(input, main) {
   const { mode, source, previous, run, attempt, artifact, proof, release } = input;
   const fields = { new: ['run', 'attempt', 'artifact'], qualified: ['run', 'attempt', 'artifact', 'proof'],
-    retained: ['release', 'proof'], rollback: ['release', 'proof', 'run', 'attempt'] };
+    retained: ['release', 'proof'], rollback: ['release', 'proof', 'run', 'attempt', 'prior_deployment'] };
   requireEvidence(Object.hasOwn(fields, mode) && id(previous) && /^[a-f0-9]{40}$/.test(source) && typeof source === 'string', 'invalid-request');
   const allowed = ['mode', 'source', 'previous', ...fields[mode]];
-  if (mode === 'rollback') allowed.push('prior_deployment');
   if (mode === 'retained' || mode === 'rollback') allowed.push('recovery');
-  if (input.prior_deployment) requireEvidence(id(input.prior_deployment), 'invalid-prior-deployment');
   let recovery;
   if (input.recovery) {
     requireEvidence(typeof input.recovery === 'string' && input.recovery.length <= 3000, 'invalid-recovery-input');

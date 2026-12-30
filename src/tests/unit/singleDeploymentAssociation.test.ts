@@ -20,10 +20,10 @@ function fixture() {
   const makeStatus = (id: number, state: string, seconds: number): Status => ({
     id, state, environment, description: "", log_url: logUrl, created_at: created(seconds), creator: { login: "github-actions[bot]" },
   });
-  const run = { id: 82, workflow_id: 81, path: workflowPath, run_attempt: 1, head_sha: workflowSource, head_branch: "main",
+  const run = { id: 82, workflow_id: 468284778, path: workflowPath, run_attempt: 1, head_sha: workflowSource, head_branch: "main",
     repository: { full_name: repository }, head_repository: { full_name: repository }, event: "workflow_dispatch",
     status: "in_progress", conclusion: "", created_at: created(0) };
-  const workflow = { id: 81, path: workflowPath };
+  const workflow = { id: run.workflow_id, path: workflowPath };
   const job = { id: 83, run_id: 82, run_attempt: 1, head_sha: workflowSource, status: "in_progress", conclusion: "", started_at: created(1), completed_at: "",
     name: `Publish ${tag} / ${digest}`, steps: ["Deploy approved Pages package", "Verify public index bytes", "Record verified deployment"]
       .map((name, index) => ({ name, number: index + 5, status: index === 2 ? "in_progress" : "completed",
@@ -43,7 +43,7 @@ function fixture() {
       case "actions/jobs/83": return job;
       case "actions/runs/82/attempts/1": return run;
       case "actions/runs/82/attempts/1/jobs?per_page=100": return { total_count: 1, jobs: [job] };
-      case "actions/workflows/81": return workflow;
+      case `actions/workflows/${workflow.id}`: return workflow;
       case "actions/runs/82/approvals": return approvals;
       case "pages/deployments/" + operation: return pages;
       default: throw Error("unexpected metadata read: " + path);
@@ -180,6 +180,27 @@ describe("completed Pages deployment association", () => {
     const f = fixture();
     f.binding.description = f.binding.description.replace("verified 85 ", "verified 185 ");
     expect(f.rollback).toThrow("deployment-release-mismatch");
+  });
+
+  it("rejects a different registration even when the single workflow path matches", () => {
+    const f = fixture();
+    f.run.workflow_id = f.workflow.id = 81;
+    expect(f.rollback).toThrow("prior-deployment-workflow-untrusted");
+  });
+
+  it.each([
+    ["retained-release", undefined], ["retained-release", "80"],
+    ["deploy-production", undefined], ["deploy-production", "80"],
+  ])("keeps %s history out of PC6 prior use with deployment %s", (name, deploymentId) => {
+    const f = fixture();
+    f.run.path = f.workflow.path = `.github/workflows/${name}.yml`;
+    f.job.steps.pop();
+    const options = { ...f.options, attempt: "1", retained: f.retained };
+    expect(verifyPriorDeployment("82", tag, digest, { ...options, singleRun: undefined }).status)
+      .toBe("PRIOR_DEPLOYMENT_VERIFIED");
+    expect(() => verifyPriorDeployment("82", tag, digest, { ...options, deploymentId }))
+      .toThrow("prior-deployment-workflow-untrusted");
+    expect(f.rollback).toThrow("prior-deployment-workflow-untrusted");
   });
 
   it("admits a successful legacy deployment using its original run and job evidence", () => {

@@ -428,7 +428,7 @@ describe("retained qualified archive content", () => {
     })).toThrow("workflow-untrusted");
     const singleRun = { runId: "82", source };
     const singleRead = (endpoint: string) => endpoint.includes("/jobs?") ? jobs
-      : endpoint.startsWith("actions/workflows/") ? { ...workflow, path: singleWorkflow } : { ...run, path: singleWorkflow };
+      : endpoint.startsWith("actions/workflows/") ? { id: 468284778, path: singleWorkflow } : { ...run, workflow_id: 468284778, path: singleWorkflow };
     const single = { ...options, readApi: singleRead, singleRun };
     expect(() => verifyPriorDeployment("81", tag, payload, single)).toThrow("not-verified");
     const record = { name: "Record verified deployment", status: "completed", conclusion: "success" };

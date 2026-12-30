@@ -398,6 +398,8 @@ export function verifyPriorDeployment(runId, tag, contentDigest, { attempt, sing
   if (!id(runId) || !/^vcs-[a-f0-9]{40}$/.test(tag ?? '') || !/^[a-f0-9]{64}$/.test(contentDigest ?? '')) fail('prior-deployment-identity-invalid');
   if (!id(attempt)) fail('prior-deployment-attempt-required');
   const run = readApi(`actions/runs/${runId}/attempts/${attempt}`);
+  // PC6 rollback requires the single workflow's deployment binding. Standalone legacy audits remain available.
+  if (singleRun !== undefined && (run.path !== singleWorkflow || run.workflow_id !== 468284778)) fail('prior-deployment-workflow-untrusted');
   if (String(run.id) !== String(runId) || String(run.run_attempt) !== String(attempt) || !publicationRun(run, singleRun) || run.event !== 'workflow_dispatch' || run.head_branch !== 'main' || !sha(run.head_sha) || run.status !== 'completed' || (run.conclusion !== 'success' && !cancelledCompletedPublication(run)) || run.repository?.full_name !== repo || run.head_repository?.full_name !== repo || !id(run.workflow_id) || !canonical(run.head_sha)) fail('prior-deployment-run-untrusted');
   const workflow = readApi(`actions/workflows/${run.workflow_id}`);
   if (String(workflow.id) !== String(run.workflow_id) || workflow.path !== run.path) fail('prior-deployment-workflow-untrusted');

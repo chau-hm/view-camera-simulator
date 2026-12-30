@@ -15,7 +15,7 @@ const base = { source, previous: "12" };
 const fresh = { ...base, mode: "new", run: "3", attempt: "1", artifact: "4" };
 const qualified = { ...fresh, mode: "qualified", proof };
 const retained = { ...base, mode: "retained", proof, release: "6" };
-const rollback = { ...retained, mode: "rollback", run: "7", attempt: "1" };
+const rollback = { ...retained, mode: "rollback", run: "7", attempt: "1", prior_deployment: "8" };
 const repo = "chau-hm/view-camera-simulator";
 const tag = `vcs-${source}`;
 
@@ -31,6 +31,19 @@ describe("single release request", () => {
     for (const ordinary of [fresh, qualified, retained]) expect(() => request(ordinary, "d".repeat(40))).toThrow("main-advanced");
     expect(() => request(rollback, source)).toThrow("rollback-requires-prior-source");
     expect(request(rollback, "d".repeat(40))).toMatchObject(rollback);
+  });
+
+  it("requires a canonical prior deployment ID only for rollback", () => {
+    const main = "d".repeat(40);
+    const missing = { ...retained, mode: "rollback", run: "7", attempt: "1" };
+    expect(() => request(missing, main)).toThrow("missing-or-invalid-input");
+    for (const prior_deployment of ["", "0", "08", "-1", "8 ", "1".repeat(17), 8, null]) {
+      expect(() => request({ ...missing, prior_deployment }, main)).toThrow("missing-or-invalid-input");
+    }
+    for (const ordinary of [fresh, qualified, retained]) {
+      expect(request({ ...ordinary, prior_deployment: "" }, source)).toMatchObject(ordinary);
+      expect(() => request({ ...ordinary, prior_deployment: "8" }, source)).toThrow("unexpected-input");
+    }
   });
 
   it("rejects superseded or incomplete current attempts before full preflight", () => {
@@ -114,7 +127,7 @@ describe("single release request", () => {
       descriptorSha256: proof, archiveSha256: archive, descriptor: { source, tree: source, recordSha256: proof, contentDigest: archive } };
     const prior = vi.fn(), verify = () => result;
     selectedRelease(rollback, context, {}, undefined, verify, prior);
-    expect(prior).toHaveBeenCalledWith("7", tag, archive, { attempt: "1", singleRun: context, retained: result, deploymentId: undefined });
+    expect(prior).toHaveBeenCalledWith("7", tag, archive, { attempt: "1", singleRun: context, retained: result, deploymentId: "8" });
     expect(() => selectedRelease(rollback, context, {}, undefined, verify, () => { throw Error("missing metadata"); })).toThrow("metadata");
     selectedRelease(fresh, context, {}, { id: "6", archive, record: proof }, verify);
     expect(() => selectedRelease(fresh, context, {}, { id: "6", archive: proof, record: proof }, verify)).toThrow("changed");
