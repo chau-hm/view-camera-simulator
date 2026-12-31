@@ -83,6 +83,13 @@ export const GroundGlassRenderSurface = ({
       policyDecision.sceneEligibility.status === "eligible"
     ? policyDecision.sceneEligibility.evidenceRevisions.join(",")
     : undefined;
+  // During handover the latest request can belong to the incoming host while
+  // the outgoing generation still owns the last completed frame.
+  const currentFrame = backendDiagnostics?.frame.current;
+  const frameResultStatus = currentFrame?.status === "completed" &&
+      currentFrame.request.requestId !== backendDiagnostics?.requestIdentity.requestId
+    ? "pending"
+    : currentFrame?.status;
   const backendDetails = backendDiagnostics?.backendDetails;
   const webGpuBackendDetails = backendDetails?.backend === "webgpu" ? backendDetails : null;
   const handleBackendDiagnosticsChange = useCallback((
@@ -154,7 +161,7 @@ export const GroundGlassRenderSurface = ({
         data-actual-execution-api={backendDiagnostics?.mountedRuntime.status === "mounted" ? backendDiagnostics.mountedRuntime.actualExecutionApi : undefined}
         data-internal-fallback={testEvidenceEnabled && backendDiagnostics?.mountedRuntime.status === "mounted" ? backendDiagnostics.mountedRuntime.internalFallback : undefined}
         data-render-host-lifecycle={backendDiagnostics?.lifecycleStatus}
-        data-frame-result-status={backendDiagnostics?.frame.current?.status}
+        data-frame-result-status={frameResultStatus}
         data-last-completed-request-id={backendDiagnostics?.frame.lastSuccessfullyCompleted?.request.requestId}
         data-render-cleanup-status={backendDiagnostics?.cleanup?.status}
         data-rtt-camera-ok={rttRuntimeInfo?.cameraConfigurationOk === undefined ? undefined : String(rttRuntimeInfo.cameraConfigurationOk)}
