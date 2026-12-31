@@ -1,3 +1,4 @@
+import { R188_RASTER_PROFILE, R188_WITNESSES } from "./r188-raster-profile.mjs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -188,8 +189,8 @@ const loadFrame = (root, tag, issues, candidateContext = {}) => {
   }
 };
 
-const cellFor = (frame, role, state) => {
-  const coordinate = A2_TILTED_WITNESS_SELECTION.states[state][role];
+const cellFor = (frame, role, state, selection) => {
+  const coordinate = selection.states[state][role];
   return frame?.survey?.rows?.[coordinate.row * 80 + coordinate.col] ?? null;
 };
 
@@ -339,6 +340,7 @@ export const evaluateA2TiltedVisibilityRecovery = (legacy, extended, state) => {
 
 /** Re-evaluate the four captured tilt frames and the geometry-only selected matched witnesses. */
 export const evaluateTiltedQualification = (root, candidateContext = {}) => {
+  const selection = candidateContext.sourceEra === R188_RASTER_PROFILE ? R188_WITNESSES : A2_TILTED_WITNESS_SELECTION;
   const issues = [];
   const frames = {};
   const sourceEvidence = {};
@@ -355,7 +357,7 @@ export const evaluateTiltedQualification = (root, candidateContext = {}) => {
     verifyMatchedPair(frames[policies.legacy], frames[policies.extended], state, issues);
     const pair = [frames[policies.legacy], frames[policies.extended], state];
     const visibilityResult = typeof candidateContext.candidateSha === "string"
-      ? evaluateRasterVisibility(...pair, () => read(root, "raster-geometry.json"))
+      ? evaluateRasterVisibility(...pair, () => read(root, "raster-geometry.json"), candidateContext.sourceEra)
       : evaluateA2TiltedVisibilityRecovery(...pair);
     visibility[state] = visibilityResult.ledger;
     for (const issue of visibilityResult.issues) addIssue(issues, issue);
@@ -377,10 +379,10 @@ export const evaluateTiltedQualification = (root, candidateContext = {}) => {
     if (!legacy || !extended) continue;
     for (const role of ROLE_NAMES) {
       const result = evaluateTiltedReferencePair({
-        legacy: { observation: legacy.observation, cell: cellFor(legacy, role, state) },
-        extended: { observation: extended.observation, cell: cellFor(extended, role, state) },
+        legacy: { observation: legacy.observation, cell: cellFor(legacy, role, state, selection) },
+        extended: { observation: extended.observation, cell: cellFor(extended, role, state, selection) },
         role,
-      });
+      }, selection);
       results[`${state}:${role}`] = result;
       if (!result.accepted) addIssue(issues, `${state}:${role}:optical-pair-unqualified`);
       for (const policy of ["legacy", "extended"]) {
@@ -404,7 +406,7 @@ export const evaluateTiltedQualification = (root, candidateContext = {}) => {
       : null,
     sourceEvidence,
     visibility,
-    selection: A2_TILTED_WITNESS_SELECTION,
+    selection,
     witnessResults: results,
     signWitnesses: signs,
     orientationQualifiedWitnesses: orientationWitnesses,

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { Matrix4, Vector3 } from "three";
+import { Matrix4, Ray, Vector3 } from "three";
+import { R188_OLD_FAR, R188_WITNESSES, R188_ANALYTIC_DEPTH_EPS_M, R188_GEOMETRY_SHA256, R188_RASTER_PROFILE, R188_STRESS_COPLANAR_PROOFS } from "./r188-raster-profile.mjs";
 import { reconstructResetPositionFloat32Candidates } from "./optical-reference.mjs";
 import { predictCoverage } from "./raster-coverage.mjs";
 import {
@@ -24,19 +25,19 @@ const decode = encoded => {
 
 // In bottom-left window coordinates SwiftShader includes the left and
 // bottom boundaries. Each seven-sample sweep crosses ±1/32 pixel.
-const controls = [
+export const A2_SWIFTSHADER_RASTER_CONTROLS = Object.freeze([
   1,1,1,1,1,1,0, 1,1,1,1,1,1,0, 1,0,0,0,0,0,0, 1,0,0,0,0,0,0,
   0,0, 1,0,0,1, 1,2,0,1, 1,0,
-];
+]);
 
-function prepare(frame, meshes, state, policy) {
+function prepare(frame, meshes, state, policy, inventorySha256) {
   const { observation: o, survey } = frame;
   const { camera, state: optics } = verifyFrame(o);
   const r = o.a2Raster, gpu = o.a2GpuObserver;
   requireProof(r?.profile === "a2-swiftshader-visibility/v1" && /SwiftShader/.test(o.adapter) &&
     o.launchArgs?.includes("--use-angle=swiftshader") && r.subpixelBits === 4 && o.subpixelBits === 4 &&
-    same(r.controls, controls), "unsupported-or-unverified-raster-rule");
-  requireProof(r.geometrySha256 === GEOMETRY_SHA256, "mounted-geometry-mismatch");
+    same(r.controls, A2_SWIFTSHADER_RASTER_CONTROLS), "unsupported-or-unverified-raster-rule");
+  requireProof(r.geometrySha256 === inventorySha256, "mounted-geometry-mismatch");
   requireProof(survey.rows.length === count && r.origin === "bottom-left" && same(r.size, [o.width, o.height]) &&
     r.tag === o.tag && o.tag === `tilted-${state}-${policy}` && r.policy === policy && o.a2Policy === policy &&
     r.frameId === o.frameId && same(r.request, o.request) && same(r.generation, o.completion.generation) &&
@@ -72,17 +73,38 @@ function prepare(frame, meshes, state, policy) {
 
 const kindOf = (hit, o, meshes) => !hit ? "open" : hit.depthM > o.farM ? "clipped" : meshes[hit.meshIndex].kind;
 
-function checkCell(frame, i) {
+function checkCell(frame, i, exactProof) {
   const { o, camera, meshes, rows, predictions, ids, source, replay, xyz } = frame;
   const row = Math.floor(i / 80), col = i % 80, offset = 4 * ((63 - row) * 80 + col);
   const pixelX = Math.floor((col + 0.5) * o.width / 80);
   const pixelY = Math.floor((63.5 - row) * o.height / 64);
-  const cell = rows[i], { ray, raster, contenders } = predictions[i];
+  const cell = rows[i], { ray: firstRay, raster, contenders } = predictions[i];
   const origin = o.cameraWorld.slice(12, 15);
   const direction = new Vector3(2 * (pixelX + 0.5) / o.width - 1, 2 * (pixelY + 0.5) / o.height - 1, 0)
     .applyMatrix4(frame.inverse).transformDirection(frame.world);
   requireProof(cell.row === row && cell.col === col && cell.pixelX === pixelX && cell.pixelY === pixelY &&
     near(cell.rayOriginWorldM, origin) && near(cell.rayDirectionWorld, direction.toArray()), "wrong-pixel-ray");
+  let ray = firstRay;
+  if (exactProof) {
+    const candidates = [exactProof.nearSurface, exactProof.peer].map(expected => {
+      const mesh = meshes[expected.meshIndex];
+      requireProof(mesh.name === expected.name && mesh.side === 0 && mesh.kind === "architecture", "era-tie-material-side");
+      const transform = new Matrix4().fromArray(mesh.world);
+      const triangle = mesh.indices.slice(expected.faceIndex * 3, expected.faceIndex * 3 + 3)
+        .map(vertex => new Vector3().fromArray(mesh.positions, 3 * vertex).applyMatrix4(transform));
+      const point = new Ray(new Vector3(...origin), direction).intersectTriangle(...triangle, true, new Vector3());
+      requireProof(point && Math.abs(point.z - exactProof.analyticDepthM) <= R188_ANALYTIC_DEPTH_EPS_M, "era-tie-authored-depth");
+      const precedingTriangles = meshes.slice(0, expected.meshIndex).reduce((sum, item) => sum + item.indices.length / 3, 0);
+      return { ...expected, id: precedingTriangles + expected.faceIndex + 1, depthM: point.z,
+        hitWorldM: point.toArray(), triangleWorldM: triangle.map(vertex => vertex.toArray()) };
+    });
+    requireProof(candidates.some(candidate => candidate.id === firstRay?.id) &&
+      near(candidates[0].hitWorldM, candidates[1].hitWorldM) && raster?.id === candidates[0].id &&
+      (o.a2Policy === "legacy" ? !raster.withinClip && contenders.length === 0 :
+        raster.withinClip && contenders[0]?.id === candidates[1].id), "era-tie-raster-coverage");
+    ray = candidates.find(candidate => candidate.name === cell.name && candidate.faceIndex === cell.faceIndex);
+    requireProof(ray, "era-tie-unreviewed-continuous-face");
+  }
   const geometric = kindOf(ray, o, meshes), kind = kindOf(raster, o, meshes);
   requireProof(cell.kind === geometric, "geometric-kind");
   if (!ray) {
@@ -142,10 +164,14 @@ function checkCell(frame, i) {
     const mm = xyz[j].readFloatLE(offset) * 1000;
     requireProof(mm >= range.min && mm <= range.max, "wrong-observer-coordinate");
   }
-  return { geometric, kind, ray:ray?.id ?? 0, raster:raster?.id ?? 0, bits, secondId, secondBits };
+  return { geometric, kind, ray:ray?.id ?? 0, raster:raster?.id ?? 0, bits, secondId, secondBits,
+    ...(exactProof ? { coplanarAnalyticPeer: true } : {}) };
 }
 
-export function evaluateRasterVisibility(legacy, extended, state, geometryBytes) {
+export function evaluateRasterVisibility(legacy, extended, state, geometryBytes, sourceEra) {
+  const r188 = sourceEra === R188_RASTER_PROFILE;
+  const inventorySha256 = r188 ? R188_GEOMETRY_SHA256 : GEOMETRY_SHA256;
+  const selection = r188 ? R188_WITNESSES : A2_TILTED_WITNESS_SELECTION;
   const issues = [];
   const ledger = {
     profile:"a2-swiftshader-visibility/v1", sampleCount:0, openSamples:0, preservedByKind:{},
@@ -155,17 +181,36 @@ export function evaluateRasterVisibility(legacy, extended, state, geometryBytes)
   const increment = (map, key) => { map[key] = (map[key] ?? 0) + 1; };
   try {
     const bytes = geometryBytes();
-    requireProof(digest(bytes) === GEOMETRY_SHA256, "unverified-scene-inventory");
+    requireProof(digest(bytes) === inventorySha256, "unverified-scene-inventory");
     const meshes = JSON.parse(bytes);
-    const left = prepare(legacy, meshes, state, "legacy"), right = prepare(extended, meshes, state, "extended");
+    const left = prepare(legacy, meshes, state, "legacy", inventorySha256);
+    const right = prepare(extended, meshes, state, "extended", inventorySha256);
     requireProof(same(left.o.a2Raster.drawOrder, right.o.a2Raster.drawOrder), "mismatched-draw-order");
-    const strict = Object.values(A2_TILTED_WITNESS_SELECTION.states[state]);
+    const strict = Object.values(selection.states[state]);
+    const eraControl = r188 ? R188_OLD_FAR[state] : null;
     for (let i = 0; i < count; i++) {
       const row = Math.floor(i / 80), col = i % 80;
       ledger.sampleCount++;
       try {
-        const a = checkCell(left, i), b = checkCell(right, i);
-        requireProof(a.ray === b.ray && a.raster === b.raster, "policy-surface-change");
+        const exactProof = r188 && state === "stress" ?
+          R188_STRESS_COPLANAR_PROOFS.find(cell => cell.row === row && cell.col === col) : null;
+        const a = checkCell(left, i, exactProof), b = checkCell(right, i, exactProof);
+        requireProof((a.ray === b.ray || (a.coplanarAnalyticPeer && b.coplanarAnalyticPeer)) &&
+          a.raster === b.raster, "policy-surface-change");
+        if (exactProof) {
+          requireProof(a.kind === "clipped" && b.kind === "architecture" && a.bits === 0x3f800000 &&
+            b.secondBits - b.bits <= 1, "era-tie-unverified-depth-order");
+          (ledger.coplanarStressControls ??= []).push({ row, col, legacy:a, extended:b });
+        }
+        if (eraControl?.row === row && eraControl.col === col) {
+          for (const frame of [left, right]) {
+            const { ray, raster } = frame.predictions[i];
+            requireProof(ray?.id === raster?.id && ray.faceIndex === eraControl.faceIndex &&
+              meshes[ray.meshIndex].name === eraControl.name && ray.depthM <= frame.o.farM &&
+              Math.abs(ray.depthM - eraControl.analyticDepthM) <= R188_ANALYTIC_DEPTH_EPS_M, "source-era-old-far-control");
+          }
+          ledger.oldCommonFar = { ...eraControl, legacy: a, extended: b };
+        }
         if (a.ray !== a.raster) {
           requireProof(!strict.some(c => c.row === row && c.col === col), "strict-witness-edge");
           ledger.explained.push({ row, col, legacy:a, extended:b });

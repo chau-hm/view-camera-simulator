@@ -19,6 +19,19 @@ const candidate = { source: "a".repeat(40), tree: "b".repeat(40), parents: ["c".
 const authority = { profileId: "v1", source: "f".repeat(40), dispatchSha: "9".repeat(40),
   executionSha: "f".repeat(40), workflowBlob: "1".repeat(40) };
 const execution = { repository: A2_REPOSITORY, authority, runId: 208, attempt: 2 };
+const r188Authority = { ...authority, r188Transition: {
+  schemaVersion: 1,
+  kind: "transition" as "transition" | "same-pair",
+  toolingTree: "9".repeat(40),
+  candidate,
+  evaluator: { blob: "2".repeat(40), sha256: "3".repeat(64) },
+  packagePair: {
+    manifest: { blob: "4".repeat(40), sha256: "5".repeat(64) },
+    lock: { blob: "6".repeat(40), sha256: "7".repeat(64) },
+  },
+  approvalDigest: "8".repeat(64),
+} };
+type HostedAuthority = typeof authority & { r188Transition?: typeof r188Authority.r188Transition };
 const canonicalRoot = process.cwd();
 let canonicalTestRoot = "";
 let cleanupCanonicalTestRoot = () => {};
@@ -72,17 +85,18 @@ const historicalEpochs = [
     dispatchSha: "d7e1a29660792ce00fd158d284da249365df6512", issuedAt: "2026-12-12T02:35:00.000Z" },
 ];
 
-function zip(path: string, bytes: Buffer | string) {
+function zip(path: string, bytes: Buffer | string, extra: Record<string, string> = {}) {
   const root = mkdtempSync(join(tmpdir(), "a2-hosted-test-"));
   try {
     writeFileSync(join(root, path), bytes);
-    return execFileSync("zip", ["-Xq", "-", path], { cwd: root });
+    for (const [name, content] of Object.entries(extra)) writeFileSync(join(root, name), content);
+    return execFileSync("zip", ["-Xq", "-", path, ...Object.keys(extra)], { cwd: root });
   } finally { rmSync(root, { recursive: true, force: true }); }
 }
 
-function fixture(options: { authority?: typeof authority; dispatchSha?: string; issuedAt?: string; registry?: unknown;
+function fixture(options: { authority?: HostedAuthority; dispatchSha?: string; issuedAt?: string; registry?: unknown;
   realResolver?: boolean; repositoryRoot?: string } = {}) {
-  const selectedAuthority = options.authority ?? authority;
+  const selectedAuthority: HostedAuthority = options.authority ?? authority;
   const dispatchSha = options.dispatchSha ?? selectedAuthority.dispatchSha;
   const issuedAt = options.issuedAt ?? "2026-01-03T00:00:00Z";
   const selectedExecution = { ...execution, authority: structuredClone(selectedAuthority) };
@@ -90,8 +104,12 @@ function fixture(options: { authority?: typeof authority; dispatchSha?: string; 
     repository: { full_name: A2_REPOSITORY }, head_repository: { full_name: A2_REPOSITORY }, head_sha: dispatchSha,
     head_branch: "main", path: A2_WORKFLOW, display_title: `A2 qualification ${candidate.source}` };
   const jobSteps: [string, string[]][] = [
-    ["Capture A2 observations", ["Authenticate enrolled A2 authority", "Verify trusted capture tooling", "Run A2 browser captures and fixtures", "Retain raw A2 observations"]],
-    ["Independently assess A2 observations", ["Authenticate enrolled A2 authority", "Replay immutable historical A2 evidence", "Retrieve exact raw artifact",
+    ["Capture A2 observations", ["Authenticate enrolled A2 authority", "Verify trusted capture tooling",
+      ...(selectedAuthority.r188Transition ? ["Install candidate dependencies and Chromium"] : []),
+      "Run A2 browser captures and fixtures", "Retain raw A2 observations"]],
+    ["Independently assess A2 observations", ["Authenticate enrolled A2 authority",
+      ...(selectedAuthority.r188Transition ? ["Verify trusted assessment inputs", "Install trusted assessor dependencies"] : []),
+      "Replay immutable historical A2 evidence", "Retrieve exact raw artifact",
       "Recompute A2 application and fixture acceptance", "Retain independent A2 assessment", "Bind retained A2 artifacts", "Retain A2 qualification receipt"]],
   ];
   const jobs = jobSteps.map(([name, steps]) => ({ name, run_id: run.id, run_attempt: run.run_attempt, head_sha: run.head_sha,
@@ -99,14 +117,20 @@ function fixture(options: { authority?: typeof authority; dispatchSha?: string; 
       name, number: index + 1, status: "completed", conclusion: "success", completed_at: issuedAt,
     })) }));
   const rawBytes = "actual raw fixture bytes";
-  const raw = [{ path: "frame.bin", bytes: Buffer.byteLength(rawBytes), sha256: hash(rawBytes) }];
+  const marker = JSON.stringify({ ...selectedExecution, scope: A2_SCOPE, candidate }) + "\n";
+  const extras: Record<string, string> = selectedAuthority.r188Transition ? { "a2-r188-transition.json": marker } : {};
+  const raw = Object.entries({ "frame.bin": rawBytes, ...extras }).map(([path, bytes]) =>
+    ({ path, bytes: Buffer.byteLength(bytes), sha256: hash(bytes) })).sort((a, b) => a.path.localeCompare(b.path));
+  const resetTie = { accepted: true, records: ["legacy-reset", "extended-reset", "legacy-return-reset"].map(tag => ({ tag })) };
   const report = { execution: structuredClone(selectedExecution), candidate: structuredClone(candidate), raw, scope: A2_SCOPE,
-    assessment: { accepted: true, issues: [], reset: { accepted: true }, tilted: { accepted: true },
+    assessment: { accepted: true, issues: [], reset: { accepted: true,
+      ...(selectedAuthority.r188Transition ? { application: { transition: { resetTie } } } : {}) }, tilted: { accepted: true },
       candidate: { commitSha: candidate.source, treeSha: candidate.tree, cleanTrackedAndUntrackedSource: true },
-      assessment: { revision: selectedAuthority.executionSha } } };
+      assessment: { revision: selectedAuthority.executionSha,
+        ...(selectedAuthority.r188Transition ? { sourceEra: "a2-architecture-foreground-r188-raster/v1" } : {}) } } };
   const reportBytes = JSON.stringify(report);
-  const archives = new Map<number, Buffer>([[71, zip("frame.bin", rawBytes)], [72, zip("a2-assessment.json", reportBytes)]]);
-  const receipt = { schemaVersion: 2, ...structuredClone(selectedExecution), scope: A2_SCOPE,
+  const archives = new Map<number, Buffer>([[71, zip("frame.bin", rawBytes, extras)], [72, zip("a2-assessment.json", reportBytes)]]);
+  const receipt = { schemaVersion: selectedAuthority.r188Transition ? 3 : 2, ...structuredClone(selectedExecution), scope: A2_SCOPE,
     decision: "A2_CURRENT_CANDIDATE_QUALIFIED", candidate: structuredClone(candidate),
     historical: { decision: "A2_IMMUTABLE_HISTORICAL_REPLAY_PASS", source: A2_HISTORICAL_PROFILE.source,
       tree: A2_HISTORICAL_PROFILE.tree, transport: "release-asset", transportId: "200", transportDigest: `sha256:${A2_ARCHIVE_SHA256}`, archiveSha256: A2_ARCHIVE_SHA256, files: 194, manifests: 3 },
@@ -272,6 +296,54 @@ describe("A2 hosted artifact admission", () => {
   it("authenticates three distinct transports and binds the independently retained assessment to the raw inventory", async () => {
     await expect(fixture().verify()).resolves.toMatchObject({ candidate, authority, runId: 208, attempt: 2,
       rawArtifactId: 71, assessmentArtifactId: 72, receiptArtifactId: 73 });
+  });
+  it("binds a synthetic schema-v3 receipt and raw marker to the resolver-selected candidate and approval", async () => {
+    await expect(fixture({ authority: r188Authority }).verify()).resolves.toMatchObject({
+      candidate, authority: r188Authority, rawArtifactId: 71, assessmentArtifactId: 72, receiptArtifactId: 73,
+    });
+  });
+  it("requires the real-era assessment and ordered same-transaction proof on the same-pair receipt path", async () => {
+    const enrolled = structuredClone(r188Authority);
+    enrolled.r188Transition.kind = "same-pair";
+    await expect(fixture({ authority: enrolled }).verify()).resolves.toMatchObject({ authority: enrolled });
+    const missingProfile = fixture({ authority: enrolled });
+    delete missingProfile.report.assessment.assessment.sourceEra;
+    missingProfile.retainReport();
+    await expect(missingProfile.verify()).rejects.toThrow("a2-independent-assessment-unverified");
+    const duplicate = fixture({ authority: enrolled });
+    const tags = duplicate.report.assessment.reset.application!.transition.resetTie.records;
+    tags[2].tag = tags[0].tag;
+    duplicate.retainReport();
+    await expect(duplicate.verify()).rejects.toThrow("a2-independent-assessment-unverified");
+    const swappedEra = fixture({ authority: enrolled });
+    swappedEra.receipt.authority.r188Transition!.kind = "transition";
+    swappedEra.retainReceipt();
+    await expect(swappedEra.verify()).rejects.toThrow("a2-hosted-receipt-mismatch");
+  });
+  it("rejects a schema-v2 receipt for a resolved r188 transition", async () => {
+    const f = fixture({ authority: r188Authority });
+    f.receipt.schemaVersion = 2;
+    f.retainReceipt();
+    await expect(f.verify()).rejects.toThrow("a2-hosted-receipt-mismatch");
+  });
+  it("rejects a changed raw marker even when its Actions archive metadata authenticates", async () => {
+    const f = fixture({ authority: r188Authority });
+    f.retain(71, "a2-r188-transition.json", "{}\n");
+    await expect(f.verify()).rejects.toThrow("a2-r188-observation-marker-mismatch");
+  });
+  it("rejects an independent report that changes the selected evaluator", async () => {
+    const f = fixture({ authority: r188Authority });
+    f.report.execution.authority.r188Transition!.evaluator.blob = "9".repeat(40);
+    f.retainReport();
+    await expect(f.verify()).rejects.toThrow("a2-independent-assessment-unverified");
+  });
+  it("checks the recorded dependency installation in both trusted jobs for schema-v3", async () => {
+    for (const [job, step] of [[0, "Install candidate dependencies and Chromium"], [1, "Install trusted assessor dependencies"]] as const) {
+      const f = fixture({ authority: r188Authority });
+      const selected = f.jobs[job]!;
+      selected.steps = selected.steps.filter(({ name }) => name !== step);
+      await expect(f.verify()).rejects.toThrow("a2-required-step-unverified");
+    }
   });
   it.each(historicalEpochs)("admits a synthetic schema-v2 receipt under the enrolled $profileId source policy after rotation", async (epoch) => {
     const f = enrolledFixture(epoch);

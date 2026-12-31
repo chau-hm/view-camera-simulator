@@ -95,6 +95,14 @@ const INTEGRATED_RELEASE_DEPENDENCIES = Object.freeze({
   'scripts/historical-evidence-routing.mjs': '992bb8f1c27a3034ee506797f959cbb4a1504d85',
 });
 
+// The r187 A2 bridge adds exact ownership entries to the activated router.
+// Its Mirror runner and remaining release tuple stay on the integrated era.
+export const A2_R188_BRIDGE_OWNER_MANIFEST = "cf0c4031ab39d80f38d24b5ce05ff2afe146f371";
+const A2_R188_BRIDGE_DEPENDENCIES = Object.freeze({
+  ...INTEGRATED_RELEASE_DEPENDENCIES,
+  'scripts/historical-evidence-manifest.json': A2_R188_BRIDGE_OWNER_MANIFEST,
+});
+
 export function verifyBrowserSource({ source, tree }, workflowBlob, { cwd = process.cwd(), runCommand = execFileSync } = {}) {
   const git = (ref) => runCommand('git', ['rev-parse', '--verify', ref], { cwd, encoding: 'utf8' }).toString().trim();
   if (!SHA.test(source ?? '') || !SHA.test(tree ?? '') || !browserProfile(workflowBlob) ||
@@ -103,11 +111,14 @@ export function verifyBrowserSource({ source, tree }, workflowBlob, { cwd = proc
     const spec = git(`${source}:src/tests/e2e/ground-glass-dof-stability.spec.ts`);
     let dependencies = SEEDED_DEPENDENCIES;
     const owners = git(`${source}:scripts/local-ci/owners.json`);
-    if (owners === releaseOwners) {
+    const manifest = git(`${source}:scripts/historical-evidence-manifest.json`);
+    if (manifest === A2_R188_BRIDGE_OWNER_MANIFEST) {
+      dependencies = A2_R188_BRIDGE_DEPENDENCIES;
+    } else if (owners === releaseOwners) {
       dependencies = RELEASE_DEPENDENCIES;
     } else if (owners === INTEGRATED_RELEASE_DEPENDENCIES['scripts/local-ci/owners.json']) {
       dependencies = INTEGRATED_RELEASE_DEPENDENCIES;
-    } else if (git(`${source}:scripts/historical-evidence-manifest.json`) === RELEASE_DEPENDENCIES['scripts/historical-evidence-manifest.json']) {
+    } else if (manifest === RELEASE_DEPENDENCIES['scripts/historical-evidence-manifest.json']) {
       throw new Error('mirror-shift-evidence-unverified:dependency:scripts/local-ci/owners.json');
     } else if (spec === A2_STABILITY_SPEC) {
       const registry = git(`${source}:src/render/sceneSubjectRegistry.tsx`);

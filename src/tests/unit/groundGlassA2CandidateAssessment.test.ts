@@ -3,6 +3,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { assessA2CandidateEvidence } from "../../../scripts/ground-glass-a2/candidate-assessment.mjs";
 
 type AssessmentSummary = {
   accepted: boolean;
@@ -77,6 +78,19 @@ afterEach(() => {
 });
 
 describe("A2 current candidate evidence assessment", () => {
+  it("denies a caller-supplied imitation of the enrolled raster source era", async () => {
+    const { root, sha, tree } = makeCandidate();
+    const result = await assessA2CandidateEvidence({
+      repositoryRoot: root,
+      candidateSha: sha,
+      candidateTree: tree,
+      evidenceRoot: makeSelfDeclaredEvidence(sha),
+      sourceEra: { id: "a2-architecture-foreground-r188-raster/v1" },
+    });
+    expect(result.accepted).toBe(false);
+    expect(result.issues).toEqual(["unreviewed-raster-source-era"]);
+  });
+
   it("rejects a candidate SHA or tree that does not match the checkout", async () => {
     const candidate = makeCandidate();
     const result = runAssessment(candidate.root, "f".repeat(40), candidate.tree, join(candidate.root, "missing-evidence"));

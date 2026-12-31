@@ -5,6 +5,7 @@ import {dirname,join,resolve} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {gunzipSync} from 'node:zlib';
 import {evaluateCapturedResetCell} from './assess-reset.mjs';
+import {evaluateResetTransition} from './assess-transition.mjs';
 import {evaluatePixelProvenance} from '../ground-glass-a1/pixel-provenance.mjs';
 
 const ROLES=Object.freeze([
@@ -195,11 +196,12 @@ export function evaluatePilotApplicationEvidence(root,profile='historical',candi
    results[role.id]={frameId:o.frameId,row:role.row,col:role.col,pixelX:cell.pixelX,pixelY:cell.pixelY,name:cell.name,expectedCocMm:result.expectedCocAtHitMm,accepted:result.accepted};
   }
   checkCaptureIdentity(readJson(root,'legacy-return-reset.json'),root,'legacy-return-reset','legacy',9490,issues,expectedSource,repositoryRoot);
-  const transition=JSON.parse(execFileSync(process.execPath,['--experimental-strip-types',resolve(TRUSTED_SCRIPT_DIR,'assess-transition.mjs'),root],{encoding:'utf8',maxBuffer:4*1024*1024}));
+  const {result:transition,accepted:transitionAccepted}=evaluateResetTransition(root,candidateContext);
+  if(!transitionAccepted)throw Error('reset-transition-unqualified');
   issue(transition.depthBackedRasterRecovered>0&&transition.depthBackedRasterRecovered===transition.rasterRecovered&&transition.clearToDepth===transition.rasterRecovered&&transition.unchangedMismatches===0&&transition.canonicalStateEqual===true,'transition:recovery',issues);
   for(const mode of ['raw','final','depth80x64'])issue(read(root,`legacy-reset-${mode}.rgba`).equals(read(root,`legacy-return-reset-${mode}.rgba`)),`rollback:${mode}`,issues);
   issue(gunzipSync(read(root,'legacy-reset-coc.bin.gz')).equals(gunzipSync(read(root,'legacy-return-reset-coc.bin.gz'))),'rollback:coc',issues);
-  return {accepted:issues.length===0,issues,witnesses:results,transition:{rasterRecovered:transition.rasterRecovered,clearToDepth:transition.clearToDepth,depthBackedRasterRecovered:transition.depthBackedRasterRecovered,unchangedMismatches:transition.unchangedMismatches}};
+  return {accepted:issues.length===0,issues,witnesses:results,transition:{rasterRecovered:transition.rasterRecovered,clearToDepth:transition.clearToDepth,depthBackedRasterRecovered:transition.depthBackedRasterRecovered,unchangedMismatches:transition.unchangedMismatches,...(transition.resetTie?{resetTie:transition.resetTie}:{})}};
  } catch(e){issues.push(`evidence-error:${e.message}`);return {accepted:false,issues,witnesses:results};}
 }
 

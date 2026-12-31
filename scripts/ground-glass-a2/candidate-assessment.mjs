@@ -5,6 +5,8 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { evaluatePilotAggregate } from "./assess-pilot.mjs";
 import { evaluateA2TiltedAggregate } from "./assess-tilted-aggregate.mjs";
+import { evaluateResetTransition } from "./assess-transition.mjs";
+import { R188_RASTER_PROFILE } from "./r188-raster-profile.mjs";
 
 const TRUSTED_SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const TRUSTED_PROJECT_ROOT = resolve(TRUSTED_SCRIPT_DIR, "../..");
@@ -27,6 +29,7 @@ const A1_PRODUCERS = Object.freeze({
 });
 const A2_PRODUCERS = Object.freeze({
   "capture.mjs": "scripts/ground-glass-a2/capture.mjs",
+  "capture-reset-r188.mjs": "scripts/ground-glass-a2/capture-reset-r188.mjs",
   "raster-tap.mjs": "scripts/ground-glass-a2/raster-tap.mjs",
   "raster-observer.mjs": "scripts/ground-glass-a2/raster-observer.mjs",
   "capture-tilted.mjs": "scripts/ground-glass-a2/capture-tilted.mjs",
@@ -123,7 +126,7 @@ const verifyBundle = (directory, tags, candidateSha, issues) => {
   return summaries;
 };
 
-const verifyProducerDigests = (directory, tags, candidateSha, repositoryRoot, issues, captureKind) => {
+const verifyProducerDigests = (directory, tags, candidateSha, repositoryRoot, issues, captureKind, sourceEra) => {
   for (const tag of tags) {
     try {
       const observation = readJson(join(directory, `${tag}.json`));
@@ -139,6 +142,9 @@ const verifyProducerDigests = (directory, tags, candidateSha, repositoryRoot, is
         }
       }
       const a2Names = captureKind === "tilted" ? ["capture-tilted.mjs", "raster-tap.mjs", "raster-observer.mjs", "instrumentation.mjs", "precision-observer.mjs"] : ["capture.mjs", "instrumentation.mjs", "precision-observer.mjs"];
+      if (captureKind === "reset" && sourceEra === R188_RASTER_PROFILE) {
+        a2Names.push("capture-reset-r188.mjs", "raster-tap.mjs", "raster-observer.mjs");
+      }
       const a2Map = observation.a2ProducerDigests;
       if (!a2Map || Object.keys(a2Map).sort().join("\0") !== [...a2Names].sort().join("\0")) {
         addIssue(issues, `${tag}:a2-producer-inventory`);
@@ -181,7 +187,7 @@ const checkResetControls = (directory, issues) => {
   }
 };
 
-const assessorIdentity = () => {
+const assessorIdentity = (sourceEra) => {
   const paths = [
     "scripts/ground-glass-a2/candidate-assessment.mjs",
     "scripts/ground-glass-a2/assess-pilot.mjs",
@@ -195,7 +201,16 @@ const assessorIdentity = () => {
     "scripts/ground-glass-a2/clear-edge-assessment.ts",
     "scripts/ground-glass-a2/tilted-response-assessment.ts",
   ];
+  if (sourceEra === R188_RASTER_PROFILE) {
+    paths.push(
+      "scripts/ground-glass-a2/assess-transition.mjs",
+      "scripts/ground-glass-a2/r188-raster-profile.mjs",
+      "scripts/ground-glass-a2/reset-source-era-r188.mjs",
+      "scripts/ground-glass-a2/source-era-r188.mjs",
+    );
+  }
   return Object.freeze({
+    ...(sourceEra === R188_RASTER_PROFILE ? { sourceEra: sourceEra.id } : {}),
     repositoryRoot: TRUSTED_PROJECT_ROOT,
     revision: git(TRUSTED_PROJECT_ROOT, ["rev-parse", "HEAD"]),
     sourceFiles: Object.freeze(Object.fromEntries(paths.map((path) => [path,
@@ -206,10 +221,13 @@ const assessorIdentity = () => {
 };
 
 /** Recompute candidate-bound A2 results from raw captures using this module's trusted sibling assessors. */
-export const assessA2CandidateEvidence = async ({ repositoryRoot, candidateSha, candidateTree, evidenceRoot } = {}) => {
+export const assessA2CandidateEvidence = async ({ repositoryRoot, candidateSha, candidateTree, evidenceRoot, sourceEra } = {}) => {
   const issues = [];
   if (typeof repositoryRoot !== "string" || repositoryRoot.length === 0) {
     return Object.freeze({ schema: "a2-current-candidate-evidence/v1", accepted: false, issues: Object.freeze(["candidate-repository-root-required"]), candidate: null, evidence: null });
+  }
+  if (sourceEra !== undefined && sourceEra !== R188_RASTER_PROFILE) {
+    return Object.freeze({ schema: "a2-current-candidate-evidence/v1", accepted: false, issues: Object.freeze(["unreviewed-raster-source-era"]), candidate: null, evidence: null });
   }
   const repoRoot = resolve(repositoryRoot);
   const evidence = resolve(evidenceRoot ?? "");
@@ -228,7 +246,7 @@ export const assessA2CandidateEvidence = async ({ repositoryRoot, candidateSha, 
   } catch (error) {
     addIssue(issues, `candidate-repository-identity-unavailable:${error instanceof Error ? error.message : String(error)}`);
   }
-  const captureContext = { repositoryRoot: repoRoot, candidateSha, candidateTree };
+  const captureContext = { repositoryRoot: repoRoot, candidateSha, candidateTree, sourceEra };
   let reset = null;
   let tilted = null;
   let resetFrames = [];
@@ -237,6 +255,7 @@ export const assessA2CandidateEvidence = async ({ repositoryRoot, candidateSha, 
   let transitionControls = null;
   if (repository?.head === candidateSha && repository?.tree === candidateTree && repository?.clean && isSha(candidateSha) && isSha(candidateTree)) {
     try {
+      rawFileDigests = listEvidenceFiles(evidence);
       const resetRoot = resolve(evidence, "reset/final-historical");
       const tiltedRoot = resolve(evidence, "tilted/final-historical");
       const fixtureRoot = resolve(evidence, "fixtures");
@@ -249,29 +268,22 @@ export const assessA2CandidateEvidence = async ({ repositoryRoot, candidateSha, 
       };
       resetFrames = verifyBundle(resetRoot, RESET_TAGS, candidateSha, issues);
       tiltedFrames = verifyBundle(tiltedRoot, TILTED_TAGS, candidateSha, issues);
-      verifyProducerDigests(resetRoot, RESET_TAGS, candidateSha, repoRoot, issues, "reset");
+      verifyProducerDigests(resetRoot, RESET_TAGS, candidateSha, repoRoot, issues, "reset", sourceEra);
       verifyProducerDigests(tiltedRoot, TILTED_TAGS, candidateSha, repoRoot, issues, "tilted");
       checkResetControls(resolve(evidence, "reset"), issues);
 
-      const priorCwd = process.cwd();
-      try {
-        process.chdir(repoRoot);
-        reset = await evaluatePilotAggregate(resetRoot, fixtureInput, "candidate", captureContext);
-        tilted = evaluateA2TiltedAggregate(tiltedRoot, tiltedResponsePath, captureContext);
-        const transitionOutput = execFileSync(process.execPath, ["--experimental-strip-types", resolve(TRUSTED_SCRIPT_DIR, "assess-transition.mjs"), resetRoot], { encoding: "utf8", maxBuffer: 8 * 1024 * 1024 });
-        const transition = JSON.parse(transitionOutput);
-        transitionControls = Object.freeze({
-          rejectedPreviousFrame: Array.isArray(transition.stale) && transition.stale.length === 2 && transition.stale.every((entry) => entry.issues?.includes("capture-transaction-mismatch")),
-          distinctResetRequestIds: Array.isArray(transition.checks) && new Set(transition.checks.map((item) => item.requestId)).size === 3,
-          canonicalStateRestored: transition.canonicalStateEqual === true,
-        });
-        if (!transitionControls.rejectedPreviousFrame) addIssue(issues, "reset:stale-frame-control-not-rejected");
-        if (!transitionControls.distinctResetRequestIds) addIssue(issues, "reset:transition-request-identities-not-distinct");
-        if (!transitionControls.canonicalStateRestored) addIssue(issues, "reset:canonical-state-not-restored");
-      } finally {
-        process.chdir(priorCwd);
-      }
-      rawFileDigests = listEvidenceFiles(evidence);
+      reset = await evaluatePilotAggregate(resetRoot, fixtureInput, "candidate", captureContext);
+      tilted = evaluateA2TiltedAggregate(tiltedRoot, tiltedResponsePath, captureContext);
+      const { result: transition, accepted: transitionAccepted } = evaluateResetTransition(resetRoot, captureContext);
+      if (!transitionAccepted) addIssue(issues, "reset:transition-unqualified");
+      transitionControls = Object.freeze({
+        rejectedPreviousFrame: Array.isArray(transition.stale) && transition.stale.length === 2 && transition.stale.every((entry) => entry.issues?.includes("capture-transaction-mismatch")),
+        distinctResetRequestIds: Array.isArray(transition.checks) && new Set(transition.checks.map((item) => item.requestId)).size === 3,
+        canonicalStateRestored: transition.canonicalStateEqual === true,
+      });
+      if (!transitionControls.rejectedPreviousFrame) addIssue(issues, "reset:stale-frame-control-not-rejected");
+      if (!transitionControls.distinctResetRequestIds) addIssue(issues, "reset:transition-request-identities-not-distinct");
+      if (!transitionControls.canonicalStateRestored) addIssue(issues, "reset:canonical-state-not-restored");
     } catch (error) {
       addIssue(issues, `candidate-evidence-evaluation-failed:${error instanceof Error ? error.message : String(error)}`);
     }
@@ -285,7 +297,7 @@ export const assessA2CandidateEvidence = async ({ repositoryRoot, candidateSha, 
   const browsers = [...new Set(runtimeRecords.map((item) => item.browser).filter(Boolean))];
   const adapters = [...new Set(runtimeRecords.map((item) => item.adapter).filter(Boolean))];
   const backends = [...new Set(runtimeRecords.map((item) => item.executionBackend).filter(Boolean))];
-  const assessment = assessorIdentity();
+  const assessment = assessorIdentity(sourceEra);
   const manifestDigest = rawFileDigests.length ? sha256(Buffer.from(JSON.stringify(rawFileDigests))) : null;
   return Object.freeze({
     schema: "a2-current-candidate-evidence/v1",
