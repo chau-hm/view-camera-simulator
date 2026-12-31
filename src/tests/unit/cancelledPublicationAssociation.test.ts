@@ -20,10 +20,11 @@ const logUrl = `https://github.com/${repository}/actions/runs/${runId}/job/${job
 
 type Job = typeof cInventory.jobs[number];
 type Step = Job["steps"][number];
-function fixture() {
+// Model this repository's PC6 registration for rollback, preserving the original rehearsal ID for incident history.
+function fixture(workflowId = 468284778) {
   const inventory = structuredClone(cInventory);
   const job = inventory.jobs.find(j => String(j.id) === jobId)!;
-  const run = { id: Number(runId), workflow_id: 450692227, path: workflowPath, run_attempt: 1, head_sha: source,
+  const run = { id: Number(runId), workflow_id: workflowId, path: workflowPath, run_attempt: 1, head_sha: source,
     head_branch: "main", repository: { full_name: repository }, head_repository: { full_name: repository },
     event: "workflow_dispatch", status: "completed", conclusion: "cancelled" };
   const workflow = { id: run.workflow_id, path: workflowPath };
@@ -47,7 +48,7 @@ function fixture() {
       case `actions/jobs/${jobId}`: return job;
       case `actions/runs/${runId}/attempts/1`: return run;
       case `actions/runs/${runId}/attempts/1/jobs?per_page=100`: return inventory;
-      case "actions/workflows/450692227": return workflow;
+      case `actions/workflows/${workflowId}`: return workflow;
       case `actions/runs/${runId}/approvals`: return approvals;
       default: throw Error(`unexpected metadata read: ${path}`);
     }
@@ -181,8 +182,8 @@ describe("completed publication under a cancelled single-workflow parent", () =>
 // URLs are remapped for this production-reader fixture; the reviewed writer
 // blob is injected because the actual rehearsal writer uses a different blob.
 function rejectedFixture() {
-  const c = fixture();
   const rejected = structuredClone(rejectedEvidence);
+  const c = fixture(rejected.run.workflow_id);
   const rejectedSource = rejected.run.head_sha;
   const rejectedRun = String(rejected.run.id), rejectedJob = String(rejected.directJob.id);
   const rejectedDeployment = String(rejected.deployment.id);

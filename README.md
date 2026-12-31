@@ -214,16 +214,15 @@ The [Pages workflow](.github/workflows/pages.yml) runs CI for pull requests
 and pushes to branches. Its CI job runs lint, type-check, and unit/integration
 tests. `main` is the development and integration branch.
 
-Production deployment occurs only after a push to `production`. The release
-process merges the intended reviewed `origin/main` state into that deployment
-branch from an isolated worktree; `main` must remain production-releasable. CI
-must pass before the GitHub Pages deploy job runs. Use the repository's
-promotion checks for a release:
+Only [Exact Pages release](.github/workflows/release-single.yml) on canonical
+`main` is supported for publication. Follow the [owner procedure](docs/AI_AGENT_WORKFLOW.md#12-exact-pages-release)
+for the exact request, writer exclusion and recovery. Merge and release require
+separate decisions. Authorize tag, Release and asset writes before dispatch.
+The later `github-pages` approval gates deployment only.
 
-```bash
-npm run promote:preflight
-npm run promote:production
-```
+This revision refuses production-branch deployment and `npm run promote:production`.
+Older copies can still write. Keep the legacy ref unchanged. `npm run promote:preflight`
+only diagnoses merge compatibility.
 
 The Pages build uses the repository-name base path and copies `dist/index.html`
 to `dist/404.html` for SPA deep-link fallback.
@@ -234,8 +233,7 @@ The separate manual `Pages artifact pilot (non-publishing)` workflow builds a
 candidate from its selected workflow revision. It has read-only repository
 permissions and cannot deploy or update production. A candidate from a feature
 branch is not a main release, and a successful pilot is neither ordinary CI nor
-cumulative release qualification. Main integration still does not deploy; the
-existing production promotion and its checks remain the only active release path.
+cumulative release qualification. Main integration does not deploy.
 
 With Node 24, installed dependencies, a clean committed tree, and no `VITE_*`
 or conflicting `NODE_ENV` overrides, prepare and verify a candidate locally:
@@ -343,7 +341,7 @@ completion. Missing logs, expired artifacts, inaccessible runs, changed workflow
 policy, main movement during verification, and any identity mismatch fail closed.
 Actions artifact retention is
 finite; this preflight is not rollback storage, cross-run deployment or release
-approval. Production continues to use the existing isolated promotion path.
+approval.
 
 Archive names are preserved exactly, but before creating the extraction
 directory the extractor compares every file and directory prefix using Unicode
@@ -358,15 +356,10 @@ model every filesystem's naming rules. Archives remain bounded to 10,000 entries
 Each required job must belong to the selected run, attempt and source, and all
 required steps must have succeeded within that attempt. A partial rerun without
 complete attempt-specific evidence is rejected rather than reconstructed from
-other attempts. The current policy accepts one explicitly reviewed set of
-workflow versions. Before Release D production cutover, a separately reviewed
-integration must define compatibility for multiple reviewed workflow contract
-versions so newer CI routing can be accepted without unnecessarily excluding
-eligible retained artifacts from older contracts. Never accept new workflow
-versions merely because they are current. The currently reviewed Git blob pins
-are `37490702733b5130bd9ec125e0d41102751ed004` (Pages CI),
-`3a449d8f6f896c2cc38252209362daa0778dc6d6` (historical qualification), and
-`94b7feb1e0370ac020b24103f581dbc03a2f6643` (artifact pilot).
+other attempts. [Producer policy](scripts/release-candidate-eligibility.mjs) pins matching
+workflow and build profiles, including the original A2 producer and its
+successor with legacy deployment removed. Both require the reviewed historical
+workflow, A2 caller and successful gate. New versions need independent review.
 
 ### Main CI release candidate selection
 
@@ -381,7 +374,7 @@ The separate qualified reader takes the issuer run, attempt and qualified
 artifact ID. It authenticates the issued evidence and checks invalidation.
 The caller still has to bind the returned source and record to its request,
 check current eligibility and seek protected approval. Neither direct check
-publishes. The ordinary deployment workflow still uses discovery.
+publishes. PC6 requires exact inputs even when discovery reports a candidate.
 
 
 A successful canonical main push produces a Pages candidate after ordinary CI,
@@ -471,6 +464,14 @@ artifact ID, original and packaged content digests, historical validator and
 source-pin results, and `NOT_GRANTED` / `NOT_DEPLOYED`. Verify the production
 ref remains unchanged. Hosted acceptance is post-merge; local package checks do
 not establish action-produced archive acceptance.
+
+<details>
+<summary>Historical migration notes only — superseded issuer, cutover and recovery commands</summary>
+
+**Do not execute these instructions.** The standalone qualification, retention
+and Deploy Production workflows were disabled at the transition review.
+The [current procedure](docs/AI_AGENT_WORKFLOW.md#12-exact-pages-release)
+supersedes all commands and settings below.
 
 ### Qualified artifact contract (non-publishing)
 
@@ -851,3 +852,5 @@ is actually accepted.
 | Production promotion commands and production-branch workflow | Keep temporarily for legacy source-rebuild recovery; remove publication authority during cutover. |
 | Standalone D1 preparation and artifact pilot | Review for retirement after actual publication and recovery acceptance. |
 | Old candidate compatibility paths, redundant aliases and release documentation | Audit dependencies, then remove only migration-only parts in a separate cleanup. |
+
+</details>

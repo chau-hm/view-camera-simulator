@@ -1,4 +1,4 @@
-# Inert review source. Activation requires a separate, authorized writer cutover.
+# Dispatch also authorizes retention for new and qualified. Pages approval follows retention.
 name: Exact Pages release
 on:
   workflow_dispatch:
@@ -17,6 +17,7 @@ permissions: {}
 concurrency: { group: single-release, cancel-in-progress: false }
 env:
   REQUEST: ${{ toJSON(inputs) }}
+  A2_AUTHORITY_REGISTRY: ${{ vars.A2_AUTHORITY_REGISTRY }}
 jobs:
   admit:
     if: vars.ARTIFACT_DEPLOYMENT_ENABLED == 'true' && github.repository == 'chau-hm/view-camera-simulator' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
@@ -24,6 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       mode: ${{ steps.check.outputs.mode }}
+      selection: ${{ steps.check.outputs.selection }}
       incident: ${{ steps.check.outputs.incident }}
     steps:
       - uses: actions/checkout@v4
@@ -38,6 +40,8 @@ jobs:
       - id: check
         env:
           GH_TOKEN: ${{ github.token }}
+          A2_HISTORICAL_RELEASE_ASSET_ID: ${{ vars.A2_HISTORICAL_RELEASE_ASSET_ID }}
+          A2_HISTORICAL_EVIDENCE_ARTIFACT_ID: ${{ vars.A2_HISTORICAL_EVIDENCE_ARTIFACT_ID }}
         run: node scripts/release-single.mjs admit
 
   qualify:
@@ -48,6 +52,8 @@ jobs:
     outputs:
       id: ${{ steps.upload.outputs.artifact-id }}
       record: ${{ steps.issue.outputs.record }}
+      archive: ${{ steps.upload.outputs.artifact-digest }}
+      selection: ${{ steps.issue.outputs.selection }}
     steps:
       - name: Require canonical manual invocation
         run: test "$GITHUB_EVENT_NAME" = workflow_dispatch && test "$GITHUB_REF" = refs/heads/main
@@ -67,7 +73,7 @@ jobs:
         id: issue
         env:
           GH_TOKEN: ${{ github.token }}
-          A2_AUTHORITY_REGISTRY: ${{ vars.A2_AUTHORITY_REGISTRY }}
+          ADMITTED_SELECTION: ${{ needs.admit.outputs.selection }}
           A2_HISTORICAL_RELEASE_ASSET_ID: ${{ vars.A2_HISTORICAL_RELEASE_ASSET_ID }}
           A2_HISTORICAL_EVIDENCE_ARTIFACT_ID: ${{ vars.A2_HISTORICAL_EVIDENCE_ARTIFACT_ID }}
           PLAYWRIGHT_BROWSERS_PATH: /home/runner/.cache/ms-playwright
@@ -97,6 +103,11 @@ jobs:
        (needs.admit.outputs.mode == 'qualified' && needs.qualify.result == 'skipped'))
     permissions: { actions: read, contents: write }
     runs-on: ubuntu-latest
+    env:
+      ISSUED_ID: ${{ needs.qualify.outputs.id }}
+      ISSUED_ARCHIVE: ${{ needs.qualify.outputs.archive }}
+      ADMITTED_SELECTION: ${{ needs.admit.outputs.selection }}
+      QUALIFIED_SELECTION: ${{ needs.qualify.outputs.selection }}
     outputs:
       release: ${{ steps.publish.outputs.release }}
       archive: ${{ steps.check.outputs.archive }}
@@ -115,7 +126,6 @@ jobs:
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
-          ISSUED_ID: ${{ needs.qualify.outputs.id }}
           ISSUED_RECORD: ${{ needs.qualify.outputs.record }}
         run: node scripts/release-single.mjs check
       - name: Publish verified release
@@ -143,6 +153,9 @@ jobs:
       CREATED_ARCHIVE: ${{ needs.retain.outputs.archive }}
       CREATED_RECORD: ${{ needs.retain.outputs.record }}
       ISSUED_ID: ${{ needs.qualify.outputs.id }}
+      ISSUED_ARCHIVE: ${{ needs.qualify.outputs.archive }}
+      ADMITTED_SELECTION: ${{ needs.admit.outputs.selection }}
+      QUALIFIED_SELECTION: ${{ needs.qualify.outputs.selection }}
     outputs:
       incident: ${{ steps.stage.outputs.incident }}
       tag: ${{ steps.stage.outputs.tag }}
@@ -181,7 +194,7 @@ jobs:
 
   deploy:
     name: Publish ${{ needs.prepare.outputs.tag }} / ${{ needs.prepare.outputs.digest }}
-    needs: [prepare, qualify, retain]
+    needs: [admit, prepare, qualify, retain]
     if: >-
       !cancelled() && needs.prepare.result == 'success' && vars.ARTIFACT_DEPLOYMENT_ENABLED == 'true' &&
       needs.prepare.outputs.pages != '' && needs.prepare.outputs.transport != '' && needs.prepare.outputs.pin != ''
@@ -196,6 +209,9 @@ jobs:
       CREATED_ARCHIVE: ${{ needs.retain.outputs.archive }}
       CREATED_RECORD: ${{ needs.retain.outputs.record }}
       ISSUED_ID: ${{ needs.qualify.outputs.id }}
+      ISSUED_ARCHIVE: ${{ needs.qualify.outputs.archive }}
+      ADMITTED_SELECTION: ${{ needs.admit.outputs.selection }}
+      QUALIFIED_SELECTION: ${{ needs.qualify.outputs.selection }}
       REVIEWED_INCIDENT: ${{ needs.prepare.outputs.incident }}
       PIN: ${{ needs.prepare.outputs.pin }}
     steps:

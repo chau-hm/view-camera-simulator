@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -11,7 +11,7 @@ const realGit = execFileSync("which", ["git"], { encoding: "utf8" }).trim();
 const fixtureRoots: string[] = [];
 
 type FixtureKind = "identical" | "main-contained" | "production-ancestor" | "clean-divergence" | "conflict" | "unrelated";
-type HookMode = "fail-worktree-add" | "fail-merge" | "fail-worktree-remove" | "move-main-after-fetch" | "move-production-before-push" | "move-production-after-push";
+type HookMode = "fail-worktree-add" | "fail-merge" | "fail-worktree-remove" | "move-main-after-fetch";
 
 interface Fixture {
   root: string;
@@ -22,7 +22,6 @@ interface Fixture {
   mainSha: string;
   productionSha: string;
   alternateMainSha: string;
-  alternateProductionSha: string;
 }
 
 function run(cwd: string, args: string[], env: NodeJS.ProcessEnv = process.env): { status: number | null; stdout: string; stderr: string } {
@@ -110,15 +109,10 @@ function createFixture(
   git(root, ["--git-dir", remote, "symbolic-ref", "HEAD", "refs/heads/main"]);
 
   let alternateMainSha = mainSha;
-  let alternateProductionSha = productionSha;
   if (kind === "clean-divergence") {
     git(seed, ["checkout", "-b", "test-alternate-main", "main"]);
     alternateMainSha = commitFile(seed, "alternate-main.txt", "later main\n", "later main");
     git(seed, ["push", "--quiet", "origin", "test-alternate-main"]);
-
-    git(seed, ["checkout", "-b", "test-alternate-production", "production"]);
-    alternateProductionSha = commitFile(seed, "alternate-production.txt", "later production\n", "later production");
-    git(seed, ["push", "--quiet", "origin", "test-alternate-production"]);
   }
 
   const cloneArgs = ["clone", "--no-local"];
@@ -146,19 +140,11 @@ function createFixture(
     mainSha,
     productionSha,
     alternateMainSha,
-    alternateProductionSha,
   };
 }
 
 function remoteRefSnapshot(remote: string): string {
   return git(remote, ["for-each-ref", "--format=%(refname) %(objectname)", "refs/heads"]);
-}
-
-function remoteRefSnapshotExceptProduction(remote: string): string {
-  return remoteRefSnapshot(remote)
-    .split("\n")
-    .filter((line) => !line.startsWith("refs/heads/production "))
-    .join("\n");
 }
 
 function localBranchSnapshot(clone: string): string {
@@ -222,12 +208,9 @@ function repositorySnapshot(fixture: Fixture) {
 
 function installGitHook(fixture: Fixture, mode: HookMode): NodeJS.ProcessEnv {
   const shimDirectory = join(fixture.root, "git-shim");
-  const stateFile = join(fixture.root, "git-hook-state.json");
   const wrapper = join(shimDirectory, "git");
   mkdirSync(shimDirectory, { recursive: true });
-  writeFileSync(stateFile, JSON.stringify({ lsRemoteCount: 0 }));
   writeFileSync(wrapper, `#!/usr/bin/env node
-const fs = require("node:fs");
 const { spawnSync } = require("node:child_process");
 const realGit = process.env.PROMOTION_TEST_REAL_GIT;
 const args = process.argv.slice(2);
@@ -265,23 +248,6 @@ if (mode === "move-main-after-fetch" && args[0] === "fetch") {
   relay(result);
   return;
 }
-if (mode === "move-production-before-push" && args[0] === "ls-remote") {
-  const result = call(args);
-  const state = JSON.parse(fs.readFileSync(process.env.PROMOTION_TEST_HOOK_STATE, "utf8"));
-  state.lsRemoteCount += 1;
-  fs.writeFileSync(process.env.PROMOTION_TEST_HOOK_STATE, JSON.stringify(state));
-  if (state.lsRemoteCount === 3) {
-    updateRef("refs/heads/production", process.env.PROMOTION_TEST_ALTERNATE_SHA);
-  }
-  relay(result);
-  return;
-}
-if (mode === "move-production-after-push" && args[0] === "push") {
-  const result = call(args);
-  if (result.status === 0) updateRef("refs/heads/production", process.env.PROMOTION_TEST_ALTERNATE_SHA);
-  relay(result);
-  return;
-}
 relay(call(args));
 `);
   chmodSync(wrapper, 0o755);
@@ -290,9 +256,8 @@ relay(call(args));
     PATH: `${shimDirectory}${process.platform === "win32" ? ";" : ":"}${process.env.PATH ?? ""}`,
     PROMOTION_TEST_REAL_GIT: realGit,
     PROMOTION_TEST_HOOK: mode,
-    PROMOTION_TEST_HOOK_STATE: stateFile,
     PROMOTION_TEST_REMOTE: fixture.remote,
-    PROMOTION_TEST_ALTERNATE_SHA: mode === "move-main-after-fetch" ? fixture.alternateMainSha : fixture.alternateProductionSha,
+    PROMOTION_TEST_ALTERNATE_SHA: fixture.alternateMainSha,
     TMPDIR: fixture.temporary,
     TMP: fixture.temporary,
     TEMP: fixture.temporary,
@@ -335,7 +300,7 @@ afterEach(() => {
 
 describe("production promotion safety", () => {
   it.each([
-    ["identical refs", "identical" as const, [] as string[], "NO_PROMOTION_NEEDED"],
+    ["identical refs", "identical" as const, ["--check"], "NO_PROMOTION_NEEDED"],
     ["main already contained in production", "main-contained" as const, ["--", "--check"], "NO_PROMOTION_NEEDED"],
   ])("reports a successful no-op when %s", (_label, kind, args, category) => {
     const fixture = createFixture(kind);
@@ -359,7 +324,7 @@ describe("production promotion safety", () => {
     expect(result.output).toContain("Main-only commits:       1");
     expect(result.output).toContain("Production-only commits: 1");
     expect(result.output).toContain("branches diverged: yes");
-    expect(result.output).toContain("Future promotion is not guaranteed");
+    expect(result.output).toContain("Legacy publication is retired");
     expect(repositorySnapshot(fixture)).toEqual(before);
     expect(result.temporaryEntries).toEqual([]);
   });
@@ -410,17 +375,14 @@ describe("production promotion safety", () => {
     const fixture = createFixture("clean-divergence", { shallow: true });
     expect(git(fixture.clone, ["rev-parse", "--is-shallow-repository"])).toBe("true");
     const before = repositorySnapshot(fixture);
-    const preflight = withTemporaryEntries(fixture, runPromotion(fixture, ["--check"]));
-    const promotion = withTemporaryEntries(fixture, runPromotion(fixture, []));
+    const result = withTemporaryEntries(fixture, runPromotion(fixture, ["--check"]));
 
-    for (const result of [preflight, promotion]) {
-      expect(result.status).not.toBe(0);
-      expect(result.output).toContain("BLOCKED_SHALLOW_HISTORY");
-      expect(result.output).toContain("git fetch --unshallow origin");
-      expect(result.output).toContain("rerun `npm run promote:preflight`");
-      expect(result.output).not.toContain("Creating isolated worktree");
-      expect(result.temporaryEntries).toEqual([]);
-    }
+    expect(result.status).not.toBe(0);
+    expect(result.output).toContain("BLOCKED_SHALLOW_HISTORY");
+    expect(result.output).toContain("git fetch --unshallow origin");
+    expect(result.output).toContain("rerun `npm run promote:preflight`");
+    expect(result.output).not.toContain("Creating isolated worktree");
+    expect(result.temporaryEntries).toEqual([]);
     expect(repositorySnapshot(fixture)).toEqual(before);
   });
 
@@ -460,15 +422,31 @@ describe("production promotion safety", () => {
     expect(result.temporaryEntries).toEqual([]);
   });
 
-  it("rechecks remote refs after the merge and blocks publication after remote movement", () => {
-    const fixture = createFixture("clean-divergence");
-    const result = withTemporaryEntries(fixture, runPromotion(fixture, [], "move-production-before-push"));
-
-    expect(result.status).not.toBe(0);
-    expect(result.output).toContain("BLOCKED_REMOTE_REF_CHANGED");
-    expect(result.output).toContain("aborting before publication");
-    expect(git(fixture.remote, ["rev-parse", "refs/heads/production"])).toBe(fixture.alternateProductionSha);
-    expect(result.temporaryEntries).toEqual([]);
+  it("rejects the retired package and direct writer before invoking Git", () => {
+    const fixture = createFixture();
+    const cwd = fixture.clone;
+    mkdirSync(join(cwd, "scripts"));
+    copyFileSync(scriptPath, join(cwd, "scripts/promote-production.mjs"));
+    copyFileSync("package.json", join(cwd, "package.json"));
+    const trap = join(fixture.root, "git");
+    const marker = join(fixture.root, "git-called");
+    writeFileSync(trap, '#!/bin/sh\necho called > "$GIT_MARKER"\nexit 87\n', { mode: 0o755 });
+    const env = { ...process.env, PATH: fixture.root + ":" + process.env.PATH, GIT_MARKER: marker };
+    const before = repositorySnapshot(fixture);
+    for (const [command, ...args] of [
+      [process.execPath, scriptPath],
+      [process.execPath, scriptPath, "--check", "--publish"],
+      [process.execPath, scriptPath, "--publish", "--check"],
+      [process.execPath, scriptPath, "--", "--check", "--force"],
+      ["npm", "run", "promote:production"],
+      ["npm", "run", "promote:production", "--", "--check"],
+    ] as const) {
+      const result = spawnSync(command, args, { cwd, env, encoding: "utf8" });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("LEGACY_PROMOTION_RETIRED");
+      expect(existsSync(marker)).toBe(false);
+      expect(repositorySnapshot(fixture)).toEqual(before);
+    }
   });
 
   it("cleans preflight's temporary worktree past unrelated stale and unusual-path registrations", () => {
@@ -500,33 +478,6 @@ describe("production promotion safety", () => {
     expect(result.temporaryEntries).toEqual([]);
   });
 
-  it("cleans actual promotion's temporary worktree past unrelated stale registrations", () => {
-    const fixture = createFixture("clean-divergence", { temporaryDirectoryName: "promotion temp\nwith newline" });
-    const unrelated = createStaleAndLiveWorktrees(fixture);
-    const before = repositorySnapshot(fixture);
-    const otherRemoteRefsBefore = remoteRefSnapshotExceptProduction(fixture.remote);
-    const liveBefore = unrelatedWorktreeSnapshot(unrelated.livePath);
-    const result = withTemporaryEntries(fixture, runPromotion(fixture, []));
-    const promotedSha = git(fixture.remote, ["rev-parse", "refs/heads/production"]);
-    const after = repositorySnapshot(fixture);
-
-    expect(result.status).toBe(0);
-    expect(result.output).toContain("PROMOTION_VERIFIED");
-    expect(after.localBranches).toBe(before.localBranches);
-    expect(after.status).toBe(before.status);
-    expect(after.stagedDiff).toBe(before.stagedDiff);
-    expect(after.unstagedDiff).toBe(before.unstagedDiff);
-    expect(after.indexSha256).toBe(before.indexSha256);
-    expect(after.workingContents).toBe(before.workingContents);
-    expect(after.worktrees).toBe(before.worktrees);
-    expect(remoteRefSnapshotExceptProduction(fixture.remote)).toBe(otherRemoteRefsBefore);
-    expect(git(fixture.remote, ["rev-parse", "refs/heads/main"])).toBe(fixture.mainSha);
-    expect(git(fixture.remote, ["merge-base", "--is-ancestor", fixture.mainSha, promotedSha])).toBe("");
-    expect(git(fixture.remote, ["merge-base", "--is-ancestor", fixture.productionSha, promotedSha])).toBe("");
-    expect(unrelatedWorktreeSnapshot(unrelated.livePath)).toEqual(liveBefore);
-    expect(result.temporaryEntries).toEqual([]);
-  });
-
   it.each([
     ["worktree creation", "fail-worktree-add" as const, "injected disposable worktree creation failure"],
     ["unexpected merge command", "fail-merge" as const, "injected unexpected merge command failure"],
@@ -542,25 +493,6 @@ describe("production promotion safety", () => {
     expect(result.temporaryEntries).toEqual([]);
   });
 
-  it("promotes successfully to a disposable remote and verifies both parent histories", () => {
-    const fixture = createFixture("clean-divergence");
-    const before = repositorySnapshot(fixture);
-    const result = withTemporaryEntries(fixture, runPromotion(fixture, []));
-    const promotedSha = git(fixture.remote, ["rev-parse", "refs/heads/production"]);
-
-    expect(result.status).toBe(0);
-    expect(result.output).toContain("PROMOTION_VERIFIED");
-    expect(git(fixture.remote, ["rev-parse", "refs/heads/main"])).toBe(fixture.mainSha);
-    expect(git(fixture.remote, ["merge-base", "--is-ancestor", fixture.mainSha, promotedSha])).toBe("");
-    expect(git(fixture.remote, ["merge-base", "--is-ancestor", fixture.productionSha, promotedSha])).toBe("");
-    expect(repositorySnapshot(fixture).localBranches).toBe(before.localBranches);
-    expect(repositorySnapshot(fixture).status).toBe(before.status);
-    expect(repositorySnapshot(fixture).stagedDiff).toBe(before.stagedDiff);
-    expect(repositorySnapshot(fixture).unstagedDiff).toBe(before.unstagedDiff);
-    expect(repositorySnapshot(fixture).indexSha256).toBe(before.indexSha256);
-    expect(result.temporaryEntries).toEqual([]);
-  });
-
   it("does not report preflight readiness when successful merge cleanup fails", () => {
     const fixture = createFixture("clean-divergence");
     const before = repositorySnapshot(fixture);
@@ -572,38 +504,6 @@ describe("production promotion safety", () => {
     expect(result.output).toContain("No remote publication was attempted");
     expect(result.output).not.toContain("PROMOTION_READY:");
     expect(remoteRefSnapshot(fixture.remote)).toBe(before.remoteRefs);
-    expect(localBranchSnapshot(fixture.clone)).toBe(before.localBranches);
-    expect(result.temporaryEntries).toHaveLength(1);
-
-    git(fixture.clone, ["worktree", "remove", "--force", result.temporaryEntries[0]]);
-    expect(existsSync(result.temporaryEntries[0])).toBe(false);
-  });
-
-  it("reports when a successful push cannot be verified afterward", () => {
-    const fixture = createFixture("clean-divergence");
-    const result = withTemporaryEntries(fixture, runPromotion(fixture, [], "move-production-after-push"));
-
-    expect(result.status).not.toBe(0);
-    expect(result.output).toContain("PROMOTION_PUBLISHED_VERIFICATION_FAILED");
-    expect(result.output).toContain("publication may already have occurred");
-    expect(git(fixture.remote, ["rev-parse", "refs/heads/production"])).toBe(fixture.alternateProductionSha);
-    expect(result.temporaryEntries).toEqual([]);
-  });
-
-  it("distinguishes verified production publication from a later cleanup failure", () => {
-    const fixture = createFixture("clean-divergence");
-    const before = repositorySnapshot(fixture);
-    const result = withTemporaryEntries(fixture, runPromotion(fixture, [], "fail-worktree-remove"));
-    const promotedSha = git(fixture.remote, ["rev-parse", "refs/heads/production"]);
-
-    expect(result.status).not.toBe(0);
-    expect(result.output).toContain("PROMOTION_VERIFIED_BUT_CLEANUP_FAILED");
-    expect(result.output).toContain("Production publication succeeded and was verified");
-    expect(result.output).toContain("Temporary local worktree cleanup failed");
-    expect(result.output).toContain("injected temporary worktree cleanup failure");
-    expect(git(fixture.remote, ["rev-parse", "refs/heads/main"])).toBe(fixture.mainSha);
-    expect(git(fixture.remote, ["merge-base", "--is-ancestor", fixture.mainSha, promotedSha])).toBe("");
-    expect(git(fixture.remote, ["merge-base", "--is-ancestor", fixture.productionSha, promotedSha])).toBe("");
     expect(localBranchSnapshot(fixture.clone)).toBe(before.localBranches);
     expect(result.temporaryEntries).toHaveLength(1);
 

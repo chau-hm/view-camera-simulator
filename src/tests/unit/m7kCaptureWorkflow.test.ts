@@ -432,6 +432,11 @@ describe("M7K capture workflow provenance", () => {
     }
     expect(workflow).toContain("  historical-qualification:\n");
     expect(workflow).toContain("mode: ${{ github.event_name == 'push' && github.ref == 'refs/heads/production' && 'production-release' || 'changed' }}");
-    expect(workflow).toContain("  deploy:\n    if: github.event_name == 'push' && github.ref == 'refs/heads/production'\n    needs: ci\n");
+    const retired = workflow.slice(workflow.indexOf("  deploy:"), workflow.indexOf("  feature-push-routing:"));
+    expect(retired).toContain("if: github.event_name == 'push' && github.ref == 'refs/heads/production'\n    needs: ci\n");
+    expect(retired).toContain("permissions: {}");
+    expect(retired).toContain("exit 1");
+    expect(retired).not.toContain("uses:");
+    expect(workflow).not.toMatch(/deploy-pages|:\s*write\b|github-pages/);
   });
 });

@@ -3,7 +3,6 @@ import { existsSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 
-const CHECK_ONLY = process.argv.includes("--check");
 const PROMOTION_MESSAGE = "Merge origin/main into production";
 
 class GitCommandError extends Error {
@@ -357,7 +356,6 @@ function runPromotionMerge(state, repoRoot, temporaryDirectory) {
 
   const mergedSha = runGit(["rev-parse", "HEAD"], { cwd: temporaryDirectory });
   verifyMergeResult(state.mainSha, state.productionSha, mergedSha, temporaryDirectory);
-  return mergedSha;
 }
 
 function worktreeIsRegistered(repoRoot, worktreeDir) {
@@ -416,6 +414,15 @@ function formatFailure(error) {
 }
 
 function main() {
+  const args = process.argv.slice(2);
+  const check = (args.length === 1 && args[0] === "--check") ||
+    (args.length === 2 && args[0] === "--" && args[1] === "--check");
+  if (!check || process.env.npm_lifecycle_event === "promote:production") {
+    console.error("LEGACY_PROMOTION_RETIRED: Use the separately authorized Exact Pages release workflow on main.");
+    process.exitCode = 1;
+    return;
+  }
+
   let repoRoot = null;
   let temporaryDirectory = null;
   let successfulStatus = null;
@@ -433,73 +440,14 @@ function main() {
     }
 
     temporaryDirectory = mkdtempSync(join(tmpdir(), "view-camera-production-"));
-    const mergedSha = runPromotionMerge(state, repoRoot, temporaryDirectory);
-
-    if (CHECK_ONLY) {
-      successfulStatus = {
-        kind: "PROMOTION_READY",
-        message: [
-          `PROMOTION_READY: recorded origin/main ${state.mainSha} can be merged into recorded origin/production ${state.productionSha}.`,
-          "The disposable merge was not published. Future promotion is not guaranteed because remote refs and repository conditions can change.",
-        ].join("\n"),
-      };
-      return;
-    }
-
-    const mainPrePush = remoteSha("refs/heads/main", repoRoot);
-    const productionPrePush = remoteSha("refs/heads/production", repoRoot);
-    assertEqual(
-      mainPrePush,
-      state.mainSha,
-      "BLOCKED_REMOTE_REF_CHANGED",
-      "origin/main changed during promotion; aborting before publication.",
-    );
-    assertEqual(
-      productionPrePush,
-      state.productionSha,
-      "BLOCKED_REMOTE_REF_CHANGED",
-      "origin/production changed during promotion; aborting before publication.",
-    );
-
-    console.log(`Publishing ${mergedSha} to refs/heads/production...`);
-    try {
-      runGit(["push", "origin", "HEAD:refs/heads/production"], { cwd: temporaryDirectory });
-    } catch (error) {
-      throw new PromotionError(
-        "BLOCKED_PUBLICATION_FAILED",
-        `The production push failed. Inspect origin/production before retrying because the remote outcome must be checked directly.\n${error.message}`,
-      );
-    }
-    try {
-      const mainAfter = remoteSha("refs/heads/main", repoRoot);
-      const productionAfter = remoteSha("refs/heads/production", repoRoot);
-      assertEqual(
-        mainAfter,
-        state.mainSha,
-        "PROMOTION_PUBLISHED_VERIFICATION_FAILED",
-        `origin/main changed after the production push. Published commit: ${mergedSha}.`,
-      );
-      assertEqual(
-        productionAfter,
-        mergedSha,
-        "PROMOTION_PUBLISHED_VERIFICATION_FAILED",
-        `origin/production does not match the promoted commit after publication. Expected ${mergedSha}, found ${productionAfter}.`,
-      );
-      successfulStatus = {
-        kind: "PROMOTION_VERIFIED",
-        mergedSha,
-        message: [
-          "PROMOTION_VERIFIED: production publication matches the recorded merge result.",
-          `origin/main unchanged: ${mainAfter}`,
-          `origin/production:      ${productionAfter}`,
-        ].join("\n"),
-      };
-    } catch (error) {
-      throw new PromotionError(
-        "PROMOTION_PUBLISHED_VERIFICATION_FAILED",
-        `The push command completed, but post-publication verification failed. Production publication may already have occurred; inspect both remote refs before retrying.\n${error.message}`,
-      );
-    }
+    runPromotionMerge(state, repoRoot, temporaryDirectory);
+    successfulStatus = {
+      kind: "PROMOTION_READY",
+      message: [
+        `PROMOTION_READY: recorded origin/main ${state.mainSha} can be merged into recorded origin/production ${state.productionSha}.`,
+        "Diagnostic only. Legacy publication is retired.",
+      ].join("\n"),
+    };
   } catch (error) {
     console.error(formatFailure(error));
     process.exitCode = 1;
@@ -508,9 +456,7 @@ function main() {
       try {
         cleanupTemporaryDirectory(repoRoot, temporaryDirectory);
       } catch (cleanupError) {
-        if (successfulStatus?.kind === "PROMOTION_VERIFIED") {
-          console.error(`PROMOTION_VERIFIED_BUT_CLEANUP_FAILED: Production publication succeeded and was verified at ${successfulStatus.mergedSha}. Temporary local worktree cleanup failed for ${temporaryDirectory}: ${cleanupError?.message ?? cleanupError}`);
-        } else if (successfulStatus?.kind === "PROMOTION_READY") {
+        if (successfulStatus?.kind === "PROMOTION_READY") {
           console.error(`BLOCKED_TEMPORARY_WORKTREE_CLEANUP: The recorded commits were merge-compatible, but preflight did not complete because temporary local worktree cleanup failed for ${temporaryDirectory}: ${cleanupError?.message ?? cleanupError}. No remote publication was attempted.`);
         } else {
           console.error(`BLOCKED_TEMPORARY_WORKTREE_CLEANUP: failed to remove this invocation's temporary worktree ${temporaryDirectory}: ${cleanupError?.message ?? cleanupError}`);
