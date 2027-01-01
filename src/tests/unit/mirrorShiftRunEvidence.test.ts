@@ -195,21 +195,54 @@ describe("A2 exact seeded source profile", () => {
     }
   });
 
+  const manifest = "scripts/historical-evidence-manifest.json";
+  const router = "scripts/historical-evidence-routing.mjs";
+  const owners = "scripts/local-ci/owners.json";
+  const release = {
+    [manifest]: "d35124757b9fa617fe47f6e5c08c3409bf6bfceb",
+    [registry]: oblique,
+    [owners]: "6d13bb9468cd1b32129afdcb1be0dd7e5f30bb0c",
+    [router]: "19d87bdc45e8594cbe12990358411ce34b15bc25",
+  };
+  const integrated = {
+    ...release, ...specialty, [registry]: hasselblad,
+    [owners]: "01790f6d60aaa3668b9537bb6c17e226e7018fae",
+    [router]: "992bb8f1c27a3034ee506797f959cbb4a1504d85",
+  };
+
+  it("admits the readiness pair only as a complete integrated release profile", () => {
+    const surface = "src/render/GroundGlassRenderSurface.tsx";
+    const host = "src/render/GroundGlassRenderHost.tsx";
+    const original = {
+      [surface]: "c781b01a618b9587e2ca7886a1af7e24c2b0bfe0",
+      [host]: "7829d042259d5f741d34b1854813c759b3d861db",
+    };
+    const corrected = {
+      [surface]: "66b4d6ab30d7e53e27322e6988dc6ef49e3a5513",
+      [host]: "7ae98bf5a19fffa045c414a775098c7a27bbdf69",
+    };
+    for (const pair of [original, corrected]) {
+      expect(() => verifyFixture({ ...integrated, ...pair })).not.toThrow();
+      for (const path of [surface, host] as const) {
+        const other = pair === original ? corrected : original;
+        for (const value of [other[path], "0".repeat(40), ""]) {
+          expect(() => verifyFixture({ ...integrated, ...pair, [path]: value })).toThrow(/dependency:/);
+        }
+      }
+    }
+    const olderProfiles: Record<string, string>[] = [
+      {}, { [registry]: oblique }, rq1a, { ...specialty, [registry]: oblique },
+      { ...specialty, [registry]: hasselblad }, release,
+    ];
+    for (const older of olderProfiles) {
+      expect(() => verifyFixture({ ...older, ...corrected })).toThrow(/dependency:/);
+    }
+    for (const path of [manifest, router, owners, registry, ...Object.keys(specialty)]) {
+      expect(() => verifyFixture({ ...integrated, ...corrected, [path]: "0".repeat(40) })).toThrow(/dependency:/);
+    }
+  });
+
   it("keeps each release owner on its exact registry, router and complete runner", () => {
-    const manifest = "scripts/historical-evidence-manifest.json";
-    const router = "scripts/historical-evidence-routing.mjs";
-    const owners = "scripts/local-ci/owners.json";
-    const release = {
-      [manifest]: "d35124757b9fa617fe47f6e5c08c3409bf6bfceb",
-      [registry]: oblique,
-      [owners]: "6d13bb9468cd1b32129afdcb1be0dd7e5f30bb0c",
-      [router]: "19d87bdc45e8594cbe12990358411ce34b15bc25",
-    };
-    const integrated = {
-      ...release, ...specialty, [registry]: hasselblad,
-      [owners]: "01790f6d60aaa3668b9537bb6c17e226e7018fae",
-      [router]: "992bb8f1c27a3034ee506797f959cbb4a1504d85",
-    };
     for (const profile of [release, integrated]) {
       expect(() => verifyFixture(profile)).not.toThrow();
       for (const field of [registry, owners, router]) {
