@@ -95,6 +95,12 @@ const INTEGRATED_RELEASE_DEPENDENCIES = Object.freeze({
   'scripts/historical-evidence-routing.mjs': '992bb8f1c27a3034ee506797f959cbb4a1504d85',
 });
 
+const READINESS_RELEASE_DEPENDENCIES = Object.freeze({
+  ...INTEGRATED_RELEASE_DEPENDENCIES,
+  'src/render/GroundGlassRenderSurface.tsx': '66b4d6ab30d7e53e27322e6988dc6ef49e3a5513',
+  'src/render/GroundGlassRenderHost.tsx': '7ae98bf5a19fffa045c414a775098c7a27bbdf69',
+});
+
 export function verifyBrowserSource({ source, tree }, workflowBlob, { cwd = process.cwd(), runCommand = execFileSync } = {}) {
   const git = (ref) => runCommand('git', ['rev-parse', '--verify', ref], { cwd, encoding: 'utf8' }).toString().trim();
   if (!SHA.test(source ?? '') || !SHA.test(tree ?? '') || !browserProfile(workflowBlob) ||
@@ -106,7 +112,10 @@ export function verifyBrowserSource({ source, tree }, workflowBlob, { cwd = proc
     if (owners === releaseOwners) {
       dependencies = RELEASE_DEPENDENCIES;
     } else if (owners === INTEGRATED_RELEASE_DEPENDENCIES['scripts/local-ci/owners.json']) {
-      dependencies = INTEGRATED_RELEASE_DEPENDENCIES;
+      // Surface selects one complete vector. The common check binds its matching Host.
+      const surface = 'src/render/GroundGlassRenderSurface.tsx';
+      dependencies = git(`${source}:${surface}`) === READINESS_RELEASE_DEPENDENCIES[surface]
+        ? READINESS_RELEASE_DEPENDENCIES : INTEGRATED_RELEASE_DEPENDENCIES;
     } else if (git(`${source}:scripts/historical-evidence-manifest.json`) === RELEASE_DEPENDENCIES['scripts/historical-evidence-manifest.json']) {
       throw new Error('mirror-shift-evidence-unverified:dependency:scripts/local-ci/owners.json');
     } else if (spec === A2_STABILITY_SPEC) {

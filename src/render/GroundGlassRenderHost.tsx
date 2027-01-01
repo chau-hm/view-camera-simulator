@@ -165,14 +165,15 @@ export const GroundGlassRenderHost = ({
   );
   const getSnapshot = useCallback(() => owner.getSnapshot(channel), [channel, owner]);
   const state = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
-  const diagnostics = owner.getDiagnostics(channel);
   const runtimeInfoChangeRef = useRef(onRuntimeInfoChange);
-  const diagnosticsChangeRef = useRef(onDiagnosticsChange);
+  const publishedDiagnostics = useRef<{
+    channel: GroundGlassFrameRequestInput["channel"];
+    diagnostics: GroundGlassBackendDiagnostics | null;
+  } | null>(null);
   const framePublishedRef = useRef(onFramePublished);
   const traceReportedGenerationIdRef = useRef<string | null>(null);
   const lifecycleEffectEpochRef = useRef(0);
   runtimeInfoChangeRef.current = onRuntimeInfoChange;
-  diagnosticsChangeRef.current = onDiagnosticsChange;
   framePublishedRef.current = onFramePublished;
 
   const handleRenderExtentWitness = useCallback((
@@ -323,9 +324,16 @@ export const GroundGlassRenderHost = ({
     );
   }, [channel, generation, hostId, owner]);
 
-  useEffect(() => {
-    diagnosticsChangeRef.current?.(channel, diagnostics);
-  }, [channel, diagnostics]);
+  // Acceptance above can supersede the render-time snapshot in this same commit.
+  // Publish before paint, including store-only updates (e.g. completion). The owner
+  // caches diagnostics by snapshot, so the Surface update cannot feed back.
+  useLayoutEffect(() => {
+    const diagnostics = owner.getDiagnostics(channel);
+    const previous = publishedDiagnostics.current;
+    if (previous?.channel === channel && previous.diagnostics === diagnostics) return;
+    publishedDiagnostics.current = { channel, diagnostics };
+    onDiagnosticsChange?.(channel, diagnostics);
+  });
 
   const handlePilotRecoveryActionForTest = useCallback((
     action: GroundGlassPilotRecoveryAction,

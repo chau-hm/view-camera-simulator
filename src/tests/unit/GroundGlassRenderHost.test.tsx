@@ -1,4 +1,8 @@
 import React from "react";
+import { flushSync } from "react-dom";
+import { deriveOpticsState } from "../../core/optics/deriveOpticsState";
+import { DEFAULT_CAMERA_STATE } from "../../utils/constants";
+import { GroundGlassRenderSurface } from "../../render/GroundGlassRenderSurface";
 import * as THREE from "three";
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -285,6 +289,36 @@ const hostTree = (
   owner,
   children: React.createElement(GroundGlassRenderHost, { request, onFramePublished, onRuntimeInfoChange }),
 });
+
+const surfaceTree = (
+  owner: GroundGlassRenderHostState,
+  previewMode: "raw" | "upright",
+  widthPx = 500,
+  key = "initial",
+) => {
+  const camera = { ...DEFAULT_CAMERA_STATE, ...architectureRiseScene.cameraPreset, groundGlassAssistEnabled: previewMode === "upright" };
+  return (
+    <React.StrictMode>
+      <GroundGlassRenderHostStateProvider owner={owner}>
+        <GroundGlassRenderSurface
+          key={key}
+          scene={architectureRiseScene}
+          opticsState={deriveOpticsState(camera, architectureRiseScene)}
+          apertureNumber={camera.aperture}
+          focalLengthMm={camera.focalLengthMm}
+          previewMode={previewMode}
+          renderQuality="standard"
+          widthPx={widthPx}
+          heightPx={400}
+          sceneShiftX={0}
+          sceneShiftY={0}
+          sceneRotationDeg={0}
+          focusScale={1}
+        />
+      </GroundGlassRenderHostStateProvider>
+    </React.StrictMode>
+  );
+};
 
 afterEach(() => {
   cleanup();
@@ -1244,6 +1278,103 @@ describe("GroundGlassRenderHost request and lifecycle authority", () => {
     expect(after.latestRequest?.identity.requestId).not.toBe(requestId);
     expect(after.latestRequest?.scene).toBe(sceneSnapshot);
     view.unmount();
+  });
+
+it("publishes the committed request before returning control to the browser", () => {
+    const owner = new GroundGlassRenderHostState();
+    const view = render(surfaceTree(owner, "raw"));
+    const dom = view.getByTestId("ground-glass-rtt").dataset;
+    const generation = owner.getSnapshot("default").activeGeneration!;
+    const raw = adapterProps(generation.generationId);
+    const first = raw.request.identity.requestId;
+    expect(dom.frameResultStatus).toBe("pending");
+    expect(dom.lastCompletedRequestId).toBeUndefined();
+    act(() => {
+      raw.onRendererMounted(generation, "webgl2");
+      raw.onFrameResult(completedFrame(raw, "raw"));
+    });
+    expect(dom.frameResultStatus).toBe("completed");
+    expect(dom.lastCompletedRequestId).toBe(first);
+
+    // Sample after the synchronous commit, before act drains deferred Surface updates.
+    act(() => {
+      flushSync(() => view.rerender(surfaceTree(owner, "upright")));
+      const replacement = owner.getSnapshot("default").activeRequest!;
+      expect(replacement.previewMode).toBe("upright");
+      expect(replacement.identity.requestId).not.toBe(first);
+      expect(dom.rttPreviewMode).toBe("upright");
+      expect(dom.frameRequestId).toBe(replacement.identity.requestId);
+      expect(dom.lastCompletedRequestId).toBe(first);
+      expect(dom.frameResultStatus).toBe("pending");
+    });
+
+    const upright = adapterProps(generation.generationId);
+    view.rerender(surfaceTree(owner, "upright", 640));
+    const resized = adapterProps(generation.generationId);
+    expect(resized.request.identity.requestId).not.toBe(upright.request.identity.requestId);
+    act(() => {
+      upright.onFrameResult(completedFrame(upright, "superseded"));
+      raw.onFrameResult(completedFrame(raw, "late"));
+    });
+    expect(dom.frameRequestId).toBe(resized.request.identity.requestId);
+    expect(dom.frameResultStatus).toBe("pending");
+    expect(dom.lastCompletedRequestId).toBe(first);
+    act(() => {
+      flushSync(() => resized.onFrameResult(completedFrame(resized, "latest")));
+      expect(dom.frameResultStatus).toBe("completed");
+      expect(dom.lastCompletedRequestId).toBe(resized.request.identity.requestId);
+    });
+    const settled = owner.getSnapshot("default");
+    view.rerender(surfaceTree(owner, "upright", 640));
+    act(() => resized.onFrameResult(completedFrame(resized, "duplicate")));
+    expect(owner.getSnapshot("default")).toBe(settled);
+    expect(dom.rendererGeneration).toBe(generation.generationId);
+    expect(dom.frameChannelId).toBe("default");
+    expect(dom.frameResultStatus).toBe("completed");
+  });
+
+it("does not attribute the retiring host's completed frame to a replacement surface", async () => {
+    const owner = new GroundGlassRenderHostState();
+    const view = render(surfaceTree(owner, "raw"));
+    const generation = owner.getSnapshot("default").activeGeneration!;
+    const raw = adapterProps(generation.generationId);
+    act(() => {
+      raw.onRendererMounted(generation, "webgl2");
+      raw.onFrameResult(completedFrame(raw, "first"));
+    });
+
+    view.rerender(surfaceTree(owner, "upright", 500, "replacement"));
+    const dom = view.getByTestId("ground-glass-rtt").dataset;
+    const pending = owner.getSnapshot("default").pendingRequest!;
+    expect(dom.frameRequestId).toBe(pending.identity.requestId);
+    expect(dom.lastCompletedRequestId).toBe(raw.request.identity.requestId);
+    expect(dom.frameResultStatus).toBe("pending");
+
+    await act(async () => { await Promise.resolve(); });
+    expect(dom.renderHostLifecycle).toBe("retiring");
+    expect(dom.frameResultStatus).toBeUndefined();
+    act(() => raw.onAdapterDisposed(generation, "confirmed"));
+    const next = owner.getSnapshot("default").activeGeneration!;
+    expect(next.generationId).not.toBe(generation.generationId);
+    const current = adapterProps(next.generationId);
+    act(() => {
+      current.onRendererMounted(next, "webgl2");
+      raw.onFrameResult(completedFrame(raw, "retired"));
+    });
+    expect(dom.rendererGeneration).toBe(next.generationId);
+    expect(dom.frameRequestId).toBe(pending.identity.requestId);
+    expect(dom.frameResultStatus).toBe("pending");
+    act(() => current.onFrameResult({
+      status: "failed",
+      generation: next,
+      request: current.request.identity,
+      failedStage: "nearGather",
+      failureReason: "controlled failure",
+    }));
+    expect(dom.frameResultStatus).toBe("failed");
+    expect(dom.lastCompletedRequestId).toBe(raw.request.identity.requestId);
+    view.unmount();
+    expect(view.queryByTestId("ground-glass-rtt")).toBeNull();
   });
 
   it("keeps diagnostics reference-stable so the Surface callback cannot feed a render loop", () => {
