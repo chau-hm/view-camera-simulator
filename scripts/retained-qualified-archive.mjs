@@ -1,10 +1,10 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { verifyQualifiedArtifact } from './qualified-artifact-verify.mjs';
+import { verifyQualifiedArtifact, verifyArchiveEntries, verifyLocalReview } from './qualified-artifact-verify.mjs';
 import { verifyPinned } from './pages-artifact.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -16,10 +16,16 @@ const digest = (value) => /^[a-f0-9]{64}$/.test(value ?? '');
 // Older retained records may have no historical evidence field. Never infer
 // a successor decision from an unbound qualification.json.
 export function readQualification(directory, record) {
-  if (!Object.hasOwn(record, 'historicalEvidenceSha256')) return undefined;
+  if (!Object.hasOwn(record, 'historicalEvidenceSha256')) {
+    if (Object.hasOwn(record, 'localReview')) fail('retained-evidence-missing');
+    return undefined;
+  }
   const bytes = readFileSync(join(directory, 'qualification.json'));
   if (sha256(bytes) !== record.historicalEvidenceSha256) fail('retained-evidence-mismatch');
-  return JSON.parse(bytes).qualification?.a2Qualification;
+  const { qualification } = JSON.parse(bytes);
+  if (Object.hasOwn(record, 'localReview')) verifyLocalReview(record, qualification);
+  else if (qualification?.localReview !== undefined) fail('retained-evidence-mismatch');
+  return qualification?.a2Qualification;
 }
 
 // Content verification only. The caller must first authenticate the descriptor
@@ -42,17 +48,17 @@ export function authenticateRetainedArchive(bytes, descriptor, invalidations, te
     const zip = join(stage, 'qualified.zip'), unpacked = join(stage, 'contents');
     writeFileSync(zip, bytes, { flag: 'wx', mode: 0o600 });
     execFileSync('python3', [join(root, 'scripts/extract-pages-artifact.py'), zip, unpacked], { stdio: ['ignore', 'ignore', 'pipe'] });
-    if (JSON.stringify(readdirSync(unpacked).sort()) !== JSON.stringify(['browser-evidence.json', 'candidate', 'qualification.json', 'qualified.json'])) fail('retained-archive-entries-invalid');
     const recordBytes = readFileSync(join(unpacked, 'qualified.json'));
     if (sha256(recordBytes) !== descriptor.recordSha256) fail('retained-record-mismatch');
     const record = JSON.parse(recordBytes.toString('utf8'));
+    verifyArchiveEntries(unpacked, record);
     if (record.schemaVersion !== 1 || record.status !== 'ARTIFACT_QUALIFIED' || record.repository !== repo ||
         record.source !== descriptor.source || record.tree !== descriptor.tree ||
         String(record.issuer?.runId) !== String(descriptor.issuerRun) || String(record.issuer?.attempt) !== String(descriptor.issuerAttempt) ||
         record.identity?.contentDigest !== descriptor.contentDigest || record.deploymentAuthorization !== 'NOT_GRANTED' || record.deployment !== 'NOT_DEPLOYED') fail('retained-record-identity-mismatch');
     const identity = verifyPinned(join(unpacked, 'candidate'), record.identity, { sourceCommit: record.source, sourceTree: record.tree }, true);
     return { status: 'RETAINED_CONTENT_AUTHENTICATED', qualificationRevoked,
-      a2Qualification: readQualification(unpacked, record), source: record.source, tree: record.tree, recordSha256: descriptor.recordSha256, identity, candidate: record.candidate, ci: record.ci, producer: record.producer, deploymentAuthorization: 'NOT_GRANTED', deployment: 'NOT_DEPLOYED' };
+      localReview: record.localReview, sourcePolicy: record.sourcePolicy, a2Qualification: readQualification(unpacked, record), source: record.source, tree: record.tree, recordSha256: descriptor.recordSha256, identity, candidate: record.candidate, ci: record.ci, producer: record.producer, deploymentAuthorization: 'NOT_GRANTED', deployment: 'NOT_DEPLOYED' };
   } finally { rmSync(stage, { recursive: true, force: true }); }
 }
 

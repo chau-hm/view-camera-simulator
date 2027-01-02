@@ -1,14 +1,15 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { verifyPinned } from './pages-artifact.mjs';
+import { REPO as repo, REPO_ID as repositoryId } from './release-run-identity.mjs';
 import { checkArchive } from './release-artifact-transport.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const repo = 'chau-hm/view-camera-simulator';
 const workflow = '.github/workflows/qualified-artifact.yml';
 const singleWorkflow = '.github/workflows/release-single.yml';
 const onMain = (source, path) => git('rev-list', '--first-parent', 'refs/remotes/origin/main').split('\n').includes(source) && Boolean(git('rev-parse', `${source}:${path}`));
@@ -18,6 +19,53 @@ const digest = (data) => createHash('sha256').update(data).digest('hex');
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
 const gh = (...args) => execFileSync('gh', args, { maxBuffer: 128 * 1024 * 1024 });
 const readApi = (path) => JSON.parse(gh('api', `repos/${repo}/${path}`).toString('utf8'));
+
+// PC6 dispatch is the owner's acceptance of independent review. The evidence
+// index stays with the reviewer. Its digest cannot authenticate local execution.
+const owner = repo.split('/')[0], ownerId = '26915666';
+export function requireOwnerDispatch(env) {
+  if (env.GITHUB_REPOSITORY !== repo || env.GITHUB_REPOSITORY_ID !== String(repositoryId) ||
+      env.GITHUB_REPOSITORY_OWNER_ID !== ownerId || env.GITHUB_ACTOR_ID !== ownerId ||
+      env.GITHUB_ACTOR !== owner || env.GITHUB_TRIGGERING_ACTOR !== owner ||
+      env.GITHUB_EVENT_NAME !== 'workflow_dispatch' || env.GITHUB_REF !== 'refs/heads/main' ||
+      env.GITHUB_WORKFLOW_REF !== `${repo}/${singleWorkflow}@refs/heads/main` ||
+      env.GITHUB_RUN_ATTEMPT !== '1' || !id(env.GITHUB_RUN_ID) ||
+      !sha(env.GITHUB_SHA) || env.GITHUB_SHA !== env.GITHUB_WORKFLOW_SHA) throw Error('owner-dispatch-required');
+}
+
+export function verifyLocalIssuer(run, source) {
+  if (run.path !== singleWorkflow || run.workflow_id !== 468284778 || run.run_attempt !== 1 ||
+      run.head_sha !== source || run.repository?.id !== repositoryId || run.head_repository?.id !== repositoryId ||
+      [run.actor, run.triggering_actor].some(actor => actor?.login !== owner || String(actor.id) !== ownerId))
+    throw Error('local-review-issuer-untrusted');
+}
+
+export function acceptedLocalReview({ source, tree, identity }, proofSha256) {
+  if (!sha(source) || !sha(tree) || identity?.sourceCommit !== source || identity.sourceTree !== tree ||
+      ![proofSha256, identity.contentDigest].every(value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)))
+    throw Error('local-review-identity-invalid');
+  return { status: 'OWNER_ACCEPTED_INDEPENDENT_LOCAL_REVIEW', ownerId, source, tree,
+    contentDigest: identity.contentDigest, proofSha256 };
+}
+
+export function verifyLocalReview(record, qualification) {
+  const expected = acceptedLocalReview(record, record.localReview?.proofSha256);
+  if (!isDeepStrictEqual(record.localReview, expected) || !isDeepStrictEqual(qualification?.localReview, expected) ||
+      qualification.mode !== 'exact-source' || qualification.source !== record.source || qualification.tree !== record.tree ||
+      qualification.executionSource !== record.source || qualification.executionTree !== record.tree ||
+      !sha(qualification.qualificationManifestBlob) ||
+      qualification.qualificationManifestBlob !== record.sourcePolicy?.['scripts/historical-evidence-manifest.json'] ||
+      record.issuer?.workflow !== singleWorkflow || record.issuer.source !== record.source ||
+      record.issuer.attempt !== '1' || Object.hasOwn(record, 'browserEvidence') ||
+      Object.hasOwn(qualification, 'a2Qualification') || Object.hasOwn(qualification, 'sourceEraOrdinaryCiEvidence'))
+    throw Error('local-review-mismatch');
+}
+
+export function verifyArchiveEntries(contents, record) {
+  const entries = ['candidate', 'qualification.json', 'qualified.json'];
+  if (!Object.hasOwn(record, 'localReview')) entries.unshift('browser-evidence.json');
+  if (!isDeepStrictEqual(readdirSync(contents).sort(), entries)) throw Error('qualified-verifier-unexpected-entries');
+}
 
 // Qualified-only inventory. Pending candidates are deliberately not included;
 // an unresolved retained qualification aborts discovery instead of downgrading.
@@ -107,7 +155,7 @@ export function verifyQualificationTransport({ runId, attempt, artifactId }, { a
   // Separate names keep these archives outside the legacy discovery path.
   const single = run.path === singleWorkflow;
   const expectedName = `${single ? 'single-' : ''}qualified-pages-${runId}-${attempt}`;
-  if (String(artifact.id) !== String(artifactId) || artifact.name !== expectedName || artifact.expired !== false || !Number.isFinite(Date.parse(artifact.expires_at)) || Date.parse(artifact.expires_at) <= Date.now() || String(artifact.workflow_run?.id) !== String(runId) || artifact.workflow_run?.head_sha !== run.head_sha || artifact.workflow_run?.head_branch !== 'main' || artifact.workflow_run?.repository_id !== 1283640696 || artifact.workflow_run?.head_repository_id !== 1283640696 || !/^sha256:[a-f0-9]{64}$/.test(artifact.digest ?? '') || !Number.isSafeInteger(artifact.size_in_bytes) || artifact.size_in_bytes < 1 || artifact.size_in_bytes > 128 * 1024 * 1024) throw new Error('qualified-verifier-artifact-unavailable-or-untrusted');
+  if (String(artifact.id) !== String(artifactId) || artifact.name !== expectedName || artifact.expired !== false || !Number.isFinite(Date.parse(artifact.expires_at)) || Date.parse(artifact.expires_at) <= Date.now() || String(artifact.workflow_run?.id) !== String(runId) || artifact.workflow_run?.head_sha !== run.head_sha || artifact.workflow_run?.head_branch !== 'main' || artifact.workflow_run?.repository_id !== repositoryId || artifact.workflow_run?.head_repository_id !== repositoryId || !/^sha256:[a-f0-9]{64}$/.test(artifact.digest ?? '') || !Number.isSafeInteger(artifact.size_in_bytes) || artifact.size_in_bytes < 1 || artifact.size_in_bytes > 128 * 1024 * 1024) throw new Error('qualified-verifier-artifact-unavailable-or-untrusted');
   return { artifact, run };
 }
 
@@ -125,21 +173,30 @@ export function verifyQualifiedArtifact({ runId, attempt, artifactId }, { api = 
     const zip = join(temp, 'issuer.zip'), contents = join(temp, 'issuer');
     writeFileSync(zip, bytes, { flag: 'wx', mode: 0o600 });
     execFileSync('python3', [join(root, 'scripts/extract-pages-artifact.py'), zip, contents]);
-    if (JSON.stringify(readdirSync(contents).sort()) !== JSON.stringify(['browser-evidence.json', 'candidate', 'qualification.json', 'qualified.json'])) throw new Error('qualified-verifier-unexpected-entries');
-    const qualificationBytes = readFileSync(join(contents, 'qualification.json'));
     const recordBytes = readFileSync(join(contents, 'qualified.json'));
-    const record = JSON.parse(recordBytes), qualification = JSON.parse(qualificationBytes);
-    const browserBytes = readFileSync(join(contents, 'browser-evidence.json'));
-    const browserDetails = JSON.parse(browserBytes);
-    const policyPaths = ['scripts/historical-evidence-manifest.json', 'scripts/historical-evidence-routing.mjs', '.github/workflows/mirror-shift-qualification.yml'];
+    const record = JSON.parse(recordBytes);
+    verifyArchiveEntries(contents, record);
+    const qualificationBytes = readFileSync(join(contents, 'qualification.json'));
+    const qualification = JSON.parse(qualificationBytes);
+    const local = Object.hasOwn(record, 'localReview');
+    const policyPaths = ['scripts/historical-evidence-manifest.json', 'scripts/historical-evidence-routing.mjs',
+      ...(local ? ['.github/workflows/pages.yml', '.github/workflows/historical-qualification.yml'] : ['.github/workflows/mirror-shift-qualification.yml'])];
     if (!id(record.candidate?.id) || !/^sha256:[a-f0-9]{64}$/.test(record.candidate?.transportDigest ?? '') || !Number.isSafeInteger(record.candidate?.transportSize) || record.candidate.transportSize < 1 || !id(record.ci?.runId) || !id(record.ci?.attempt) || !id(record.producer?.runId) || !id(record.producer?.attempt) || !record.sourcePolicy || Object.keys(record.sourcePolicy).length !== policyPaths.length || policyPaths.some((path) => !sha(record.sourcePolicy[path])) || !Number.isFinite(Date.parse(record.qualifiedAt))) throw new Error('qualified-verifier-record-schema');
     if (JSON.stringify(record.ci) !== JSON.stringify(qualification.candidate?.ci) || JSON.stringify(record.producer) !== JSON.stringify(qualification.candidate?.producer)) throw new Error('qualified-verifier-provenance-mismatch');
-    if (record.schemaVersion !== 1 || record.status !== 'ARTIFACT_QUALIFIED' || record.repository !== repo || !sha(record.source) || !sha(record.tree) || record.issuer?.workflow !== run.path || record.issuer.source !== run.head_sha || String(record.issuer.runId) !== String(runId) || String(record.issuer.attempt) !== String(attempt) || record.deploymentAuthorization !== 'NOT_GRANTED' || record.deployment !== 'NOT_DEPLOYED' || record.historicalEvidenceSha256 !== digest(qualificationBytes) || !['QUALIFIED', 'QUALIFIED_WITH_LEGACY_ARCHIVAL'].includes(record.historicalDecision) || qualification.status !== 'RELEASE_HISTORICALLY_QUALIFIED' || qualification.historicalDecision !== record.historicalDecision || qualification.candidate?.source !== record.source || qualification.candidate?.tree !== record.tree || JSON.stringify(qualification.candidate?.identity) !== JSON.stringify(record.identity) || JSON.stringify(qualification.candidate?.artifact) !== JSON.stringify(record.candidate) || record.browserEvidence?.source !== record.source || record.browserEvidence?.tree !== record.tree || !['MIRROR_SHIFT_SUPPLEMENT_EXECUTED', 'MIRROR_SHIFT_SOURCE_RUN_VERIFIED', 'MIRROR_SHIFT_COMBINED_VERIFIED'].includes(record.browserEvidence?.status) || record.browserEvidence?.reflection !== 'EXECUTED' || record.browserEvidence?.sharedGather !== 'EXECUTED') throw new Error('qualified-verifier-record-invalid');
+    if (record.schemaVersion !== 1 || record.status !== 'ARTIFACT_QUALIFIED' || record.repository !== repo || !sha(record.source) || !sha(record.tree) || record.issuer?.workflow !== run.path || record.issuer.source !== run.head_sha || String(record.issuer.runId) !== String(runId) || String(record.issuer.attempt) !== String(attempt) || record.deploymentAuthorization !== 'NOT_GRANTED' || record.deployment !== 'NOT_DEPLOYED' || record.historicalEvidenceSha256 !== digest(qualificationBytes) || !['QUALIFIED', 'QUALIFIED_WITH_LEGACY_ARCHIVAL'].includes(record.historicalDecision) || qualification.status !== 'RELEASE_HISTORICALLY_QUALIFIED' || qualification.historicalDecision !== record.historicalDecision || qualification.candidate?.source !== record.source || qualification.candidate?.tree !== record.tree || JSON.stringify(qualification.candidate?.identity) !== JSON.stringify(record.identity) || JSON.stringify(qualification.candidate?.artifact) !== JSON.stringify(record.candidate)) throw new Error('qualified-verifier-record-invalid');
     if (single && (record.source !== run.head_sha || record.ci.runId !== record.producer.runId ||
         record.ci.attempt !== record.producer.attempt)) throw new Error('qualified-verifier-single-selection');
     if (sourceTree(record.source) !== record.tree) throw new Error('qualified-verifier-source-tree-mismatch');
-    if (['MIRROR_SHIFT_SOURCE_RUN_VERIFIED', 'MIRROR_SHIFT_COMBINED_VERIFIED'].includes(record.browserEvidence.status) && (!id(record.browserEvidence.runId) || !id(record.browserEvidence.attempt) || !id(record.browserEvidence.jobId) || typeof browserDetails.routeLog !== 'string' || !browserDetails.routeLog.trim())) throw new Error('qualified-verifier-browser-provenance-invalid');
-    if (record.browserEvidence.detailsSha256 !== digest(browserBytes) || browserDetails.source !== record.source || browserDetails.tree !== record.tree || typeof browserDetails.reflectionLog !== 'string' || !browserDetails.reflectionLog.trim() || typeof browserDetails.gatherLog !== 'string' || !browserDetails.gatherLog.trim()) throw new Error('qualified-verifier-browser-evidence-invalid');
+    if (local) {
+      verifyLocalIssuer(run, record.source);
+      verifyLocalReview(record, qualification.qualification);
+    } else {
+      const browserBytes = readFileSync(join(contents, 'browser-evidence.json'));
+      const browserDetails = JSON.parse(browserBytes);
+      if (record.browserEvidence?.source !== record.source || record.browserEvidence?.tree !== record.tree || !['MIRROR_SHIFT_SUPPLEMENT_EXECUTED', 'MIRROR_SHIFT_SOURCE_RUN_VERIFIED', 'MIRROR_SHIFT_COMBINED_VERIFIED'].includes(record.browserEvidence?.status) || record.browserEvidence?.reflection !== 'EXECUTED' || record.browserEvidence?.sharedGather !== 'EXECUTED') throw new Error('qualified-verifier-record-invalid');
+      if (['MIRROR_SHIFT_SOURCE_RUN_VERIFIED', 'MIRROR_SHIFT_COMBINED_VERIFIED'].includes(record.browserEvidence.status) && (!id(record.browserEvidence.runId) || !id(record.browserEvidence.attempt) || !id(record.browserEvidence.jobId) || typeof browserDetails.routeLog !== 'string' || !browserDetails.routeLog.trim())) throw new Error('qualified-verifier-browser-provenance-invalid');
+      if (record.browserEvidence.detailsSha256 !== digest(browserBytes) || browserDetails.source !== record.source || browserDetails.tree !== record.tree || typeof browserDetails.reflectionLog !== 'string' || !browserDetails.reflectionLog.trim() || typeof browserDetails.gatherLog !== 'string' || !browserDetails.gatherLog.trim()) throw new Error('qualified-verifier-browser-evidence-invalid');
+    }
     if (!invalidations || invalidations.schemaVersion !== 1 || !Array.isArray(invalidations.invalidations) || invalidations.invalidations.some((entry) => !/^[a-f0-9]{64}$/.test(entry?.recordSha256 ?? '') || typeof entry.reason !== 'string' || !entry.reason.trim())) throw new Error('qualified-verifier-invalidation-policy-unavailable');
     const recordSha256 = digest(recordBytes);
     const invalidation = invalidations.invalidations.find((entry) => entry.recordSha256 === recordSha256);

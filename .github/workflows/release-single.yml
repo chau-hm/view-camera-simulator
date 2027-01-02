@@ -9,7 +9,7 @@ on:
       run: { description: Main CI / qualification / prior deployment run ID, type: string }
       attempt: { description: Exact attempt of that run, type: string }
       artifact: { description: Main CI or qualified artifact ID, type: string }
-      proof: { description: SHA-256 of qualified.json or retained release.json, type: string }
+      proof: { description: SHA-256 of reviewed local evidence (new) or qualified.json or retained release.json, type: string }
       recovery: { description: Optional exact incident reconciliation JSON for retained publication or rollback, type: string }
       prior_deployment: { description: Environment deployment ID for prior single-workflow rollback, type: string }
       release: { description: Retained Release ID, type: string }
@@ -20,7 +20,7 @@ env:
   A2_AUTHORITY_REGISTRY: ${{ vars.A2_AUTHORITY_REGISTRY }}
 jobs:
   admit:
-    if: vars.ARTIFACT_DEPLOYMENT_ENABLED == 'true' && github.repository == 'chau-hm/view-camera-simulator' && github.ref == 'refs/heads/main' && github.run_attempt == '1'
+    if: vars.ARTIFACT_DEPLOYMENT_ENABLED == 'true' && github.repository == 'chau-hm/view-camera-simulator' && github.ref == 'refs/heads/main' && github.repository_id == '1283640696' && github.actor_id == '26915666' && github.triggering_actor == 'chau-hm' && github.run_attempt == '1'
     permissions: { actions: read, contents: read, deployments: read, pages: read }
     runs-on: ubuntu-latest
     outputs:
@@ -66,17 +66,11 @@ jobs:
           git remote set-url origin https://github.com/chau-hm/view-camera-simulator.git
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
-      - run: |
-          npm ci --ignore-scripts
-          npx playwright install --with-deps chromium
       - name: Qualify exact candidate
         id: issue
         env:
           GH_TOKEN: ${{ github.token }}
           ADMITTED_SELECTION: ${{ needs.admit.outputs.selection }}
-          A2_HISTORICAL_RELEASE_ASSET_ID: ${{ vars.A2_HISTORICAL_RELEASE_ASSET_ID }}
-          A2_HISTORICAL_EVIDENCE_ARTIFACT_ID: ${{ vars.A2_HISTORICAL_EVIDENCE_ARTIFACT_ID }}
-          PLAYWRIGHT_BROWSERS_PATH: /home/runner/.cache/ms-playwright
         run: node scripts/release-single.mjs qualify
       - name: Retain qualified candidate and evidence
         id: upload

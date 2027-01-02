@@ -27,12 +27,21 @@ describe('A2 integrated capture review fixes',()=>{
   const url=new URL('https://example.test/?seed=284719&sv=1&a2Extent=extended');url.searchParams.set('a2Extent','legacy');
   expect([url.searchParams.get('seed'),url.searchParams.get('sv'),url.searchParams.get('a2Extent')]).toEqual(['284719','1','legacy']);
  });
- it.each(['capture.mjs','capture-tilted.mjs'])('bounds Linux frame completion waits without changing other frame checks in %s',name=>{
+ it.each(['capture.mjs','capture-tilted.mjs'])('bounds software frame completion waits without changing other frame checks in %s',name=>{
   const producer=readFileSync('scripts/ground-glass-a1/capture.mjs','utf8');
   const launcher=readFileSync('scripts/ground-glass-a2/'+name,'utf8');
-  const block=launcher.match(/^if\(useLinuxSwiftShader\) \{[\s\S]*?^\}/m)?.[0];
+  const selection=launcher.match(/^const useSwiftShader=[\s\S]*?^\}/m)?.[0];
+  const backend=launcher.match(/a2ExecutionBackend:\$\{JSON.stringify\(([^)]+)\)\}/)?.[1];
+  expect(selection && backend).toBeTruthy();
+  const select=(platform:string,arch:string)=>runInNewContext(selection!+'\n'+backend,{
+    process:{platform,arch,env:{A2_CURRENT_SOFTWARE_WEBGL:'1'}},
+  });
+  expect(select('darwin','arm64')).toBe('darwin-swiftshader-webgl2');
+  expect(select('linux','x64')).toBe('linux-swiftshader-webgl2');
+  expect(()=>select('darwin','x64')).toThrow(/requires Linux or Darwin arm64/);
+  const block=launcher.match(/^if\(useSwiftShader\) \{[\s\S]*?^\}/m)?.[0];
   expect(block).toBeDefined();
-  const adapt=(script:string,linux=true)=>runInNewContext(block!+'\nscript',{script,useLinuxSwiftShader:linux,injectUnique}) as string;
+  const adapt=(script:string,useSwiftShader=true)=>runInNewContext(block!+'\nscript',{script,useSwiftShader,injectUnique}) as string;
   const matcher='toHaveAttribute("data-frame-result-status","completed"';
   const patched=adapt(producer);
   expect(patched.split(matcher+',{timeout:35_000})')).toHaveLength(3);

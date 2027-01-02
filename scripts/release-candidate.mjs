@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { qualifyCandidate, verifyReleaseBContract } from './release-artifact-qualify.mjs';
+import { verifyReleaseBContract } from './release-artifact-qualify.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const REPO = 'chau-hm/view-camera-simulator';
@@ -77,32 +77,34 @@ function pages(path, key) {
 }
 export async function main(args, overrides = {}) {
   if (resolve(process.cwd()) !== root) throw new Error('qualification-must-run-from-repository-root');
-  const [action, option, value] = args;
+  const [action, option, sourceSha] = args;
   const gitCall = overrides.git ?? git;
   const ghCall = overrides.gh ?? gh;
   const getPages = overrides.pages ?? pages;
   const gate = overrides.gate ?? verifyReleaseBContract;
-  const qualify = overrides.qualify ?? qualifyCandidate;
-  if (!['list', 'qualify', 'request'].includes(action) || (action === 'list' && args.length !== 1) || (action !== 'list' && !((option === '--latest' && args.length === 2) || (option === '--source' && args.length === 3 && SHA.test(value ?? ''))))) throw new Error('Usage: node scripts/release-candidate.mjs list | qualify|request --latest | qualify|request --source <full-sha>');
+  if (!(action === 'list' && args.length === 1) &&
+      !(action === 'preflight' && option === '--source' && args.length === 3 && SHA.test(sourceSha ?? ''))) {
+    throw new Error('Usage: node scripts/release-candidate.mjs list | preflight --source <full-sha>');
+  }
   const refs = gitCall('ls-remote', '--heads', 'origin', 'refs/heads/main').split(/\s+/);
   const mainSha = refs[0];
   if (!SHA.test(mainSha ?? '') || refs[1] !== 'refs/heads/main' || gitCall('rev-parse', 'refs/remotes/origin/main') !== mainSha) throw new Error('fetch-origin-main-before-selection');
-  const history = gitCall('rev-list', '--first-parent', mainSha).split('\n');
-  const listedRuns = getPages('actions/runs?branch=main&per_page=100', 'workflow_runs');
   const artifacts = getPages('actions/artifacts?per_page=100', 'artifacts');
   if (action === 'list') return { status: 'CANDIDATE_DISCOVERY', main: mainSha, artifacts: artifacts.filter((a) => /^pages-candidate-\d+-\d+$/.test(a.name)).map((a) => ({ id: a.id, name: a.name, expired: a.expired, expiresAt: a.expires_at, source: a.workflow_run?.head_sha })) , deployment: 'NOT_DEPLOYED' };
+  const history = gitCall('rev-list', '--first-parent', mainSha).split('\n');
+  const listedRuns = getPages('actions/runs?branch=main&per_page=100', 'workflow_runs');
   // Do not load release preflight or artifact helpers until their committed
   // canonical identities have been verified by the Release C gate.
   await gate();
   const { runPreflight } = overrides.preflightModule ?? await import('./release-artifact-preflight.mjs');
   const { assessCandidateMetadata, validateJobInventory, WORKFLOWS, INTEGRATED_SOURCE_BLOBS, isIntegratedPagesBlob, hasRetrievalProfile, RETRIEVAL_SOURCE_BLOBS, integratedBuildProfile } = await import('./release-candidate-eligibility.mjs');
-  if (option === '--source' && !history.includes(value)) throw new Error('candidate-source-not-on-main-history');
+  if (!history.includes(sourceSha)) throw new Error('candidate-source-not-on-main-history');
   // Validate identities even for injected inventories; the real API path also
   // checks every page and total before producing these arrays.
   flattenPages([{ total_count: listedRuns.length, workflow_runs: listedRuns }], 'workflow_runs');
   flattenPages([{ total_count: artifacts.length, artifacts }], 'artifacts');
   const byRun = new Map(listedRuns.map((run) => [recordId(run.id), run]));
-  const bySource = new Map();
+  const pairs = [];
   for (const artifact of artifacts) {
     if (typeof artifact.name !== 'string') throw new Error('candidate-evidence-unverified:artifact-name-missing');
     const name = /^pages-candidate-([1-9][0-9]*)-([1-9][0-9]*)$/.exec(artifact.name);
@@ -111,89 +113,60 @@ export async function main(args, overrides = {}) {
     const producer = byRun.get(name[1]);
     const producerSource = producer?.head_sha;
     // Missing association with no source cannot be attributed safely.
-    const sourceSha = producerSource || declaredSource;
-    if (!SHA.test(sourceSha ?? '')) throw new Error('candidate-evidence-unverified:artifact-source-missing');
+    const origin = producerSource || declaredSource;
+    if (!SHA.test(origin ?? '')) throw new Error('candidate-evidence-unverified:artifact-source-missing');
     if (!producer && artifact.workflow_run?.head_branch && artifact.workflow_run.head_branch !== 'main') continue;
-    const pairs = bySource.get(sourceSha) ?? [];
-    pairs.push({ artifact, producer, attempt: Number(name[2]) });
-    bySource.set(sourceSha, pairs);
+    if (origin === sourceSha) pairs.push({ artifact, producer, attempt: Number(name[2]) });
   }
-  let selection;
-  const skipped = [];
-  for (const sourceSha of option === '--source' ? [value] : history) {
-    const pairs = bySource.get(sourceSha) ?? [];
-    if (pairs.length === 0) {
-      skipped.push({ source: sourceSha, state: 'INELIGIBLE', reason: 'no-retained-candidate' });
-      continue;
-    }
-    if (pairs.some(({ artifact }) => artifact.workflow_run?.id == null || !artifact.workflow_run?.head_sha || !artifact.workflow_run?.head_branch)) throw new Error(`candidate-evidence-unverified:${sourceSha}:artifact-association-missing`);
-    if (pairs.some(({ producer }) => !producer)) throw new Error(`candidate-evidence-unverified:${sourceSha}:producer-unavailable`);
-    if (pairs.some(({ producer }) => !producer.path || !producer.event || !producer.head_branch || !producer.head_sha)) throw new Error(`candidate-evidence-unverified:${sourceSha}:producer-identity-missing`);
-    const relevantPairs = pairs.filter(({ producer }) => (producer.path === '.github/workflows/pages.yml' && producer.event === 'push') || (producer.path === '.github/workflows/pages-artifact-pilot.yml' && producer.event === 'workflow_dispatch'));
-    if (relevantPairs.length === 0) {
-      skipped.push({ source: sourceSha, state: 'INELIGIBLE', reason: 'no-supported-producer' });
-      continue;
-    }
-    const scopedGit = (...args) => { try { return gitCall(...args); } catch (error) { throw new Error(`candidate-evidence-unverified:${sourceSha}:git:${error.message}`); } };
-    const scopedGh = (...args) => { try { return ghCall(...args); } catch (error) { throw new Error(`candidate-evidence-unverified:${sourceSha}:api:${error.message}`); } };
-    const blobs = {};
-    for (const path of Object.keys(WORKFLOWS)) blobs[path] = scopedGit('rev-parse', `${sourceSha}:${path}`);
-    if (isIntegratedPagesBlob(blobs['.github/workflows/pages.yml'])) for (const path of Object.keys(INTEGRATED_SOURCE_BLOBS)) blobs[path] = scopedGit('rev-parse', `${sourceSha}:${path}`);
-    if (hasRetrievalProfile(blobs['.github/workflows/pages.yml'])) for (const path of Object.keys(RETRIEVAL_SOURCE_BLOBS)) blobs[path] = scopedGit('rev-parse', `${sourceSha}:${path}`);
-    for (const path of Object.keys(integratedBuildProfile(blobs) ?? {}))
-      if (!(path in blobs)) blobs[path] = scopedGit('rev-parse', `${sourceSha}:${path}`);
-    const hasPilot = relevantPairs.some(({ producer }) => producer.path === '.github/workflows/pages-artifact-pilot.yml');
-    const producerIds = new Set(relevantPairs.map(({ producer }) => recordId(producer.id)));
-    const relevantRuns = listedRuns.filter((run) => run.head_sha === sourceSha && ((run.path === '.github/workflows/pages.yml' && run.event === 'push' && (hasPilot || producerIds.has(recordId(run.id)))) || producerIds.has(recordId(run.id))));
-    const runs = [];
-    for (const run of relevantRuns) {
-      if (!Number.isSafeInteger(run.run_attempt) || run.run_attempt < 1 || run.run_attempt > 100) throw new Error('candidate-attempt-inventory-incomplete');
-      const producerAttempts = relevantPairs.filter(({ producer }) => recordId(producer.id) === recordId(run.id)).map(({ attempt }) => attempt);
-      if (producerAttempts.some((attempt) => !Number.isSafeInteger(attempt) || attempt < 1 || attempt > run.run_attempt)) throw new Error('candidate-attempt-inventory-incomplete');
-      const attempts = run.path === '.github/workflows/pages.yml' && hasPilot ? Array.from({ length: run.run_attempt }, (_, i) => i + 1) : [...new Set(producerAttempts)];
-      for (const attempt of attempts) {
-        const entry = JSON.parse(scopedGh('api', `repos/${REPO}/actions/runs/${run.id}/attempts/${attempt}`));
-        if (String(entry.id) !== String(run.id) || entry.run_attempt !== attempt || entry.head_sha !== sourceSha || !entry.path || !entry.event || !entry.head_branch || entry.workflow_id == null || !entry.repository?.full_name || !entry.head_repository?.full_name) throw new Error('candidate-attempt-identity-mismatch');
-        // Failed or unfinished attempts are classified from their run record;
-        // only successful attempts require detailed job evidence.
-        entry.jobs = [];
-        if (entry.status === 'completed' && entry.conclusion === 'success') {
-          const jobs = JSON.parse(scopedGh('api', `repos/${REPO}/actions/runs/${run.id}/attempts/${attempt}/jobs?per_page=100`));
-          entry.jobs = validateJobInventory(jobs, run.id, attempt, sourceSha);
-        }
-        runs.push(entry);
+  if (pairs.some(({ artifact }) => artifact.workflow_run?.id == null || !artifact.workflow_run?.head_sha || !artifact.workflow_run?.head_branch)) throw new Error(`candidate-evidence-unverified:${sourceSha}:artifact-association-missing`);
+  if (pairs.some(({ producer }) => !producer)) throw new Error(`candidate-evidence-unverified:${sourceSha}:producer-unavailable`);
+  if (pairs.some(({ producer }) => !producer.path || !producer.event || !producer.head_branch || !producer.head_sha)) throw new Error(`candidate-evidence-unverified:${sourceSha}:producer-identity-missing`);
+  const relevantPairs = pairs.filter(({ producer }) => (producer.path === '.github/workflows/pages.yml' && producer.event === 'push') || (producer.path === '.github/workflows/pages-artifact-pilot.yml' && producer.event === 'workflow_dispatch'));
+  if (!relevantPairs.length) throw new Error('no-retained-candidate-found');
+  const scopedGit = (...args) => { try { return gitCall(...args); } catch (error) { throw new Error(`candidate-evidence-unverified:${sourceSha}:git:${error.message}`); } };
+  const scopedGh = (...args) => { try { return ghCall(...args); } catch (error) { throw new Error(`candidate-evidence-unverified:${sourceSha}:api:${error.message}`); } };
+  const blobs = {};
+  for (const path of Object.keys(WORKFLOWS)) blobs[path] = scopedGit('rev-parse', `${sourceSha}:${path}`);
+  if (isIntegratedPagesBlob(blobs['.github/workflows/pages.yml'])) for (const path of Object.keys(INTEGRATED_SOURCE_BLOBS)) blobs[path] = scopedGit('rev-parse', `${sourceSha}:${path}`);
+  if (hasRetrievalProfile(blobs['.github/workflows/pages.yml'])) for (const path of Object.keys(RETRIEVAL_SOURCE_BLOBS)) blobs[path] = scopedGit('rev-parse', `${sourceSha}:${path}`);
+  for (const path of Object.keys(integratedBuildProfile(blobs) ?? {}))
+    if (!(path in blobs)) blobs[path] = scopedGit('rev-parse', `${sourceSha}:${path}`);
+  const hasPilot = relevantPairs.some(({ producer }) => producer.path === '.github/workflows/pages-artifact-pilot.yml');
+  const producerIds = new Set(relevantPairs.map(({ producer }) => recordId(producer.id)));
+  const relevantRuns = listedRuns.filter((run) => run.head_sha === sourceSha && ((run.path === '.github/workflows/pages.yml' && run.event === 'push' && (hasPilot || producerIds.has(recordId(run.id)))) || producerIds.has(recordId(run.id))));
+  const runs = [];
+  for (const run of relevantRuns) {
+    if (!Number.isSafeInteger(run.run_attempt) || run.run_attempt < 1 || run.run_attempt > 100) throw new Error('candidate-attempt-inventory-incomplete');
+    const producerAttempts = relevantPairs.filter(({ producer }) => recordId(producer.id) === recordId(run.id)).map(({ attempt }) => attempt);
+    if (producerAttempts.some((attempt) => !Number.isSafeInteger(attempt) || attempt < 1 || attempt > run.run_attempt)) throw new Error('candidate-attempt-inventory-incomplete');
+    const attempts = run.path === '.github/workflows/pages.yml' && hasPilot ? Array.from({ length: run.run_attempt }, (_, i) => i + 1) : [...new Set(producerAttempts)];
+    for (const attempt of attempts) {
+      const entry = JSON.parse(scopedGh('api', `repos/${REPO}/actions/runs/${run.id}/attempts/${attempt}`));
+      if (String(entry.id) !== String(run.id) || entry.run_attempt !== attempt || entry.head_sha !== sourceSha || !entry.path || !entry.event || !entry.head_branch || entry.workflow_id == null || !entry.repository?.full_name || !entry.head_repository?.full_name) throw new Error('candidate-attempt-identity-mismatch');
+      // Failed or unfinished attempts are classified from their run record;
+      // only successful attempts require detailed job evidence.
+      entry.jobs = [];
+      if (entry.status === 'completed' && entry.conclusion === 'success') {
+        const jobs = JSON.parse(scopedGh('api', `repos/${REPO}/actions/runs/${run.id}/attempts/${attempt}/jobs?per_page=100`));
+        entry.jobs = validateJobInventory(jobs, run.id, attempt, sourceSha);
       }
-    }
-    try {
-      const found = selectCandidate({ main: sourceSha, history: [sourceSha], runs, artifacts: relevantPairs.map(({ artifact }) => artifact), blobsBySource: { [sourceSha]: blobs }, assess: assessCandidateMetadata });
-      selection = { ...found, main: mainSha, isMainTip: sourceSha === mainSha, newerIneligible: skipped };
-      break;
-    } catch (error) {
-      if (!(error instanceof Error) || error.message !== 'no-retained-candidate-found') throw error;
-      skipped.push({ source: sourceSha, state: 'INELIGIBLE', reason: 'no-eligible-run-and-artifact' });
+      runs.push(entry);
     }
   }
-  if (!selection) throw new Error('no-retained-candidate-found');
+  const selection = selectCandidate({ main: mainSha, history, source: sourceSha, runs,
+    artifacts: relevantPairs.map(({ artifact }) => artifact), blobsBySource: { [sourceSha]: blobs }, assess: assessCandidateMetadata });
   const c = selection.candidate;
   c.sourceTree = gitCall('rev-parse', `${c.source}^{tree}`);
   if (!SHA.test(c.sourceTree)) throw new Error('candidate-source-tree-unverified');
-  if (action === 'request') {
-    const current = gitCall('ls-remote', '--heads', 'origin', 'refs/heads/main').split(/\s+/);
-    if (current[0] !== mainSha || current[1] !== 'refs/heads/main') throw new Error('main-moved-during-selection');
-    const fields = [['source_sha', c.source], ['ci_run', c.ciId], ['ci_attempt', c.ciAttempt], ['producer_run', c.producerId], ['producer_attempt', c.producerAttempt], ['artifact_id', c.artifactId]];
-    return { status: 'QUALIFICATION_REQUEST', selection, command: ['gh', 'workflow', 'run', 'qualified-artifact.yml', '--repo', REPO, '--ref', 'main', ...fields.flatMap(([name, value]) => ['-f', `${name}=${value}`])], qualification: 'PENDING', deployment: 'NOT_DEPLOYED' };
-  }
-  const pinnedPreflight = (identifiers) => {
-    const verified = runPreflight(identifiers);
-    if (verified.main !== mainSha || verified.source !== c.source || verified.tree !== c.sourceTree || verified.policy !== c.policy || verified.repository !== c.repository || verified.artifact.id !== c.artifactId || verified.artifact.transportDigest !== c.transportDigest || verified.artifact.transportSize !== c.transportSize || verified.artifact.createdAt !== c.createdAt || verified.artifact.expiresAt !== c.expiresAt) throw new Error('candidate-selected-identity-changed');
-    return verified;
-  };
-  const result = await qualify([c.source, c.ciId, c.ciAttempt, c.producerId, c.producerAttempt, c.artifactId], { preflight: pinnedPreflight });
-  if (result.candidate.main !== mainSha) throw new Error('main-moved-during-selection');
-  return { selection, result };
+  const verified = runPreflight([c.source, c.ciId, c.ciAttempt, c.producerId, c.producerAttempt, c.artifactId]);
+  if (verified.status !== 'RELEASE_PREFLIGHT_VERIFIED' || verified.main !== mainSha || verified.source !== c.source ||
+      verified.tree !== c.sourceTree || verified.policy !== c.policy || verified.repository !== c.repository ||
+      verified.artifact.id !== c.artifactId || verified.artifact.transportDigest !== c.transportDigest ||
+      verified.artifact.transportSize !== c.transportSize || verified.artifact.createdAt !== c.createdAt ||
+      verified.artifact.expiresAt !== c.expiresAt) throw new Error('candidate-selected-identity-changed');
+  return { selection, preflight: verified };
 }
-// Formatting is presentation only. The machine-readable evidence and the
-// qualification and authorization checks above are unchanged.
+
 export function parseOutputOptions(args, isTTY = false) {
   const positional = [];
   let format, report;
@@ -212,43 +185,25 @@ export function parseOutputOptions(args, isTTY = false) {
 
 const printable = (value) => String(value ?? 'UNAVAILABLE').replace(/[\x00-\x1f\x7f-\x9f]/g, ' ');
 export function formatSummary(output) {
-  if (output?.status === 'QUALIFICATION_REQUEST') return `QUALIFICATION REQUEST\n\nSource: ${printable(output.selection?.selectedSource)}\nCurrent main: ${printable(output.selection?.main)}\nCurrent main tip: ${output.selection?.isMainTip === true ? 'YES' : 'NO'}\nNewer ineligible: ${(output.selection?.newerIneligible ?? []).map((entry) => `${printable(entry.source)} (${printable(entry.reason)})`).join(', ') || 'none'}\nArtifact: ${printable(output.selection?.candidate?.artifactId)}\nQualification: PENDING\nDeployment: NOT_DEPLOYED\n\n${output.command.map(printable).join(' ')}`;
   if (output?.status === 'CANDIDATE_DISCOVERY') {
     const candidates = Array.isArray(output.artifacts) ? output.artifacts : [];
     return `RELEASE CANDIDATES\n\nCurrent main: ${printable(output.main)}\n${candidates.map((candidate) => `${printable(candidate.id)}  ${printable(candidate.source)}  ${candidate.expired ? 'EXPIRED' : 'retained'}`).join('\n')}\n\nDeployment: NOT_DEPLOYED`;
   }
-  const result = output?.result;
-  const recordsPass = (records) => Array.isArray(records) && records.length > 0 && records.every((entry) => entry?.exitCode === 0 && !entry.signal && !entry.error);
-  if (result?.status !== 'RELEASE_HISTORICALLY_QUALIFIED' || result.candidate?.status !== 'RELEASE_PREFLIGHT_VERIFIED' || result.deploymentAuthorization !== 'NOT_GRANTED' || result.deployment !== 'NOT_DEPLOYED' || !['QUALIFIED', 'QUALIFIED_WITH_LEGACY_ARCHIVAL'].includes(result.historicalDecision) || !recordsPass(result.qualification?.validators) || !recordsPass(result.qualification?.sourceFetches) || result.qualification?.coverage?.unresolvedPaths?.length !== 0) return `RELEASE QUALIFICATION\n\nRESULT: FAILED\nReason: ${printable(output?.reason ?? 'qualification did not complete')}\nDeployment authority: NOT_GRANTED\nDeployment: NOT_DEPLOYED`;
-  const selected = output.selection?.candidate ?? {};
-  const qualification = result.qualification ?? {};
-  const validators = qualification.validators;
-  const pins = qualification.sourceFetches;
-  const count = (records) => Array.isArray(records) ? `${records.filter((entry) => entry?.exitCode === 0 && !entry.signal && !entry.error).length}/${records.length}` : 'UNAVAILABLE';
-  const countPaths = (records) => Array.isArray(records) ? records.length : 'UNAVAILABLE';
-  const fields = [
-    ['Source', selected.source], ['Current main', output.selection?.main],
-    ['Current main tip', output.selection?.isMainTip === true ? 'YES' : 'NO'],
-    ['Artifact', selected.artifactId], ['Producer policy', selected.policy],
-    ['Ordinary CI', `run ${printable(selected.ciId)} / attempt ${printable(selected.ciAttempt)}`],
-    ['Producer', `run ${printable(selected.producerId)} / attempt ${printable(selected.producerAttempt)}`],
-    ['Trusted preflight', result.candidate?.status === 'RELEASE_PREFLIGHT_VERIFIED' ? 'PASS' : 'UNVERIFIED'],
-    ['Artifact integrity', result.candidate?.status === 'RELEASE_PREFLIGHT_VERIFIED' ? 'PASS' : 'UNVERIFIED'],
-    ['Historical validators', count(validators)], ['Source pins', count(pins)],
-    ['Unresolved paths', countPaths(qualification.coverage?.unresolvedPaths)],
-    ['Baseline invalidations', countPaths(qualification.coverage?.invalidatedBaselinePaths)],
-    ['Ordinary CI reruns', result.ordinaryCiReruns], ['Pages rebuilds', result.pagesArtifactBuilds],
-    ['Duration', Number.isFinite(result.timings?.totalMs) ? `${(result.timings.totalMs / 1000).toFixed(2)}s` : 'UNAVAILABLE'],
-    ['Qualification', result.historicalDecision], ['Deployment authority', result.deploymentAuthorization], ['Deployment', result.deployment],
-  ];
-  return `RELEASE QUALIFICATION\n\n${fields.map(([label, value]) => `${label.padEnd(24)}${printable(value)}`).join('\n')}\n\nRESULT: QUALIFICATION PASSED`;
+  const p = output?.preflight;
+  if (p?.status !== 'RELEASE_PREFLIGHT_VERIFIED' || p.qualification !== 'RELEASE_QUALIFICATION_PENDING' ||
+      p.deployment !== 'NOT_DEPLOYED') return `RELEASE PREFLIGHT\n\nRESULT: FAILED\nReason: ${printable(output?.reason ?? 'preflight did not complete')}\nDeployment: NOT_DEPLOYED`;
+  return [
+    'RELEASE PREFLIGHT', `Source: ${printable(p.source)}`, `Current main: ${printable(p.main)}`,
+    `CI: ${printable(p.ci?.runId)} / ${printable(p.ci?.attempt)}`, `Artifact: ${printable(p.artifact?.id)}`,
+    `Content digest: ${printable(p.identity?.contentDigest)}`, p.status, p.qualification, p.deployment,
+  ].join('\n');
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   let options;
   try {
     options = parseOutputOptions(process.argv.slice(2), Boolean(process.stdout.isTTY));
-    if (options.format === 'summary' && process.stderr.isTTY) console.error('Resolving candidate and verifying qualification…');
+    if (options.format === 'summary' && process.stderr.isTTY) console.error('Resolving candidate and checking preflight…');
     const result = await main(options.positional);
     const json = JSON.stringify(result, null, 2) + '\n';
     if (options.report) writeFileSync(options.report, json, { flag: 'wx', mode: 0o600 });

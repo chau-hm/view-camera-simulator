@@ -47,23 +47,18 @@ function workflow(name: string) {
   return (load(readFileSync(".github/workflows/" + name + ".yml", "utf8")) as { jobs: Record<string, Job> }).jobs;
 }
 
-it("keeps source admission on deduplicated pushes and wires both release callers", () => {
+it("checks event identity before installation even for deduplicated pushes, with no receipt or token", () => {
   const historical = workflow("pages")["historical-qualification"]!;
   expect(historical.if).not.toContain("covered-by-pr");
   expect(historical.if).toContain("no-commit");
   expect(historical.permissions?.actions).toBe("read");
-  for (const [name, command] of [["historical-qualification", "require-a2-qualification.mjs"],
-    ["release-preparation", "release-preparation.mjs prepare"], ["qualified-artifact", "qualified-artifact-issuer.mjs"]] as const) {
-    const steps = Object.values(workflow(name)).flatMap(job => job.steps ?? []);
-    const gate = steps.find(step => step.run?.trimEnd().endsWith("node scripts/" + command));
-    if (name === "historical-qualification") {
-      const caller = execFileSync("git", ["hash-object", "--no-filters", "scripts/require-a2-qualification.mjs"], { encoding: "utf8" }).trim();
-      expect(gate?.run).toContain('test "$(git hash-object --no-filters scripts/require-a2-qualification.mjs)" = "' + caller + '"');
-      expect(gate?.if).toBe("github.event_name == 'pull_request' || github.event_name == 'push'");
-    }
-    expect(gate?.env?.GH_TOKEN).toBe("${{ github.token }}");
-    for (const key of ["A2_AUTHORITY_REGISTRY", "A2_HISTORICAL_RELEASE_ASSET_ID", "A2_HISTORICAL_EVIDENCE_ARTIFACT_ID"]) {
-      expect(gate?.env?.[key]).toBe("${{ vars." + key + " }}");
-    }
-  }
+  const steps = workflow("historical-qualification").qualify!.steps!;
+  const script = "scripts/ground-glass-a2/qualification-source.mjs";
+  const gate = steps.find(step => step.run?.trimEnd().endsWith(`node ${script} event`));
+  const caller = execFileSync("git", ["hash-object", "--no-filters", script], { encoding: "utf8" }).trim();
+  expect(gate?.run).toContain(`test "$(git hash-object --no-filters ${script})" = "${caller}"`);
+  expect(gate?.if).toBe("github.event_name == 'pull_request' || github.event_name == 'push'");
+  expect(gate?.env).toBeUndefined();
+  expect(steps.indexOf(gate!)).toBeLessThan(steps.findIndex(step => step.run?.includes("run-historical-qualification")));
+  expect(JSON.stringify(steps)).not.toMatch(/require-a2-qualification|A2_AUTHORITY_REGISTRY|A2_HISTORICAL/);
 });

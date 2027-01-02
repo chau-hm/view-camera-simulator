@@ -262,6 +262,9 @@ const as2OwnerManifest = "708c150573968ee52db7cf44ba203f2603a999eb";
 const enforcementManifest = "5637b80b67a757427335ac293c8b2820e9789bed";
 const releaseEvidenceManifest = "d35124757b9fa617fe47f6e5c08c3409bf6bfceb";
 const ownerTransitions = [
+  ["0a42a4ef13ba0bdc469974dfefb6d73855379417", releaseEvidenceManifest, `    "scripts/local-qualification.mjs",
+    "src/tests/unit/localQualification.test.ts",
+`],
   [releaseEvidenceManifest, enforcementManifest, `    "scripts/retained-release.mjs",
     "scripts/retained-qualified-archive.mjs",
     "scripts/retained-release-workflow.mjs",

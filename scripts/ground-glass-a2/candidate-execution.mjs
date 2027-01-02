@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { A2_REPOSITORY, A2_SCOPE, a2CandidateIdentity, a2Git, rawInventory } from "./hosted-candidate.mjs";
@@ -89,7 +89,7 @@ function capture(candidateRoot, source, evidenceRoot, scratch) {
     PATH: process.env.PATH, HOME: process.env.HOME, TMPDIR: process.env.TMPDIR, CI: "true",
     VITE_BASE_PATH: "/", PLAYWRIGHT_BROWSERS_PATH: process.env.PLAYWRIGHT_BROWSERS_PATH,
     PLAYWRIGHT_SOFTWARE_RENDERER_STANDARD: "1",
-    ...(process.platform === "linux" ? { A2_CURRENT_SOFTWARE_WEBGL: "1" } : {}),
+    A2_CURRENT_SOFTWARE_WEBGL: "1",
   };
   const run = (args) => execFileSync(process.execPath, args, {
     cwd: candidateRoot, env, stdio: "inherit", timeout: 600_000,
@@ -110,17 +110,76 @@ function capture(candidateRoot, source, evidenceRoot, scratch) {
   }
 }
 
-async function assess(candidateRoot, source, evidenceRoot, resultFile) {
+// Validate the complete local capture, including the A1 end gate. Neither
+// the reported decision nor the inventory alone proves successful execution.
+function checkLocalCapture(root, raw, runtime) {
+  const { browsers } = JSON.parse(readFileSync(join(authorityRoot, "node_modules/playwright-core/browsers.json")));
+  const browser = browsers.find(item => item.name === "chromium-headless-shell")?.browserVersion;
+  const args = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
+  const expected = [...fixtures.values()].map(name => `fixtures/${name}`);
+  expected.push("tilted/final-historical/raster-geometry.json");
+  for (const kind of ["reset", "tilted"]) {
+    const dir = `${kind}/final-historical`;
+    const messages = JSON.parse(readFileSync(join(root, dir, "console.json")));
+    if (!Array.isArray(messages) || messages.some(item => item.type !== "warning" || typeof item.message !== "string")) {
+      throw new Error(`a2-local-${kind}-console-errors`);
+    }
+    expected.push(`${dir}/console.json`);
+    for (const frame of runtime[kind + "Frames"]) {
+      if (!browser || frame.browser !== browser || !/SwiftShader/.test(frame.adapter) ||
+          frame.executionBackend !== process.platform + "-swiftshader-webgl2" ||
+          JSON.stringify(frame.launchArgs) !== JSON.stringify(args)) throw new Error("a2-local-runtime-mismatch");
+      const prefix = `${dir}/${frame.tag}`;
+      expected.push(prefix + ".json");
+      for (const label of ["raw", "final", "raw32", "final32"]) {
+        expected.push(`${prefix}-${label}.rgba`, `${prefix}-${label}.png`);
+      }
+      if (frame.tag !== "control-bypass") expected.push(prefix + "-coc.bin.gz");
+      if (!frame.tag.startsWith("control-") && frame.tag !== "stress-1") expected.push(prefix + "-depth80x64.rgba");
+    }
+  }
+  if (runtime.adapters.length !== 1 || raw.some(item => !item.bytes) ||
+      JSON.stringify(raw.map(item => item.path)) !== JSON.stringify(expected.sort())) {
+    throw new Error("a2-local-capture-inventory-mismatch");
+  }
+}
+
+async function assess(candidateRoot, source, evidenceRoot, resultFile, reassess = false) {
+  const execution = process.env.A2_AUTHORITY_IDENTITY ? hostedExecution() : null;
+  if (!lstatSync(evidenceRoot).isDirectory()) throw new Error("a2-raw-directory-required");
+  const raw = rawInventory(evidenceRoot);
+  let original;
+  if (reassess) {
+    if (execution || !lstatSync(resultFile).isFile()) throw new Error("a2-local-original-required");
+    original = readFileSync(resultFile);
+    const report = JSON.parse(original);
+    if (report.execution !== null || report.scope !== A2_SCOPE || report.candidate?.source !== source ||
+        report.assessment?.accepted !== true || JSON.stringify(report.raw) !== JSON.stringify(raw)) {
+      throw new Error("a2-local-original-mismatch");
+    }
+  }
   const candidate = verifyCaptureTooling(candidateRoot, source);
   const { assessA2CandidateEvidence } = await import("./candidate-assessment.mjs");
-  const raw = rawInventory(evidenceRoot);
-  const assessment = await assessA2CandidateEvidence({ repositoryRoot: candidateRoot, candidateSha: source,
+  let assessment = await assessA2CandidateEvidence({ repositoryRoot: candidateRoot, candidateSha: source,
     candidateTree: candidate.tree, evidenceRoot });
-  const execution = process.env.A2_AUTHORITY_IDENTITY ? hostedExecution() : null;
+  if (!execution && assessment.accepted) {
+    if (assessment.assessment.revision !== source) throw new Error("a2-local-assessor-source-mismatch");
+    checkLocalCapture(evidenceRoot, raw, assessment.runtime);
+    // Only filesystem locations are relative so a reviewer can relocate the
+    // original checkout and raw files. All Git and scientific identities remain.
+    assessment = { ...assessment, assessment: { ...assessment.assessment, repositoryRoot: "." },
+      evidence: { ...assessment.evidence, root: "." },
+      tilted: { ...assessment.tilted, inputs: { ...assessment.tilted.inputs,
+        applicationCaptureDirectory: "tilted/final-historical",
+        fixtureObservationPath: "fixtures/" + fixtures.get("tilted-response") } } };
+  }
   const output = JSON.stringify({ candidate, scope: A2_SCOPE, execution, raw, assessment }, null, 2) + "\n";
-  writeFileSync(resultFile, output);
+  if (!reassess) writeFileSync(resultFile, output, { flag: "wx" });
   if (assessment.accepted !== true) throw new Error("a2-candidate-runtime-rejected");
-  return { inventoryDigest: digest(JSON.stringify(raw)), assessmentDigest: digest(output) };
+  if (reassess && !original.equals(Buffer.from(output))) throw new Error("a2-local-reassessment-mismatch");
+  const { browserVersions, adapters, executionBackends } = assessment.runtime;
+  return { candidate, scope: A2_SCOPE, inventoryDigest: digest(JSON.stringify(raw)), assessmentDigest: digest(output),
+    runtime: { browserVersions, adapters, executionBackends } };
 }
 
 function hostedExecution() {
@@ -173,8 +232,10 @@ try {
   if (command === "verify") console.log(JSON.stringify(verifyCaptureTooling(resolve(candidateRoot), source)));
   else if (command === "capture" && evidenceRoot && out) capture(resolve(candidateRoot), source, resolve(evidenceRoot), resolve(out));
   else if (command === "assess" && evidenceRoot && out) await assess(resolve(candidateRoot), source, resolve(evidenceRoot), resolve(out));
-  else if (command === "receipt" && evidenceRoot && out) await receipt(resolve(candidateRoot), source, resolve(evidenceRoot), resolve(out));
-  else throw new Error("usage: candidate-execution.mjs verify|capture|assess|receipt <root> <source> [evidence] [output]");
+  else if (command === "reassess" && evidenceRoot && out) {
+    console.log(JSON.stringify(await assess(resolve(candidateRoot), source, resolve(evidenceRoot), resolve(out), true)));
+  } else if (command === "receipt" && evidenceRoot && out) await receipt(resolve(candidateRoot), source, resolve(evidenceRoot), resolve(out));
+  else throw new Error("usage: candidate-execution.mjs verify|capture|assess|reassess|receipt <root> <source> [evidence] [output]");
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

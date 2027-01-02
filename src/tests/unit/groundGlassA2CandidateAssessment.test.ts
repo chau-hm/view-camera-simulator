@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -77,6 +77,30 @@ afterEach(() => {
 });
 
 describe("A2 current candidate evidence assessment", () => {
+  it("rejects altered local originals before scientific replay without overwriting them", () => {
+    const source = "a".repeat(40);
+    const root = mkdtempSync(join(tmpdir(), "a2-local-original-"));
+    temporaryRoots.push(root);
+    const evidence = join(root, "raw");
+    mkdirSync(evidence);
+    const report = join(root, "report.json");
+    const claim = { execution: null, scope: "architecture-foreground-reset-and-tilted-webgl2-v1",
+      candidate: { source }, assessment: { accepted: true }, raw: [] };
+    for (const change of [
+      { execution: { runId: 42 } }, { execution: undefined }, { scope: "reset-only" },
+      { assessment: { accepted: false } }, { candidate: { source: "b".repeat(40) } }, { raw: [{ path: "missing" }] },
+    ]) {
+      const bytes = JSON.stringify({ ...claim, ...change });
+      writeFileSync(report, bytes);
+      const result = spawnSync(process.execPath, [
+        resolve("scripts/ground-glass-a2/candidate-execution.mjs"), "reassess", root, source, evidence, report,
+      ], { encoding: "utf8", env: { PATH: process.env.PATH } });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("a2-local-original-mismatch");
+      expect(readFileSync(report, "utf8")).toBe(bytes);
+    }
+  });
+
   it("rejects a candidate SHA or tree that does not match the checkout", async () => {
     const candidate = makeCandidate();
     const result = runAssessment(candidate.root, "f".repeat(40), candidate.tree, join(candidate.root, "missing-evidence"));

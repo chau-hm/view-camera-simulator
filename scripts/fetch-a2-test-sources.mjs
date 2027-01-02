@@ -26,6 +26,7 @@ const sources = [
   } },
   { source: "7d781fc9592dc976c7c6185ca4228167abfda0f4", tree: "32cb5792d0a51bb7da439b0bf42f5d7c2caba165", browser: true },
   { source: "bd116ad2eb40959d298e6fa78c24a8907b1bdf37", tree: "d15f149fe55ae52b5fa0bff540e01ee3f8bdbc80", browser: true },
+  { source: "307676ca7acb7147ba1f859f387f50ec39547801", tree: "73d6abf7f43fa97d8f09d47daeca594d4ba287a8", browser: true },
 ];
 
 export function prepareA2TestSources({ run = spawnSync } = {}) {

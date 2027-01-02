@@ -477,6 +477,37 @@ Do not solve the problem by selectively cherry-picking finished feature commits 
 
 ---
 
+### Local scientific review
+
+1. Before first execution **or push**, independently inspect the complete change
+   including workflows, evaluator, graph, integrity, install scripts, shims and
+   resolved binaries. Reject unknown inputs. Use a clean isolated full clone,
+   reviewed dependencies, Node 24, the matching Playwright Chromium cache
+   (`PLAYWRIGHT_BROWSERS_PATH`), fresh Vite cache and no credentials or overrides.
+2. On the committed head run `node scripts/local-qualification.mjs run OUT` once
+   into a **new external private** directory. Keep raw A2, assessment, all Mirror
+   lanes and controls, build, pin and prebuilt results. Preserve failures and stop.
+   Reference the originals and index SHA-256 in the handoff. Keep v7/v8 receipts,
+   frozen replay and failure history separate. Never dispatch them for new work.
+3. A non-implementer checks the source, runtime, controls and originals and runs
+   `node scripts/local-qualification.mjs verify OUT SHA256 [MERGE BASE]`
+   on the original measured checkout. Check the actual GitHub refs, parent order,
+   original events, attempts and CI separately for head, preview and landing.
+   Reuse only for the identical complete tree and reviewed inputs in the measured
+   environment. Requalify changed content. A local result covers only its actual
+   backend. Hashes detect changes but cannot establish who ran the browser or
+   protect against a hostile application. Reject unavailable, stale or untrusted
+   evidence. No PR text, check or self-authored report authorizes publication.
+4. After normal merge verify the trusted main producer and retrieved archive
+   against its external pin. Compare every manifest file and content digest with
+   the tested local payload. For differences, stop, review the cause and test the
+   actual prebuilt payload, reopening scientific review for relevant changes.
+   Record the exact main, CI, original index, payload and independent verdict
+   together before requesting a release. Hosted CI checks event and content,
+   product and build. The owner accepts the private review at merge and again at
+   dispatch. PC6 checks the owner identity and binds the supplied review digest
+   to the selected artifact. It cannot read or attest private originals.
+
 ## 12. Exact Pages release
 
 A merge never authorizes publication. The sole supported operation is one owner-authorized
@@ -508,7 +539,7 @@ a disposable worktree. It never publishes.
    original issuer and receipt evidence, retained bytes and last reconciled
    deployment or incident. For ordinary publication verify the exact current main
    push run and current successful attempt, matching producer jobs, steps, logs,
-   build and payload. Require exact-source direct evidence wherever v7 requires it.
+   build and payload. Require the independent local review above for current content. Verify original hosted evidence for historical rollback.
    Never authorize an unknown post-merge SHA.
 4. Obtain explicit owner permission for **this request and all its effects**.
    Record `mode`, full `source` and `previous` (expected deployment or blocking
@@ -516,7 +547,7 @@ a disposable worktree. It never publishes.
 
 | Mode | Additional inputs |
 | --- | --- |
-| `new` | Exact main CI `run`, `attempt` and candidate `artifact` ID |
+| `new` | Exact main CI `run`, `attempt`, candidate `artifact` ID and `proof` (SHA-256 of independently reviewed local `index.json`) |
 | `qualified` | Issuer `run`, `attempt`, qualified `artifact` ID and `proof` (SHA-256 of `qualified.json`) |
 | `retained` | Published `release` ID and `proof` (SHA-256 of `release.json`) |
 | `rollback` | Retained inputs plus prior successful PC6 `run`, `attempt` and `prior_deployment` ID for that exact earlier source and payload |

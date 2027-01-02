@@ -2,7 +2,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { describe, expect, it, vi } from "vitest";
 // @ts-expect-error JavaScript helper has no declaration
-import { request, currentCI, verifyOrdinaryTuple, verifyDirectQualification, exactArchive, reconcileSelection, previous, selectedRelease, recordOutcome } from "../../../scripts/release-single.mjs";
+import { request, currentCI, verifyOrdinaryTuple, verifyDirectQualification, verifyMeasurementTransport, verifyRollbackEra, selectionDigest, exactArchive, reconcileSelection, previous, selectedRelease, recordOutcome } from "../../../scripts/release-single.mjs";
 // @ts-expect-error js-yaml ships without type declarations
 import { load } from "js-yaml";
 
@@ -12,7 +12,7 @@ import { resolveA2Authority } from "../../../scripts/ground-glass-a2/authority-p
 const source = "a".repeat(40), proof = "b".repeat(64), archive = "c".repeat(64);
 const context = { source, runId: "81" };
 const base = { source, previous: "12" };
-const fresh = { ...base, mode: "new", run: "3", attempt: "1", artifact: "4" };
+const fresh = { ...base, mode: "new", proof, run: "3", attempt: "1", artifact: "4" };
 const qualified = { ...fresh, mode: "qualified", proof };
 const retained = { ...base, mode: "retained", proof, release: "6" };
 const rollback = { ...retained, mode: "rollback", run: "7", attempt: "1", prior_deployment: "8" };
@@ -25,7 +25,7 @@ describe("single release request", () => {
       expect(request(req, req === rollback ? "d".repeat(40) : source)).toMatchObject(req);
       for (const key of Object.keys(req)) expect(() => request({ ...req, [key]: "" }, req === rollback ? "d".repeat(40) : source)).toThrow();
     }
-    for (const req of [{ ...fresh, proof }, { ...qualified, release: "1" }, { ...retained, attempt: "1" },
+    for (const req of [{ ...fresh, proof: undefined }, { ...qualified, release: "1" }, { ...retained, attempt: "1" },
       { ...rollback, artifact: "88" }, { ...fresh, artifact: "0" }, { ...fresh, mode: "latest" }, { ...retained, proof: "b" }])
       expect(() => request(req, source)).toThrow();
     for (const ordinary of [fresh, qualified, retained]) expect(() => request(ordinary, "d".repeat(40))).toThrow("main-advanced");
@@ -106,6 +106,41 @@ describe("single release request", () => {
     }
     await expect(verifyDirectQualification(content, true, () => ({ ...original, attempt: 2 }))).rejects.toThrow("decision-changed");
     await expect(verifyDirectQualification(content, false, () => ({ ...original, receiptDigest: archive }))).rejects.toThrow("decision-changed");
+  });
+
+  it("binds the accepted review index to current content without interpreting a hosted receipt as local", () => {
+    const tree = "d".repeat(40);
+    const identity = { sourceCommit: source, sourceTree: tree, contentDigest: archive };
+    const localReview = { status: "OWNER_ACCEPTED_INDEPENDENT_LOCAL_REVIEW", ownerId: "26915666",
+      source, tree, contentDigest: archive, proofSha256: proof };
+    const content = { source, tree, recordSha256: archive, localReview, identity };
+    const digest = (changes: object) => selectionDigest(fresh, context, {}, undefined, { content: { ...content, ...changes } });
+    expect(digest({})).toMatch(/^[a-f0-9]{64}$/);
+    for (const change of [{ source: tree }, { tree: source }, { proofSha256: archive }, { contentDigest: proof },
+      { ownerId: "7" }, { status: "EXECUTED" }, { runId: "99" }])
+      expect(() => digest({ localReview: { ...localReview, ...change } })).toThrow("review-changed");
+    expect(() => digest({ localReview: undefined })).toThrow("missing-local-review");
+    expect(() => digest({ a2Qualification: { decision: "A2_CURRENT_CANDIDATE_QUALIFIED" } })).toThrow("review-changed");
+  });
+
+  it("selects rollback policy by canonical source history and preserves hosted artifact rejection", () => {
+    const n = "307676ca7acb7147ba1f859f387f50ec39547801", b = "e18f7b1c09369a6e777110bfbec59854472ca9bf";
+    const history = [source, n, b];
+    const local = { localReview: { proofSha256: proof } };
+    verifyRollbackEra(history, b, {});
+    verifyRollbackEra(history, source, local);
+    expect(() => verifyRollbackEra(history, b, local)).toThrow("rollback-policy-mismatch");
+    expect(() => verifyRollbackEra(history, n, local)).toThrow("rollback-policy-mismatch");
+    expect(() => verifyRollbackEra(history, source, {})).toThrow("rollback-policy-mismatch");
+    expect(() => verifyRollbackEra([source, b], b, {})).toThrow("rollback-policy-mismatch");
+    const decision = { decision: "A2_CURRENT_CANDIDATE_QUALIFIED", runId: 40, attempt: 1, rawArtifactId: 90,
+      rawDigest: "sha256:" + proof, authority: { dispatchSha: n } };
+    const api = () => ({ total_count: 1, artifacts: [{ name: "a2-raw-40-1", id: 90, digest: decision.rawDigest,
+      expired: true, expires_at: "2099-01-01T00:00:00Z", workflow_run: { id: 40, head_sha: n } }] });
+    expect(() => verifyMeasurementTransport(decision, api)).toThrow("changed-a2-artifact");
+    const result = { status: "RETAINED_RELEASE_VERIFIED", content: { a2Qualification: decision, recordSha256: archive }, descriptor: { issuerRun: "40" } };
+    expect(() => selectionDigest(rollback, context, {}, undefined, result)).toThrow("missing-authority-registry");
+    expect(selectionDigest(rollback, context, {}, "history", result)).not.toBe(selectionDigest(rollback, context, {}, "changed", result));
   });
 
   it("binds the authenticated archive to the request and successful predecessor outputs", () => {
@@ -191,6 +226,9 @@ describe("publication boundary", () => {
     for (const name of ["admit", "qualify", "prepare"]) expect(Object.values(jobs[name].permissions).every(v => v === "read")).toBe(true);
     const qualify = jobs.qualify.steps.find((step: { name?: string }) => step.name === "Qualify exact candidate");
     expect(env.A2_AUTHORITY_REGISTRY).toBe('${{ vars.A2_AUTHORITY_REGISTRY }}');
+    expect(jobs.admit.if).toContain("github.actor_id == '26915666'");
+    expect(jobs.admit.if).toContain("github.triggering_actor == 'chau-hm'");
+    expect(JSON.stringify(jobs.qualify)).not.toMatch(/npm ci|playwright install/);
     expect(qualify.env.ADMITTED_SELECTION).toBe('${{ needs.admit.outputs.selection }}');
     for (const job of [jobs.retain, jobs.prepare, jobs.deploy]) {
       expect(job.needs).toEqual(expect.arrayContaining(["admit", "qualify"]));
@@ -200,7 +238,7 @@ describe("publication boundary", () => {
     }
     for (const variable of ["A2_HISTORICAL_RELEASE_ASSET_ID", "A2_HISTORICAL_EVIDENCE_ARTIFACT_ID"]) {
       expect(jobs.admit.steps.at(-1).env[variable]).toBe('${{ vars.' + variable + ' }}');
-      expect(qualify.env[variable]).toBe('${{ vars.' + variable + ' }}');
+      expect(qualify.env[variable]).toBeUndefined();
     }
     expect(jobs.deploy.permissions).toEqual({ actions: "read", contents: "read", deployments: "write", pages: "write", "id-token": "write" });
     expect(jobs.deploy.environment.name).toBe("github-pages");

@@ -399,6 +399,17 @@ Would the old defect fail this evidence?
 Does the test use the real public workflow when that is part of the claim?
 ```
 
+### Local scientific evidence
+
+Before executing or publishing a changed dependency graph, independently review the
+actual lock, resolved executables, scripts and measuring tools. For qualification
+use a clean isolated checkout and `node scripts/local-qualification.mjs run OUT`
+with an external private directory. Follow [content review](docs/AI_AGENT_WORKFLOW.md#local-scientific-review)
+before landing. Reuse on a verified same-tree normal merge keeps the original
+measured identity. Require independent review of originals, current CI and actual
+payload. Hosted A2 and Mirror records remain historical. Never infer a fresh
+measurement from a green check, a digest or the PR description.
+
 ## Safe PR branch publication
 
 PR publication is the normal completion step for PR-delivery work.

@@ -8,9 +8,11 @@ import {injectUnique} from '../ground-glass-a1/source-injection.mjs';
 // Adapt the tracked A1 orchestration without modifying its source or historical pins.
 const [root,out,expectedSha,policy='legacy']=process.argv.slice(2);
 if(!root||!out||!/^[a-f0-9]{64}$/.test(expectedSha||'')||!['legacy','extended','transition'].includes(policy)) throw Error('Usage: node scripts/ground-glass-a2/capture.mjs <root> <output> <reviewed-renderer-sha256> [legacy|extended|transition]');
-const useLinuxSwiftShader=process.env.A2_CURRENT_SOFTWARE_WEBGL==='1';
+const useSwiftShader=process.env.A2_CURRENT_SOFTWARE_WEBGL==='1';
 if(process.env.A2_CURRENT_SOFTWARE_WEBGL!==undefined&&process.env.A2_CURRENT_SOFTWARE_WEBGL!=='1')throw Error('A2_CURRENT_SOFTWARE_WEBGL must be unset or 1');
-if(useLinuxSwiftShader&&process.platform!=='linux')throw Error('A2_CURRENT_SOFTWARE_WEBGL=1 is supported only on Linux');
+if(useSwiftShader && process.platform!=='linux' && !(process.platform==='darwin' && process.arch==='arm64')) {
+  throw Error('A2_CURRENT_SOFTWARE_WEBGL=1 requires Linux or Darwin arm64');
+}
 const a1=resolve(root,'scripts/ground-glass-a1');const a2=resolve(root,'scripts/ground-glass-a2');
 const a2ProducerDigests=Object.fromEntries(await Promise.all(['capture.mjs','instrumentation.mjs','precision-observer.mjs'].map(async name=>[name,createHash('sha256').update(await readFile(resolve(a2,name))).digest('hex')])));
 const renderer=await readFile(resolve(root,'src/render/GroundGlassRTT.tsx'));
@@ -20,7 +22,7 @@ script=injectUnique(script,'import { makePixelProvenance } from "./pixel-provena
 script=injectUnique(script,'import { instrumentRenderer, requireReviewedRenderer } from "./source-injection.mjs";',`import { instrumentA2Renderer } from ${JSON.stringify(pathToFileURL(resolve(a2,'instrumentation.mjs')).href)};`);
 script=injectUnique(script,'requireReviewedRenderer(sourceBytes);',`const a2RendererSha = ${JSON.stringify(expectedSha)};`);
 script=injectUnique(script,'code = instrumentRenderer(code, tap);','code = instrumentA2Renderer(code, a2RendererSha, tap);');
-if(useLinuxSwiftShader) {
+if(useSwiftShader) {
   script=injectUnique(script,'const launchArgs = ["--use-angle=metal","--enable-unsafe-swiftshader"];','const launchArgs = ["--use-angle=swiftshader","--enable-unsafe-swiftshader"];');
   // Standalone expect uses 5 s independently of page.setDefaultTimeout.
   // Match the GPU tap's bounded wait at startup and in settle().
@@ -58,6 +60,6 @@ const opticalReferences=policy === 'transition' ? `
   await probe("accuracy-foreground-12500",true);` : '';
 script=injectUnique(script,'  await setStep("Rise",20);',`${sequence}${opticalReferences}
   await setStep("Rise",20);`);
-script=injectUnique(script,'...data,ui,acceptedUi,cameraState,url:page.url(),seed,browser:browser.version(),launchArgs,producerDigests,',`...data,ui,acceptedUi,cameraState,url:page.url(),seed,browser:browser.version(),launchArgs,producerDigests,a2CaptureRendererSha:a2RendererSha,a2Policy:${JSON.stringify(policy)},a2ExecutionBackend:${JSON.stringify(useLinuxSwiftShader?'linux-swiftshader-webgl2':'host-default-webgl2')},a2ProducerDigests:${JSON.stringify(a2ProducerDigests)},`);
+script=injectUnique(script,'...data,ui,acceptedUi,cameraState,url:page.url(),seed,browser:browser.version(),launchArgs,producerDigests,',`...data,ui,acceptedUi,cameraState,url:page.url(),seed,browser:browser.version(),launchArgs,producerDigests,a2CaptureRendererSha:a2RendererSha,a2Policy:${JSON.stringify(policy)},a2ExecutionBackend:${JSON.stringify(useSwiftShader?process.platform+'-swiftshader-webgl2':'host-default-webgl2')},a2ProducerDigests:${JSON.stringify(a2ProducerDigests)},`);
 const dir=resolve(root,'.dream-loop/research/a2-generated');await mkdir(dir,{recursive:true});const file=resolve(dir,`capture-${process.pid}.mjs`);await writeFile(file,script);
 try {const child=spawn(process.execPath,[file,root,out,'final-historical','matched'],{stdio:'inherit',env:process.env});const code=await new Promise((done,reject)=>{child.on('error',reject);child.on('exit',done);});if(code!==0)throw Error(`A2 capture failed: ${code}`);} finally {await rm(file,{force:true});}

@@ -55,7 +55,7 @@ function producerCheckout() {
   for (const path of [...Object.keys(json(source, "record.json").sourcePins), "scripts/ground-glass-a1/assess-d6.mjs"]) {
     if (path === "src/render/GroundGlassRTT.tsx" || path === "src/render/groundGlassDofShaderSources.ts") continue;
     // Seed these files from the pin so the tests also work after a real renderer change.
-    const bytes = rendererInputs.includes(path)
+    const bytes = rendererInputs.includes(path) || path === "package-lock.json"
       ? execFileSync("git", ["show", `${A1_RETAINED_SOURCE_COMMIT}:${path}`])
       : readFileSync(path);
     mkdirSync(dirname(join(root, path)), { recursive: true });
@@ -92,7 +92,7 @@ describe("A1 historical renderer inputs", () => {
   it("uses matching checkout bytes and recovers a missing file only from the retained revision", () => {
     const { root, git, useHistory, replay } = producerCheckout();
     // Provide the required historical package but no historical renderer tree.
-    for (const [type, suffix] of [["blob", ":.gitattributes"], ["blob", ":package.json"], ["tree", "^{tree}"], ["commit", ""]]) {
+    for (const [type, suffix] of [["blob", ":.gitattributes"], ["blob", ":package.json"], ["blob", ":package-lock.json"], ["tree", "^{tree}"], ["commit", ""]]) {
       const input = execFileSync("git", ["cat-file", type, A1_RETAINED_SOURCE_COMMIT + suffix]);
       execFileSync("git", ["hash-object", "-w", "-t", type, "--stdin"], { cwd: root, input });
     }
@@ -108,6 +108,52 @@ describe("A1 historical renderer inputs", () => {
     expect(partial).toThrow(`A1 historical source unavailable: ${path}`);
     useHistory();
     expect(partial().qualification).toBe("PARTIAL");
+  });
+
+  it("keeps both producer files fixed while admitting only a committed matched Router patch for A1 replay", () => {
+    const { root, git, useHistory, replay } = producerCheckout();
+    useHistory();
+    // Inert synthetic lock bytes only. The test uses the existing evaluator,
+    // never installs these entries and grants no trust to a package revision.
+    const lock = JSON.parse(execFileSync("git", ["show", A1_RETAINED_SOURCE_COMMIT + ":package-lock.json"], { encoding: "utf8" }));
+    // D3 retained registry metadata. This is not a resolver output.
+    const version = "7.18.8";
+    for (const [name, integrity] of Object.entries({
+      "react-router": "sha512-LnPnMZTy6gMR7HWjFAC30coppvwdLOfLgjG0qCkagWg5lc6mwlZngf1UxIW4iONj/DM91q+uttSr4w298Jytsw==",
+      "react-router-dom": "sha512-tBoMzcF25ShzymD2MtGwU7DZ08PXebgwGbHXS2VZS13Y0Ghm0K0cKxire4/WFaPxcZlpNFJNpa4byabt6l1sAQ==",
+    })) {
+      Object.assign(lock.packages["node_modules/" + name], {
+        version, resolved: `https://registry.npmjs.org/${name}/-/${name}-${version}.tgz`, integrity,
+      });
+    }
+    const router = lock.packages["node_modules/react-router"];
+    router.peerDependencies = { "@types/react": ">=18", ...router.peerDependencies };
+    router.peerDependenciesMeta = { "@types/react": { optional: true }, ...router.peerDependenciesMeta };
+    lock.packages["node_modules/react-router-dom"].dependencies["react-router"] = version;
+    const save = (data: unknown) => writeFileSync(join(root, "package-lock.json"), JSON.stringify(data));
+    const commit = () => {
+      git("add", "package.json", "package-lock.json");
+      git("-c", "user.name=A1 test", "-c", "user.email=a1@example.invalid", "commit", "-qm", "inert lock fixture");
+    };
+    save(lock);
+    commit();
+    expect(replay()).toMatchObject({ integrity: "PASS", qualification: "QUALIFIED" });
+    writeFileSync(join(root, "package-lock.json"), JSON.stringify(lock) + "\n");
+    expect(replay).toThrow("A1 historical source mismatch: package-lock.json");
+    for (const change of ["edge", "version", "host", "integrity", "three", "install", "peer"]) {
+      const next = structuredClone(lock);
+      const dom = next.packages["node_modules/react-router-dom"];
+      if (change === "edge") dom.dependencies["react-router"] = "7.18.1";
+      if (change === "version") dom.version = "7.18.1";
+      if (change === "host") dom.resolved = "https://example.invalid/wrong.tgz";
+      if (change === "integrity") dom.integrity = "missing";
+      if (change === "three") next.packages["node_modules/three"].version = "0.188.0";
+      if (change === "install") dom.hasInstallScript = true;
+      if (change === "peer") next.packages["node_modules/react-router"].peerDependenciesMeta["@types/react"].optional = false;
+      save(next);
+      commit();
+      expect(replay, change).toThrow("A1 evaluator source mismatch: package-lock.json");
+    }
   });
 
   it("rejects historical renderer bytes that do not match the original digest", () => {

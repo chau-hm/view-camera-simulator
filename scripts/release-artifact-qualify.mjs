@@ -36,8 +36,8 @@ export const ORCHESTRATION_PATHS = Object.freeze([".github/workflows/release-pre
   "scripts/mirror-shift-supplement.mjs", "scripts/rq1a-source-profile.mjs", "scripts/release-run-identity.mjs",
 ]);
 
-// The dormant template acquires this exact workflow path only at reviewed activation.
-const singleIssuerPaths = ["scripts/release-single.mjs", ".github/workflows/release-single.yml"];
+// PC6 alone may invoke the issuer.
+const singleIssuerPaths = ["scripts/qualified-artifact-verify.mjs", "scripts/release-single.mjs", ".github/workflows/release-single.yml"];
 
 export async function verifyReleaseBContract({ runGit = git, repositoryRoot = root, singleIssuer = false } = {}) {
   const origin = await runGit(["remote", "get-url", "origin"], repositoryRoot, true);
@@ -65,8 +65,26 @@ export async function verifyReleaseBContract({ runGit = git, repositoryRoot = ro
   }
 }
 
+// Preflight can also authenticate old CI profiles for diagnostics. Only the
+// reviewed local-first pair can issue or resume an ordinary PC6 qualification.
+export async function localSourcePolicy(source) {
+  const { LOCAL_PAGES_BLOB, LOCAL_HISTORICAL_WORKFLOW_BLOB } = await import("./release-candidate-eligibility.mjs");
+  const expected = {
+    ".github/workflows/pages.yml": LOCAL_PAGES_BLOB,
+    ".github/workflows/historical-qualification.yml": LOCAL_HISTORICAL_WORKFLOW_BLOB,
+  };
+  const paths = [...Object.keys(expected), "scripts/historical-evidence-manifest.json", "scripts/historical-evidence-routing.mjs"];
+  const policy = {};
+  for (const path of paths) {
+    const blob = (await git(["rev-parse", "--verify", `${source}:${path}`])).trim();
+    if (!sha.test(blob) || (Object.hasOwn(expected, path) && blob !== expected[path])) throw Error("qualification-source-policy-unreviewed:" + path);
+    policy[path] = blob;
+  }
+  return policy;
+}
+
 /** Re-establishes preflight; injected functions are for controlled tests only. */
-export async function qualifyCandidate(args, { preflight, planner = planMainSource, execute, runGit = git, repositoryRoot = root, pinInventory = expectedSourcePins, sourceEra, requireA2 } = {}) {
+export async function qualifyCandidate(args, { preflight, planner = planMainSource, execute, runGit = git, repositoryRoot = root, pinInventory = expectedSourcePins, proofSha256 } = {}) {
   if (!Array.isArray(args) || args.length !== 6 || !sha.test(args[0] ?? "") || !args.slice(1).every((v) => /^[1-9][0-9]{0,15}$/.test(v))) throw new Error("qualification-identifiers-invalid");
   if (typeof preflight !== "function") throw new Error("trusted-release-preflight-unavailable");
   const startedAt = Date.now();
@@ -75,24 +93,15 @@ export async function qualifyCandidate(args, { preflight, planner = planMainSour
   const preflightMs = Date.now() - before;
   const [source, ciId, ciAttempt, producerId, producerAttempt, artifactId] = args;
   if (candidate?.status !== "RELEASE_PREFLIGHT_VERIFIED" || candidate.qualification !== "RELEASE_QUALIFICATION_PENDING" || candidate.deployment !== "NOT_DEPLOYED" || candidate.repository !== "chau-hm/view-camera-simulator" || candidate.source !== source || !sha.test(candidate.tree ?? "") || !sha.test(candidate.main ?? "") || candidate.ci?.runId !== ciId || candidate.ci?.attempt !== Number(ciAttempt) || candidate.producer?.runId !== producerId || candidate.producer?.attempt !== Number(producerAttempt) || candidate.artifact?.id !== artifactId || !/^sha256:[a-f0-9]{64}$/.test(candidate.artifact?.transportDigest ?? "") || candidate.identity?.sourceCommit !== source || candidate.identity?.sourceTree !== candidate.tree || !digest.test(candidate.identity?.manifestSha256 ?? "") || !digest.test(candidate.identity?.contentDigest ?? "")) throw new Error("qualification-preflight-identity-mismatch");
+  if (candidate.main !== source || ciId !== producerId || ciAttempt !== producerAttempt ||
+      candidate.policy !== "main-ci-integrated-v1") throw Error("qualification-current-integrated-source-required");
+  const { acceptedLocalReview } = await import("./qualified-artifact-verify.mjs");
+  const localReview = acceptedLocalReview(candidate, proofSha256);
   const planningStart = Date.now();
   const plan = await planner({ repository: candidate.repository, sourceSha: source, sourceTreeSha: candidate.tree, expectedMainSha: candidate.main }, { runGit, repositoryRoot });
   const planningMs = Date.now() - planningStart;
   if (!plan.planOnly || !allowed.has(plan.decision) || plan.fetchedMainSha !== candidate.main || plan.releaseProof?.promotedSourceSha !== source || plan.releaseProof?.sourceTreeSha !== candidate.tree || plan.qualificationCoverage?.unresolvedPaths?.length || plan.unsupported?.length) throw new Error("qualification-source-plan-unverified");
-  // Load the enforcement caller only after Release B has authenticated orchestration.
-  const gate = requireA2 ?? (await import("./require-a2-qualification.mjs")).requireA2;
-  const a2Qualification = await gate({ repositoryRoot, source, tree: candidate.tree, release: true });
-  const selected = a2Qualification?.decision === "A2_PRE_POLICY_RELEASE_SOURCE" ? a2Qualification
-    : ["A2_CURRENT_CANDIDATE_QUALIFIED", "A2_EXISTING_QUALIFICATION_REUSABLE"].includes(a2Qualification?.decision)
-      ? a2Qualification.candidate : null;
-  if (selected?.source !== source || selected.tree !== candidate.tree) throw Error("qualification-a2-source-unverified");
-  // The source-era runner loads the current browser policy. Keep it behind Release B.
-  const { executeSourceValidators, sourceEraOwnership } = await import("./historical-source-execution.mjs");
-  const sourceEraEvidence = await (sourceEra ?? sourceEraOwnership)(source, plan.qualificationCoverage, { repositoryRoot });
-  const legacySource = sourceEraEvidence?.currentOnlyOwnerStatus === "NOT_APPLICABLE_TO_SOURCE_ERA";
-  const supplementalSource = sourceEraEvidence?.currentOnlyOwnerStatus === "SUPPLEMENT_EXECUTED" && sourceEraEvidence.browserEvidence?.status === "MIRROR_SHIFT_SUPPLEMENT_EXECUTED" && sourceEraEvidence.browserEvidence.source === source && sourceEraEvidence.browserEvidence.tree === candidate.tree && sourceEraEvidence.browserEvidence.reflection === "EXECUTED" && sourceEraEvidence.browserEvidence.sharedGather === "EXECUTED";
-  const reusedBrowser = ((sourceEraEvidence?.currentOnlyOwnerStatus === "SOURCE_RUN_EXECUTED" && sourceEraEvidence.browserEvidence?.status === "MIRROR_SHIFT_SOURCE_RUN_VERIFIED") || (sourceEraEvidence?.currentOnlyOwnerStatus === "SOURCE_RUN_AND_SUPPLEMENT" && sourceEraEvidence.browserEvidence?.status === "MIRROR_SHIFT_COMBINED_VERIFIED")) && sourceEraEvidence.browserEvidence.source === source && sourceEraEvidence.browserEvidence.tree === candidate.tree && sourceEraEvidence.browserEvidence.reflection === "EXECUTED" && sourceEraEvidence.browserEvidence.sharedGather === "EXECUTED" && /^[1-9][0-9]*$/.test(sourceEraEvidence.browserEvidence.runId ?? "") && Number.isSafeInteger(sourceEraEvidence.browserEvidence.attempt) && sourceEraEvidence.browserEvidence.attempt > 0;
-  if (sourceEraEvidence?.status !== "SOURCE_ERA_ORDINARY_CI_VERIFIED" || (!legacySource && !supplementalSource && !reusedBrowser)) throw new Error("qualification-source-era-ordinary-ci-unverified");
+  const { executeSourceValidators } = await import("./historical-source-execution.mjs");
   const evidence = await (execute ?? executeSourceValidators)({ sourceSha: source, sourceTreeSha: candidate.tree }, { repositoryRoot });
   const requiredFamilies = HISTORICAL_EVIDENCE_MANIFEST.families.filter(({ alwaysInOrdinaryCi }) => alwaysInOrdinaryCi !== true);
   const requiredValidators = requiredFamilies.flatMap((family) => family.commands.map((command) => `${family.id}:${command.name}`));
@@ -115,7 +124,7 @@ export async function qualifyCandidate(args, { preflight, planner = planMainSour
     ordinaryCiReruns: 0,
     pagesArtifactBuilds: 0,
     candidate,
-    qualification: { mode: "exact-source", source, tree: candidate.tree, sourceEraOrdinaryCiEvidence: sourceEraEvidence, a2Qualification, ownershipCounts, changedPathCount: plan.changedPaths.length, baseline: plan.releaseProof.policyIdentity, qualificationManifestBlob: evidence.qualificationManifestBlob, executionSource: evidence.sourceSha, executionTree: evidence.sourceTreeSha, executionScopeSelector: evidence.scopeSelector, executionCleanup: evidence.cleanup, changedPaths: plan.changedPaths, coverage: { ...plan.qualificationCoverage, currentPolicyOwnershipIsPlanningOnly: true, exactMainWorkflowEvidenceReused: true }, families: plan.families, validators: evidence.validators, sourceFetches: evidence.sourceFetches, missingArtifacts: evidence.missingArtifacts },
+    qualification: { mode: "exact-source", source, tree: candidate.tree, localReview, ownershipCounts, changedPathCount: plan.changedPaths.length, baseline: plan.releaseProof.policyIdentity, qualificationManifestBlob: evidence.qualificationManifestBlob, executionSource: evidence.sourceSha, executionTree: evidence.sourceTreeSha, executionScopeSelector: evidence.scopeSelector, executionCleanup: evidence.cleanup, changedPaths: plan.changedPaths, coverage: { ...plan.qualificationCoverage, currentPolicyOwnershipIsPlanningOnly: true, exactMainWorkflowEvidenceReused: true }, families: plan.families, validators: evidence.validators, sourceFetches: evidence.sourceFetches, missingArtifacts: evidence.missingArtifacts },
     timings: { preflightMs, planningMs, baselineMs: plan.planningTimings?.baselineMs, routingMs: plan.planningTimings?.routingMs, checkoutMs: evidence.checkoutMs, dependencyInstallMs: evidence.installMs, validatorsMs: evidence.executionMs, totalMs: Date.now() - startedAt },
   };
 }
@@ -123,12 +132,7 @@ export async function qualifyCandidate(args, { preflight, planner = planMainSour
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     if (resolve(process.cwd()) !== root) throw new Error("qualification-must-run-from-repository-root");
-    // This fixed local import is deliberately fail-closed until Release B lands.
-    await verifyReleaseBContract();
-    const { runPreflight } = await import(/* @vite-ignore */ new URL("./release-artifact-preflight.mjs", import.meta.url).href);
-    const result = await qualifyCandidate(process.argv.slice(2), { preflight: runPreflight });
-    console.log(JSON.stringify(result, null, 2));
-    console.error(`Historical qualification ${result.historicalDecision}; deployment authorization not granted.`);
+    throw Error("qualification-requires-owner-pc6-dispatch");
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     console.log(JSON.stringify({ schemaVersion: 1, status: "RELEASE_QUALIFICATION_FAILED", deploymentAuthorization: "NOT_GRANTED", deployment: "NOT_DEPLOYED", reason }));

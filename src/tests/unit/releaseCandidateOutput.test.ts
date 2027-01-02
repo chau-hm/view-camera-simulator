@@ -8,28 +8,22 @@ import { parseOutputOptions, formatSummary } from '../../../scripts/release-cand
 
 describe('release candidate operator output', () => {
   it('preserves piped JSON and defaults interactive output to summary', () => {
-    expect(parseOutputOptions(['qualify', '--latest'], false)).toEqual({ positional: ['qualify', '--latest'], format: 'json', report: undefined });
-    expect(parseOutputOptions(['qualify', '--latest'], true).format).toBe('summary');
-    expect(parseOutputOptions(['qualify', '--source', 'a'.repeat(40), '--json', '--report', '/tmp/a'], true)).toEqual({ positional: ['qualify', '--source', 'a'.repeat(40)], format: 'json', report: '/tmp/a' });
+    expect(parseOutputOptions(['list'], false)).toEqual({ positional: ['list'], format: 'json', report: undefined });
+    expect(parseOutputOptions(['list'], true).format).toBe('summary');
+    expect(parseOutputOptions(['preflight', '--source', 'a'.repeat(40), '--json', '--report', '/tmp/a'], true)).toEqual({ positional: ['preflight', '--source', 'a'.repeat(40)], format: 'json', report: '/tmp/a' });
     expect(() => parseOutputOptions(['--json', '--summary'], true)).toThrow('output-format-conflict');
     expect(() => parseOutputOptions(['--report'], false)).toThrow('report-path-required');
   });
-  it('reports measured evidence and the archival decision without claiming deployment', () => {
-    const output = { selection: { main: 'a'.repeat(40), isMainTip: true, candidate: { source: 'a'.repeat(40), artifactId: '123', policy: 'main-ci-integrated-v1', ciId: '1', ciAttempt: '2', producerId: '1', producerAttempt: '2' } }, result: { status: 'RELEASE_HISTORICALLY_QUALIFIED', historicalDecision: 'QUALIFIED_WITH_LEGACY_ARCHIVAL', deploymentAuthorization: 'NOT_GRANTED', deployment: 'NOT_DEPLOYED', ordinaryCiReruns: 0, pagesArtifactBuilds: 0, candidate: { status: 'RELEASE_PREFLIGHT_VERIFIED' }, qualification: { validators: [{ exitCode: 0 }, { exitCode: 0 }], sourceFetches: [{ exitCode: 0 }], coverage: { unresolvedPaths: [], invalidatedBaselinePaths: [] } }, timings: { totalMs: 1234 } } };
-    const text = formatSummary(output);
-    expect(text).toContain('QUALIFIED_WITH_LEGACY_ARCHIVAL');
-    expect(text).toContain('2/2');
-    output.result.qualification.validators[0].exitCode = 1;
-    expect(formatSummary(output)).toContain('RESULT: FAILED');
-    output.result.qualification.validators[0].exitCode = 0;
-    output.result.candidate.status = 'UNVERIFIED';
-    expect(formatSummary(output)).toContain('RESULT: FAILED');
-    output.result.candidate.status = 'RELEASE_PREFLIGHT_VERIFIED';
-    output.result.deployment = 'DEPLOYED';
-    expect(formatSummary(output)).toContain('RESULT: FAILED');
-    expect(text).toContain('1/1');
-    expect(text).toContain('1.23s');
-    expect(text).toContain('NOT_DEPLOYED');
+  it('reports preflight identity and pending qualification without claiming deployment', () => {
+    const preflight = { status: 'RELEASE_PREFLIGHT_VERIFIED', main: 'a'.repeat(40), source: 'b'.repeat(40),
+      ci: { runId: '1', attempt: 2 }, artifact: { id: '123' }, identity: { contentDigest: 'f'.repeat(64) },
+      deployment: 'NOT_DEPLOYED', qualification: 'RELEASE_QUALIFICATION_PENDING' };
+    const text = formatSummary({ preflight });
+    for (const value of [preflight.source, preflight.main, '1 / 2', '123', preflight.identity.contentDigest,
+      preflight.qualification, preflight.deployment]) expect(text).toContain(value);
+    for (const invalid of [{ status: 'UNVERIFIED' }, { deployment: 'DEPLOYED' }, { qualification: 'QUALIFIED' }]) {
+      expect(formatSummary({ preflight: { ...preflight, ...invalid } })).toContain('RESULT: FAILED');
+    }
   });
   it('renders failures as failures and strips terminal control characters', () => {
     const text = formatSummary({ status: 'RELEASE_CANDIDATE_FAILED', reason: 'bad\u001b[31m' });

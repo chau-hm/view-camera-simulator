@@ -86,7 +86,7 @@ describe('release candidate discovery', () => {
     expect(() => select({ ...fixture(), history: [old] })).toThrow();
   });
   it('pins the source build and Preview contract to the reviewed files', () => {
-    const blobs = Object.fromEntries([...Object.keys(RQ1A_BUILD_SOURCE_BLOBS), '.github/workflows/pages.yml', 'scripts/require-a2-qualification.mjs'].map((path) => {
+    const blobs = Object.fromEntries([...Object.keys(RQ1A_BUILD_SOURCE_BLOBS), '.github/workflows/pages.yml', 'scripts/ground-glass-a2/qualification-source.mjs'].map((path) => {
       const bytes = readFileSync(path);
       return [path, createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')];
     }));
@@ -98,7 +98,7 @@ describe('release candidate discovery', () => {
     const yaml = readFileSync('.github/workflows/pages.yml', 'utf8');
     const bytes = Buffer.from(yaml);
     const blob = createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
-    expect(blob).toBe(RETIRED_DEPLOY_PAGES_BLOB);
+    expect(blob).toBe(LOCAL_PAGES_BLOB);
     const producer = yaml.slice(yaml.indexOf('      - name: Build and identify candidate'), yaml.indexOf('\n  deploy:'));
     expect(producer.match(/github\.event_name == 'push'/g)).toHaveLength(7);
     expect(producer.match(/github\.ref == 'refs\/heads\/main'/g)).toHaveLength(7);
@@ -116,7 +116,7 @@ describe('release candidate discovery', () => {
 // @ts-expect-error JavaScript fixture
 import { fixture as preflightFixture } from './helpers/releasePreflightFixture.mjs';
 // @ts-expect-error JavaScript helper
-import { assessCandidateMetadata, RETIRED_DEPLOY_PAGES_BLOB, A2_HISTORICAL_WORKFLOW_BLOB, A2_QUALIFICATION_STEP, RETRIEVAL_SOURCE_BLOBS } from '../../../scripts/release-candidate-eligibility.mjs';
+import { assessCandidateMetadata, LOCAL_PAGES_BLOB, LOCAL_HISTORICAL_WORKFLOW_BLOB, LOCAL_SOURCE_STEP, RETIRED_DEPLOY_PAGES_BLOB, A2_HISTORICAL_WORKFLOW_BLOB, A2_QUALIFICATION_STEP, RETRIEVAL_SOURCE_BLOBS } from '../../../scripts/release-candidate-eligibility.mjs';
 // @ts-expect-error JavaScript helper
 import { runPreflight } from '../../../scripts/release-artifact-preflight.mjs';
 // @ts-expect-error JavaScript helper
@@ -234,12 +234,14 @@ describe('shared eligibility and actual selector orchestration', () => {
       git, gh, gate: async () => {},
       pages: (path: string) => path.startsWith('actions/runs') ? [f.ciRun, f.producerRun] : [f.artifact],
       preflightModule: { runPreflight: (args: string[]) => { preflights++; return runPreflight(args, { runCommand: f.command, tempRoot: f.root }); } },
-      qualify: async (args: string[], { preflight }: { preflight: (a: string[]) => unknown }) => ({ candidate: preflight(args), status: 'fixture-qualified' }),
     };
     return { f, opts, preflights: () => preflights };
   }
   it.each([
-    ['current pair', 'accepted'], ['original A2 pair', 'accepted'], ['pre-A2 pair without A2 step', 'accepted'],
+    ['local pair', 'accepted'], ['local wrong historical', 'INELIGIBLE'], ['local wrong pages', 'INELIGIBLE'],
+    ['local old step only', 'UNVERIFIED'], ['local failed step', 'INELIGIBLE'], ['local skipped step', 'INELIGIBLE'],
+    ['local source helper changed', 'INELIGIBLE'], ['local wrong lock', 'lock mismatch'], ['local missing lock', 'INELIGIBLE'],
+    ['retired deploy pair', 'accepted'], ['original A2 pair', 'accepted'], ['pre-A2 pair without A2 step', 'accepted'],
     ['unreviewed Pages workflow', 'INELIGIBLE'], ['research Pages workflow', 'INELIGIBLE'], ['research caller', 'INELIGIBLE'],
     ['original A2 with research caller', 'INELIGIBLE'], ['research historical workflow', 'INELIGIBLE'],
     ['missing A2 step', 'UNVERIFIED'], ['duplicate A2 step', 'UNVERIFIED'],
@@ -247,24 +249,32 @@ describe('shared eligibility and actual selector orchestration', () => {
     ['old historical workflow', 'INELIGIBLE'], ['old Pages workflow', 'INELIGIBLE'],
     ['old Pages spec', 'INELIGIBLE'], ['old seeded journey', 'INELIGIBLE'],
     ['RQ1-A package', 'INELIGIBLE'], ['modified retrieval helper', 'INELIGIBLE'],
-  ])('checks the A2 transition in discovery and preflight with %s', async (variant, expected) => {
+  ])('checks paired source gates in discovery and preflight with %s', async (variant, expected) => {
     const { f, opts, preflights } = orchestrationFixture(true);
     try {
       const pages = '.github/workflows/pages.yml';
       const historical = '.github/workflows/historical-qualification.yml';
       const priorHistorical = f.blobs[historical];
-      for (const path of [...Object.keys(f.blobs), ...Object.keys(INTEGRATED_SOURCE_BLOBS), ...Object.keys(RETRIEVAL_SOURCE_BLOBS), 'scripts/require-a2-qualification.mjs']) {
+      const local = variant.startsWith('local');
+      const helper = 'scripts/ground-glass-a2/qualification-source.mjs';
+      for (const path of [...Object.keys(f.blobs), ...Object.keys(INTEGRATED_SOURCE_BLOBS), ...Object.keys(RETRIEVAL_SOURCE_BLOBS), 'scripts/require-a2-qualification.mjs', helper, 'package-lock.json']) {
         const bytes = readFileSync(path);
         f.blobs[path] = createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
       }
-      expect(f.blobs[historical]).toBe(A2_HISTORICAL_WORKFLOW_BLOB);
-      expect(readFileSync(historical, 'utf8')).toContain(`- name: ${A2_QUALIFICATION_STEP}\n`);
+      expect(f.blobs[historical]).toBe(LOCAL_HISTORICAL_WORKFLOW_BLOB);
+      expect(readFileSync(historical, 'utf8')).toContain(`- name: ${LOCAL_SOURCE_STEP}\n`);
+      if (!local || variant === 'local wrong pages') f.blobs[pages] = RETIRED_DEPLOY_PAGES_BLOB;
+      if (!local || variant === 'local wrong historical') f.blobs[historical] = A2_HISTORICAL_WORKFLOW_BLOB;
+      if (!local) f.blobs['package.json'] = INTEGRATED_SOURCE_BLOBS['package.json'];
+      if (variant === 'local source helper changed') f.blobs[helper] = 'f'.repeat(40);
+      if (variant === 'local wrong lock') f.lock = Buffer.from('different source lock');
+      if (variant === 'local missing lock') delete f.blobs['package-lock.json'];
       const job = f.ciJobs.find((entry: { name: string }) => entry.name === 'historical-qualification / Historical evidence decision');
-      const step = { name: 'Require the A2 decision for current source', status: 'completed', conclusion: 'success' };
+      const step = { name: local && variant !== 'local old step only' ? LOCAL_SOURCE_STEP : A2_QUALIFICATION_STEP, status: 'completed', conclusion: 'success' };
       if (variant !== 'missing A2 step' && variant !== 'pre-A2 pair without A2 step') job.steps.push(step);
       if (variant === 'duplicate A2 step') job.steps.push({ ...step });
-      if (variant === 'skipped A2 step') step.conclusion = 'skipped';
-      if (variant === 'failed A2 step') step.conclusion = 'failure';
+      if (variant === 'skipped A2 step' || variant === 'local skipped step') step.conclusion = 'skipped';
+      if (variant === 'failed A2 step' || variant === 'local failed step') step.conclusion = 'failure';
       if (variant === 'old historical workflow' || variant === 'pre-A2 pair without A2 step') f.blobs[historical] = priorHistorical;
       if (variant === 'old Pages workflow' || variant === 'pre-A2 pair without A2 step') f.blobs[pages] = 'c0fad04adc0a77d29397c5c0d3a04f012d98a743';
       if (variant.startsWith('original A2')) f.blobs[pages] = '29e71a0044f32bc8d9000a34029e27d068dedc22';
@@ -276,9 +286,12 @@ describe('shared eligibility and actual selector orchestration', () => {
       if (variant === 'old seeded journey') f.blobs[SEEDED_NAVIGATION_SPEC] = INTEGRATED_SOURCE_BLOBS[SEEDED_NAVIGATION_SPEC];
       if (variant === 'RQ1-A package') f.blobs['package.json'] = RQ1A_BUILD_SOURCE_BLOBS['package.json'];
       if (variant === 'modified retrieval helper') f.blobs['scripts/retrieve-ci-artifact.mjs'] = 'f'.repeat(40);
-      const discovery = candidateMain(['qualify', '--source', f.source], opts);
-      if (expected === 'accepted') {
-        await expect(discovery).resolves.toMatchObject({ result: { candidate: { status: 'RELEASE_PREFLIGHT_VERIFIED', policy: 'main-ci-integrated-v1' } } });
+      const discovery = candidateMain(['preflight', '--source', f.source], opts);
+      if (expected === 'lock mismatch') {
+        await expect(discovery).rejects.toThrow('Manifest producer provenance mismatch');
+        expect(preflights()).toBe(1);
+      } else if (expected === 'accepted') {
+        await expect(discovery).resolves.toMatchObject({ preflight: { status: 'RELEASE_PREFLIGHT_VERIFIED', policy: 'main-ci-integrated-v1' } });
         expect(preflights()).toBe(1);
       } else {
         await expect(discovery).rejects.toThrow(expected === 'UNVERIFIED' ? 'candidate-evidence-unverified' : 'no-retained-candidate');
@@ -314,11 +327,10 @@ describe('shared eligibility and actual selector orchestration', () => {
   it.each([
     ['explicit current', false, '--source'],
     ['explicit older', true, '--source'],
-    ['latest', false, '--latest'],
   ])('%s never acquires unrelated source objects or jobs', async (_label, newer, option) => {
     const { f, opts, other, gitCalls, ghCalls, preflights } = scopedFixture(newer);
     try {
-      const result = await candidateMain(option === '--source' ? ['qualify', option, f.source] : ['qualify', option], opts);
+      const result = await candidateMain(['preflight', option, f.source], opts);
       expect(result.selection.selectedSource).toBe(f.source);
       expect(preflights()).toBe(1);
       expect(gitCalls.some((args) => args.some((arg) => arg.startsWith(`${other}:`)))).toBe(false);
@@ -326,34 +338,11 @@ describe('shared eligibility and actual selector orchestration', () => {
     } finally { f.cleanup(); }
   });
   it('stops on unavailable newer evidence without acquiring or selecting older evidence', async () => {
-    const { f, opts, gitCalls, preflights } = scopedFixture(true);
+    const { f, opts, other, gitCalls, preflights } = scopedFixture(true);
     try {
-      await expect(candidateMain(['qualify', '--latest'], opts)).rejects.toThrow('unrelated Git object unavailable');
+      await expect(candidateMain(['preflight', '--source', other], opts)).rejects.toThrow('unrelated Git object unavailable');
       expect(gitCalls.some((args) => args.some((arg) => arg.startsWith(`${f.source}:`)))).toBe(false);
       expect(preflights()).toBe(0);
-    } finally { f.cleanup(); }
-  });
-  it('does not substitute another source when explicitly requested evidence is unavailable', async () => {
-    const { f, opts, other, preflights } = scopedFixture(true);
-    try {
-      await expect(candidateMain(['qualify', '--source', other], opts)).rejects.toThrow('unrelated Git object unavailable');
-      expect(preflights()).toBe(0);
-    } finally { f.cleanup(); }
-  });
-  it('continues to an older source after a newer producer is demonstrably ineligible', async () => {
-    const { f, opts, other, preflights } = scopedFixture(true);
-    const previousGit = opts.git;
-    try {
-      opts.git = (...args: string[]) => {
-        const key = args.at(-1) || '';
-        if (args[0] === 'rev-parse' && key.startsWith(`${other}:`)) return f.blobs[key.slice(41)];
-        return previousGit(...args);
-      };
-      const previousPages = opts.pages;
-      opts.pages = (path: string) => previousPages(path).map((entry: { id: number; event?: string }) => entry.id === 556 ? { ...entry, event: 'pull_request' } : entry);
-      const result = await candidateMain(['qualify', '--latest'], opts);
-      expect(result.selection).toMatchObject({ selectedSource: f.source, newerIneligible: [{ source: other, reason: 'no-supported-producer' }] });
-      expect(preflights()).toBe(1);
     } finally { f.cleanup(); }
   });
   it('prefers an integrated same-source producer through actual eligibility orchestration', async () => {
@@ -365,8 +354,8 @@ describe('shared eligibility and actual selector orchestration', () => {
       const integrated = { ...f.artifact, id: 790, name: 'pages-candidate-123-2', workflow_run: { ...f.artifact.workflow_run, id: 123 } };
       opts.pages = (path: string) => path.startsWith('actions/runs') ? [f.ciRun, f.producerRun] : [f.artifact, integrated];
       let selected: string[] = [];
-      opts.qualify = async (args: string[]) => { selected = args; throw new Error('selected for test'); };
-      await expect(candidateMain(['qualify', '--latest'], opts)).rejects.toThrow('selected for test');
+      opts.preflightModule.runPreflight = (args: string[]) => { selected = args; throw new Error('selected for test'); };
+      await expect(candidateMain(['preflight', '--source', f.source], opts)).rejects.toThrow('selected for test');
       expect(selected.slice(1)).toEqual(['123', '2', '123', '2', '790']);
     } finally { f.cleanup(); }
   });
@@ -387,9 +376,10 @@ describe('shared eligibility and actual selector orchestration', () => {
         'scripts/local-ci/reporting.mjs': '17f8e55ffab2ae1da58d9cae3cf3c3174c396936',
       });
       f.ciJobs[2].steps.push(...PRODUCER_STEPS.filter((name: string) => name !== 'Test artifact and workflow contracts').map((name: string) => ({ name, status: 'completed', conclusion: 'success' })));
-      const result = await candidateMain(['qualify', '--source', f.source], opts);
+      const result = await candidateMain(['preflight', '--source', f.source], opts);
       expect(result.selection).toMatchObject({ state: 'ELIGIBLE_FOR_PREFLIGHT', candidate: { policy: 'historical-two-run-v1' } });
-      expect(result.result.candidate.status).toBe('RELEASE_PREFLIGHT_VERIFIED');
+      expect(result.preflight.status).toBe('RELEASE_PREFLIGHT_VERIFIED');
+      expect(formatSummary(result)).toContain('RELEASE_QUALIFICATION_PENDING');
       expect(preflights()).toBe(1);
       for (const path of ['package-lock.json', 'scripts/local-ci/owners.json', 'scripts/ci-local.mjs', 'scripts/local-ci/reporting.mjs']) {
         expect(f.calls.filter((call: string[]) => call[0] === 'git' && call[1] === 'rev-parse' && call[2] === `${f.source}:${path}`).length).toBeGreaterThanOrEqual(2);
@@ -401,7 +391,7 @@ describe('shared eligibility and actual selector orchestration', () => {
     try {
       const previousPages = opts.pages;
       opts.pages = (path: string) => previousPages(path).map((entry: { id: number }) => entry.id === 456 ? { ...entry, event: 'pull_request' } : entry);
-      await expect(candidateMain(['qualify', '--source', f.source], opts)).rejects.toThrow('no-retained-candidate');
+      await expect(candidateMain(['preflight', '--source', f.source], opts)).rejects.toThrow('no-retained-candidate');
       expect(preflights()).toBe(0);
     } finally { f.cleanup(); }
   });
@@ -413,7 +403,7 @@ describe('shared eligibility and actual selector orchestration', () => {
         if (args.some((arg) => arg.includes('/456/attempts/1/jobs'))) throw new Error('jobs unavailable');
         return previousGh(...args);
       };
-      await expect(candidateMain(['qualify', '--latest'], opts)).rejects.toThrow('candidate-evidence-unverified');
+      await expect(candidateMain(['preflight', '--source', f.source], opts)).rejects.toThrow('candidate-evidence-unverified');
       expect(ghCalls.some((args) => args.some((arg) => arg.includes('/556/')))).toBe(false);
       expect(preflights()).toBe(0);
     } finally { f.cleanup(); }
@@ -422,7 +412,7 @@ describe('shared eligibility and actual selector orchestration', () => {
     const { f, opts, gitCalls, preflights } = scopedFixture(false);
     try {
       opts.pages = (path: string) => path.startsWith('actions/runs') ? [f.ciRun, f.ciRun] : [f.artifact];
-      await expect(candidateMain(['qualify', '--latest'], opts)).rejects.toThrow('pagination-duplicate-id');
+      await expect(candidateMain(['preflight', '--source', f.source], opts)).rejects.toThrow('pagination-duplicate-id');
       expect(gitCalls.some((args) => args.some((arg) => arg.includes(':')))).toBe(false);
       expect(preflights()).toBe(0);
     } finally { f.cleanup(); }
@@ -430,38 +420,29 @@ describe('shared eligibility and actual selector orchestration', () => {
   it('resolves an exact candidate through real metadata and real preflight without a build or push', async () => {
     const { f, opts, preflights } = orchestrationFixture();
     try {
-      const result = await candidateMain(['qualify', '--source', f.source], opts);
+      const result = await candidateMain(['preflight', '--source', f.source], opts);
       expect(result.selection).toMatchObject({ state: 'ELIGIBLE_FOR_PREFLIGHT', selectedSource: f.source, candidate: { artifactId: '789' } });
-      expect(result.result.candidate.status).toBe('RELEASE_PREFLIGHT_VERIFIED');
+      expect(result.preflight.status).toBe('RELEASE_PREFLIGHT_VERIFIED');
+      expect(formatSummary(result)).toContain('RELEASE_QUALIFICATION_PENDING');
       expect(preflights()).toBe(1);
       expect(f.calls.some((call: string[]) => call.includes('push') || call.includes('build'))).toBe(false);
     } finally { f.cleanup(); }
   });
-  it('constructs a pinned qualification request without running preflight or qualification', async () => {
-    const { f, opts, preflights } = orchestrationFixture();
-    try {
-      const result = await candidateMain(['request', '--source', f.source], opts);
-      expect(result).toMatchObject({ status: 'QUALIFICATION_REQUEST', qualification: 'PENDING', deployment: 'NOT_DEPLOYED', selection: { selectedSource: f.source } });
-      expect(result.command).toContain('qualified-artifact.yml');
-      expect(result.command).toContain(`source_sha=${f.source}`);
-      expect(result.command).toContain('artifact_id=789');
-      const olderSummary = formatSummary({ ...result, selection: { ...result.selection, isMainTip: false, newerIneligible: [{ source: 'b'.repeat(40), reason: 'no-eligible-run-and-artifact' }] } });
-      expect(olderSummary).toContain('Current main tip: NO');
-      expect(olderSummary).toContain('no-eligible-run-and-artifact');
-      expect(preflights()).toBe(0);
-    } finally { f.cleanup(); }
+  it("rejects obsolete qualification, dispatch and automatic fallback before reading the remote", async () => {
+    for (const args of [["request", "--source", tip], ["qualify", "--source", tip], ["preflight", "--latest"]]) {
+      await expect(candidateMain(args, { git: () => { throw Error("unexpected remote read"); } })).rejects.toThrow("Usage:");
+    }
   });
-  it.each(['gate', 'preflight', 'qualification', 'api', 'git', 'main-moved'])('stops on %s without falling back', async (mode) => {
+  it.each(['gate', 'preflight', 'api', 'git', 'main-moved'])('stops on %s without falling back', async (mode) => {
     const { f, opts, preflights } = orchestrationFixture();
     try {
       if (mode === 'gate') opts.gate = async () => { throw new Error('canonical tooling failure'); };
       if (mode === 'preflight') f.log = 'missing original pin';
-      if (mode === 'qualification') opts.qualify = async (args: string[], { preflight }: { preflight: (a: string[]) => unknown }) => { preflight(args); throw new Error('qualification failed'); };
       if (mode === 'api') opts.gh = () => { throw new Error('API unavailable'); };
       if (mode === 'git') { const original = opts.git; opts.git = (...args: string[]) => { if (args.at(-1)?.includes('pages.yml')) throw new Error('git unavailable'); return original(...args); }; }
       if (mode === 'main-moved') f.finalMain = 'b'.repeat(40);
-      await expect(candidateMain(['qualify', '--latest'], opts)).rejects.toThrow();
-      expect(preflights()).toBe(mode === 'preflight' || mode === 'qualification' || mode === 'main-moved' ? 1 : 0);
+      await expect(candidateMain(['preflight', '--source', f.source], opts)).rejects.toThrow();
+      expect(preflights()).toBe(mode === 'preflight' || mode === 'main-moved' ? 1 : 0);
     } finally { f.cleanup(); }
   });
 });
@@ -504,10 +485,10 @@ describe('exact integrated Main selection', () => {
       for (const path of ['actions/artifacts?per_page=100', 'actions/workflows/qualified-artifact.yml/dispatches']) {
         expect(() => command('gh', ['api', `repos/chau-hm/view-camera-simulator/${path}`], {})).toThrow('forbidden request');
       }
-      await expect(candidateMain(['request', '--source', f.source], {
+      await expect(candidateMain(['preflight', '--source', f.source], {
         git: (op: string) => op === 'ls-remote' ? `${f.main}\trefs/heads/main` : op === 'rev-list' ? `${f.main}\n${f.source}` : f.main,
         pages: (path: string) => command('gh', ['api', `repos/chau-hm/view-camera-simulator/${path}`], {}),
-      })).rejects.toThrow('forbidden request: actions/runs?');
+      })).rejects.toThrow('forbidden request: actions/artifacts?');
     } finally { f.cleanup(); }
   });
 

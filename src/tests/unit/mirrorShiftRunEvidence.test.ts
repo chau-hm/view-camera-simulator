@@ -157,11 +157,16 @@ describe("A2 exact seeded source profile", () => {
     },
   });
 
-  it("verifies committed HEAD, pinned A2 and canonical seeded sources directly from Git", () => {
-    for (const ref of ["HEAD", pinned.source, "bd116ad2eb40959d298e6fa78c24a8907b1bdf37"]) {
+  it("verifies the final hosted profile, pinned A2 and canonical seeded sources directly from Git", () => {
+    for (const ref of ["307676ca7acb7147ba1f859f387f50ec39547801", pinned.source, "bd116ad2eb40959d298e6fa78c24a8907b1bdf37"]) {
       const source = git("rev-parse", ref), tree = git("rev-parse", `${ref}^{tree}`);
       expect(() => verifyBrowserSource({ source, tree }, workflow)).not.toThrow();
     }
+  });
+
+  it("does not accept local-first HEAD as a historical hosted browser source", () => {
+    const source = git("rev-parse", "HEAD"), tree = git("rev-parse", "HEAD^{tree}");
+    expect(() => verifyBrowserSource({ source, tree }, workflow)).toThrow(/source-profile/);
   });
 
   it("binds the workflow, source and tree to the same commit", () => {
@@ -272,12 +277,12 @@ describe("A2 exact seeded source profile", () => {
 
 it("binds the release owner registry to the exact manifest, router and runner generation", () => {
   const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" }).trim();
-  const source = git("rev-parse", "HEAD"), tree = git("rev-parse", "HEAD^{tree}");
+  const source = "307676ca7acb7147ba1f859f387f50ec39547801", tree = git("rev-parse", source + "^{tree}");
   const workflow = "28cdb0cd1ba372f3ddb357851374fa2dfe610ac2";
   const verify = (changes: Record<string, string>) => verifyBrowserSource({ source, tree }, workflow, {
     runCommand: (_cmd: string, args: string[]) => changes[args.at(-1)!.slice(source.length + 1)] ?? git(...args),
   });
-  expect(git("rev-parse", "HEAD:scripts/local-ci/owners.json")).toBe("01790f6d60aaa3668b9537bb6c17e226e7018fae");
+  expect(git("rev-parse", source + ":scripts/local-ci/owners.json")).toBe("01790f6d60aaa3668b9537bb6c17e226e7018fae");
   expect(() => verify({})).not.toThrow();
   for (const key of ["scripts/local-ci/owners.json", "scripts/local-ci/selection.mjs",
     "scripts/historical-evidence-manifest.json", "scripts/historical-evidence-routing.mjs"]) {
