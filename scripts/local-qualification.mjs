@@ -60,7 +60,7 @@ export function verifyInstall(root) {
 }
 
 function inputs(cache) {
-  const ignored = git('ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z');
+  const ignored = git('ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '--no-empty-directory', '-z');
   if (git('status', '--porcelain', '--untracked-files=all') || ignored.split('\0').some(p => p &&
       !['node_modules/', 'dist/', '.agents/output/ci-local/', 'test-results/', 'playwright-report/'].includes(p))) {
     throw Error('use-clean-isolated-checkout:' + ignored.slice(0, 200));
