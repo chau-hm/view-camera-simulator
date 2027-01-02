@@ -14,23 +14,21 @@ import { qualifyCandidate, verifyReleaseBContract, RELEASE_B_BLOBS, ORCHESTRATIO
 import { request as releaseRequest, selectionDigest } from "../../../scripts/release-single.mjs";
 
 const source = "a".repeat(40), tree = "b".repeat(40), main = "c".repeat(40);
-const args = [source, "10", "2", "20", "1", "30"];
+const args = [source, "10", "2", "10", "2", "30"];
 const families = HISTORICAL_EVIDENCE_MANIFEST.families.filter(({ alwaysInOrdinaryCi }) => !alwaysInOrdinaryCi);
 const validators = families.flatMap((family) => family.commands.map((command) => ({ family: family.id, name: command.name, exitCode: 0 })));
 validators.push({ family: "M7F", name: "standalone versus M7G child replay equivalence", exitCode: 0 });
 function fixture() {
-  const candidate = { status: "RELEASE_PREFLIGHT_VERIFIED", qualification: "RELEASE_QUALIFICATION_PENDING", deployment: "NOT_DEPLOYED", repository: "chau-hm/view-camera-simulator", source, tree, main, ci: { runId: "10", attempt: 2 }, producer: { runId: "20", attempt: 1 }, artifact: { id: "30", transportDigest: `sha256:${"d".repeat(64)}` }, identity: { sourceCommit: source, sourceTree: tree, manifestSha256: "e".repeat(64), contentDigest: "f".repeat(64) } };
-  const plan = { planOnly: true, decision: "QUALIFIED_WITH_LEGACY_ARCHIVAL", fetchedMainSha: main, releaseProof: { promotedSourceSha: source, sourceTreeSha: tree, policyIdentity: { commit: "baseline" } }, qualificationCoverage: { unresolvedPaths: [] as string[], legacyDispositions: [{ path: "archive" }] }, unsupported: [], families: families.map(({ id }) => id), changedPaths: ["src/a"], planningTimings: { baselineMs: 1, routingMs: 1 } };
+  const candidate = { status: "RELEASE_PREFLIGHT_VERIFIED", qualification: "RELEASE_QUALIFICATION_PENDING", deployment: "NOT_DEPLOYED", repository: "chau-hm/view-camera-simulator", source, tree, main: source, policy: "main-ci-integrated-v1", ci: { runId: "10", attempt: 2 }, producer: { runId: "10", attempt: 2 }, artifact: { id: "30", transportDigest: `sha256:${"d".repeat(64)}` }, identity: { sourceCommit: source, sourceTree: tree, manifestSha256: "e".repeat(64), contentDigest: "f".repeat(64) } };
+  const plan = { planOnly: true, decision: "QUALIFIED_WITH_LEGACY_ARCHIVAL", fetchedMainSha: source, releaseProof: { promotedSourceSha: source, sourceTreeSha: tree, policyIdentity: { commit: "baseline" } }, qualificationCoverage: { unresolvedPaths: [] as string[], legacyDispositions: [{ path: "archive" }] }, unsupported: [], families: families.map(({ id }) => id), changedPaths: ["src/a"], planningTimings: { baselineMs: 1, routingMs: 1 } };
   const pins = expectedSourcePins(source, families.map(({ id }) => id), process.cwd(), (path: string) => readFileSync(path));
   const pinInventory = () => pins;
   const evidence = { evidenceOnly: true, sourceSha: source, sourceTreeSha: tree, qualificationManifestBlob: "f".repeat(40), families: families.map(({ id }) => id), validators: validators.map((v) => ({ ...v })), sourceFetches: pins.map((pin: object) => ({ ...pin, exitCode: 0 })), missingArtifacts: [], checkoutMs: 1, installMs: 1, executionMs: 1 };
   const preflight = vi.fn(async () => candidate);
   const planner = vi.fn(async () => plan);
   const execute = vi.fn(async () => evidence);
-  const runGit = vi.fn(async () => `${main}\trefs/heads/main\n`);
-  const sourceEra = vi.fn(async () => ({ status: "SOURCE_ERA_ORDINARY_CI_VERIFIED", currentOnlyOwnerStatus: "NOT_APPLICABLE_TO_SOURCE_ERA" }));
-  const requireA2 = vi.fn(async () => ({ decision: "A2_CURRENT_CANDIDATE_QUALIFIED", candidate: { source, tree } }));
-  return { candidate, plan, evidence, preflight, planner, execute, runGit, pinInventory, sourceEra, requireA2 };
+  const runGit = vi.fn(async () => `${source}\trefs/heads/main\n`);
+  return { candidate, plan, evidence, preflight, planner, execute, runGit, pinInventory, proofSha256: "1".repeat(64) };
 }
 
 const profilePath = "scripts/rq1a-source-profile.mjs";
@@ -190,6 +188,8 @@ describe("Release B source-tree consistency", () => {
       function invoke(job: string, request: object) {
         return spawnSync(process.execPath, ["--import", "data:text/javascript," + encodeURIComponent(hook),
           "scripts/release-single.mjs", job], { cwd: root, encoding: "utf8", env: { ...process.env,
+          GITHUB_REPOSITORY_ID: "1283640696", GITHUB_REPOSITORY_OWNER_ID: "26915666",
+          GITHUB_ACTOR: "chau-hm", GITHUB_TRIGGERING_ACTOR: "chau-hm", GITHUB_ACTOR_ID: "26915666",
           GITHUB_REPOSITORY: repo, GITHUB_EVENT_NAME: "workflow_dispatch", GITHUB_REF: "refs/heads/main",
           GITHUB_SHA: sha, GITHUB_WORKFLOW_SHA: sha, GITHUB_WORKFLOW_REF: repo + "/" + workflow + "@refs/heads/main",
           A2_AUTHORITY_REGISTRY: "fixture",
@@ -197,7 +197,7 @@ describe("Release B source-tree consistency", () => {
             JSON.parse(readFileSync(join(root, "scripts/qualified-artifact-invalidations.json"), "utf8")), "fixture"),
           GITHUB_RUN_ID: "81", GITHUB_RUN_ATTEMPT: "1", REQUEST: JSON.stringify(request) } });
       }
-      const fresh = { mode: "new", previous: "12", source: sha, run: "3", attempt: "1", artifact: "4" };
+      const fresh = { mode: "new", previous: "12", source: sha, run: "3", attempt: "1", artifact: "4", proof: "e".repeat(64) };
       const positive = invoke("qualify", fresh);
       expect(positive.stdout.trim().split("\n"), positive.stderr).toEqual(["verified workflow bytes", "evaluated source profile"]);
       // The Git fixture has no candidate workflow. Preflight's own error proves the issuer actually entered it.
@@ -222,12 +222,12 @@ describe("Release B source-tree consistency", () => {
     } finally { rmSync(root, { recursive: true, force: true }); }
   }, 45_000);
 
-  it("places the issuer CLI gate before preflight and source-profile consumers", () => {
-    const script = readFileSync("scripts/qualified-artifact-issuer.mjs", "utf8");
-    expect(script).not.toMatch(/^import .*from ['"].*(?:release-artifact-preflight|mirror-shift-(?:run-evidence|supplement))\.mjs['"]/m);
-    expect(script).toContain("await import('./release-artifact-preflight.mjs')");
-    expect(script.indexOf("await verifyReleaseBContract()")).toBeGreaterThan(-1);
-    expect(script.indexOf("await verifyReleaseBContract()")).toBeLessThan(script.indexOf("await issueQualifiedArtifact(ids)"));
+  it("keeps obsolete direct issuance closed outside the PC6 workflow", () => {
+    for (const file of ["qualified-artifact-issuer", "release-artifact-qualify"]) {
+      const attempt = spawnSync(process.execPath, ["scripts/" + file + ".mjs"], { encoding: "utf8" });
+      expect(attempt.status).toBe(1);
+      expect(attempt.stderr).toContain("qualification-requires-owner-pc6-dispatch");
+    }
   });
 });
 
@@ -264,58 +264,48 @@ describe("release artifact historical qualification", () => {
     const f = fixture();
     const result = await qualifyCandidate(args, f);
     expect(result).toMatchObject({ status: "RELEASE_HISTORICALLY_QUALIFIED", historicalDecision: "QUALIFIED_WITH_LEGACY_ARCHIVAL", deploymentAuthorization: "NOT_GRANTED", deployment: "NOT_DEPLOYED", ordinaryCiReruns: 0, pagesArtifactBuilds: 0 });
-    expect(result.qualification).toMatchObject({ sourceEraOrdinaryCiEvidence: { currentOnlyOwnerStatus: "NOT_APPLICABLE_TO_SOURCE_ERA" }, coverage: { currentPolicyOwnershipIsPlanningOnly: true } });
-    expect(f.requireA2).toHaveBeenCalledWith(expect.objectContaining({ source, tree, release: true }));
-    expect(result.qualification.a2Qualification).toMatchObject({ candidate: { source, tree } });
+    expect(result.qualification).toMatchObject({ localReview: {
+      status: "OWNER_ACCEPTED_INDEPENDENT_LOCAL_REVIEW", source, tree, proofSha256: f.proofSha256,
+      contentDigest: f.candidate.identity.contentDigest, ownerId: "26915666",
+    }, coverage: { currentPolicyOwnershipIsPlanningOnly: true } });
+    expect(result.qualification).not.toHaveProperty("a2Qualification");
+    expect(result.qualification).not.toHaveProperty("sourceEraOrdinaryCiEvidence");
     expect(f.preflight).toHaveBeenCalledWith(args);
-    expect(f.planner).toHaveBeenCalledWith(expect.objectContaining({ sourceSha: source, sourceTreeSha: tree, expectedMainSha: main }), expect.anything());
+    expect(f.planner).toHaveBeenCalledWith(expect.objectContaining({ sourceSha: source, sourceTreeSha: tree, expectedMainSha: source }), expect.anything());
     expect(f.execute).toHaveBeenCalledWith({ sourceSha: source, sourceTreeSha: tree }, expect.anything());
   });
-  it.each([
-    { decision: "A2_CURRENT_CANDIDATE_QUALIFIED", candidate: { source: main, tree } },
-    { decision: "A2_EXISTING_QUALIFICATION_REUSABLE", candidate: { source, tree: main } },
-    { decision: "A2_PRE_POLICY_RELEASE_SOURCE", source: main, tree },
-    { decision: "A2_CURRENT_QUALIFICATION_REQUIRED", candidate: { source, tree } },
-    { decision: "A2_DEPENDENCY_CLOSURE_UNRESOLVED" },
-  ])("blocks incomplete or mismatched A2 disposition %j", async (result) => {
-    const f = fixture();
-    await expect(qualifyCandidate(args, { ...f, requireA2: async () => result })).rejects.toThrow("qualification-a2-source-unverified");
-    expect(f.execute).not.toHaveBeenCalled();
-  });
+  it.each([undefined, "", "a".repeat(63), { decision: "A2_CURRENT_CANDIDATE_QUALIFIED" }])(
+    "stops before execution without the owner's exact review digest (%j)", async proofSha256 => {
+      const f = fixture();
+      await expect(qualifyCandidate(args, { ...f, proofSha256 })).rejects.toThrow("local-review-identity-invalid");
+      expect(f.execute).not.toHaveBeenCalled();
+    });
   it("cannot use a caller-supplied result in place of the trusted preflight", async () => {
     await expect(qualifyCandidate(args)).rejects.toThrow("trusted-release-preflight-unavailable");
     const f = fixture(); f.preflight.mockRejectedValue(new Error("preflight failed"));
     await expect(qualifyCandidate(args, f)).rejects.toThrow("preflight failed");
     expect(f.planner).not.toHaveBeenCalled();
   });
-  it("does not execute validators if source-era CI attribution is unavailable", async () => {
-    const f = fixture();
-    f.sourceEra.mockResolvedValue({ status: "UNVERIFIED", currentOnlyOwnerStatus: "UNVERIFIED" });
-    await expect(qualifyCandidate(args, f)).rejects.toThrow("source-era-ordinary-ci-unverified");
-    expect(f.execute).not.toHaveBeenCalled();
-  });
-  it("accepts only complete same-source reused browser evidence", async () => {
-    const f = fixture();
-    const browserEvidence = { status: "MIRROR_SHIFT_SOURCE_RUN_VERIFIED", source, tree, reflection: "EXECUTED", sharedGather: "EXECUTED", runId: "41", attempt: 1 };
-    const sourceEra = async () => ({ status: "SOURCE_ERA_ORDINARY_CI_VERIFIED", currentOnlyOwnerStatus: "SOURCE_RUN_EXECUTED", browserEvidence });
-    expect((await qualifyCandidate(args, { ...f, sourceEra })).status).toBe("RELEASE_HISTORICALLY_QUALIFIED");
-    browserEvidence.source = main;
-    await expect(qualifyCandidate(args, { ...f, sourceEra })).rejects.toThrow("source-era-ordinary-ci-unverified");
-    browserEvidence.source = source; browserEvidence.sharedGather = "SKIPPED";
-    await expect(qualifyCandidate(args, { ...f, sourceEra })).rejects.toThrow("source-era-ordinary-ci-unverified");
+  it("rejects an older main or a different producer profile before executing validators", async () => {
+    for (const change of [{ main }, { policy: "historical-two-run-v1" }]) {
+      const f = fixture();
+      Object.assign(f.candidate, change);
+      await expect(qualifyCandidate(args, f)).rejects.toThrow("current-integrated-source-required");
+      expect(f.execute).not.toHaveBeenCalled();
+    }
   });
   it.each(["source", "tree", "artifact", "producer", "plan-source", "unresolved", "validator", "fetch", "execution-source", "main-moved"]) ("rejects %s mismatch without deployment", async (mode) => {
     const f = fixture();
     if (mode === "source") f.candidate.source = main;
     if (mode === "tree") f.candidate.identity.sourceTree = main;
     if (mode === "artifact") f.candidate.artifact.id = "31";
-    if (mode === "producer") f.candidate.producer.attempt = 2;
+    if (mode === "producer") f.candidate.producer.attempt = 1;
     if (mode === "plan-source") f.plan.releaseProof.promotedSourceSha = main;
     if (mode === "unresolved") f.plan.qualificationCoverage.unresolvedPaths = ["unknown"];
     if (mode === "validator") f.evidence.validators[0]!.exitCode = 1;
     if (mode === "fetch") f.evidence.sourceFetches[0]!.exitCode = 1;
     if (mode === "execution-source") f.evidence.sourceSha = main;
-    if (mode === "main-moved") f.runGit.mockResolvedValue(`${source}\trefs/heads/main\n`);
+    if (mode === "main-moved") f.runGit.mockResolvedValue(`${main}\trefs/heads/main\n`);
     await expect(qualifyCandidate(args, f)).rejects.toThrow();
   });
 });

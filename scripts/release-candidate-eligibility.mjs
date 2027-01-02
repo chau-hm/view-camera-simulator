@@ -9,15 +9,18 @@ export const WORKFLOWS = {
 };
 export const INTEGRATED_PAGES_BLOB = '1f2f97b115ec4baf1b18ab8f3777eabe6efaa81e';
 export const RETRIEVAL_PAGES_BLOB = 'c0fad04adc0a77d29397c5c0d3a04f012d98a743';
-// Exact current A2 gate transition and its matching historical lane.
+// Exact historical A2 gate transition and its matching historical lane.
 export const A2_PAGES_BLOB = '29e71a0044f32bc8d9000a34029e27d068dedc22';
 // Only the legacy deploy job changed. Both producers require the same A2 lane.
 export const RETIRED_DEPLOY_PAGES_BLOB = 'a54671efc7797b80a1e404fede05849d744fbd08';
 const isA2Pages = (blob) => blob === A2_PAGES_BLOB || blob === RETIRED_DEPLOY_PAGES_BLOB;
 export const A2_HISTORICAL_WORKFLOW_BLOB = 'ea4b003250471a26b3546f9ced1a4bb5492df2b2';
 export const A2_QUALIFICATION_STEP = 'Require the A2 decision for current source';
+export const LOCAL_PAGES_BLOB = 'f48654d560f282f9323cd35fd254befce1fc74d6';
+export const LOCAL_HISTORICAL_WORKFLOW_BLOB = '0e5c52bc3773bdd389128b567ea3b9561eaa833e';
+export const LOCAL_SOURCE_STEP = 'Verify CI event source and package inputs';
 export const isIntegratedPagesBlob = (blob) => blob === INTEGRATED_PAGES_BLOB || hasRetrievalProfile(blob);
-export const hasRetrievalProfile = (blob) => blob === RETRIEVAL_PAGES_BLOB || isA2Pages(blob);
+export const hasRetrievalProfile = (blob) => blob === RETRIEVAL_PAGES_BLOB || isA2Pages(blob) || blob === LOCAL_PAGES_BLOB;
 export const RETRIEVAL_SOURCE_BLOBS = Object.freeze({ 'scripts/retrieve-ci-artifact.mjs': '905c6894b1e499be54e9025001c0308073fedd45', 'scripts/extract-pages-artifact.py': '716bdcc4e0f5ee7d74dbe68faf702672b9919914' });
 // The integrated workflow calls source-side build and Preview code. Pin the
 // reviewed profile independently of producer-declared manifest metadata.
@@ -62,6 +65,15 @@ export const RQ1A_RELOAD_BUDGET_BUILD_SOURCE_BLOBS = Object.freeze({
 export function integratedBuildProfile(blobs) {
   const pages = blobs['.github/workflows/pages.yml'];
   if (pages === INTEGRATED_PAGES_BLOB) return INTEGRATED_SOURCE_BLOBS;
+  // CI verifies the package scripts and settings at this source. Preflight
+  // binds the complete tree and checks the actual lock against the pinned
+  // artifact manifest. Neither package blob is a standing grant of trust.
+  if (pages === LOCAL_PAGES_BLOB) return {
+    ...RELOAD_BUDGET_BUILD_SOURCE_BLOBS,
+    'package.json': null,
+    'package-lock.json': null,
+    'scripts/ground-glass-a2/qualification-source.mjs': '151da53f23f7bbf209dba23fa57c77820d248fd7',
+  };
   // The A2 transition was reviewed only with the split journey, reload
   // budget and original package. Never infer another era from individual files.
   if (isA2Pages(pages)) return {
@@ -90,7 +102,7 @@ export function verifyIntegratedBuildProfile(blobs) {
   }
   for (const [path, expected] of Object.entries(profile)) {
     if (typeof blobs[path] !== 'string') throw new Error('UNVERIFIED:source build profile unavailable');
-    if (blobs[path] !== expected) fail(`unreviewed integrated build profile: ${path}`);
+    if (expected === null ? !/^[a-f0-9]{40}$/.test(blobs[path]) : blobs[path] !== expected) fail(`unreviewed integrated build profile: ${path}`);
   }
 }
 
@@ -125,6 +137,7 @@ export function assessCandidateMetadata({ source, ciId, ciAttempt, producerId, p
     const pagesBlob = blobs['.github/workflows/pages.yml'];
     if (pagesBlob !== WORKFLOWS['.github/workflows/pages.yml'] && !isIntegratedPagesBlob(pagesBlob)) fail('unreviewed pages workflow');
     const integratedCI = isIntegratedPagesBlob(pagesBlob);
+    const local = pagesBlob === LOCAL_PAGES_BLOB;
     const a2Gated = isA2Pages(pagesBlob);
     if (hasRetrievalProfile(pagesBlob)) for (const [path, expected] of Object.entries(RETRIEVAL_SOURCE_BLOBS)) {
       if (typeof blobs[path] !== 'string') throw new Error('UNVERIFIED:retrieval profile unavailable');
@@ -135,10 +148,12 @@ export function assessCandidateMetadata({ source, ciId, ciAttempt, producerId, p
     if (integratedCI) verifyIntegratedBuildProfile(blobs);
     for (const [path, expected] of Object.entries(WORKFLOWS)) {
       if (path === '.github/workflows/pages.yml') continue;
-      const reviewedBlob = a2Gated && path === '.github/workflows/historical-qualification.yml' ? A2_HISTORICAL_WORKFLOW_BLOB : expected;
+      const reviewedBlob = path !== '.github/workflows/historical-qualification.yml' ? expected
+        : local ? LOCAL_HISTORICAL_WORKFLOW_BLOB : a2Gated ? A2_HISTORICAL_WORKFLOW_BLOB : expected;
       if (blobs[path] !== reviewedBlob) fail(`unreviewed workflow: ${path}`);
     }
     const policy = integratedCI && ciId === producerId && ciAttempt === producerAttempt ? 'main-ci-integrated-v1' : 'historical-two-run-v1';
+    if (local && policy !== 'main-ci-integrated-v1') fail('local-first policy requires the exact integrated producer');
     if (!artifact.workflow_run || artifact.workflow_run.id == null || !artifact.workflow_run.head_sha || !artifact.workflow_run.head_branch || artifact.workflow_run.repository_id == null || artifact.workflow_run.head_repository_id == null || artifact.id == null || !artifact.name || artifact.expired == null || !artifact.digest || artifact.size_in_bytes == null || !artifact.created_at || !artifact.expires_at) throw new Error('UNVERIFIED:incomplete artifact metadata');
     verifyArtifactMetadata(artifact, { artifactId, producerId, attempt: producerAttempt, source, now });
     if (ciRun.id == null || ciRun.run_attempt == null || !ciRun.path || ciRun.workflow_id == null || !ciRun.event || !ciRun.head_sha || !ciRun.head_branch || ciRun.status !== 'completed' || !ciRun.conclusion || !ciRun.repository?.full_name || !ciRun.head_repository?.full_name) throw new Error('UNVERIFIED:incomplete CI metadata');
@@ -148,6 +163,7 @@ export function assessCandidateMetadata({ source, ciId, ciAttempt, producerId, p
     const ciJob = requireJob(ciJobs, 'ci', integratedCI ? [...CI_STEPS, ...PRODUCER_STEPS.filter((s) => s !== 'Test artifact and workflow contracts')] : CI_STEPS);
     const historicalSteps = ['Classify changes and run required historical qualification', 'Preserve machine-readable qualification result'];
     if (a2Gated) historicalSteps.push(A2_QUALIFICATION_STEP);
+    if (local) historicalSteps.push(LOCAL_SOURCE_STEP);
     requireJob(ciJobs, 'historical-qualification / Historical evidence decision', historicalSteps);
     let producerJob = ciJob;
     if (policy !== 'main-ci-integrated-v1') {

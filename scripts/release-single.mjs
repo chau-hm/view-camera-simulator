@@ -6,7 +6,8 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { REPO, verifyRun, verifyArtifactMetadata } from './release-run-identity.mjs';
-import { verifyQualifiedArtifact, verifyQualificationTransport } from './qualified-artifact-verify.mjs';
+import { acceptedLocalReview, requireOwnerDispatch, verifyIssuerEvidence, verifyLocalIssuer,
+  verifyQualifiedArtifact, verifyQualificationTransport } from './qualified-artifact-verify.mjs';
 import { prepareQualifiedArchive, readQualification } from './retained-qualified-archive.mjs';
 import { readReleaseEvidence, verifyRetainedRelease, verifyPriorDeployment, verifyPreviousPagesOutcome, validateRecoveryRequest, pagesOperation, readPagesLog } from './retained-release.mjs';
 import { observeHistoricalRelease } from './retained-release.mjs';
@@ -25,7 +26,7 @@ function output(name, value) {
 }
 export function request(input, main) {
   const { mode, source, previous, run, attempt, artifact, proof, release } = input;
-  const fields = { new: ['run', 'attempt', 'artifact'], qualified: ['run', 'attempt', 'artifact', 'proof'],
+  const fields = { new: ['run', 'attempt', 'artifact', 'proof'], qualified: ['run', 'attempt', 'artifact', 'proof'],
     retained: ['release', 'proof'], rollback: ['release', 'proof', 'run', 'attempt', 'prior_deployment'] };
   requireEvidence(Object.hasOwn(fields, mode) && id(previous) && /^[a-f0-9]{40}$/.test(source) && typeof source === 'string', 'invalid-request');
   const allowed = ['mode', 'source', 'previous', ...fields[mode]];
@@ -84,18 +85,21 @@ async function verifyReuse(req, singleRun, result, invalidations) {
   if (req.mode === 'retained') {
     verifyQualifiedArtifact(qualifiedIds(descriptor), { singleRun, invalidations, download: () => result.archive });
   }
-  const { verifyReleaseBContract } = await import('./release-artifact-qualify.mjs');
+  const { verifyReleaseBContract, localSourcePolicy } = await import('./release-artifact-qualify.mjs');
   await verifyReleaseBContract({ singleIssuer: true });
   if (req.mode !== 'rollback') {
+    requireEvidence(isDeepStrictEqual(content.sourcePolicy, await localSourcePolicy(req.source)), 'qualification-policy-mismatch');
     const { runPreflight } = await import('./release-artifact-preflight.mjs');
     const { ci, producer, candidate, identity, tree } = content;
     const current = runPreflight([req.source, ci.runId, String(ci.attempt), producer.runId, String(producer.attempt), candidate.id]);
     requireEvidence(current.main === req.source && current.tree === tree && isDeepStrictEqual(current.ci, ci) &&
       isDeepStrictEqual(current.producer, producer) && isDeepStrictEqual(current.artifact, candidate) &&
       isDeepStrictEqual(current.identity, identity), 'qualification-origin-mismatch');
+    return;
   }
+  if (content.localReview) return;
   const { requireA2 } = await import('./require-a2-qualification.mjs');
-  await verifyDirectQualification(content, req.mode === 'rollback', requireA2);
+  await verifyDirectQualification(content, true, requireA2);
 }
 
 export function verifyOrdinaryTuple(req, content, api = read) {
@@ -134,14 +138,32 @@ export function verifyMeasurementTransport(decision, api = read) {
   requireEvidence(run.display_title === 'A2 qualification ' + decision.candidate.source, 'changed-a2-run');
 }
 
-// The workflow's vars value is a snapshot. GitHub needs binds the read-only
-// decision to this invocation. External changes after interpolation are invisible.
+// The historical gate is selected from canonical Git history, never by a
+// field supplied by the archive. N was the last main under hosted policy.
+export function verifyRollbackEra(history, source, content) {
+  const cutoff = history.indexOf('307676ca7acb7147ba1f859f387f50ec39547801');
+  const index = history.indexOf(source);
+  requireEvidence(cutoff >= 0 && index >= 0 && (index < cutoff) === Boolean(content.localReview),
+    'rollback-policy-mismatch');
+}
+
+// GitHub needs binds the read-only decision to this invocation. Only a legacy
+// rollback still depends on the authority snapshot.
 export function selectionDigest(req, singleRun, invalidations, registry, result) {
-  requireEvidence(registry, 'missing-authority-registry');
-  const values = [req, singleRun, invalidations, hash(registry)];
+  const values = [req, singleRun, invalidations];
   if (result) {
     const { descriptor, content } = result;
     requireEvidence(digest(content.recordSha256), 'missing-release-record');
+    if (content.localReview) {
+      const proof = req.mode === 'new' ? req.proof : content.localReview.proofSha256;
+      requireEvidence(content.source === req.source && content.a2Qualification === undefined &&
+        isDeepStrictEqual(content.localReview, acceptedLocalReview(content, proof)), 'qualification-local-review-changed');
+      values.push(content.localReview);
+    } else {
+      requireEvidence(req.mode === 'rollback', 'missing-local-review');
+      requireEvidence(registry, 'missing-authority-registry');
+      values.push(hash(registry));
+    }
     values.push(content.recordSha256, content.a2Qualification,
       req.mode === 'new' ? null : [qualifiedIds(descriptor), descriptor.archiveSha256],
       req.release ? releasePin(result) : null);
@@ -224,6 +246,7 @@ export function recordOutcome({ job, deployment, approver, pin, log }, api = rea
   return { deployment, log_url, description, statusId: status.id };
 }
 async function execute(job) {
+  requireOwnerDispatch(env);
   invocation('single');
   const singleRun = { runId: env.GITHUB_RUN_ID, source: env.GITHUB_SHA };
   const req = request(JSON.parse(env.REQUEST), singleRun.source);
@@ -241,11 +264,17 @@ async function execute(job) {
     const producing = job === 'admit' || job === 'qualify';
     if (!producing) requireEvidence(selected === (req.mode === 'new' ? env.QUALIFIED_SELECTION : env.ADMITTED_SELECTION),
       'verified-selection-changed');
-    verifyMeasurementTransport(content.a2Qualification);
+    if (req.mode === 'rollback') {
+      if (content.localReview) {
+        const issuer = verifyIssuerEvidence(qualifiedIds(descriptor), { api: read, singleRun });
+        verifyLocalIssuer(issuer, req.source);
+      } else verifyMeasurementTransport(content.a2Qualification);
+    }
     if (req.mode !== 'rollback') {
       if (descriptor) {
         const ids = qualifiedIds(descriptor);
         const { artifact, run } = verifyQualificationTransport(ids, { api: read, singleRun });
+        verifyLocalIssuer(run, req.source);
         const latest = read(`actions/runs/${ids.runId}`);
         requireEvidence(run.path === singleWorkflow && run.workflow_id === 468284778 && run.head_sha === req.source &&
           latest.id === run.id && latest.run_attempt === run.run_attempt &&
@@ -271,10 +300,13 @@ async function execute(job) {
     if (checked.evidence) output('incident', checked.evidence);
     const selected = req.mode === 'qualified' ? exactArchive(req, singleRun, invalidations) : retained;
     if (selected) {
+      if (req.mode === 'rollback') verifyRollbackEra(history.split('\n'), req.source, selected.content);
       await verifyReuse(req, singleRun, selected, invalidations);
       recheck(selected);
     } else output('selection', selection());
-    appendFileSync(env.GITHUB_STEP_SUMMARY, `Registry snapshot SHA-256 ${hash(registry)} · ${req.mode} · ${req.source}\n`);
+    const proof = req.mode === 'new' ? req.proof : selected.content.localReview?.proofSha256;
+    const decision = proof ? `Owner accepted independent local review · index SHA-256 ${proof}` : `Registry snapshot SHA-256 ${hash(registry)}`;
+    appendFileSync(env.GITHUB_STEP_SUMMARY, `${decision} · ${req.mode} · ${req.source}\n`);
     output('mode', req.mode);
   } else if (job === 'qualify' && req.mode === 'new') {
     requireEvidence(selection() === env.ADMITTED_SELECTION, 'verified-selection-changed');
@@ -282,7 +314,7 @@ async function execute(job) {
     await verifyReleaseBContract({ singleIssuer: true });
     const { issueQualifiedArtifact } = await import('./qualified-artifact-issuer.mjs');
     const ids = [req.source, req.run, req.attempt, req.run, req.attempt, req.artifact];
-    const { stage, record } = await issueQualifiedArtifact(ids, { issuerWorkflow: singleWorkflow });
+    const { stage, record } = await issueQualifiedArtifact(ids, { proofSha256: req.proof });
     output('stage', stage);
     const recordSha256 = hash(readFileSync(join(stage, 'qualified.json')));
     recheck({ content: { ...record, recordSha256, a2Qualification: readQualification(stage, record) } });
@@ -346,7 +378,7 @@ async function execute(job) {
     appendFileSync(env.GITHUB_STEP_SUMMARY, [
       `## Review ${req.mode} · expected previous deployment ${req.previous}`,
       `- Source ${pin.source} · Main CI ${record.ci.runId}/${record.ci.attempt} · candidate ${record.candidate.id}`,
-      `- Qualified ${record.historicalDecision} / ${record.browserEvidence.status} · ${pin.recordSha256} · issuer ${record.issuer.runId}/${record.issuer.attempt} · artifact ${pkg.descriptor.qualifiedArtifactId}`,
+      `- Qualified ${record.historicalDecision} / ${record.localReview ? record.localReview.status + ' · index SHA-256 ' + record.localReview.proofSha256 : record.browserEvidence.status} · ${pin.recordSha256} · issuer ${record.issuer.runId}/${record.issuer.attempt} · artifact ${pkg.descriptor.qualifiedArtifactId}`,
       `- Policy main ${singleRun.source} · invalidations ${hash(policy)} · source policy ${hash(JSON.stringify(record.sourcePolicy))}`,
       `- Release ${pin.releaseId} · ${pin.tag} · descriptor ${pin.descriptorSha256} · archive ${pin.archiveSha256}`,
       `- Payload ${pin.contentDigest} · manifest ${hash(readFileSync(join(stage, 'contents/candidate/manifest.json')))}`,

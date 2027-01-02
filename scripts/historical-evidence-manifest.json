@@ -50,6 +50,8 @@
     "scripts/release-candidate.mjs",
     "scripts/release-candidate-eligibility.mjs",
     "scripts/release-preparation.mjs",
+    "scripts/local-qualification.mjs",
+    "src/tests/unit/localQualification.test.ts",
     "scripts/mirror-shift-run-evidence.mjs",
     "scripts/mirror-shift-run-evidence.d.mts",
     "scripts/mirror-shift-supplement.mjs",

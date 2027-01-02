@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 
 const requiredFiles = [
   "stress-1.json", "stress-1-final32.rgba",
@@ -223,6 +224,7 @@ export function verifyA1HistoricalSources(pins, { revision = A1_RETAINED_SOURCE_
   } catch {
     fail("A1 historical source object unavailable");
   }
+  const verified = {};
   let offset = 0;
   for (const path of paths) {
     const end = output.indexOf(10, offset);
@@ -233,9 +235,11 @@ export function verifyA1HistoricalSources(pins, { revision = A1_RETAINED_SOURCE_
     const start = end + 1, finish = start + Number(match[1]);
     if (finish >= output.length || output[finish] !== 10 || digest(output.subarray(start, finish)) !== pins[path])
       fail(`A1 historical source mismatch: ${path}`);
+    verified[path] = output.subarray(start, finish);
     offset = finish + 1;
   }
   if (offset !== output.length) fail("invalid A1 historical source response");
+  return verified;
 }
 
 /** The offline validator executes these current modules, so their bytes must
@@ -246,6 +250,39 @@ export function verifyA1CurrentEvaluators(pins, { cwd = process.cwd() } = {}) {
     try { bytes = readFileSync(join(cwd, path)); } catch { fail(`A1 evaluator source unavailable: ${path}`); }
     if (digest(bytes) !== sha) fail(`A1 evaluator source mismatch: ${path}`);
   }
+}
+
+// D6 imports Three. Neither A1 evaluator imports Router. Keep the entire
+// authenticated evaluator graph fixed except for one matched Router patch.
+// This comparison does not authorize an install or authenticate a new tarball.
+function verifyA1RouterPatch(original, current, cwd) {
+  const frozen = JSON.parse(original), candidate = JSON.parse(current);
+  const version = candidate.packages?.["node_modules/react-router"]?.version;
+  const previous = frozen.packages["node_modules/react-router"].version;
+  const mismatch = () => fail("A1 evaluator source mismatch: package-lock.json");
+  if (!/^7\.18\.[1-9][0-9]*$/.test(version) || version === previous ||
+      candidate.packages["node_modules/react-router-dom"]?.dependencies?.["react-router"] !== version) mismatch();
+  for (const name of ["react-router", "react-router-dom"]) {
+    const path = "node_modules/" + name;
+    const entry = candidate.packages[path], baseline = frozen.packages[path];
+    if (entry?.version !== version || entry.resolved !== `https://registry.npmjs.org/${name}/-/${name}-${version}.tgz` ||
+        !/^sha512-[A-Za-z0-9+/]{86}==$/.test(entry.integrity) || entry.integrity === baseline.integrity) mismatch();
+    Object.assign(baseline, { version, resolved: entry.resolved, integrity: entry.integrity });
+  }
+  frozen.packages["node_modules/react-router-dom"].dependencies["react-router"] = version;
+  // D3 observed the optional React types peer. All installed nodes outside
+  // this pair, including @types/react itself, must remain identical.
+  const router = frozen.packages["node_modules/react-router"];
+  if (candidate.packages["node_modules/react-router"].peerDependencies?.["@types/react"] !== undefined) {
+    router.peerDependencies["@types/react"] = ">=18";
+    router.peerDependenciesMeta["@types/react"] = { optional: true };
+  }
+  if (!isDeepStrictEqual(candidate, frozen)) mismatch();
+  const head = execFileSync("git", ["--no-replace-objects", "rev-parse", "--verify", "HEAD^{commit}"], { cwd, encoding: "utf8" }).trim();
+  verifyA1HistoricalSources({
+    "package.json": integratedSourcePins["package.json"],
+    "package-lock.json": digest(current),
+  }, { cwd, revision: head });
 }
 
 // Schema v2 is a separate, current qualification record. Its decisions are derived
@@ -293,10 +330,9 @@ export async function validateA1IntegratedEvidence(root, suppliedRecord) {
       fail(`integrated retained source unavailable: ${path}`);
     }
   };
-  // The producer package belongs to the immutable retained source. The
-  // package in the running checkout has a separate evaluator identity below.
-  const { "package.json": producerPackage, ...producerFiles } = integratedSourcePins;
-  const historicalPins = { "package.json": producerPackage };
+  // Authenticate both original producer files independently of today's pair.
+  const { "package.json": producerPackage, "package-lock.json": producerLock, ...producerFiles } = integratedSourcePins;
+  const historicalPins = { "package.json": producerPackage, "package-lock.json": producerLock };
   for (const [path, sha] of Object.entries(producerFiles)) {
     if (historicalRendererInputs.has(path)) {
       try {
@@ -310,13 +346,18 @@ export async function validateA1IntegratedEvidence(root, suppliedRecord) {
       fail(`integrated source mismatch: ${path}`);
     }
   }
-  verifyA1HistoricalSources(historicalPins, { cwd: sourceRoot });
+  const historical = verifyA1HistoricalSources(historicalPins, { cwd: sourceRoot });
   // These modules are actually executed below; do not reinterpret retained
   // observations if their current evaluator semantics change.
   const evaluatorPaths = ["scripts/ground-glass-a1/pixel-provenance.mjs", "src/tests/e2e/helpers/groundGlassA1Frame.ts", "src/tests/e2e/helpers/groundGlassA1Orientation.ts", "src/tests/render-quality/groundGlassA1OpticalAcceptance.ts", "package.json", "package-lock.json"];
   const evaluatorPins = Object.fromEntries(evaluatorPaths.map((path) => [path, integratedSourcePins[path]]));
   const packageDigest = digest(readFileSync(join(sourceRoot, "package.json")));
   if (packageDigest === RQ1A_PACKAGE_SHA256) evaluatorPins["package.json"] = RQ1A_PACKAGE_SHA256;
+  const lock = readFileSync(join(sourceRoot, "package-lock.json"));
+  if (digest(lock) !== producerLock && packageDigest === producerPackage) {
+    verifyA1RouterPatch(historical["package-lock.json"], lock, sourceRoot);
+    evaluatorPins["package-lock.json"] = digest(lock);
+  }
   verifyA1CurrentEvaluators(evaluatorPins, { cwd: sourceRoot });
   const { evaluatePixelProvenance } = await import("./ground-glass-a1/pixel-provenance.mjs");
   const { evaluateGroundGlassA1Frame, evaluateA1ReferenceOccupancy } =

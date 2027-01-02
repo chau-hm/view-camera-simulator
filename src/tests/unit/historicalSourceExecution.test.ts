@@ -42,8 +42,10 @@ const gitBlob = (bytes: Buffer) => createHash("sha1").update(`blob ${bytes.lengt
 
 // Recover each historical fixture independently of the production transition
 // reader. Check exact Git IDs even in ordinary CI's depth-one checkout.
+const lastHosted = (path: string) => execFileSync("git", ["show", "307676ca7acb7147ba1f859f387f50ec39547801:" + path]);
+
 function enforcementManifestBytes() {
-  const lines = readFileSync(manifestPath, "utf8").split("\n");
+  const lines = lastHosted(manifestPath).toString().split("\n");
   const start = lines.indexOf('    "scripts/retained-release.mjs",');
   expect(start).toBeGreaterThan(0);
   expect(lines[start + 20]).toBe('    "scripts/release-artifact-transport.mjs",');
@@ -111,8 +113,10 @@ function bootstrapManifestBytes() {
 
 it("authenticates CIQ and A2 ordinary ownership additions and preserves every older edge", () => {
   const current = readFileSync("scripts/historical-evidence-manifest.json");
-  const chain = reviewedOwnerPredecessors(current);
-  expect(gitBlob(current)).toBe("d35124757b9fa617fe47f6e5c08c3409bf6bfceb");
+  const [hosted, ...chain] = reviewedOwnerPredecessors(current);
+  expect(gitBlob(current)).toBe("0a42a4ef13ba0bdc469974dfefb6d73855379417");
+  expect(hosted.blob).toBe("d35124757b9fa617fe47f6e5c08c3409bf6bfceb");
+  expect(hosted.bytes).toEqual(lastHosted(manifestPath));
   expect(chain[0]?.bytes).toEqual(enforcementManifestBytes());
   expect(chain[1]?.bytes).toEqual(as2ManifestBytes());
   expect(chain[2]?.bytes).toEqual(qsp1ManifestBytes());
@@ -445,7 +449,7 @@ it.each(["A2 bootstrap", "CIQ successor", "QSP1 successor", "AS2 successor", "A2
         writeFileSync(join(dir, path), priorDreamLoopRouterBytes());
       } else {
         const current = path !== manifestPath || era === "release evidence" || era === "integrated release";
-        writeFileSync(join(dir, path), current ? readFileSync(path) :
+        writeFileSync(join(dir, path), current ? lastHosted(path) :
           era.startsWith("A2 enforcement") ? enforcementManifestBytes() :
           era === "AS2 successor" ? as2ManifestBytes() : era === "QSP1 successor" ? qsp1ManifestBytes() :
           era === "A2 bootstrap" ? bootstrapManifestBytes() : ciqManifestBytes());
@@ -483,7 +487,7 @@ it.each(["A2 bootstrap", "CIQ successor", "QSP1 successor", "AS2 successor", "A2
       writeFileSync(join(dir, workflow), "unreviewed workflow");
       git("add", workflow);
       rejectUnknownTuple();
-      writeFileSync(join(dir, workflow), readFileSync(workflow));
+      writeFileSync(join(dir, workflow), lastHosted(workflow));
       git("add", workflow);
     }
     if (era === "A2 enforcement" || era === "integrated release") {

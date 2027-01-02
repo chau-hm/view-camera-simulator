@@ -1,16 +1,10 @@
 name: Mirror Shift browser qualification
 
 on:
-  pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch: # optional diagnostic only, never release evidence
 
 permissions:
   contents: read
-
-concurrency:
-  group: mirror-shift-browser-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.ref }}
-  cancel-in-progress: true
 
 jobs:
   reflection:
@@ -19,7 +13,6 @@ jobs:
       - name: Checkout reviewed head
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -28,19 +21,12 @@ jobs:
         with:
           node-version: 24
 
-      - name: Select current-head browser contracts
-        id: route
-        run: node scripts/local-ci/mirror-shift-browser.mjs
-
       - name: Install dependencies and Chromium
-        id: browser_setup
-        if: steps.route.outputs.reflection == 'true'
         run: |
           npm ci
           npx playwright install --with-deps chromium
 
       - name: Run Mirror Shift WebGL reflection qualification
-        if: steps.route.outputs.reflection == 'true'
         run: >-
           npm run ci:local:focused -- --owner mirror-shift-reflection
           --e2e-spec src/tests/mirror-shift-reflection/mirror-shift-ground-glass-gather-depth.spec.ts
@@ -48,7 +34,6 @@ jobs:
           --e2e-spec src/tests/mirror-shift-reflection/mirror-shift-planar-reflection.spec.ts
 
       - name: Run ordinary Ground Glass gather qualification
-        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' && steps.route.outputs.shared_gather == 'true' }}
         env:
           PLAYWRIGHT_SOFTWARE_RENDERER_STANDARD: "1"
         run: |
@@ -58,11 +43,10 @@ jobs:
           done
 
       - name: Run Ground Glass optical-response fault controls
-        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' && steps.route.outputs.shared_gather == 'true' }}
         run: npm run render-quality:rq3a:verify
 
-      - name: Preserve selected qualification reports
-        if: always() && steps.route.outputs.reflection == 'true'
+      - name: Preserve diagnostic reports
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: mirror-shift-browser-qualification

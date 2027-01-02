@@ -11,9 +11,11 @@ const [root,out,expectedSha,mode='capture']=process.argv.slice(2);
 if(!root||!out||!/^[a-f0-9]{64}$/.test(expectedSha||'')||!['capture','dry-run'].includes(mode)) {
   throw Error('Usage: node scripts/ground-glass-a2/capture-tilted.mjs <root> <output> <reviewed-renderer-sha256> [capture|dry-run]');
 }
-const useLinuxSwiftShader=process.env.A2_CURRENT_SOFTWARE_WEBGL==='1';
+const useSwiftShader=process.env.A2_CURRENT_SOFTWARE_WEBGL==='1';
 if(process.env.A2_CURRENT_SOFTWARE_WEBGL!==undefined&&process.env.A2_CURRENT_SOFTWARE_WEBGL!=='1')throw Error('A2_CURRENT_SOFTWARE_WEBGL must be unset or 1');
-if(useLinuxSwiftShader&&process.platform!=='linux')throw Error('A2_CURRENT_SOFTWARE_WEBGL=1 is supported only on Linux');
+if(useSwiftShader && process.platform!=='linux' && !(process.platform==='darwin' && process.arch==='arm64')) {
+  throw Error('A2_CURRENT_SOFTWARE_WEBGL=1 requires Linux or Darwin arm64');
+}
 
 const a1=resolve(root,'scripts/ground-glass-a1');
 const a2=resolve(root,'scripts/ground-glass-a2');
@@ -42,7 +44,7 @@ script=injectUnique(script,
 );
 script=injectUnique(script,'requireReviewedRenderer(sourceBytes);',`const a2RendererSha = ${JSON.stringify(expectedSha)};`);
 script=injectUnique(script,'code = instrumentRenderer(code, tap);','code = addRasterTap(instrumentA2Renderer(code, a2RendererSha, tap));');
-if(useLinuxSwiftShader) {
+if(useSwiftShader) {
   script=injectUnique(script,'const launchArgs = ["--use-angle=metal","--enable-unsafe-swiftshader"];','const launchArgs = ["--use-angle=swiftshader","--enable-unsafe-swiftshader"];');
   // Standalone expect uses 5 s independently of page.setDefaultTimeout.
   // Match the GPU tap's bounded wait at startup and in settle().
@@ -53,7 +55,7 @@ if(useLinuxSwiftShader) {
   }
 }
 // The raster profile requires SwiftShader on local recaptures too.
-if(!useLinuxSwiftShader) {
+if(!useSwiftShader) {
   script=injectUnique(script,'--use-angle=metal','--use-angle=swiftshader');
 }
 script=script.replaceAll('new URL("./rtt-tap.txt", import.meta.url)',
@@ -107,7 +109,7 @@ script=injectUnique(script,
 );
 script=injectUnique(script,
   '...data,ui,acceptedUi,cameraState,url:page.url(),seed,browser:browser.version(),launchArgs,producerDigests,',
-  `...data,ui,acceptedUi,cameraState,url:page.url(),seed,browser:browser.version(),launchArgs,producerDigests,a2CaptureRendererSha:a2RendererSha,a2CaptureEntrypoint:"capture-tilted.mjs",a2CaptureVariant:"matched-tilted-v1",a2Policy:acceptedUi["data-rtt-render-extent-policy"],a2ExecutionBackend:${JSON.stringify(useLinuxSwiftShader?'linux-swiftshader-webgl2':'local-swiftshader-webgl2')},a2ProducerDigests:${JSON.stringify(a2ProducerDigests)},`,
+  `...data,ui,acceptedUi,cameraState,url:page.url(),seed,browser:browser.version(),launchArgs,producerDigests,a2CaptureRendererSha:a2RendererSha,a2CaptureEntrypoint:"capture-tilted.mjs",a2CaptureVariant:"matched-tilted-v1",a2Policy:acceptedUi["data-rtt-render-extent-policy"],a2ExecutionBackend:${JSON.stringify(useSwiftShader?process.platform+'-swiftshader-webgl2':'local-swiftshader-webgl2')},a2ProducerDigests:${JSON.stringify(a2ProducerDigests)},`,
 );
 
 const requiredTags=[
