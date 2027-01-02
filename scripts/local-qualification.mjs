@@ -59,13 +59,24 @@ export function verifyInstall(root) {
   return installedDigest(join(root, 'node_modules'), true);
 }
 
-function inputs(cache) {
-  const ignored = git('ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '--no-empty-directory', '-z');
-  if (git('status', '--porcelain', '--untracked-files=all') || ignored.split('\0').some(p => p &&
-      !['node_modules/', 'dist/', '.agents/output/ci-local/', 'test-results/', 'playwright-report/'].includes(p))) {
+export function verifyCheckout(root) {
+  // Exclude only the generated subtree before Git collapses it into .agents/output/.
+  for (const path of ['.agents', '.agents/output', '.agents/output/ci-local']) {
+    const entry = lstatSync(join(root, path), { throwIfNoEntry: false });
+    if (entry && !entry.isDirectory()) throw Error('use-clean-isolated-checkout:' + path);
+  }
+  const ignored = execFileSync('git', ['--no-replace-objects', '-C', root, 'ls-files', '--others', '--ignored',
+    '--exclude-standard', '--directory', '--no-empty-directory', '-z', '--', '.', ':(exclude,top,literal).agents/output/ci-local/'],
+  { encoding: 'utf8' });
+  if (git('-C', root, 'status', '--porcelain', '--untracked-files=all') || ignored.split('\0').some(p => p &&
+      !['node_modules/', 'dist/', 'test-results/', 'playwright-report/'].includes(p))) {
     throw Error('use-clean-isolated-checkout:' + ignored.slice(0, 200));
   }
-  if (git('ls-files', '-v').split('\n').some(row => !row.startsWith('H '))) throw Error('hidden-index-state');
+  if (git('-C', root, 'ls-files', '-v').split('\n').some(row => !row.startsWith('H '))) throw Error('hidden-index-state');
+}
+
+function inputs(cache) {
+  verifyCheckout('.');
   const shell = json('node_modules/playwright-core/browsers.json').browsers.find(b => b.name === 'chromium-headless-shell');
   return { ...qualificationSource('.', git('rev-parse', 'HEAD')), platform: [process.platform, process.arch, release()],
     node: process.version, nodeSha256: hash(readFileSync(process.execPath)), lock: hash(readFileSync('package-lock.json')),

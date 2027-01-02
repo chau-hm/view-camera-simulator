@@ -1,10 +1,10 @@
 import { execFileSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, expect, it } from "vitest";
 // @ts-expect-error The review command is plain JavaScript.
-import { equivalentTarget, verifyInstall, checkLanes } from "../../../scripts/local-qualification.mjs";
+import { equivalentTarget, verifyCheckout, verifyInstall, checkLanes } from "../../../scripts/local-qualification.mjs";
 
 const scratch: string[] = [];
 function temp() {
@@ -90,4 +90,56 @@ it("requires each reflection spec, seeded gather and optical fault controls toge
   for (const [key, log] of Object.entries(lanes)) {
     for (const line of log.split("\n")) expect(() => checkLanes({ ...lanes, [key]: log.replace(line, "") })).toThrow();
   }
+});
+
+function checkoutFixture() {
+  const root = temp();
+  const git = (...args: string[]) => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=test@example.invalid", ...args], { cwd: root, encoding: "utf8" });
+  const put = (path: string) => {
+    const file = join(root, path);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, "fixture");
+    return file;
+  };
+  git("init", "-q");
+  writeFileSync(join(root, ".gitignore"), "*.log\n.env*\n.agents/output/ci-local/\nnode_modules/\ndist/\ntest-results/\nplaywright-report/\n");
+  put(".agents/tracked");
+  git("add", ".");
+  git("commit", "-qm", "base");
+  return { root, git, put };
+}
+
+it("accepts generated reports even when Git collapses their parent, but still checks its siblings", () => {
+  const { root, git, put } = checkoutFixture();
+  expect(() => verifyCheckout(root)).not.toThrow();
+  put(".agents/output/ci-local/run/deep/report.json");
+  const paths = git("ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "--no-empty-directory", "-z");
+  expect(paths.split("\0")).toContain(".agents/output/");
+  expect(() => verifyCheckout(root)).not.toThrow();
+  for (const dir of ["dist", "node_modules", "test-results", "playwright-report"]) put(dir + "/generated");
+  expect(() => verifyCheckout(root)).not.toThrow();
+  for (const path of [
+    ".agents/output/outside.log", ".agents/output/nested/other.log",
+    ".agents/output/ci-local-other/error.log", ".agents/outside.log",
+    ".agents/output/ci-local\nother.log", ".env.local", "untracked",
+  ]) {
+    const file = put(path);
+    expect(() => verifyCheckout(root), path).toThrow("use-clean-isolated-checkout");
+    rmSync(file);
+  }
+  expect(() => verifyCheckout(root)).not.toThrow();
+  git("update-index", "--assume-unchanged", ".agents/tracked");
+  writeFileSync(join(root, ".agents/tracked"), "changed");
+  expect(() => verifyCheckout(root)).toThrow("hidden-index-state");
+  git("update-index", "--no-assume-unchanged", ".agents/tracked");
+  expect(() => verifyCheckout(root)).toThrow("use-clean-isolated-checkout");
+});
+
+it.each([".agents/output/ci-local", ".agents/output"])("rejects a file or symlink at %s", name => {
+  const { root, put } = checkoutFixture();
+  const path = put(name);
+  expect(() => verifyCheckout(root)).toThrow("use-clean-isolated-checkout");
+  rmSync(path);
+  symlinkSync(temp(), path, "dir");
+  expect(() => verifyCheckout(root)).toThrow("use-clean-isolated-checkout");
 });
