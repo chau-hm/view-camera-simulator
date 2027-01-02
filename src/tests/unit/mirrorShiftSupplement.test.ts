@@ -53,9 +53,10 @@ describe("selected-source Mirror Shift supplemental evidence", () => {
       expect(calls.some((args) => args.includes("src/tests/e2e/ground-glass-dof-stability.spec.ts"))).toBe(true);
     } finally { rmSync(tempRoot, { recursive: true, force: true }); }
   });
-  it.each(["complete", "failed control", "changed dependency"])("executes the selected seeded gather contract: %s", (scenario) => {
+  it.each(["complete", "failed control", "changed dependency", "local-only workflow"])("executes the selected seeded gather contract: %s", (scenario) => {
     const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" }).trim();
-    const selected = { source: git("rev-parse", "HEAD"), tree: git("rev-parse", "HEAD^{tree}") };
+    const ref = scenario === "local-only workflow" ? "HEAD" : "307676ca7acb7147ba1f859f387f50ec39547801";
+    const selected = { source: git("rev-parse", ref), tree: git("rev-parse", ref + "^{tree}") };
     const tempRoot = mkdtempSync(join(tmpdir(), "vcs-mirror-test-"));
     const executedSeeds: string[] = [];
     const browserCommands: string[][] = [];
@@ -65,7 +66,8 @@ describe("selected-source Mirror Shift supplemental evidence", () => {
         if (scenario === "changed dependency" && args.at(-1)?.endsWith(":src/tests/e2e/helpers/groundGlassStabilityTap.ts")) {
           return { status: 0, stdout: "0".repeat(40) };
         }
-        return { status: 0, stdout: git(...args) };
+        // The trapped worktree represents the selected historical checkout.
+        return { status: 0, stdout: git(...args.map(arg => arg.replace(/^HEAD/, selected.source))) };
       }
       browserCommands.push(args);
       if (args[0] === "ci") return { status: 0, stdout: "" };
@@ -86,6 +88,12 @@ describe("selected-source Mirror Shift supplemental evidence", () => {
     };
     try {
       const execute = () => executeMirrorShiftSupplement(selected, { run, tempRoot, lanes: { reflection: false, sharedGather: true } });
+      if (scenario === "local-only workflow") {
+        expect(execute).toThrow("mirror-supplement-unreviewed-workflow");
+        expect(browserCommands).toEqual([]);
+        expect(readdirSync(tempRoot)).toEqual([]);
+        return;
+      }
       if (scenario === "complete") {
         expect(execute()).toMatchObject({ ...selected, reflection: "NOT_RUN", sharedGather: "EXECUTED",
           details: { controlsLog: expect.stringContaining("depth-edge fixture") } });
